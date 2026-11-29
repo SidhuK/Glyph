@@ -4,7 +4,9 @@ import { QueryObserver } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AppSettings, SettingsUpdatedPayload } from "./settings/model";
 
-const { emitMock, listenMock, storeState } = vi.hoisted(() => ({
+const { emitMock, listenMock, storeState, diskState, afterStoreSet } = vi.hoisted(() => ({
+	afterStoreSet: vi.fn<(key: string) => Promise<void>>(() => Promise.resolve()),
+	diskState: new Map<string, unknown>(),
 	emitMock: vi.fn(() => Promise.resolve()),
 	listenMock: vi.fn<
 		(
@@ -37,7 +39,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 
 		set(key: string, value: unknown) {
 			storeState.set(key, value);
-			return Promise.resolve();
+			return afterStoreSet(key);
 		}
 
 		delete(key: string) {
@@ -46,10 +48,13 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 		}
 
 		save() {
+			diskState.clear();
+			for (const [key, value] of storeState) diskState.set(key, value);
 			return Promise.resolve();
 		}
 
 		reload() {
+			for (const [key, value] of diskState) storeState.set(key, value);
 			return Promise.resolve();
 		}
 	},
@@ -59,7 +64,10 @@ function resetSettingsHarness() {
 	vi.resetModules();
 	emitMock.mockClear();
 	listenMock.mockClear();
+	afterStoreSet.mockReset();
+	afterStoreSet.mockImplementation(() => Promise.resolve());
 	storeState.clear();
+	diskState.clear();
 }
 
 const DURABLE_SETTING_CASES = [
@@ -304,6 +312,27 @@ describe("settings query refresh", () => {
 			}
 		},
 	);
+});
+
+describe("last-opened space", () => {
+	beforeEach(resetSettingsHarness);
+
+	it("survives a disk reload that starts while it is being saved", async () => {
+		const { reloadFromDisk, setCurrentSpacePath } = await import("./settings");
+		storeState.set("space.currentPath", "/spaces/previous");
+		diskState.set("space.currentPath", "/spaces/previous");
+		let reload: Promise<void> = Promise.resolve();
+		afterStoreSet.mockImplementationOnce(async () => {
+			reload = reloadFromDisk();
+			await new Promise((resolve) => setTimeout(resolve));
+		});
+
+		await setCurrentSpacePath("/spaces/next");
+		await reload;
+
+		expect(diskState.get("space.currentPath")).toBe("/spaces/next");
+		expect(storeState.get("space.currentPath")).toBe("/spaces/next");
+	});
 });
 
 describe("settings workspace session restore", () => {
