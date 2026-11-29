@@ -375,8 +375,10 @@ let reloadFromDiskInFlight: Promise<void> | null = null;
 // Several window-focus listeners reload at once; they share one disk read and one query refresh.
 export function reloadFromDisk(): Promise<void> {
 	reloadFromDiskInFlight ??= (async () => {
-		const store = await getSettingsStore();
-		await store.reload();
+		await withSettingsStoreWriteLock(async () => {
+			const store = await getSettingsStore();
+			await store.reload();
+		});
 		invalidateSettingsCache();
 		await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
 	})().finally(() => {
