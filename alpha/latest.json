@@ -1,15 +1,15 @@
 {
-  "version": "0.9.7-alpha.7",
-  "notes": "## What's Changed\n* Add Urgent as a built-in YAML priority by @SidhuK in https://github.com/SidhuK/Glyph/pull/717\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.7-alpha.6...v0.9.7-alpha.7",
-  "pub_date": "2026-11-29T09:01:29.377Z",
+  "version": "0.9.7-alpha.8",
+  "notes": "## What's Changed\n* Add Ursa light theme by @SidhuK in https://github.com/SidhuK/Glyph/pull/718\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.7-alpha.7...v0.9.7-alpha.8",
+  "pub_date": "2026-11-29T13:02:35.590Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNDFRT2JENWZmdUFrY3k4SWhycHJXZzBVQzNxMHVNdFlTbkpabE1TaXpHbUpOSVZWLzRDUVpESHdja2xGd3FWYW9EVDJJOHhWbkE5WDhXeXlIWE9PbkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQyODgyCWZpbGU6R2x5cGguYXBwLnRhci5negpQVzEyalNjNXlvK2VDSUovbUJWeVVHNmxER0dzSGtCUjl5a1pTNmE3eS9NNXZxYmVtR2lmcy9jVCt6TFJwNXhyemFpYkV5S0NYNDRtbXlPUXBLUjZBQT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.7-alpha.7/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNDNsblIwdml1eFR4bk9jMkZndUhJa2dMbWYzRjdZTmxVeXJObG5TTnpFME82VFVyWTVXU3FLTUROVEpiaHFNZW10cmIwcHpWOVZnci9ab0pWa24xUEFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTU3MzQ5CWZpbGU6R2x5cGguYXBwLnRhci5negpaNmJrRTNUL0orQ3BhRFJBUG9YSGc3a05RbFRublNYSzk3T09GRjhmVHIwRGRCMlplV1Z6c3ZJZHVPOHpjalIvRVV1UHJsYlpDM0U4TTF0dktsM3ZEZz09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.7-alpha.8/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNDFRT2JENWZmdUFrY3k4SWhycHJXZzBVQzNxMHVNdFlTbkpabE1TaXpHbUpOSVZWLzRDUVpESHdja2xGd3FWYW9EVDJJOHhWbkE5WDhXeXlIWE9PbkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQyODgyCWZpbGU6R2x5cGguYXBwLnRhci5negpQVzEyalNjNXlvK2VDSUovbUJWeVVHNmxER0dzSGtCUjl5a1pTNmE3eS9NNXZxYmVtR2lmcy9jVCt6TFJwNXhyemFpYkV5S0NYNDRtbXlPUXBLUjZBQT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.7-alpha.7/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNDNsblIwdml1eFR4bk9jMkZndUhJa2dMbWYzRjdZTmxVeXJObG5TTnpFME82VFVyWTVXU3FLTUROVEpiaHFNZW10cmIwcHpWOVZnci9ab0pWa24xUEFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTU3MzQ5CWZpbGU6R2x5cGguYXBwLnRhci5negpaNmJrRTNUL0orQ3BhRFJBUG9YSGc3a05RbFRublNYSzk3T09GRjhmVHIwRGRCMlplV1Z6c3ZJZHVPOHpjalIvRVV1UHJsYlpDM0U4TTF0dktsM3ZEZz09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.7-alpha.8/Glyph_aarch64.app.tar.gz"
     }
   }
 }
