@@ -79,6 +79,10 @@ export const LIGHT_THEME_OPTIONS = [
 		label: "Tokyo Night Day",
 	},
 	{
+		id: "ursa",
+		label: "Ursa",
+	},
+	{
 		id: "zenbones-light",
 		label: "Zenbones",
 	},
