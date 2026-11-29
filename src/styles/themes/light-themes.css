@@ -805,7 +805,7 @@
 	--text-primary: #e4e6e9;
 	--text-secondary: rgba(228, 230, 233, 0.78);
 	--text-tertiary: #9aa0a7;
-	--text-placeholder: rgba(228, 230, 233, 0.42);
+	--text-placeholder: rgba(228, 230, 233, 0.64);
 	--text-inverse: #1f2124;
 	--text-accent: #e4e6e9;
 	--pill-contrast-fg: #f3f4f6;
@@ -841,6 +841,14 @@
 	--text-quaternary: var(--text-placeholder);
 	--text-error: var(--status-danger-fg);
 	--text-selection: color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+	--glyph-inline-color-gray: var(--palette-gray);
+	--glyph-inline-color-brown: color-mix(in oklab, var(--palette-orange) 58%, var(--palette-gray));
+	--glyph-inline-color-orange: var(--palette-orange);
+	--glyph-inline-color-yellow: var(--palette-yellow);
+	--glyph-inline-color-green: var(--palette-green);
+	--glyph-inline-color-blue: var(--palette-blue);
+	--glyph-inline-color-purple: var(--palette-purple);
+	--glyph-inline-color-red: var(--palette-red);
 	--status-info-fg: var(--palette-blue);
 	--status-success-fg: var(--palette-green);
 	--status-warning-fg: var(--palette-yellow);
