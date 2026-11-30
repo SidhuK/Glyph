@@ -52,6 +52,7 @@ Official builds include a **7-day free trial**, after which a one-time license f
 - **Export** — print or export any note to PDF or Word.
 - **Git sync** — optionally sync a space through your own Git remote.
 - **Optional AI** — chat with your notes using OpenAI, Anthropic, Gemini, OpenRouter, Ollama, or any OpenAI-compatible endpoint, or drive coding agents such as Claude Code and Codex from inside Glyph.
+- **Themes** — dozens of built-in light and dark themes, including Catppuccin, Gruvbox, Solarized, and Rose Pine.
 - **Localized** — English, German, Spanish, French, Japanese, Korean, Polish, and Brazilian Portuguese.
 
 ## Your data
