@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PDF reader pane</title><link rel="stylesheet" href="mock.css"></head>
+<body>
+<h1>Reader pane</h1>
+<p class="lead">Concept mockup. Outline on the left, the page with a selection bar and an area highlight, highlights panel on the right.</p>
+<div class="w">
+  <div class="tb"><span class="tab"><i class="ti ti-file-text"></i>Reading notes</span><span class="tab on"><i class="ti ti-file-type-pdf"></i>attention-paper</span><span style="margin-left:auto;display:flex;gap:10px;align-items:center"><i class="ti ti-search ic"></i><span>125%</span><i class="ti ti-columns-2 ic"></i><i class="ti ti-moon ic"></i><i class="ti ti-layout-sidebar-right ic" style="color:var(--text-accent)"></i></span></div>
+  <div style="display:grid;grid-template-columns:128px minmax(0,1fr) 212px">
+    <div style="border-right:0.5px solid var(--border);padding:8px 6px;background:var(--surface-0)">
+      <div style="display:flex;gap:4px;margin-bottom:8px"><span class="tab on" style="padding:2px 8px">Outline</span><span class="tab" style="padding:2px 8px">Pages</span></div>
+      <div class="ol">1 Introduction</div><div class="ol">2 Background</div><div class="ol" style="color:var(--text-primary)">3 Architecture</div>
+      <div class="ol" style="padding-left:16px">3.1 Encoder</div><div class="ol" style="padding-left:16px;background:var(--fill-ghost-selected);color:var(--text-primary)">3.2 Attention</div><div class="ol" style="padding-left:16px">3.3 Feed-forward</div>
+      <div class="ol">4 Why self-attention</div><div class="ol">5 Training</div><div class="ol">6 Results</div>
+    </div>
+    <div style="background:var(--surface-0);padding:12px 14px 10px;min-width:0">
+      <div class="pg">
+        <div style="font-family:var(--font-sans);font-weight:500;font-size:12px;margin-bottom:4px">3.2 Scaled dot-product attention</div>
+        The input consists of queries and keys of dimension d<sub>k</sub>. <span class="hy">We compute the dot products of the query with all keys, divide each by √d<sub>k</sub>, and apply a softmax.</span> <i class="ti ti-message-2" style="font-size:13px;color:#BA7517"></i> Additive attention uses a feed-forward network instead. <span style="background:var(--bg-accent)">For large values of d<sub>k</sub> the dot products grow large in magnitude</span>, <span class="hb">pushing the softmax into regions with small gradients.</span>
+        <div style="margin-top:8px;font-family:var(--font-sans)"><span class="pill"><span class="sw" style="background:#EF9F27"></span><span class="sw" style="background:#97C459"></span><span class="sw" style="background:#85B7EB"></span><span class="sw" style="background:#F09595"></span><span style="width:0.5px;height:14px;background:var(--border-strong)"></span><i class="ti ti-underline ic"></i><i class="ti ti-message-plus ic"></i><i class="ti ti-link ic"></i><i class="ti ti-sparkles ic"></i></span></div>
+        <div style="margin-top:14px;border:1.5px dashed #639922;border-radius:3px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:center;font-family:var(--font-sans);color:var(--text-secondary)"><span style="border:0.5px solid var(--border-strong);padding:4px 8px;border-radius:3px">MatMul</span><i class="ti ti-arrow-right"></i><span style="border:0.5px solid var(--border-strong);padding:4px 8px;border-radius:3px">Scale</span><i class="ti ti-arrow-right"></i><span style="border:0.5px solid var(--border-strong);padding:4px 8px;border-radius:3px">Softmax</span></div>
+        <div style="font-family:var(--font-sans);color:var(--text-muted);text-align:center;margin-top:4px">Figure 2 · area highlight</div>
+      </div>
+      <div style="text-align:center;margin-top:12px"><span class="pill"><i class="ti ti-pointer ic"></i><i class="ti ti-highlight ic" style="color:var(--text-accent)"></i><i class="ti ti-underline ic"></i><i class="ti ti-crop ic"></i><i class="ti ti-message-2 ic"></i><span style="width:0.5px;height:14px;background:var(--border-strong)"></span><i class="ti ti-chevron-up ic"></i><span style="color:var(--text-secondary)">4 of 15</span><i class="ti ti-chevron-down ic"></i></span></div>
+    </div>
+    <div style="border-left:0.5px solid var(--border);padding:10px;min-width:0">
+      <div style="display:flex;gap:4px;margin-bottom:8px"><span class="tab on" style="padding:2px 8px">Highlights 4</span><span class="tab" style="padding:2px 8px">Links 2</span></div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px"><span class="chip"><span class="sw" style="background:#EF9F27;width:8px;height:8px"></span>Key idea</span><span class="chip"><span class="sw" style="background:#85B7EB;width:8px;height:8px"></span>Question</span></div>
+      <div class="an"><b style="background:#EF9F27"></b><div>We compute the dot products of the query with all keys…<div style="color:var(--text-secondary);margin-top:3px"><i class="ti ti-message-2"></i> Core formula, reuse in talk</div><div class="meta"><span>p. 4</span><i class="ti ti-dots"></i></div></div></div>
+      <div class="an"><b style="background:#85B7EB"></b><div>pushing the softmax into regions with small gradients<div class="meta"><span>p. 4</span><i class="ti ti-dots"></i></div></div></div>
+      <div class="an"><b style="background:#97C459"></b><div style="color:var(--text-secondary)"><i class="ti ti-photo"></i> Figure 2<div class="meta"><span>p. 4 · area</span><i class="ti ti-dots"></i></div></div></div>
+      <div class="an" style="border:0"><b style="background:#F09595"></b><div>recurrent layers are slower when n &lt; d<div class="meta"><span>p. 6</span><i class="ti ti-dots"></i></div></div></div>
+      <button style="font-size:12px;width:100%;margin-top:6px"><i class="ti ti-file-export"></i> Extract to note</button>
+    </div>
+  </div>
+</div>
+</body></html>

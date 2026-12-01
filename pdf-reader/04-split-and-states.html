@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PDF split view and states</title><link rel="stylesheet" href="mock.css"></head>
+<body>
+<h1>Split view and smaller states</h1>
+<p class="lead">Concept mockup. Read on the left; quotes and figure crops land in the note with links back to the page.</p>
+<div class="w" style="margin-bottom:22px">
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+    <div style="border-right:0.5px solid var(--border)">
+      <div class="tb"><span class="tab on"><i class="ti ti-file-type-pdf"></i>attention-paper</span></div>
+      <div style="background:var(--surface-0);padding:12px;height:100%"><div class="pg">…divide each by √d<sub>k</sub>, and apply a softmax. <span class="hy" style="outline:2px solid var(--border-accent)">We compute the dot products of the query with all keys.</span> Additive attention uses a feed-forward network with a single hidden layer. <span class="hb">pushing the softmax into regions with small gradients.</span> To counteract this effect we scale the dot products.</div></div>
+    </div>
+    <div>
+      <div class="tb"><span class="tab on"><i class="ti ti-file-text"></i>Reading notes</span></div>
+      <div style="padding:14px 18px;line-height:1.6;font-size:13px">
+        <div style="font-size:17px;font-weight:500;margin-bottom:6px">Attention paper</div>
+        <div style="border-left:3px solid #EF9F27;padding:2px 0 2px 10px;margin:8px 0">We compute the dot products of the query with all keys.<div style="margin-top:4px"><span class="tag"><i class="ti ti-file-type-pdf"></i>attention-paper · p. 4</span></div></div>
+        <div style="color:var(--text-secondary)">Scaling keeps gradients usable at large d. Compare with <span style="color:var(--text-accent)">Additive attention</span>.</div>
+        <div style="border:0.5px solid var(--border-strong);border-radius:8px;margin-top:10px;overflow:hidden">
+          <div style="display:flex;gap:8px;align-items:center;justify-content:center;padding:12px;background:var(--surface-0);font-size:11px;color:var(--text-secondary)"><span style="border:0.5px solid var(--border-strong);padding:3px 7px;border-radius:3px">MatMul</span><i class="ti ti-arrow-right"></i><span style="border:0.5px solid var(--border-strong);padding:3px 7px;border-radius:3px">Scale</span><i class="ti ti-arrow-right"></i><span style="border:0.5px solid var(--border-strong);padding:3px 7px;border-radius:3px">Softmax</span></div>
+          <div style="padding:5px 10px;font-size:11px;color:var(--text-muted);border-top:0.5px solid var(--border);font-family:var(--font-mono)">![[attention-paper.pdf#page=4&amp;rect=…]]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+  <div class="sm">
+    <div style="color:var(--text-secondary);margin-bottom:8px">Annotations already in the file</div>
+    <div style="background:var(--bg-accent);color:var(--text-accent);border-radius:var(--radius);padding:8px 10px;line-height:1.5"><i class="ti ti-info-circle"></i> 3 highlights from Preview are shown read-only.<div style="margin-top:6px;font-weight:500">Import into Glyph</div></div>
+  </div>
+  <div class="sm">
+    <div style="color:var(--text-secondary);margin-bottom:6px">Export menu</div>
+    <div class="mi" style="background:var(--fill-ghost-hover)"><i class="ti ti-file-text ic"></i>Extract highlights to note</div>
+    <div class="mi"><i class="ti ti-copy ic"></i>Export annotated copy…</div>
+    <div class="mi"><i class="ti ti-device-floppy ic"></i>Write highlights into PDF…</div>
+  </div>
+  <div class="sm">
+    <div style="color:var(--text-secondary);margin-bottom:6px">Search palette</div>
+    <div style="border:0.5px solid var(--border-strong);border-radius:6px;padding:5px 8px;margin-bottom:6px"><i class="ti ti-search"></i> softmax</div>
+    <div style="color:var(--text-muted);font-size:11px;margin:4px 0">Notes</div><div class="mi" style="padding:3px 8px"><i class="ti ti-file-text ic"></i>Reading notes</div>
+    <div style="color:var(--text-muted);font-size:11px;margin:4px 0">PDF highlights</div><div class="mi" style="padding:3px 8px"><i class="ti ti-file-type-pdf ic"></i>attention-paper · p. 4</div>
+  </div>
+</div>
+</body></html>

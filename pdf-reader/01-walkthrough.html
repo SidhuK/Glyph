@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PDF reader walkthrough</title><link rel="stylesheet" href="mock.css"></head>
+<body>
+<h1>Reading a PDF in Glyph</h1>
+<p class="lead">Concept mockup. What you would do, one step at a time.</p>
+
+<div class="st"><div class="n">1</div><div>
+  <p class="cap">Click a PDF in the sidebar. It opens in a Glyph tab.</p>
+  <p class="sub">Today that click hands the file to Preview.</p>
+  <div class="fr" style="display:grid;grid-template-columns:170px minmax(0,1fr)">
+    <div style="background:var(--surface-0);padding:10px;border-right:0.5px solid var(--border)">
+      <div class="row"><i class="ti ti-folder"></i>Research</div>
+      <div class="row" style="padding-left:24px"><i class="ti ti-file-text"></i>Reading notes</div>
+      <div class="row" style="padding-left:24px;background:var(--fill-ghost-selected)"><i class="ti ti-file-type-pdf"></i>paper.pdf</div>
+    </div>
+    <div style="padding:14px;background:var(--surface-0)"><div class="pg">We compute the dot products of the query with all keys, divide each by the square root of the dimension, and apply a softmax.</div></div>
+  </div>
+</div></div>
+
+<div class="st"><div class="n">2</div><div>
+  <p class="cap">Select a sentence. Pick a colour.</p>
+  <p class="sub">A small bar appears over the selection. You can also add a comment.</p>
+  <div class="fr" style="padding:14px;background:var(--surface-0)"><div class="pg"><span style="background:var(--bg-accent)">We compute the dot products of the query with all keys</span>, divide each by the square root of the dimension, and apply a softmax.<div style="margin-top:8px;font-family:var(--font-sans)"><span class="pill" style="box-shadow:0 0 0 0.5px var(--border-strong)"><span class="sw" style="background:#EF9F27;box-shadow:0 0 0 2px var(--surface-2),0 0 0 3.5px var(--border-accent)"></span><span class="sw" style="background:#97C459"></span><span class="sw" style="background:#85B7EB"></span><span class="sw" style="background:#F09595"></span><i class="ti ti-message-plus" style="font-size:18px;color:var(--text-secondary)"></i></span></div></div></div>
+</div></div>
+
+<div class="st"><div class="n">3</div><div>
+  <p class="cap">Every highlight collects in a list beside the PDF.</p>
+  <p class="sub">Click one in the list and the PDF jumps to it.</p>
+  <div class="fr" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+    <div style="padding:14px;background:var(--surface-0)"><div class="pg"><span class="hy">We compute the dot products of the query with all keys</span>, divide each by the square root of the dimension, and apply a softmax.</div></div>
+    <div style="padding:12px;border-left:0.5px solid var(--border)">
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">Highlights</div>
+      <div style="display:grid;grid-template-columns:3px minmax(0,1fr);gap:8px"><b style="background:#EF9F27;border-radius:2px"></b><div>We compute the dot products of the query with all keys<div style="font-size:12px;color:var(--text-muted);margin-top:3px">Page 4</div></div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="st"><div class="n">4</div><div>
+  <p class="cap">Send a highlight to a note. It arrives as a quote with a link back.</p>
+  <p class="sub">Clicking "paper · p. 4" in the note reopens the PDF at that exact spot.</p>
+  <div class="fr" style="padding:14px 18px">
+    <div style="font-size:16px;font-weight:500;margin-bottom:8px">Reading notes</div>
+    <div style="border-left:3px solid #EF9F27;padding:2px 0 2px 12px;line-height:1.6">We compute the dot products of the query with all keys<div style="margin-top:5px"><span class="tag"><i class="ti ti-file-type-pdf"></i>paper · p. 4</span></div></div>
+    <div style="color:var(--text-secondary);margin-top:10px">My own thoughts go here, in a normal note.</div>
+  </div>
+</div></div>
+
+<div class="st"><div class="n">5</div><div>
+  <p class="cap">Search finds your highlights too.</p>
+  <p class="sub">Not only notes: anything you highlighted in any PDF.</p>
+  <div class="fr" style="padding:10px">
+    <div style="border:0.5px solid var(--border-strong);border-radius:6px;padding:6px 10px;margin-bottom:6px"><i class="ti ti-search"></i> dot products</div>
+    <div class="row"><i class="ti ti-file-text"></i>Reading notes</div>
+    <div class="row" style="background:var(--fill-ghost-hover)"><i class="ti ti-file-type-pdf"></i>paper · p. 4 <span style="color:var(--text-muted)">· highlight</span></div>
+  </div>
+</div></div>
+</body></html>

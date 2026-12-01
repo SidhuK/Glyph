@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PDF highlight storage</title><link rel="stylesheet" href="mock.css"></head>
+<body>
+<h1>Where highlights are saved</h1>
+<p class="lead">Concept mockup. The proposal leaves three plain files in the folder.</p>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px">
+  <div class="file"><i class="ti ti-file-type-pdf" style="color:var(--text-danger)"></i><div class="fn">paper.pdf</div><div class="fd">The original PDF. Glyph never changes it.</div></div>
+  <div class="file" style="border:2px solid var(--border-accent)"><i class="ti ti-highlight" style="color:var(--text-accent)"></i><div class="fn">paper.pdf.annotations.json</div><div class="fd">New. A small text file listing the highlights. Hidden in the sidebar.</div></div>
+  <div class="file"><i class="ti ti-file-text"></i><div class="fn">Reading notes.md</div><div class="fd">The note, with quotes that link to the PDF.</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  <div class="file opt" style="border:2px solid var(--border-accent)">
+    <h2>Separate file next to the PDF <span class="rec">Proposed</span></h2>
+    <ul><li>The PDF is never rewritten</li><li>Tiny text file, syncs cleanly through git</li><li>Preview shows the highlights only after "Export annotated copy"</li></ul>
+  </div>
+  <div class="file opt">
+    <h2>Inside the PDF itself</h2>
+    <ul><li>Preview and other apps show highlights automatically</li><li>Every highlight rewrites the PDF</li><li>Bloats git history; sync conflicts can't be merged</li></ul>
+  </div>
+</div>
+</body></html>
