@@ -1,3 +1,4 @@
+import type { UiWindowFrame } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 interface AppearancePreviewFrameProps {
@@ -84,6 +85,32 @@ export function AppearanceLayoutPreview({ layout }: { layout: "default" | "folio
 						<span className="settingsLayoutPreviewTitle" />
 						<span className="settingsAppearancePreviewLine" />
 						<span className="settingsAppearancePreviewLine is-short" />
+					</span>
+				</span>
+			</span>
+		</span>
+	);
+}
+
+export function AppearanceWindowFramePreview({ frame }: { frame: UiWindowFrame }) {
+	return (
+		<span className="settingsAppearancePreview" aria-hidden="true">
+			<span className="settingsAppearancePreviewPane settingsLayoutPreviewPane">
+				<AppearancePreviewChrome />
+				<span className={cn("settingsLayoutPreviewWorkspace", frame === "frame" && "is-framed")}>
+					<span className="settingsLayoutPreviewSidebar">
+						<span className="settingsAppearancePreviewLine is-active" />
+						<span className="settingsAppearancePreviewLine" />
+						<span className="settingsAppearancePreviewLine is-short" />
+					</span>
+					<span className="settingsLayoutPreviewEditor">
+						<span className="settingsLayoutPreviewTitle" />
+						<span className="settingsAppearancePreviewLine" />
+						<span className="settingsAppearancePreviewLine is-short" />
+					</span>
+					<span className="settingsLayoutPreviewInfo">
+						<span className="settingsAppearancePreviewLine is-short" />
+						<span className="settingsAppearancePreviewLine" />
 					</span>
 				</span>
 			</span>

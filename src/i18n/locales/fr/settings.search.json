@@ -206,6 +206,12 @@
 				"translucent"
 			]
 		},
+		"appearance-window-frame": {
+			"title": "Cadre de fenêtre",
+			"section": "Disposition",
+			"description": "Encadrez l’éditeur avec les barres latérales, ou laissez-le occuper tout l’espace.",
+			"keywords": ["cadre", "sans cadre", "bordure", "disposition", "frame"]
+		},
 		"appearance-custom-themes": {
 			"title": "Importer un thème",
 			"section": "Thèmes personnalisés",

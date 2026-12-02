@@ -794,8 +794,17 @@
 	--glass-bg: rgba(255, 255, 255, 0.84);
 }
 
-:root.light[data-light-theme="ursa"] :is(.sidebarContentRoot, .settingsDialogNav) {
+:root.light[data-light-theme="ursa"] {
+	--window-frame-surface: var(--bg-sidebar);
+}
+
+:root.light[data-light-theme="ursa"] :is(.sidebarContentRoot, .settingsDialogNav),
+:root.light[data-light-theme="ursa"][data-window-frame="frame"] .notesInfoSidebarHost,
+:root.light[data-light-theme="ursa"]
+	.appShell:not(.appShellSidebarCollapsed)
+	> .windowChromeActions {
 	color-scheme: dark;
+	color: var(--text-primary);
 	background: var(--bg-sidebar);
 	--bg-primary: #34383e;
 	--bg-secondary: #303338;
@@ -856,4 +865,19 @@
 	--status-success-bg: color-mix(in srgb, var(--status-success-fg) 18%, transparent);
 	--status-danger-bg: color-mix(in srgb, var(--status-danger-fg) 20%, transparent);
 	--status-danger-border: color-mix(in srgb, var(--status-danger-fg) 40%, transparent);
+	--editor-body-color: color-mix(in srgb, var(--text-primary) 96%, var(--text-secondary));
+	--ai-accent-chat: var(--palette-blue);
+	--ai-accent-create: var(--palette-red);
+	--callout-info: var(--palette-blue);
+	--callout-tip: var(--palette-green);
+	--callout-warning: var(--palette-yellow);
+	--callout-error: var(--palette-red);
+	--feedback-error-bg: color-mix(in srgb, var(--status-danger-fg) 12%, var(--bg-primary));
+	--glyph-inline-highlight-yellow: color-mix(in srgb, var(--palette-yellow) 24%, transparent);
+	--glyph-inline-highlight-blue: color-mix(in srgb, var(--palette-blue) 20%, transparent);
+	--glyph-inline-highlight-green: color-mix(in srgb, var(--palette-green) 22%, transparent);
+	--glyph-inline-highlight-red: color-mix(in srgb, var(--palette-red) 18%, transparent);
+	--popover: color-mix(in srgb, var(--bg-primary) 96%, var(--bg-secondary));
+	--popover-foreground: var(--text-primary);
+	--border: var(--border-default);
 }

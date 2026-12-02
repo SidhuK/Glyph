@@ -47,6 +47,7 @@ import type {
 	SpaceScopedSettings,
 	ThemeMode,
 	UiCornerRadiusStyle,
+	UiWindowFrame,
 	UiFontFamily,
 	UiFontSize,
 } from "./model";
@@ -82,6 +83,8 @@ const DEFAULT_ATTACHMENT_STORAGE_MODE: AttachmentStorageMode = "note-folder";
 export const MAX_SIDEBAR_FOLDER_TABS = 3;
 
 export const DEFAULT_UI_CORNER_RADIUS_STYLE: UiCornerRadiusStyle = "default";
+
+export const DEFAULT_UI_WINDOW_FRAME: UiWindowFrame = "frameless";
 
 type SettingDiscovery =
 	| { readonly kind: "search"; readonly id: string }
@@ -272,6 +275,10 @@ export function isFocusMode(value: unknown): value is FocusMode {
 
 export function isUiCornerRadiusStyle(value: unknown): value is UiCornerRadiusStyle {
 	return value === "default" || value === "sharp" || value === "round";
+}
+
+export function isUiWindowFrame(value: unknown): value is UiWindowFrame {
+	return value === "frame" || value === "frameless";
 }
 
 function normalizeUiFontFamily(
@@ -529,6 +536,15 @@ export const DURABLE_SETTINGS = {
 		parse: (value) => (isUiCornerRadiusStyle(value) ? parsed(value) : INVALID_PARSE_RESULT),
 		read: (settings) => settings.ui.cornerRadiusStyle,
 		change: (value) => ({ ui: { cornerRadiusStyle: value } }),
+	}),
+	windowFrame: defineApplicationSetting({
+		key: "ui.windowFrame",
+		defaultValue: DEFAULT_UI_WINDOW_FRAME,
+		discovery: searchable("appearance-window-frame"),
+		normalize: (value) => (isUiWindowFrame(value) ? value : DEFAULT_UI_WINDOW_FRAME),
+		parse: (value) => (isUiWindowFrame(value) ? parsed(value) : INVALID_PARSE_RESULT),
+		read: (settings) => settings.ui.windowFrame,
+		change: (value) => ({ ui: { windowFrame: value } }),
 	}),
 	showToc: booleanSetting({
 		key: "ui.showToc",

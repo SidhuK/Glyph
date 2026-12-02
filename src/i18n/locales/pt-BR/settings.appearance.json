@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Moldura da janela",
+			"description": "Emoldure o editor com as barras laterais ou deixe-o ir de ponta a ponta.",
+			"ariaLabel": "Moldura da janela",
+			"options": {
+				"frameless": {
+					"label": "Sem moldura",
+					"description": "O editor vai de ponta a ponta entre as barras laterais."
+				},
+				"frame": {
+					"label": "Moldura",
+					"description": "As barras laterais envolvem o editor em uma moldura arredondada e recuada."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Ordenação padrão do Folio",
 			"description": "Escolha a ordem inicial dos arquivos na lista de notas do Folio.",

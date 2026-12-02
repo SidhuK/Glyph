@@ -25,6 +25,7 @@ export type AttachmentStorageMode =
 	| "note-folder"
 	| "note-subfolder";
 export type UiCornerRadiusStyle = "default" | "sharp" | "round";
+export type UiWindowFrame = "frame" | "frameless";
 export type UiFontFamily = string;
 export type UiFontSize = number;
 export type EditorWidthMode = "compact" | "comfortable" | "wide";
@@ -243,6 +244,7 @@ export interface AppSettings {
 		appIcon: "default" | "blue-star" | "blue-glyph" | "confetti-star" | "blueprint";
 		translucentApp: boolean;
 		cornerRadiusStyle: UiCornerRadiusStyle;
+		windowFrame: UiWindowFrame;
 		showToc: boolean;
 		showFileTreeFolderCounts: boolean;
 		showNonMarkdownFiles: boolean;

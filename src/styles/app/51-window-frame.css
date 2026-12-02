@@ -1,0 +1,60 @@
+:root {
+	--window-frame-surface: color-mix(in srgb, var(--bg-sidebar) 42%, transparent);
+}
+
+:root[data-translucent-app-frame="false"] {
+	--window-frame-surface: var(--bg-sidebar);
+}
+
+:root[data-window-frame="frame"] .appShell {
+	--window-frame-gap: 6px;
+	--window-frame-radius: var(--radius-lg);
+	--window-frame-inset-top: var(--window-frame-gap);
+
+	background: var(--window-frame-surface);
+}
+
+:root[data-window-frame="frame"] .appShell .sidebarContentRoot {
+	background: transparent;
+}
+
+:root[data-window-frame="frame"] .appShell .mainArea:has(> .canvasWrapper) {
+	padding: var(--window-frame-gap);
+	border-width: 0;
+	background: transparent;
+}
+
+:root[data-window-frame="frame"] .appShell .canvasWrapper {
+	border-radius: var(--window-frame-radius);
+	background: var(--bg-canvas, var(--bg-primary));
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--border-default) 72%, transparent),
+		0 1px 3px color-mix(in srgb, #000 6%, transparent);
+}
+
+:root.dark[data-window-frame="frame"] .appShell .canvasWrapper {
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--border-default) 88%, transparent),
+		0 1px 3px color-mix(in srgb, #000 28%, transparent);
+}
+
+:root[data-window-frame="frame"] .appShell .mainTabsBar {
+	--main-tabs-top-padding: 0px;
+
+	height: calc(var(--header-height) - var(--window-frame-inset-top));
+}
+
+:root[data-window-frame="frame"] .appShell .notesInfoSidebarHost[data-open="true"] {
+	border-left-color: transparent;
+	background: transparent;
+}
+
+:root[data-window-frame="frame"] .appShell .markdownEditorInfoHeader {
+	background: transparent;
+}
+
+:root.dark[data-window-frame="frame"]
+	.appShell:not(.appShellSidebarCollapsed)
+	.sidebarResizeHandle::before {
+	background: transparent;
+}

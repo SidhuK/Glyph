@@ -425,3 +425,31 @@
 		transform: translateY(0);
 	}
 }
+
+.settingsLayoutPreviewInfo {
+	display: flex;
+	flex: 0 0 22%;
+	flex-direction: column;
+	min-width: 0;
+	gap: 2px;
+	padding: 3px 2px;
+	border-left: 1px solid color-mix(in srgb, var(--border-light) 58%, transparent);
+	background: color-mix(in srgb, var(--bg-tertiary) 78%, transparent);
+}
+
+.settingsLayoutPreviewWorkspace.is-framed {
+	background: color-mix(in srgb, var(--bg-tertiary) 78%, transparent);
+}
+
+.settingsLayoutPreviewWorkspace.is-framed .settingsLayoutPreviewSidebar,
+.settingsLayoutPreviewWorkspace.is-framed .settingsLayoutPreviewInfo {
+	border: 0;
+	background: transparent;
+}
+
+.settingsLayoutPreviewWorkspace.is-framed .settingsLayoutPreviewEditor {
+	margin: 2px 0;
+	border-radius: var(--radius-2xs);
+	background: var(--bg-primary);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--border-default) 72%, transparent);
+}

@@ -68,19 +68,6 @@
 	-webkit-app-region: drag;
 }
 
-/* One row from the traffic lights to the right edge, holding the update pill. */
-.sidebarActions {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	position: absolute;
-	top: var(--window-control-toggle-top);
-	left: var(--window-control-toggle-offset);
-	right: 10px;
-	transform: translateY(-50%);
-	z-index: 30;
-}
-
 .windowChromeUpdateButton {
 	display: inline-flex;
 	gap: 3px;

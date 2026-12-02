@@ -200,6 +200,12 @@
 				"translucent"
 			]
 		},
+		"appearance-window-frame": {
+			"title": "Moldura da janela",
+			"section": "Layout",
+			"description": "Emoldure o editor com as barras laterais ou deixe-o ir de ponta a ponta.",
+			"keywords": ["moldura", "sem moldura", "borda", "layout", "frame"]
+		},
 		"appearance-custom-themes": {
 			"title": "Importar tema",
 			"section": "Temas personalizados",

@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Fensterrahmen",
+			"description": "Rahme den Editor mit den Seitenleisten ein oder lass ihn bis zum Rand laufen.",
+			"ariaLabel": "Fensterrahmen",
+			"options": {
+				"frameless": {
+					"label": "Rahmenlos",
+					"description": "Der Editor reicht zwischen den Seitenleisten bis zum Rand."
+				},
+				"frame": {
+					"label": "Rahmen",
+					"description": "Die Seitenleisten umgeben den Editor mit einem eingerückten, abgerundeten Rahmen."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Standard-Sortierung in Folio",
 			"description": "Lege die anfängliche Reihenfolge der Dateien in der Folio-Notizenliste fest.",

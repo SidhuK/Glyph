@@ -9,6 +9,7 @@ import { AppearanceCornerRadiusCard } from "./AppearanceCornerRadiusCard";
 import { AppearanceCustomThemesCard } from "./AppearanceCustomThemesCard";
 import { AppearanceLayoutPreview } from "./AppearancePreviewFrame";
 import { AppearanceThemeCard } from "./AppearanceThemeCard";
+import { AppearanceWindowFrameRow } from "./AppearanceWindowFrameRow";
 import { fileTreeSortOptions } from "./FileTreeSettingsSection";
 import { SettingsRow, SettingsSection, SettingsToggle } from "./SettingsScaffold";
 import { SettingsSegmentedPicker } from "./SettingsSegmentedPicker";
@@ -117,6 +118,7 @@ export function AppearanceSettingsPane() {
 							renderPreview={(layout) => <AppearanceLayoutPreview layout={layout} />}
 						/>
 					</SettingsRow>
+					<AppearanceWindowFrameRow />
 					<SettingsRow
 						label={t("layout.folioSort.label")}
 						description={t("layout.folioSort.description")}

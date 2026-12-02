@@ -24,7 +24,11 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: calc(var(--window-control-toggle-top) - var(--folio-title-row-height) / 2) 12px 0 6px;
+	padding: calc(
+			var(--window-control-toggle-top) - var(--window-frame-inset-top) -
+				var(--folio-title-row-height) / 2
+		)
+		12px 0 6px;
 }
 
 .folioNotesTitleRow {

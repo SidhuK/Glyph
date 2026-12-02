@@ -68,6 +68,7 @@ import { isMarkdownPath, parentDir } from "../../utils/path";
 import type { SettingsTab } from "../settings/settingsConfig";
 import type { Command } from "./CommandPalette";
 import type { PaletteLaunchMode } from "./commandPaletteHelpers";
+import { TOGGLE_SIDEBAR_SHORTCUT } from "./SidebarToggleButton";
 import { buildEditorCommands } from "./editorCommands";
 import { useNoteCollectionCommands } from "./useNoteCollectionCommands";
 import { useTagRefactorCommands } from "./useTagRefactorCommands";
@@ -693,7 +694,7 @@ export function useAppCommands({
 			{
 				id: "toggle-sidebar",
 				icon: <HugeiconsIcon icon={SidebarLeftIcon} size="var(--icon-lg)" />,
-				shortcut: { meta: true, shift: true, key: "b" },
+				shortcut: TOGGLE_SIDEBAR_SHORTCUT,
 				action: () => setSidebarCollapsed(!sidebarCollapsed),
 			},
 			{

@@ -5,6 +5,7 @@ import {
 	type UiCornerRadiusStyle,
 	type UiFontFamily,
 	type UiFontSize,
+	type UiWindowFrame,
 } from "./settings";
 import { asUiDarkThemeId, asUiLightThemeId } from "./uiThemes";
 
@@ -165,6 +166,10 @@ export function applyUiSurfacePreferences(options: { translucentApp: boolean }):
 	root.dataset.translucentSidebar = String(options.translucentApp);
 	root.dataset.translucentAppFrame = String(options.translucentApp);
 	root.dataset.translucentAiPanel = String(options.translucentApp);
+}
+
+export function applyUiWindowFrame(frame: UiWindowFrame): void {
+	document.documentElement.dataset.windowFrame = frame;
 }
 
 export function applyEditorWidthMode(mode: EditorWidthMode): void {

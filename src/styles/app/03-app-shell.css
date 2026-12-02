@@ -5,6 +5,7 @@
 	--window-control-toggle-offset: 78px;
 	--window-control-toggle-top: calc((var(--header-height) + 6px) / 2);
 	--collapsed-sidebar-top-reserve: calc(var(--window-control-toggle-offset) + 38px);
+	--window-frame-inset-top: 0px;
 
 	isolation: isolate;
 	display: flex;
@@ -227,15 +228,43 @@ body:has(.indexingNotice) [data-sileo-viewport][data-position="top-center"] {
 	z-index: 1;
 }
 
-.sidebarCollapsedToggle {
+.windowChromeActions {
 	position: absolute;
 	top: var(--window-control-toggle-top);
 	left: var(--window-control-toggle-offset);
 	transform: translateY(-50%);
-	z-index: 3;
+	z-index: 8;
 	display: flex;
 	align-items: center;
 	gap: 6px;
+}
+
+.windowChromeSidebarToggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--text-secondary);
+	line-height: 0;
+	cursor: pointer;
+	transition:
+		color 120ms ease,
+		background-color 120ms ease;
+}
+
+.windowChromeSidebarToggle:hover {
+	color: var(--text-primary);
+	background: var(--bg-hover);
+}
+
+.windowChromeSidebarToggle:focus-visible {
+	outline: 2px solid var(--border-focus);
+	outline-offset: 2px;
 }
 
 .appShell.appShellSidebarCollapsed .mainArea {

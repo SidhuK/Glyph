@@ -161,6 +161,14 @@ const editableDefinitions: readonly EditablePaletteSettingDefinition[] = [
 		control: "toggle",
 	},
 	{
+		...bindApplicationSetting(DURABLE_SETTINGS.windowFrame),
+		control: "choice",
+		options: (["frameless", "frame"] as const).map((frame) => ({
+			value: frame,
+			label: () => i18n.t(`settings.appearance:layout.windowFrame.options.${frame}.label`),
+		})),
+	},
+	{
 		...bindApplicationSetting(DURABLE_SETTINGS.fontFamily),
 		control: "text",
 	},

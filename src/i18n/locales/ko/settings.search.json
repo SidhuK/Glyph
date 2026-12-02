@@ -180,6 +180,12 @@
 			"section": "모드",
 			"keywords": ["창", "유리", "블러", "반투명", "window", "glass", "blur", "translucent"]
 		},
+		"appearance-window-frame": {
+			"title": "창 프레임",
+			"section": "레이아웃",
+			"description": "사이드바로 편집기를 감싸거나 가장자리까지 채웁니다.",
+			"keywords": ["프레임", "테두리", "레이아웃", "frame", "frameless"]
+		},
 		"appearance-custom-themes": {
 			"title": "테마 가져오기",
 			"section": "사용자 지정 테마",

@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Cadre de fenêtre",
+			"description": "Encadrez l’éditeur avec les barres latérales, ou laissez-le occuper tout l’espace.",
+			"ariaLabel": "Cadre de fenêtre",
+			"options": {
+				"frameless": {
+					"label": "Sans cadre",
+					"description": "L’éditeur s’étend d’un bord à l’autre entre les barres latérales."
+				},
+				"frame": {
+					"label": "Cadre",
+					"description": "Les barres latérales entourent l’éditeur d’un cadre arrondi en retrait."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Tri par défaut de Folio",
 			"description": "Choisissez l’ordre initial des fichiers dans la liste de notes Folio.",

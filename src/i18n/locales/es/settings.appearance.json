@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Marco de ventana",
+			"description": "Enmarca el editor con las barras laterales o deja que ocupe de borde a borde.",
+			"ariaLabel": "Marco de ventana",
+			"options": {
+				"frameless": {
+					"label": "Sin marco",
+					"description": "El editor ocupa de borde a borde entre las barras laterales."
+				},
+				"frame": {
+					"label": "Marco",
+					"description": "Las barras laterales rodean el editor con un marco redondeado y hundido."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Orden predeterminado de Folio",
 			"description": "Elige el orden inicial de los archivos en la lista de notas de Folio.",

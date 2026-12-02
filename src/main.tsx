@@ -24,6 +24,7 @@ import {
 	applyUiSurfacePreferences,
 	applyUiThemeSelection,
 	applyUiTypography,
+	applyUiWindowFrame,
 } from "./lib/appearance";
 import { applyCustomThemes } from "./lib/customThemeCss";
 import { type CustomTheme, normalizeCustomThemes } from "./lib/customThemes";
@@ -32,7 +33,12 @@ import { isEditorViewMode, setCachedDefaultEditorViewMode } from "./lib/editorMo
 import { applyEditorHeadingPalette, isHeadingPaletteId } from "./lib/headingPalettes";
 import { queryClient } from "./lib/queryClient";
 import type { UiCornerRadiusStyle, UiDarkThemeId, UiLightThemeId } from "./lib/settings";
-import { isUiCornerRadiusStyle, loadSettings, reloadFromDisk } from "./lib/settings";
+import {
+	isUiCornerRadiusStyle,
+	isUiWindowFrame,
+	loadSettings,
+	reloadFromDisk,
+} from "./lib/settings";
 import { invoke } from "./lib/tauri";
 import { useTauriEvent } from "./lib/tauriEvents";
 import { isUiDarkThemeId, isUiLightThemeId } from "./lib/uiThemes";
@@ -96,6 +102,7 @@ function ThemeAndTypographyBridge() {
 				setCornerRadiusStyle(settings.ui.cornerRadiusStyle);
 				applyEditorHeadingPalette(settings.editor.headingPaletteId);
 				applyEditorWidthMode(settings.editor.editorWidthMode);
+				applyUiWindowFrame(settings.ui.windowFrame);
 				void invoke("index_set_people_mentions_as_tags_enabled", {
 					enabled: settings.editor.enablePeopleMentionsAsTags,
 				}).catch(() => {});
@@ -170,6 +177,9 @@ function ThemeAndTypographyBridge() {
 		}
 		if (isUiCornerRadiusStyle(payload.ui?.cornerRadiusStyle)) {
 			setCornerRadiusStyle(payload.ui.cornerRadiusStyle);
+		}
+		if (isUiWindowFrame(payload.ui?.windowFrame)) {
+			applyUiWindowFrame(payload.ui.windowFrame);
 		}
 		if (
 			payload.editor?.editorWidthMode === "compact" ||

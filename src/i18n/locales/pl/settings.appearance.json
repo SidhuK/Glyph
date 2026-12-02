@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Ramka okna",
+			"description": "Otocz edytor ramką z pasków bocznych lub pozwól mu sięgać krawędzi.",
+			"ariaLabel": "Ramka okna",
+			"options": {
+				"frameless": {
+					"label": "Bez ramki",
+					"description": "Edytor sięga od krawędzi do krawędzi między paskami bocznymi."
+				},
+				"frame": {
+					"label": "Ramka",
+					"description": "Paski boczne otaczają edytor wklęsłą, zaokrągloną ramką."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Domyślne sortowanie Folio",
 			"description": "Wybierz początkową kolejność plików na liście notatek Folio.",

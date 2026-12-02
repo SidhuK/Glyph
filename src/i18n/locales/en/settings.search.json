@@ -199,6 +199,12 @@
 			"section": "Mode",
 			"keywords": ["window", "glass", "blur", "translucent"]
 		},
+		"appearance-window-frame": {
+			"title": "Window frame",
+			"section": "Layout",
+			"description": "Frame the editor with the sidebars, or let it run edge to edge.",
+			"keywords": ["frame", "frameless", "border", "inset", "card", "layout"]
+		},
 		"appearance-custom-themes": {
 			"title": "Import theme",
 			"section": "Custom themes",

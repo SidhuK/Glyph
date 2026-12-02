@@ -116,6 +116,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "Window frame",
+			"description": "Frame the editor with the sidebars, or let it run edge to edge.",
+			"ariaLabel": "Window frame",
+			"options": {
+				"frameless": {
+					"label": "Frameless",
+					"description": "The editor runs edge to edge between the sidebars."
+				},
+				"frame": {
+					"label": "Frame",
+					"description": "The sidebars wrap the editor in an inset, rounded frame."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Default Folio sorting",
 			"description": "Choose the initial order of files in the Folio notes list.",
