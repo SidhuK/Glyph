@@ -6,16 +6,8 @@ export function createMarkdownFenceTracker(): MarkdownFenceTracker {
 	return { activeFence: null };
 }
 
-const LIST_MARKERS_RE = /^(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)+/;
-const OPENING_FENCE_RE = /^(`{3,}(?=[^`]*$)|~{3,})/;
-
 function matchMarkdownCodeFence(line: string): string | null {
 	const match = line.trim().match(/^(`{3,}|~{3,})/);
-	return match ? match[1] : null;
-}
-
-function matchOpeningCodeFence(line: string): string | null {
-	const match = line.trim().replace(LIST_MARKERS_RE, "").match(OPENING_FENCE_RE);
 	return match ? match[1] : null;
 }
 
@@ -25,13 +17,13 @@ function isClosingFenceFor(openFence: string, closeFence: string): boolean {
 }
 
 export function updateMarkdownFenceTracker(line: string, tracker: MarkdownFenceTracker): boolean {
-	if (tracker.activeFence === null) {
-		tracker.activeFence = matchOpeningCodeFence(line);
-		return tracker.activeFence !== null;
-	}
-
 	const fence = matchMarkdownCodeFence(line);
 	if (!fence) return false;
+
+	if (tracker.activeFence === null) {
+		tracker.activeFence = fence;
+		return true;
+	}
 
 	// A closing fence cannot carry an info string, so "```js" inside a block is code.
 	if (isClosingFenceFor(tracker.activeFence, fence) && line.trim() === fence) {

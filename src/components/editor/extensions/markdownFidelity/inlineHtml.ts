@@ -46,6 +46,8 @@ function htmlTagMark(name: string, tag: string) {
 	});
 }
 
+const HTML_MARK_TAGS: ReadonlySet<string> = new Set(["kbd", "sub", "sup"]);
+
 export const KeyboardInput = htmlTagMark("kbd", "kbd");
 export const Subscript = htmlTagMark("subscript", "sub");
 export const Superscript = htmlTagMark("superscript", "sup");
@@ -101,6 +103,7 @@ function tokenizeInlineTag(
 	const name = (TAG_NAME_RE.exec(raw)?.[1] ?? "").toLowerCase();
 	if (HTML_BREAK_RE.test(raw)) return { type: "br", raw, text: raw };
 	if (EMPHASIS_TOKEN_TYPE.has(name)) return emphasisElementToken(source, name, lexer);
+	if (HTML_MARK_TAGS.has(name) && !raw.startsWith("</")) return glyphElementToken(source, name);
 	if (TAGS_WITH_EDITOR_SUPPORT.has(name)) return undefined;
 	if (GLYPH_DATA_ATTRIBUTE_RE.test(raw)) return glyphElementToken(source, name);
 	return { type: "inlineHtmlTag", raw, text: raw };
