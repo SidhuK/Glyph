@@ -11,11 +11,17 @@ interface ItemLead {
 	keepsSameLineNumber: boolean;
 }
 
+function startsWithEmptyItem(list: JSONContent): boolean {
+	const lead = list.content?.[0]?.content?.[0];
+	return !lead || (lead.type === "paragraph" && !lead.content?.length);
+}
+
 function canInterruptParagraph(child: JSONContent): boolean {
-	if (child.type === "bulletList" || child.type === "codeBlock") return true;
+	if (child.type === "codeBlock") return true;
 	const style = readListStyle(child.attrs);
 	if (child.type === "taskList") return !style.ordered || style.start === 1;
-	return child.type === "orderedList" && style.start === 1;
+	if (startsWithEmptyItem(child)) return false;
+	return child.type === "bulletList" || (child.type === "orderedList" && style.start === 1);
 }
 
 function childSeparator(previous: JSONContent | undefined, child: JSONContent): string {

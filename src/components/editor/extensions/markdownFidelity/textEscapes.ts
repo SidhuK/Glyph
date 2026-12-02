@@ -106,8 +106,9 @@ export function relaxMarkdownEscapes(encoded: string, node: JSONContent): string
 	if (!encoded.includes("\\")) return encoded;
 	const boundary = textBoundaryOf(node) ?? UNKNOWN_BOUNDARY;
 	const units = toUnits(encoded);
-	const urlInterior = urlInteriorIndexes(units);
-	const brackets = hasLinkMark(node) ? null : bracketKeeps(units, boundary);
+	const linked = hasLinkMark(node);
+	const urlInterior = linked ? new Set<number>() : urlInteriorIndexes(units);
+	const brackets = linked ? null : bracketKeeps(units, boundary);
 	return units
 		.map((unit, index) => {
 			if (!unit.escaped) return unit.char;

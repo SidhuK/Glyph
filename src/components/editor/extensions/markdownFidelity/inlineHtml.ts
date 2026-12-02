@@ -4,12 +4,12 @@ import { INLINE_TAG_RE } from "./htmlSyntax";
 const TAG_NAME_RE = /^<\/?([A-Za-z][A-Za-z0-9-]*)/;
 const INLINE_TAG_START_RE = /<\/?[A-Za-z]/;
 const HTML_BREAK_RE = /^<br\s*\/?>$/i;
-const EMPHASIS_TOKEN_TYPE: Record<string, string> = {
-	b: "strong",
-	strong: "strong",
-	i: "em",
-	em: "em",
-};
+const EMPHASIS_TOKEN_TYPE: ReadonlyMap<string, string> = new Map([
+	["b", "strong"],
+	["strong", "strong"],
+	["i", "em"],
+	["em", "em"],
+]);
 const GLYPH_DATA_ATTRIBUTE_RE = /\sdata-glyph-/i;
 const TAGS_WITH_EDITOR_SUPPORT: ReadonlySet<string> = new Set([
 	"a",
@@ -63,7 +63,7 @@ function emphasisElementToken(
 	name: string,
 	lexer: MarkdownLexerConfiguration,
 ): MarkdownToken | undefined {
-	const type = EMPHASIS_TOKEN_TYPE[name];
+	const type = EMPHASIS_TOKEN_TYPE.get(name);
 	const element = new RegExp(`^<${name}>((?:(?!<\\/?${name}\\b)[\\s\\S])+?)</${name}>`).exec(
 		source,
 	);
@@ -80,7 +80,7 @@ function tokenizeInlineTag(
 	if (!raw) return undefined;
 	const name = (TAG_NAME_RE.exec(raw)?.[1] ?? "").toLowerCase();
 	if (HTML_BREAK_RE.test(raw)) return { type: "br", raw, text: raw };
-	if (EMPHASIS_TOKEN_TYPE[name]) return emphasisElementToken(source, name, lexer);
+	if (EMPHASIS_TOKEN_TYPE.has(name)) return emphasisElementToken(source, name, lexer);
 	if (TAGS_WITH_EDITOR_SUPPORT.has(name)) return undefined;
 	if (GLYPH_DATA_ATTRIBUTE_RE.test(raw)) return glyphElementToken(source, name);
 	return { type: "inlineHtmlTag", raw, text: raw };

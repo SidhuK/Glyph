@@ -20,7 +20,9 @@ function findTaskShortcut(
 	paragraph: ProseMirrorNode,
 	pos: number,
 ): TaskShortcutMatch | null {
-	const match = paragraph.firstChild?.text?.match(TASK_PREFIX_PATTERN);
+	const prefix = paragraph.firstChild;
+	if (prefix?.marks.some((mark) => mark.type.spec.code)) return null;
+	const match = prefix?.text?.match(TASK_PREFIX_PATTERN);
 	if (!match) return null;
 	const $paragraph = doc.resolve(pos);
 	const listDepth = $paragraph.depth - 1;
