@@ -199,6 +199,12 @@
 				"translucent"
 			]
 		},
+		"appearance-window-frame": {
+			"title": "ウィンドウフレーム",
+			"section": "レイアウト",
+			"description": "サイドバーでエディタを囲むか、端から端まで表示するかを選択します。",
+			"keywords": ["フレーム", "枠", "レイアウト", "frame", "frameless"]
+		},
 		"appearance-custom-themes": {
 			"title": "テーマをインポート",
 			"section": "カスタムテーマ",

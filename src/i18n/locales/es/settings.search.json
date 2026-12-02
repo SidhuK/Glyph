@@ -208,6 +208,12 @@
 				"translucent"
 			]
 		},
+		"appearance-window-frame": {
+			"title": "Marco de ventana",
+			"section": "Diseño",
+			"description": "Enmarca el editor con las barras laterales o deja que ocupe de borde a borde.",
+			"keywords": ["marco", "sin marco", "borde", "diseño", "frame"]
+		},
 		"appearance-custom-themes": {
 			"title": "Importar tema",
 			"section": "Temas personalizados",

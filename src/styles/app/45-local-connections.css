@@ -138,7 +138,7 @@
 
 .spaceConnectionsToolbar {
 	position: absolute;
-	top: calc(var(--window-control-toggle-top, 29px) - 14px);
+	top: calc(var(--window-control-toggle-top, 29px) - var(--window-frame-inset-top) - 14px);
 	right: 14px;
 	display: flex;
 	align-items: center;

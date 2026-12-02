@@ -76,7 +76,9 @@ import { CalendarPaletteController, preloadCalendarPalette } from "./CalendarPal
 import { IndexingNotice } from "./IndexingNotice";
 import { MainContent } from "./MainContent";
 import { Sidebar } from "./Sidebar";
+import { SidebarToggleButton } from "./SidebarToggleButton";
 import { WindowChromeUpdateButton } from "./WindowChromeUpdateButton";
+import { trackWindowChromeActionsWidth } from "./windowChromeWidth";
 import {
 	loadActivityTimelinePane,
 	loadDatabasesPane,
@@ -1320,8 +1322,15 @@ export function AppShell() {
 				data-tauri-drag-region
 				onMouseDown={onWindowDragMouseDown}
 			/>
-			{!zenMode && sidebarCollapsed ? (
-				<div className="sidebarCollapsedToggle">
+			{!zenMode ? (
+				<div className="windowChromeActions" ref={trackWindowChromeActionsWidth}>
+					{sidebarAutoCollapsed ? null : (
+						<SidebarToggleButton
+							sidebarCollapsed={sidebarCollapsed}
+							shortcut={getBinding("toggle-sidebar")}
+							onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+						/>
+					)}
 					<WindowChromeUpdateButton
 						updateReady={autoUpdater.updateReady}
 						updateVersion={autoUpdater.updateVersion}

@@ -204,6 +204,12 @@
 			"section": "Tryb",
 			"keywords": ["okno", "szkło", "rozmycie", "przezroczysty"]
 		},
+		"appearance-window-frame": {
+			"title": "Ramka okna",
+			"section": "Układ",
+			"description": "Otocz edytor ramką z pasków bocznych lub pozwól mu sięgać krawędzi.",
+			"keywords": ["ramka", "bez ramki", "obramowanie", "układ", "frame"]
+		},
 		"appearance-custom-themes": {
 			"title": "Importuj motyw",
 			"section": "Niestandardowe motywy",

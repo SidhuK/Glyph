@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "창 프레임",
+			"description": "사이드바로 편집기를 감싸거나 가장자리까지 채웁니다.",
+			"ariaLabel": "창 프레임",
+			"options": {
+				"frameless": {
+					"label": "프레임 없음",
+					"description": "편집기가 사이드바 사이를 가장자리까지 채웁니다."
+				},
+				"frame": {
+					"label": "프레임",
+					"description": "사이드바가 편집기를 둥근 인셋 프레임으로 감쌉니다."
+				}
+			}
+		},
 		"folioSort": {
 			"label": "기본 Folio 정렬",
 			"description": "Folio 노트 목록의 기본 파일 순서를 선택합니다.",

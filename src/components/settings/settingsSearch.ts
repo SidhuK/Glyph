@@ -38,6 +38,7 @@ const SETTINGS_SEARCH_DEFS: readonly SettingsSearchDef[] = [
 	{ id: "appearance-light-theme", tab: "appearance" },
 	{ id: "appearance-dark-theme", tab: "appearance" },
 	{ id: "appearance-translucent-app", tab: "appearance" },
+	{ id: "appearance-window-frame", tab: "appearance" },
 	{ id: "appearance-custom-themes", tab: "appearance" },
 	{ id: "sidebar-layout", tab: "sidebar" },
 	{ id: "sidebar-calendar", tab: "sidebar" },

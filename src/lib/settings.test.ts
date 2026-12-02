@@ -168,6 +168,19 @@ const DURABLE_SETTING_CASES = [
 		],
 	},
 	{
+		name: "window frame",
+		storeKey: "ui.windowFrame",
+		read: (settings: AppSettings) => settings.ui.windowFrame,
+		defaultValue: "frameless",
+		storedValue: "frame",
+		invalidStoredValue: "invalid",
+		writeKey: "windowFrame",
+		writes: [
+			{ value: "frame", payload: { ui: { windowFrame: "frame" } } },
+			{ value: "frameless", payload: { ui: { windowFrame: "frameless" } } },
+		],
+	},
+	{
 		name: "app translucency",
 		storeKey: "ui.translucentApp",
 		read: (settings: AppSettings) => settings.ui.translucentApp,

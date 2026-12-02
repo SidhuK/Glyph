@@ -198,6 +198,12 @@
 				"translucent"
 			]
 		},
+		"appearance-window-frame": {
+			"title": "Fensterrahmen",
+			"section": "Layout",
+			"description": "Rahme den Editor mit den Seitenleisten ein oder lass ihn bis zum Rand laufen.",
+			"keywords": ["rahmen", "rahmenlos", "rand", "layout", "frame"]
+		},
 		"appearance-custom-themes": {
 			"title": "Theme importieren",
 			"section": "Eigene Themes",

@@ -102,6 +102,21 @@
 				}
 			}
 		},
+		"windowFrame": {
+			"label": "ウィンドウフレーム",
+			"description": "サイドバーでエディタを囲むか、端から端まで表示するかを選択します。",
+			"ariaLabel": "ウィンドウフレーム",
+			"options": {
+				"frameless": {
+					"label": "フレームなし",
+					"description": "エディタはサイドバーの間に端から端まで表示されます。"
+				},
+				"frame": {
+					"label": "フレーム",
+					"description": "サイドバーがエディタを角丸のインセットフレームで囲みます。"
+				}
+			}
+		},
 		"folioSort": {
 			"label": "Folio の既定の並び順",
 			"description": "Folio のノート一覧に表示するファイルの初期順序を選択します。",

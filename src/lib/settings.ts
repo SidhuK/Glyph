@@ -56,6 +56,7 @@ export {
 	isFileTreeSortMode,
 	isFocusMode,
 	isUiCornerRadiusStyle,
+	isUiWindowFrame,
 } from "./settings/definitions";
 export type {
 	AppSettings,
@@ -76,6 +77,7 @@ export type {
 	UiCornerRadiusStyle,
 	UiFontFamily,
 	UiFontSize,
+	UiWindowFrame,
 } from "./settings/model";
 export type { AiAssistantMode } from "./tauri";
 export type { DateDisplayFormat } from "./dateDisplayFormat";
@@ -468,6 +470,7 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 	const editorFontSize = DURABLE_SETTINGS.editorFontSize.load(entries);
 	const translucentApp = DURABLE_SETTINGS.translucentApp.load(entries);
 	const cornerRadiusStyle = DURABLE_SETTINGS.cornerRadiusStyle.load(entries);
+	const windowFrame = DURABLE_SETTINGS.windowFrame.load(entries);
 	const showToc = DURABLE_SETTINGS.showToc.load(entries);
 	const sidebarVisibility = DURABLE_SETTINGS.sidebarVisibility.load(entries);
 	const sidebarOrder = DURABLE_SETTINGS.sidebarOrder.load(entries);
@@ -634,6 +637,7 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 			translucentApp,
 			appIcon: DURABLE_SETTINGS.appIcon.load(entries),
 			cornerRadiusStyle,
+			windowFrame,
 			showToc,
 			sidebarVisibility,
 			sidebarOrder,
