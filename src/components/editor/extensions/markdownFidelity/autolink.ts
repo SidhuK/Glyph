@@ -13,6 +13,7 @@ const ANGLE_EMAIL_RE =
 	/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
 const BARE_EMAIL_RE = /^[A-Za-z0-9._+-]+@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*[A-Za-z0-9])+$/;
 const BARE_BEFORE_RE = /^[\s(*_~]$/u;
+const MAX_BARE_PARENTHESIS_DEPTH = 1;
 const BARE_AFTER_RE = /^[?!.,:;*_~'")]*(?:\s|$)/u;
 
 function readString(attrs: unknown, key: string): string {
@@ -25,7 +26,7 @@ function hasBalancedParentheses(url: string): boolean {
 	for (const char of url) {
 		if (char === "(") depth += 1;
 		if (char === ")") depth -= 1;
-		if (depth < 0) return false;
+		if (depth < 0 || depth > MAX_BARE_PARENTHESIS_DEPTH) return false;
 	}
 	return depth === 0;
 }

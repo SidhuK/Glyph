@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 import { escapeMeaningfulLessThan } from "./markdownFidelity/htmlSyntax";
+import { encodeHtmlTagText, isHtmlTagMarkedText } from "./markdownFidelity/inlineHtml";
 import { isAutolinkText, relaxMarkdownEscapes } from "./markdownFidelity/textEscapes";
 
 // TipTap entity-encodes every `&`, `<` and `>` in plain text on save (#649). Undo that, then
@@ -37,6 +38,7 @@ export const GlyphMarkdown = Markdown.extend({
 		}
 		Reflect.set(manager, "encodeTextForMarkdown", (text: string, ...context: unknown[]) => {
 			const [node] = context;
+			if (isJSONContent(node) && isHtmlTagMarkedText(node)) return encodeHtmlTagText(text);
 			if (isJSONContent(node) && isAutolinkText(node)) return text;
 			const encoded: unknown = Reflect.apply(encodeText, manager, [text, ...context]);
 			if (typeof encoded !== "string") {

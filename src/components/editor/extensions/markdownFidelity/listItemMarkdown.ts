@@ -4,6 +4,11 @@ import { readListStyle } from "./listStyle";
 
 const ESCAPED_ORDERED_MARKER_RE = /^(\d{1,9})\\([.)])/;
 const SURROUNDING_NEWLINES_RE = /^\n+|\n+$/g;
+const LIST_TYPES: ReadonlySet<string | undefined> = new Set([
+	"bulletList",
+	"orderedList",
+	"taskList",
+]);
 
 interface ItemLead {
 	marker: string;
@@ -11,9 +16,13 @@ interface ItemLead {
 	keepsSameLineNumber: boolean;
 }
 
+function isEmptyParagraph(node: JSONContent | undefined): boolean {
+	return node?.type === "paragraph" && !node.content?.length;
+}
+
 function startsWithEmptyItem(list: JSONContent): boolean {
 	const lead = list.content?.[0]?.content?.[0];
-	return !lead || (lead.type === "paragraph" && !lead.content?.length);
+	return !lead || isEmptyParagraph(lead);
 }
 
 function canInterruptParagraph(child: JSONContent): boolean {
@@ -63,9 +72,14 @@ export function renderListItemMarkdown(
 		keepsSameLineNumber: !checkbox && first?.type === "paragraph" && children.length === 0,
 	});
 	const indent = " ".repeat(marker.length);
+	const opensOnBareMarker = !checkbox && isEmptyParagraph(first);
 	return children.reduce((output, child, index) => {
 		const rendered = h.renderChild?.(child, index + 1) ?? h.renderChildren([child]);
 		const previous = index === 0 ? first : children[index - 1];
-		return `${output}${childSeparator(previous, child)}${indentBlock(rendered, indent)}`;
+		const separator =
+			index === 0 && opensOnBareMarker && LIST_TYPES.has(child.type)
+				? "\n"
+				: childSeparator(previous, child);
+		return `${output}${separator}${indentBlock(rendered, indent)}`;
 	}, lead);
 }

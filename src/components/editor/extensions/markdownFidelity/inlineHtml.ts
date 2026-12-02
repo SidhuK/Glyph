@@ -1,4 +1,10 @@
-import { Mark, Node, type MarkdownLexerConfiguration, type MarkdownToken } from "@tiptap/core";
+import {
+	Mark,
+	Node,
+	type JSONContent,
+	type MarkdownLexerConfiguration,
+	type MarkdownToken,
+} from "@tiptap/core";
 import { INLINE_TAG_RE } from "./htmlSyntax";
 
 const TAG_NAME_RE = /^<\/?([A-Za-z][A-Za-z0-9-]*)/;
@@ -43,6 +49,20 @@ function htmlTagMark(name: string, tag: string) {
 export const KeyboardInput = htmlTagMark("kbd", "kbd");
 export const Subscript = htmlTagMark("subscript", "sub");
 export const Superscript = htmlTagMark("superscript", "sup");
+
+const HTML_TAG_MARK_NAMES: ReadonlySet<string> = new Set([
+	KeyboardInput.name,
+	Subscript.name,
+	Superscript.name,
+]);
+
+export function isHtmlTagMarkedText(node: JSONContent): boolean {
+	return (node.marks ?? []).some((mark) => HTML_TAG_MARK_NAMES.has(mark.type));
+}
+
+export function encodeHtmlTagText(text: string): string {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+}
 
 function inlineTagRaw(value: unknown): string {
 	if (typeof value !== "string" || !INLINE_TAG_RE.test(value)) {
