@@ -67,10 +67,9 @@ describe("details markdown round-trip", () => {
 		expect(roundTrip(input)).toBe(input);
 	});
 
-	it("writes tilde fences inside a block with backticks", () => {
-		expect(roundTrip(details("~~~js\nconst a = 1;\n~~~"))).toBe(
-			details("```js\nconst a = 1;\n```"),
-		);
+	it("keeps tilde fences inside a block", () => {
+		const input = details("~~~js\nconst a = 1;\n~~~");
+		expect(roundTrip(input)).toBe(input);
 	});
 
 	it("does not close a fence on a line with an info string", () => {

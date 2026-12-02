@@ -19,6 +19,7 @@ import {
 import { protectFootnotes, restoreEscapedFootnotes } from "./footnote";
 import { postprocessHtmlEmbeds, preprocessHtmlEmbeds } from "./htmlEmbedMarkdown";
 import { postprocessInlineTocMarkers, preprocessInlineTocMarkers } from "./inlineTocMarkdown";
+import { repairShallowOrderedListChildren } from "./listIndentRepair";
 import { transformMarkdownOutsideCode, transformMarkdownOutsideFences } from "./markdownFence";
 import { restoreEscapedTaskSyntax } from "./taskMarkdown";
 import { findWikiLinkSpans, parseWikiLink, wikiLinkAttrsToMarkdown } from "./wikiLinkCodec";
@@ -49,11 +50,20 @@ function canonicalizeWikiLinks(input: string): string {
 	return transformMarkdownOutsideCode(input, canonicalizeWikiLinksText);
 }
 
+const MARKDOWN_ESCAPE_RE = /\\([\\`*_[\]~])/g;
+const WIKI_LINK_SOURCE_RE = /^\[\[[^\]\n]+\]\]$/;
+
+function restoreMalformedWikiLink(escaped: string, inner: string): string {
+	const wikiLink = `[[${inner.replace(MARKDOWN_ESCAPE_RE, "$1")}]]`;
+	const parsesAsWikiLink = WIKI_LINK_SOURCE_RE.test(wikiLink) && parseWikiLink(wikiLink) !== null;
+	return parsesAsWikiLink ? escaped : `[[${inner}]]`;
+}
+
 function restoreEscapedBracketSyntax(input: string): string {
 	return transformMarkdownOutsideCode(input, (text) =>
 		text
 			.replace(/^(\s*>\s*)\\\[!([\w-]+)\\\]([+-]?)(?=\s|$)/, "$1[!$2]$3")
-			.replace(/\\\[\\\[([^\n]*?)\\\]\\\]/g, "[[$1]]"),
+			.replace(/\\\[\\\[([^\n]*?)\\\]\\\]/g, restoreMalformedWikiLink),
 	);
 }
 
@@ -160,7 +170,11 @@ export function preprocessMarkdownForEditor(markdown: string): string {
 			preprocessHighlightedText(
 				encodeMarkdownImageDestinations(
 					canonicalizeWikiLinks(
-						protectFootnotes(preprocessHtmlEmbeds(preprocessInlineTocMarkers(markdown))),
+						protectFootnotes(
+							preprocessHtmlEmbeds(
+								preprocessInlineTocMarkers(repairShallowOrderedListChildren(markdown)),
+							),
+						),
 					),
 				),
 			),

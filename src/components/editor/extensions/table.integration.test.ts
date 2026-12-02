@@ -105,6 +105,20 @@ describe("Table markdown integration", () => {
 		}
 	});
 
+	it("moves to the next cell on Tab ahead of the editor's Tab fallback", () => {
+		const harness = createEditor(TABLE);
+		try {
+			harness.editor.commands.setTextSelection(findFirstTableCellPos(harness.editor) + 2);
+			const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Tab" });
+			harness.editor.view.dom.dispatchEvent(event);
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(harness.editor.state.selection.$from.parent.textContent).toBe("B");
+		} finally {
+			harness.destroy();
+		}
+	});
+
 	it("round-trips markdown after inserting a row", () => {
 		const input = [
 			"| Name | Role |",

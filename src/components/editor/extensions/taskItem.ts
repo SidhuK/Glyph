@@ -1,11 +1,3 @@
-import {
-	type JSONContent,
-	type MarkdownLexerConfiguration,
-	type MarkdownParseHelpers,
-	type MarkdownToken,
-	parseIndentedBlocks,
-	renderNestedMarkdownContent,
-} from "@tiptap/core";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import type { NodeType } from "@tiptap/pm/model";
@@ -16,9 +8,20 @@ import {
 	isTaskStatusChar,
 } from "../../../lib/taskFields/taskStatus";
 import { visitChangedNodes } from "./changedRanges";
-
-const TASK_ITEM_PATTERN = /^([ \t]*)([-+*])[ \t]+\[([^\]\n])\](?:[ \t]+(.*))?$/u;
-const TASK_LIST_START_PATTERN = /^[ \t]*[-+*][ \t]+\[[^\]\n]\](?:[ \t]|$)/mu;
+import { renderListItemMarkdown } from "./markdownFidelity/listItemMarkdown";
+import {
+	parseMarkdownList,
+	taskStatusOfListItem,
+	tokensWithoutTaskMarker,
+} from "./markdownFidelity/listMarkdown";
+import {
+	DEFAULT_BULLET,
+	DEFAULT_DELIMITER,
+	listItemMarker,
+	listStyleAttribute,
+	readListStyle,
+} from "./markdownFidelity/listStyle";
+import { MARKED_NATIVE_LIST_TOKENIZER } from "./markdownFidelity/lists";
 
 function statusFromAttrs(attrs: Record<string, unknown> | undefined): string {
 	const status = isTaskStatusChar(attrs?.status) ? attrs.status : TASK_STATUS_CHAR.todo;
@@ -27,71 +30,34 @@ function statusFromAttrs(attrs: Record<string, unknown> | undefined): string {
 	return checked ? TASK_STATUS_CHAR.done : TASK_STATUS_CHAR.todo;
 }
 
-function tokenStatus(token: MarkdownToken): string {
-	const status: unknown = token.status;
-	return isTaskStatusChar(status) ? status : TASK_STATUS_CHAR.todo;
-}
-
-function tokenizeTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownToken[] {
-	const result = parseTaskItems(src, lexer);
-	if (!result) return lexer.blockTokens(src);
-	const taskList = { type: "taskList", raw: result.raw, items: result.items };
-	const remainder = src.slice(result.raw.length);
-	return remainder.trim() ? [taskList, ...lexer.blockTokens(remainder)] : [taskList];
-}
-
-function parseTaskItems(src: string, lexer: MarkdownLexerConfiguration) {
-	return parseIndentedBlocks(
-		src,
-		{
-			itemPattern: TASK_ITEM_PATTERN,
-			extractItemData: (match) => ({
-				indentLevel: match[1].length,
-				mainContent: match[4] ?? "",
-				status: match[3],
-			}),
-			createToken: (
-				data: { mainContent: string; indentLevel: number; status: string },
-				nested,
-			) => ({
-				type: "taskItem",
-				raw: "",
-				mainContent: data.mainContent,
-				indentLevel: data.indentLevel,
-				status: data.status,
-				checked: isDoneStatusChar(data.status),
-				text: data.mainContent,
-				tokens: lexer.inlineTokens(data.mainContent),
-				nestedTokens: nested,
-			}),
-			customNestedParser: (content) => tokenizeTaskList(content, lexer),
-		},
-		lexer,
-	);
+function orderedTaskListHTMLAttributes(attributes: Record<string, unknown>) {
+	const style = readListStyle(attributes);
+	if (!style.ordered) return {};
+	return {
+		"data-ordered": "true",
+		"data-delimiter": style.delimiter,
+		style: `counter-reset: glyph-task-number ${String(style.start - 1)}`,
+	};
 }
 
 export const GlyphTaskList = TaskList.extend({
-	markdownTokenizer: {
-		name: "taskList",
-		level: "block",
-		start: (src) => src.match(TASK_LIST_START_PATTERN)?.index ?? -1,
-		tokenize: (src, _tokens, lexer) => {
-			const result = parseTaskItems(src, lexer);
-			return result ? { type: "taskList", raw: result.raw, items: result.items } : undefined;
-		},
+	markdownTokenName: "list",
+	markdownTokenizer: MARKED_NATIVE_LIST_TOKENIZER,
+	addAttributes() {
+		return {
+			...this.parent?.(),
+			bullet: listStyleAttribute(DEFAULT_BULLET),
+			delimiter: listStyleAttribute(DEFAULT_DELIMITER),
+			ordered: listStyleAttribute(false),
+			start: {
+				...listStyleAttribute(1),
+				rendered: true,
+				renderHTML: orderedTaskListHTMLAttributes,
+			},
+		};
 	},
+	parseMarkdown: parseMarkdownList,
 });
-
-function taskItemContent(token: MarkdownToken, h: MarkdownParseHelpers): JSONContent[] {
-	const inline = token.tokens?.length
-		? h.parseInline(token.tokens)
-		: token.text
-			? [h.createTextNode(token.text)]
-			: [];
-	const nested: unknown = token.nestedTokens;
-	const nestedContent = Array.isArray(nested) && nested.length ? h.parseChildren(nested) : [];
-	return [h.createNode("paragraph", {}, inline), ...nestedContent];
-}
 
 function taskStatusSyncPlugin(taskItemType: NodeType): Plugin {
 	return new Plugin({
@@ -130,15 +96,15 @@ export const GlyphTaskItem = TaskItem.extend({
 		};
 	},
 	parseMarkdown: (token, h) => {
-		const status = tokenStatus(token);
-		return h.createNode(
-			"taskItem",
-			{ checked: isDoneStatusChar(status), status },
-			taskItemContent(token, h),
-		);
+		const status = taskStatusOfListItem(token) ?? TASK_STATUS_CHAR.todo;
+		const [listItem] = h.parseChildren([
+			{ ...token, type: "list_item", tokens: tokensWithoutTaskMarker(token, h) },
+		]);
+		const content = listItem?.content?.length ? listItem.content : [h.createNode("paragraph")];
+		return h.createNode("taskItem", { checked: isDoneStatusChar(status), status }, content);
 	},
-	renderMarkdown: (node, h) =>
-		renderNestedMarkdownContent(node, h, `- [${statusFromAttrs(node.attrs)}] `),
+	renderMarkdown: (node, h, ctx) =>
+		renderListItemMarkdown(node, h, listItemMarker(ctx), `[${statusFromAttrs(node.attrs)}] `),
 	addProseMirrorPlugins() {
 		return [...(this.parent?.() ?? []), taskStatusSyncPlugin(this.type)];
 	},

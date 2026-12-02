@@ -176,13 +176,21 @@ export function normalizeCodeBlockLanguage(
 	return NORMALIZED_LANGUAGE_BY_ALIAS.get(language.toLowerCase()) ?? null;
 }
 
-/** One backtick longer than any fence inside the code, so nested fences survive a save. */
-function codeFenceFor(code: string): string {
-	let longest = 2;
-	for (const match of code.matchAll(/^[ \t]*(`{3,})/gm)) {
+const DEFAULT_CODE_FENCE = "```";
+const OPENING_FENCE_RE = /^[ \t]*(`{3,}|~{3,})/;
+const INNER_FENCE_RE = { "`": /^[ \t]*(`{3,})/gm, "~": /^[ \t]*(~{3,})/gm } as const;
+
+function sourceFence(value: unknown): string {
+	return typeof value === "string" && OPENING_FENCE_RE.test(value) ? value : DEFAULT_CODE_FENCE;
+}
+
+function codeFenceFor(code: string, preferred: string): string {
+	const char = preferred.startsWith("~") ? "~" : "`";
+	let longest = preferred.length - 1;
+	for (const match of code.matchAll(INNER_FENCE_RE[char])) {
 		longest = Math.max(longest, match[1]?.length ?? 0);
 	}
-	return "`".repeat(longest + 1);
+	return char.repeat(longest + 1);
 }
 
 /** The label a code block rests with: the language's name, or nothing for plain text. */
@@ -198,6 +206,7 @@ export const SyntaxHighlightedCodeBlock = CodeBlockLowlight.extend({
 		const parent: Attributes = this.parent?.() ?? {};
 		return {
 			...parent,
+			fence: { default: DEFAULT_CODE_FENCE, rendered: false, parseHTML: () => DEFAULT_CODE_FENCE },
 			language: {
 				...parent.language,
 				rendered: true,
@@ -208,10 +217,21 @@ export const SyntaxHighlightedCodeBlock = CodeBlockLowlight.extend({
 			},
 		};
 	},
+	parseMarkdown(token, h) {
+		const fence = OPENING_FENCE_RE.exec(token.raw ?? "")?.[1];
+		if (!fence && token.codeBlockStyle !== "indented") return [];
+		const code = typeof token.text === "string" ? token.text : "";
+		const language = typeof token.lang === "string" && token.lang ? token.lang : null;
+		return h.createNode(
+			"codeBlock",
+			{ language, fence: fence ?? DEFAULT_CODE_FENCE },
+			code ? [h.createTextNode(code)] : [],
+		);
+	},
 	renderMarkdown(node: JSONContent, h) {
 		const language = node.attrs?.language || "";
 		const code = h.renderChildren(node.content ?? []);
-		const fence = codeFenceFor(code);
+		const fence = codeFenceFor(code, sourceFence(node.attrs?.fence));
 		return [`${fence}${language}`, code, fence].join("\n");
 	},
 	onCreate() {
@@ -225,6 +245,7 @@ export const SyntaxHighlightedCodeBlock = CodeBlockLowlight.extend({
 }).configure({
 	lowlight,
 	defaultLanguage: "plaintext",
+	enableTabIndentation: true,
 	HTMLAttributes: {
 		spellcheck: "false",
 	},

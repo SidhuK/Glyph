@@ -1,6 +1,6 @@
 import type { NoteTaskSummary } from "./tauri";
 
-const CHECKLIST_LINE = /^[ \t]*[-*+] \[([ xX])\] /;
+const CHECKLIST_LINE = /^[ \t]*(?:[-*+]|\d{1,9}[.)]) \[([ xX])\] /;
 // A run of 3+ backticks or tildes after any leading whitespace (Rust trim_start).
 const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
 

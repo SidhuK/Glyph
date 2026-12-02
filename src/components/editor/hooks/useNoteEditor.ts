@@ -9,6 +9,7 @@ import { invoke, spaceAssetUrl } from "../../../lib/tauri";
 import { toast } from "../../../lib/toast";
 import { handleEditorClick } from "../editorClickHandlers";
 import { createEditorExtensions } from "../extensions";
+import { pasteListItemsAsSiblings } from "../extensions/editingBehavior/listPaste";
 import type { MathEditRequest } from "../extensions/math/mathOptions";
 import { handleTagDecorationMouseDown } from "../extensions/tagDecorations";
 import { looksLikeMarkdownPaste } from "../markdown/markdownPaste";
@@ -672,6 +673,10 @@ export function useNoteEditor({
 							clipboardText,
 						);
 						if (!insertableContent.length) return false;
+						if (pasteListItemsAsSiblings(editorInstance, insertableContent)) {
+							event.preventDefault();
+							return true;
+						}
 						if (!editorInstance.can().insertContentAt(selectionRange, insertableContent)) {
 							return false;
 						}
