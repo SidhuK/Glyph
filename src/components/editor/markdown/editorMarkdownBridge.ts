@@ -171,8 +171,8 @@ export function preprocessMarkdownForEditor(markdown: string): string {
 				encodeMarkdownImageDestinations(
 					canonicalizeWikiLinks(
 						protectFootnotes(
-							preprocessHtmlEmbeds(
-								preprocessInlineTocMarkers(repairShallowOrderedListChildren(markdown)),
+							repairShallowOrderedListChildren(
+								preprocessHtmlEmbeds(preprocessInlineTocMarkers(markdown)),
 							),
 						),
 					),

@@ -36,8 +36,14 @@ function orderedTaskListHTMLAttributes(attributes: Record<string, unknown>) {
 	return {
 		"data-ordered": "true",
 		"data-delimiter": style.delimiter,
+		"data-start": String(style.start),
 		style: `counter-reset: glyph-task-number ${String(style.start - 1)}`,
 	};
+}
+
+function startFromTaskListElement(element: HTMLElement): number {
+	const start = Number.parseInt(element.getAttribute("data-start") ?? "", 10);
+	return Number.isInteger(start) && start >= 0 ? start : 1;
 }
 
 export const GlyphTaskList = TaskList.extend({
@@ -47,11 +53,19 @@ export const GlyphTaskList = TaskList.extend({
 		return {
 			...this.parent?.(),
 			bullet: listStyleAttribute(DEFAULT_BULLET),
-			delimiter: listStyleAttribute(DEFAULT_DELIMITER),
-			ordered: listStyleAttribute(false),
+			delimiter: {
+				...listStyleAttribute(DEFAULT_DELIMITER),
+				parseHTML: (element: HTMLElement) =>
+					element.getAttribute("data-delimiter") ?? DEFAULT_DELIMITER,
+			},
+			ordered: {
+				...listStyleAttribute(false),
+				parseHTML: (element: HTMLElement) => element.getAttribute("data-ordered") === "true",
+			},
 			start: {
 				...listStyleAttribute(1),
 				rendered: true,
+				parseHTML: startFromTaskListElement,
 				renderHTML: orderedTaskListHTMLAttributes,
 			},
 		};
@@ -100,7 +114,9 @@ export const GlyphTaskItem = TaskItem.extend({
 		const [listItem] = h.parseChildren([
 			{ ...token, type: "list_item", tokens: tokensWithoutTaskMarker(token, h) },
 		]);
-		const content = listItem?.content?.length ? listItem.content : [h.createNode("paragraph")];
+		const blocks = listItem?.content ?? [];
+		const content =
+			blocks[0]?.type === "paragraph" ? blocks : [h.createNode("paragraph"), ...blocks];
 		return h.createNode("taskItem", { checked: isDoneStatusChar(status), status }, content);
 	},
 	renderMarkdown: (node, h, ctx) =>

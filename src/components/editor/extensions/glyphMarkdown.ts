@@ -6,7 +6,7 @@ import { isAutolinkText, relaxMarkdownEscapes } from "./markdownFidelity/textEsc
 // TipTap entity-encodes every `&`, `<` and `>` in plain text on save (#649). Undo that, then
 // re-encode only the spots that would change meaning when the markdown is parsed again.
 const TIPTAP_TEXT_ENTITY_RE = /&(amp|lt|gt);/g;
-const ENTITY_LIKE_AMPERSAND_RE = /&(?=#\d{1,7};|#[xX][0-9a-fA-F]{1,6};|(?:lt|gt|quot|amp);)/g;
+const ENTITY_LIKE_AMPERSAND_RE = /&(?=#\d{1,7};|#[xX][0-9a-fA-F]{1,6};|(?:lt|gt|quot|amp|nbsp);)/g;
 const BLOCKQUOTE_LIKE_GREATER_THAN_RE = /^([ \t]*)>/gm;
 
 function decodeTipTapTextEntity(_match: string, name: string): string {

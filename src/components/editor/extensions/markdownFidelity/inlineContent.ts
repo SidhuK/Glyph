@@ -10,6 +10,7 @@ export interface TextBoundary {
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 const WHITESPACE_RE = /\s/u;
 const DEFAULT_HARD_BREAK = "  ";
+const BACKSLASH_HARD_BREAK = "\\";
 const UNDERSCORE_DELIMITER: Record<string, { plain: string; underscore: string }> = {
 	bold: { plain: "**", underscore: "__" },
 	italic: { plain: "*", underscore: "_" },
@@ -30,9 +31,21 @@ function edgeChar(node: JSONContent | undefined, edge: "first" | "last"): string
 	return edge === "first" ? text.charAt(0) : text.charAt(text.length - 1);
 }
 
-function followingText(node: JSONContent | undefined): string | null {
-	if (!node) return "";
-	return node.type === "text" ? (node.text ?? "") : null;
+function endsBareUrl(node: JSONContent | undefined): boolean {
+	if (!node) return true;
+	return node.type === "hardBreak" && node.attrs?.markup !== BACKSLASH_HARD_BREAK;
+}
+
+function followingText(content: readonly JSONContent[], index: number): string | null {
+	const node = content[index];
+	if (endsBareUrl(node)) return "";
+	if (node?.type !== "text") return null;
+	const text = node.text ?? "";
+	return WHITESPACE_RE.test(text) || endsBareUrl(content[index + 1]) ? text : null;
+}
+
+function carriesMarkType(node: JSONContent | undefined, type: string): boolean {
+	return node?.type === "text" && (node.marks ?? []).some((mark) => mark.type === type);
 }
 
 function mayTouchWord(char: string | null): boolean {
@@ -66,7 +79,12 @@ function emphasisAttrs(context: SegmentContext): Record<string, unknown> | null 
 		return mayTouchWord(after) ? { renderAsHtml: true } : { delimiter: delimiters.underscore };
 	}
 	if (delimiter !== delimiters.underscore) return null;
-	return mayTouchWord(before) || mayTouchWord(after) ? { delimiter: delimiters.plain } : null;
+	const joinsBefore = carriesMarkType(content[start - 1], context.mark.type);
+	const joinsAfter = carriesMarkType(content[end + 1], context.mark.type);
+	const touchesWord =
+		(!joinsBefore && mayTouchWord(before)) || (!joinsAfter && mayTouchWord(after));
+	if (!touchesWord) return null;
+	return joinsBefore || joinsAfter ? { renderAsHtml: true } : { delimiter: delimiters.plain };
 }
 
 function linkAttrs(context: SegmentContext): Record<string, unknown> | null {
@@ -76,7 +94,7 @@ function linkAttrs(context: SegmentContext): Record<string, unknown> | null {
 	if (!otherMarks.every((mark) => BARE_URL_SAFE_MARKS.has(mark.type))) return null;
 	const style = autolinkStyle(context.mark.attrs, context.content[context.start]?.text ?? "", {
 		before: edgeChar(context.content[context.start - 1], "last"),
-		afterText: followingText(context.content[context.end + 1]),
+		afterText: followingText(context.content, context.end + 1),
 	});
 	return style ? { autolink: style } : null;
 }
@@ -102,7 +120,7 @@ function resolveSegmentMarks(segmented: readonly SegmentedText[], content: reado
 
 function withSafeTrailingBreak(content: JSONContent[]): JSONContent[] {
 	const last = content[content.length - 1];
-	if (last?.type !== "hardBreak" || last.attrs?.markup !== "\\") return content;
+	if (last?.type !== "hardBreak" || last.attrs?.markup !== BACKSLASH_HARD_BREAK) return content;
 	return [
 		...content.slice(0, -1),
 		{ ...last, attrs: { ...last.attrs, markup: DEFAULT_HARD_BREAK } },

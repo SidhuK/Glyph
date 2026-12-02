@@ -20,6 +20,11 @@ function areSiblingPositions(doc: ProseMirrorNode, a: number, b: number): boolea
 	return $a.depth === $b.depth && $a.start() === $b.start();
 }
 
+function isNumberedList(list: ProseMirrorNode): boolean {
+	if (list.type.name === "orderedList") return true;
+	return list.type.name === "taskList" && list.attrs.ordered === true;
+}
+
 export function continuedStartForSplitList(
 	list: ProseMirrorNode,
 	pos: number,
@@ -27,7 +32,7 @@ export function continuedStartForSplitList(
 	newDoc: ProseMirrorNode,
 	mapping: Mapping,
 ): number | null {
-	if (list.type.name !== "orderedList") return null;
+	if (!isNumberedList(list)) return null;
 	const oldPos = mapping.invert().map(pos, 1);
 	const oldListPos = enclosingListPosAfterItsStart(oldDoc, oldPos, list.type);
 	if (oldListPos === null) return null;

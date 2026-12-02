@@ -12,10 +12,10 @@ interface ItemLead {
 }
 
 function canInterruptParagraph(child: JSONContent): boolean {
-	if (child.type === "bulletList" || child.type === "taskList" || child.type === "codeBlock") {
-		return true;
-	}
-	return child.type === "orderedList" && readListStyle(child.attrs).start === 1;
+	if (child.type === "bulletList" || child.type === "codeBlock") return true;
+	const style = readListStyle(child.attrs);
+	if (child.type === "taskList") return !style.ordered || style.start === 1;
+	return child.type === "orderedList" && style.start === 1;
 }
 
 function childSeparator(previous: JSONContent | undefined, child: JSONContent): string {

@@ -6,7 +6,8 @@ const LEADING_WHITESPACE_RE = /^[ \t]*/;
 const LIST_MARKER_RE = /^(?:[-+*]|(\d{1,9})([.)]))(?=[ \t]|$)/;
 const OPENING_FENCE_RE = /^(`{3,}|~{3,})/;
 const CLOSING_FENCE_RE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
-const LIST_CLOSING_BLOCK_RE = /^(?:#{1,6}(?:[ \t]|$)|>)/;
+const LIST_CLOSING_BLOCK_RE =
+	/^(?:#{1,6}(?:[ \t]|$)|>|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:-[ \t]*){3,}$)/;
 
 interface ListMarker {
 	text: string;
