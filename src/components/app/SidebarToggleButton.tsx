@@ -4,18 +4,17 @@ import { useTranslation } from "react-i18next";
 import { formatShortcutForPlatform } from "../../lib/shortcuts/platform";
 import type { Shortcut } from "../../lib/shortcuts/types";
 
-export const TOGGLE_SIDEBAR_SHORTCUT = {
-	meta: true,
-	shift: true,
-	key: "b",
-} as const satisfies Shortcut;
-
 interface SidebarToggleButtonProps {
 	sidebarCollapsed: boolean;
+	shortcut: Shortcut | null;
 	onToggle: () => void;
 }
 
-export function SidebarToggleButton({ sidebarCollapsed, onToggle }: SidebarToggleButtonProps) {
+export function SidebarToggleButton({
+	sidebarCollapsed,
+	shortcut,
+	onToggle,
+}: SidebarToggleButtonProps) {
 	const { t } = useTranslation("shell");
 	const label = sidebarCollapsed ? t("sidebar.expand") : t("sidebar.collapse");
 
@@ -26,7 +25,7 @@ export function SidebarToggleButton({ sidebarCollapsed, onToggle }: SidebarToggl
 			data-window-drag-ignore
 			aria-label={label}
 			aria-expanded={!sidebarCollapsed}
-			title={`${label} (${formatShortcutForPlatform(TOGGLE_SIDEBAR_SHORTCUT)})`}
+			title={shortcut ? `${label} (${formatShortcutForPlatform(shortcut)})` : label}
 			onClick={onToggle}
 		>
 			<HugeiconsIcon icon={SidebarLeftIcon} size="var(--icon-lg)" />

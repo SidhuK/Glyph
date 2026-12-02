@@ -4,7 +4,9 @@
 .appShell {
 	--window-control-toggle-offset: 78px;
 	--window-control-toggle-top: calc((var(--header-height) + 6px) / 2);
-	--collapsed-sidebar-top-reserve: calc(var(--window-control-toggle-offset) + 38px);
+	--collapsed-sidebar-top-reserve: calc(
+		var(--window-control-toggle-offset) + max(38px, var(--window-chrome-actions-width, 0px) + 10px)
+	);
 	--window-frame-inset-top: 0px;
 
 	isolation: isolate;

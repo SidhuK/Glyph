@@ -34,8 +34,8 @@
 		/* Two 28px nav buttons plus the tab bar's 8px gap. */
 		--databases-top-bar-nav-reserve: calc(var(--space-3) - 16px + 56px + 8px);
 
-		height: var(--header-height);
-		padding-top: 6px;
+		height: calc(var(--header-height) - var(--window-frame-inset-top));
+		padding-top: calc(6px - var(--window-frame-inset-top));
 		padding-bottom: 0;
 	}
 }

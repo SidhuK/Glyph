@@ -113,7 +113,7 @@
 				},
 				"frame": {
 					"label": "Ramka",
-					"description": "Paski boczne otaczają edytor wklęsłą, zaokrągloną ramką."
+					"description": "Paski boczne otaczają edytor zaokrągloną ramką odsuniętą od krawędzi."
 				}
 			}
 		},
