@@ -8,7 +8,6 @@ const RESERVED_PROPERTY_KEYS = new Set([
 	"linked_notes",
 	"path",
 	"tags",
-	"title",
 	"updated",
 ]);
 

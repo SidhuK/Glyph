@@ -15,12 +15,8 @@ import {
 } from "../database/DatabaseNoteAppearanceIcon";
 import type { springPresets } from "../ui/animations";
 import { NoteThumbnail } from "../NoteThumbnail";
-import {
-	type PreviewLine,
-	noteDisplayTitle,
-	previewLines,
-	titleFromPath,
-} from "./allDocsPreviewLines";
+import { displayNameFromPath } from "../../utils/path";
+import { type PreviewLine, previewLines } from "./allDocsPreviewLines";
 
 export interface AllDocsCardProps {
 	notePath: string;
@@ -64,12 +60,11 @@ export function prepareAllDocsCardProps({
 	selectNote,
 	onOpenFile,
 }: PrepareAllDocsCardPropsArgs): PreparedAllDocsCardProps {
-	const noteTitle = noteDisplayTitle(note);
 	const taskSummary = taskSummariesByPath[note.note_path] ?? undefined;
 	return {
 		notePath: note.note_path,
-		title: noteTitle,
-		preview: previewLines(note.preview, noteTitle),
+		title: displayNameFromPath(note.note_path),
+		preview: previewLines(note.preview),
 		rawPreview: note.preview,
 		taskSummary,
 		taskCount: taskSummary?.total_count ?? 0,
@@ -163,11 +158,7 @@ export function AllDocsCard({
 		>
 			<div className="allDocsCardSurface">
 				<div className="allDocsCardTop">
-					<span
-						className="allDocsCardTitle"
-						title={titleFromPath(notePath)}
-						style={noteAppearanceStyle}
-					>
+					<span className="allDocsCardTitle" title={title} style={noteAppearanceStyle}>
 						{noteAppearance?.icon ? (
 							<DatabaseNoteAppearanceIcon
 								notePath={notePath}

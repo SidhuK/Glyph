@@ -12,7 +12,7 @@ import { useDatabaseViewActions } from "./useDatabaseViewActions";
 const DATABASE_ROW_PAGE_SIZE = 200;
 
 interface UseDatabasesPaneOptions {
-	onRenameNotePath?: (notePath: string, nextName: string) => Promise<string | null>;
+	onRenameNotePath: (notePath: string, nextName: string) => Promise<string | null>;
 	databasesOpenRequest: DatabasesOpenRequest;
 	initialDocument?: WorkspaceDatabaseDocument | null;
 }
@@ -60,7 +60,6 @@ export function useDatabasesPane({
 	const rowActions = useDatabaseRowActions({
 		document: workspace.document,
 		selectedViewId: workspace.selectedViewId,
-		activeColumns: activeCollection?.config.columns ?? [],
 		onRenameNotePath,
 		setRows: rows.setRows,
 		setSelectedRowPath: rows.setSelectedRowPath,

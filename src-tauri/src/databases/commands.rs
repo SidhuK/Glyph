@@ -30,28 +30,6 @@ fn key(name: &str) -> Value {
     Value::String(name.to_string())
 }
 
-fn slugify_title(title: &str) -> String {
-    let slug = title
-        .trim()
-        .chars()
-        .map(|ch| {
-            if ch.is_ascii_alphanumeric() || ch == ' ' || ch == '-' || ch == '_' {
-                ch
-            } else {
-                ' '
-            }
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    if slug.is_empty() {
-        "Untitled".to_string()
-    } else {
-        slug
-    }
-}
-
 fn normalize_database_name(name: &str) -> Result<String, String> {
     let normalized = name.trim();
     if normalized.is_empty() {
@@ -172,7 +150,6 @@ fn yaml_value_from_cell(
     value: &DatabaseCellValue,
 ) -> Result<Value, String> {
     match column.column_type.as_str() {
-        "title" => Ok(Value::String(value.value_text.clone().unwrap_or_default())),
         "tags" => Ok(Value::Sequence(
             value
                 .value_list
@@ -268,14 +245,13 @@ fn row_folder(note_path: &str) -> String {
 
 fn fallback_created_row(
     note_path: &str,
-    title: &str,
     database: &DatabaseDefinition,
     initial_values: &[DatabaseCreateRowInitialValue],
 ) -> DatabaseRow {
     let mut row = DatabaseRow {
         folder: row_folder(note_path),
         note_path: note_path.to_string(),
-        title: title.to_string(),
+        title: crate::utils::note_title_from_path(note_path),
         created: String::new(),
         updated: String::new(),
         preview: String::new(),
@@ -298,11 +274,6 @@ fn apply_cell_to_row(
     value: &DatabaseCellValue,
 ) -> DatabaseRow {
     match column.column_type.as_str() {
-        "title" => {
-            if let Some(text) = &value.value_text {
-                row.title = text.clone();
-            }
-        }
         "tags" => row.tags = value.value_list.clone(),
         "linked_notes" => row.linked_notes = value.value_list.clone(),
         "property" => {
@@ -363,7 +334,8 @@ fn write_new_markdown_note(
 
 fn validate_editable_column(row: &DatabaseRow, column: &DatabaseColumn) -> Result<(), String> {
     match column.column_type.as_str() {
-        "title" | "tags" | "linked_notes" => Ok(()),
+        "tags" | "linked_notes" => Ok(()),
+        "title" => Err("title is the note's file name; rename the note instead".to_string()),
         "property" => {
             let property_key = column
                 .property_key
@@ -409,7 +381,6 @@ fn is_reserved_frontmatter_key(key: &str) -> bool {
             | "linked_notes"
             | "path"
             | "tags"
-            | "title"
             | "updated"
     )
 }
@@ -494,23 +465,15 @@ fn yaml_value_from_field_default(default: &NewRowFieldDefault) -> Value {
 
 fn create_new_row_markdown(
     database: &DatabaseDefinition,
-    title: &str,
     initial_values: &[DatabaseCreateRowInitialValue],
 ) -> Result<String, String> {
     let mut mapping = Mapping::new();
-    mapping.insert(key("title"), Value::String(title.to_string()));
     for default in database_new_row_field_defaults(database) {
         mapping.insert(key(&default.key), yaml_value_from_field_default(&default));
     }
     mapping.insert(key("tags"), Value::Sequence(Vec::new()));
     for initial in initial_values {
         match initial.column.column_type.as_str() {
-            "title" => {
-                mapping.insert(
-                    key("title"),
-                    yaml_value_from_cell(&initial.column, &initial.value)?,
-                );
-            }
             "tags" => {
                 mapping.insert(
                     key("tags"),
@@ -531,7 +494,7 @@ fn create_new_row_markdown(
                     yaml_value_from_cell(&initial.column, &initial.value)?,
                 );
             }
-            "path" | "folder" | "created" | "updated" | "linked_notes" => {
+            "title" | "path" | "folder" | "created" | "updated" | "linked_notes" => {
                 return Err(format!(
                     "{} columns are read-only",
                     initial.column.column_type
@@ -827,7 +790,6 @@ pub async fn databases_create_row(
     window: WebviewWindow,
     state: State<'_, SpaceState>,
     database_id: String,
-    title: Option<String>,
     initial_values: Option<Vec<DatabaseCreateRowInitialValue>>,
 ) -> Result<DatabaseCreateRowResult, String> {
     let root = state.root_for_window(&window)?;
@@ -847,20 +809,16 @@ pub async fn databases_create_row(
             .cloned()
             .ok_or_else(|| "database not found".to_string())?;
         let folder = database.new_note.folder.trim_matches('/').to_string();
-        let title = title
-            .map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "Untitled".to_string());
-        let slug = slugify_title(&title);
+        let stem = "Untitled";
         let initial_values = initial_values.unwrap_or_default();
         let mut candidate = if folder.is_empty() {
-            format!("{slug}.md")
+            format!("{stem}.md")
         } else {
-            format!("{folder}/{slug}.md")
+            format!("{folder}/{stem}.md")
         };
         let mut index = 2;
         loop {
-            let next = create_new_row_markdown(&database, &title, &initial_values)?;
+            let next = create_new_row_markdown(&database, &initial_values)?;
             if let Some(change) = write_new_markdown_note(
                 &root,
                 &recent_local_changes,
@@ -869,7 +827,7 @@ pub async fn databases_create_row(
                 &next,
             )? {
                 let row = row_by_path(&root, &candidate).unwrap_or_else(|_| {
-                    fallback_created_row(&candidate, &title, &database, &initial_values)
+                    fallback_created_row(&candidate, &database, &initial_values)
                 });
                 return Ok((
                     DatabaseCreateRowResult {
@@ -881,13 +839,13 @@ pub async fn databases_create_row(
             }
             if index > MAX_ROW_CREATE_COLLISION_INDEX {
                 return Err(format!(
-                    "reached note name collision limit for slug '{slug}' in folder '{folder}'"
+                    "reached note name collision limit for '{stem}' in folder '{folder}'"
                 ));
             }
             candidate = if folder.is_empty() {
-                format!("{slug} {index}.md")
+                format!("{stem} {index}.md")
             } else {
-                format!("{folder}/{slug} {index}.md")
+                format!("{folder}/{stem} {index}.md")
             };
             index += 1;
         }

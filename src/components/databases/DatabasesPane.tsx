@@ -20,7 +20,7 @@ import { DatabaseViewTabs } from "./DatabaseViewTabs";
 
 interface DatabasesPaneProps {
 	onOpenFile: (relPath: string) => Promise<void>;
-	onRenameNotePath?: (notePath: string, nextName: string) => Promise<string | null>;
+	onRenameNotePath: (notePath: string, nextName: string) => Promise<string | null>;
 	databasesOpenRequest: DatabasesOpenRequest;
 	initialDocument?: WorkspaceDatabaseDocument | null;
 }

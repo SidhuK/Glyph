@@ -18,9 +18,7 @@ export function useConnectionsNotePreview(id: string, enabled: boolean) {
 				max_bytes: PREVIEW_MAX_BYTES,
 			});
 			if (doc?.error) throw new Error(doc.error);
-			return doc?.text
-				? markdownPreviewSnippet(doc.text, { lineLimit: PREVIEW_LINE_LIMIT, skipHeadings: true })
-				: "";
+			return doc?.text ? markdownPreviewSnippet(doc.text, { lineLimit: PREVIEW_LINE_LIMIT }) : "";
 		},
 	});
 }

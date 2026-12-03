@@ -33,11 +33,6 @@ export function isImageTarget(path: string): boolean {
 	return isImagePath(path);
 }
 
-function titleFromPath(path: string): string {
-	const name = path.split("/").pop() ?? path;
-	return name.replace(/\.md$/i, "") || name;
-}
-
 function toEditorSuggestion(item: {
 	path: string;
 	title: string;
@@ -46,7 +41,7 @@ function toEditorSuggestion(item: {
 	return {
 		kind: "file",
 		path: item.path,
-		title: item.title || titleFromPath(item.path),
+		title: item.title,
 		insertText: item.insert_text,
 	};
 }

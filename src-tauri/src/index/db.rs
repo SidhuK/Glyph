@@ -7,7 +7,7 @@ use std::sync::{Mutex, OnceLock};
 
 use super::schema::ensure_schema;
 
-const INDEX_DB_VERSION: i32 = 12;
+const INDEX_DB_VERSION: i32 = 13;
 const WAL_SIZE_LIMIT_BYTES: i64 = 1_048_576;
 
 fn schema_cache() -> &'static Mutex<HashSet<PathBuf>> {
@@ -46,6 +46,10 @@ fn migrate_if_needed(conn: &rusqlite::Connection) -> Result<(), String> {
 
     if current_version < 12 {
         migrate_checklist_items(conn)?;
+    }
+
+    if current_version < 13 {
+        migrate_titles_to_file_names(conn)?;
     }
 
     conn.pragma_update(None, "user_version", INDEX_DB_VERSION)
@@ -147,14 +151,28 @@ fn migrate_checklist_items(conn: &rusqlite::Connection) -> Result<(), String> {
         [],
     )
     .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn migrate_titles_to_file_names(conn: &rusqlite::Connection) -> Result<(), String> {
+    let note_ids = conn
+        .prepare("SELECT id FROM notes")
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(|e| e.to_string())?;
+    for note_id in note_ids {
+        conn.execute(
+            "UPDATE notes SET title = ?, etag = '' WHERE id = ?",
+            rusqlite::params![crate::utils::note_title_from_path(&note_id), note_id],
+        )
+        .map_err(|e| e.to_string())?;
+    }
     conn.execute("DELETE FROM indexed_files", [])
         .map_err(|e| e.to_string())?;
-    // A note indexed before the rebuild runs would switch sync to the
-    // incremental path; a blank etag defeats the unchanged-content early
-    // return so every note is fully reindexed either way.
-    conn.execute("UPDATE notes SET etag = ''", [])
-        .map_err(|e| e.to_string())?;
-    tracing::info!("Cleared indexed file fingerprints; next sync rebuilds checklist items");
+    tracing::info!("Set note titles to file names; next sync reindexes every note");
     Ok(())
 }
 
