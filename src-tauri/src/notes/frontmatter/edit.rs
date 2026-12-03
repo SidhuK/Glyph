@@ -280,6 +280,19 @@ pub fn set_yaml_key(
         .ok_or_else(unsafe_edit)
 }
 
+pub fn existing_frontmatter_key(markdown: &str, key: &str) -> Result<String, String> {
+    let mapping = parse_frontmatter_mapping(split_frontmatter(markdown).0)?;
+    if mapping.contains_key(key) {
+        return Ok(key.to_string());
+    }
+    Ok(mapping
+        .keys()
+        .filter_map(Value::as_str)
+        .find(|existing| existing.eq_ignore_ascii_case(key))
+        .unwrap_or(key)
+        .to_string())
+}
+
 /// Sets or removes one top-level frontmatter key while keeping the rest of the note byte-for-byte.
 pub fn set_frontmatter_key(
     markdown: &str,
@@ -312,7 +325,7 @@ pub fn set_frontmatter_key(
 mod tests {
     use serde_yaml::Value;
 
-    use super::set_frontmatter_key;
+    use super::{existing_frontmatter_key, set_frontmatter_key};
 
     fn list(items: &[&str]) -> Value {
         Value::Sequence(
@@ -330,6 +343,19 @@ mod tests {
         assert_eq!(next.unwrap(), note.replace("status: todo", "status: done"));
         let next = set_frontmatter_key(note, "tags", Some(&list(&["a", "c"])));
         assert_eq!(next.unwrap(), note.replace("  - b", "  - c"));
+    }
+
+    #[test]
+    fn finds_existing_key_regardless_of_case() {
+        let note = "---\nStatus: In progress\nPriority: High\n---\nBody\n";
+        assert_eq!(existing_frontmatter_key(note, "status").unwrap(), "Status");
+        assert_eq!(existing_frontmatter_key(note, "owner").unwrap(), "owner");
+        let both = "---\nStatus: Done\nstatus: todo\n---\nBody\n";
+        assert_eq!(existing_frontmatter_key(both, "status").unwrap(), "status");
+        assert_eq!(
+            existing_frontmatter_key("Body\n", "status").unwrap(),
+            "status"
+        );
     }
 
     #[test]

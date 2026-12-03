@@ -2,7 +2,7 @@ use serde_yaml::{Mapping, Value};
 
 mod edit;
 
-pub use edit::{set_frontmatter_key, set_yaml_key};
+pub use edit::{existing_frontmatter_key, set_frontmatter_key, set_yaml_key};
 
 pub fn split_frontmatter(markdown: &str) -> (Option<&str>, &str) {
     if let Some(rest) = markdown.strip_prefix("---\n") {
@@ -91,7 +91,10 @@ mod archive_tests {
         for body in ["---\nA note\n", "---\r\nA note\r\n", "A note\r\nBody\r\n"] {
             let archived = set_archived(body, true).unwrap();
             let newline = if body.contains("\r\n") { "\r\n" } else { "\n" };
-            assert_eq!(archived, format!("---{newline}archived: true{newline}---{newline}{body}"));
+            assert_eq!(
+                archived,
+                format!("---{newline}archived: true{newline}---{newline}{body}")
+            );
             assert_eq!(split_frontmatter(&archived).1, body);
             let restored = set_archived(&archived, false).unwrap();
             assert_eq!(split_frontmatter(&restored).1, body);
