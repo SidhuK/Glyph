@@ -186,7 +186,7 @@ export const MainContent = memo(function MainContent({
 	onCloseNotePeek,
 	onOpenPeekedNote,
 }: MainContentProps) {
-	const { spacePath, settingsLoaded, onOpenSpace } = useSpace();
+	const { spacePath, onOpenSpace } = useSpace();
 	const { folioMode, zenMode } = useUILayoutContext();
 	const { aiEnabled, aiPanelOpen, setAiPanelOpen } = useAISidebarContext();
 	const { keepMounted: aiPanelKeepMounted } = useAiPanelSession();
@@ -377,7 +377,6 @@ export const MainContent = memo(function MainContent({
 	);
 
 	if (!spacePath) {
-		if (!settingsLoaded) return <main className="mainArea" />;
 		return (
 			<m.main
 				className="mainArea mainAreaWelcome"

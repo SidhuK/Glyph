@@ -1,8 +1,13 @@
 import { useState } from "react";
+import { useIsIndexing } from "../../contexts/SpaceContext";
 import type { IndexProgress } from "../../lib/tauri";
 import { useTauriEvent } from "../../lib/tauriEvents";
 
 export function IndexingNotice() {
+	return useIsIndexing() ? <IndexingProgressNotice /> : null;
+}
+
+function IndexingProgressNotice() {
 	const [progress, setProgress] = useState<IndexProgress | null>(null);
 	useTauriEvent("index:progress", setProgress);
 	const total = progress?.total ?? 0;

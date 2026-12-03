@@ -237,6 +237,27 @@ pub async fn space_resolve_abs_path(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub async fn space_existing_files(
+    window: WebviewWindow,
+    state: State<'_, SpaceState>,
+    paths: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let root = state.root_for_window(&window)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .filter(|path| {
+                let rel = PathBuf::from(path);
+                deny_hidden_rel_path(&rel).is_ok()
+                    && crate::paths::join_under(&root, &rel).is_ok_and(|abs| abs.is_file())
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) fn reveal_file_manager_path(abs: &Path) -> Result<(), String> {
     let status = std::process::Command::new("open")

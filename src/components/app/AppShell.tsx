@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openPath } from "@tauri-apps/plugin-opener";
@@ -53,6 +54,7 @@ import {
 } from "../../lib/periodNotes";
 import { requestSearchJump } from "../../lib/searchJump";
 import { loadSettings } from "../../lib/settings";
+import { SETTINGS_QUERY_KEY } from "../../lib/settingsStore";
 import { toTauriAccelerator } from "../../lib/shortcuts";
 import { useSpaceChangePropagation } from "../../lib/spaceChange";
 import { SPACE_CONNECTIONS_TAB_ID } from "../../lib/spaceConnections";
@@ -79,11 +81,7 @@ import { Sidebar } from "./Sidebar";
 import { SidebarToggleButton } from "./SidebarToggleButton";
 import { WindowChromeUpdateButton } from "./WindowChromeUpdateButton";
 import { trackWindowChromeActionsWidth } from "./windowChromeWidth";
-import {
-	loadActivityTimelinePane,
-	loadDatabasesPane,
-	loadMarkdownEditorPane,
-} from "./prefetchablePanes";
+import { loadActivityTimelinePane, loadDatabasesPane } from "./prefetchablePanes";
 import { useAppCommands } from "./useAppCommands";
 import { useDocumentExport } from "./useDocumentExport";
 import type { PaletteLaunchMode } from "./commandPaletteHelpers";
@@ -128,8 +126,6 @@ export function AppShell() {
 		closeSpace,
 		welcomeNotePath,
 		consumeWelcomeNotePath,
-		isIndexing,
-		settingsLoaded,
 	} = space;
 	const fileTreeCtx = useFileTreeContext();
 	const {
@@ -194,14 +190,20 @@ export function AppShell() {
 	const [tagPickerAction, setTagPickerAction] = useState<TagRefactorAction | null>(null);
 	const [commandPaletteMounted, setCommandPaletteMounted] = useState(false);
 	const [calendarOpen, setCalendarOpen] = useState(false);
-	const [showCollapsibleHeadings, setShowCollapsibleHeadings] = useState(false);
-	const [showCollapsibleLists, setShowCollapsibleLists] = useState(false);
-	const [noteSidePeekEnabled, setNoteSidePeekEnabled] = useState(false);
+	const settingsQuery = useQuery({
+		queryKey: SETTINGS_QUERY_KEY,
+		queryFn: () => loadSettings(),
+	});
+	const showCollapsibleHeadings = settingsQuery.data?.editor.showCollapsibleHeadings ?? false;
+	const showCollapsibleLists = settingsQuery.data?.editor.showCollapsibleLists ?? false;
+	const noteSidePeekEnabled = settingsQuery.data?.ui.noteSidePeek ?? false;
+	const resumeLastSession = settingsQuery.isError
+		? false
+		: (settingsQuery.data?.ui.resumeLastSession ?? null);
 	const [notePeek, setNotePeek] = useState<{
 		spacePath: string;
 		relPath: string;
 	} | null>(null);
-	const [resumeLastSession, setResumeLastSession] = useState<boolean | null>(null);
 	const [commandPaletteSessionId, setCommandPaletteSessionId] = useState(0);
 	const [rightSidebarOpen, setRightSidebarOpen] = useState(false);
 	const autoUpdater = useUpdaterContext();
@@ -257,7 +259,6 @@ export function AppShell() {
 				if (!cancelled) setCommandPaletteMounted(true);
 			});
 			preloadCalendarPalette();
-			void loadMarkdownEditorPane();
 		}, 500);
 		return () => {
 			cancelled = true;
@@ -265,57 +266,16 @@ export function AppShell() {
 		};
 	}, []);
 
-	useEffect(() => {
-		let cancelled = false;
-		void loadSettings()
-			.then((settings) => {
-				if (cancelled) return;
-				setShowCollapsibleHeadings(settings.editor.showCollapsibleHeadings);
-				setShowCollapsibleLists(settings.editor.showCollapsibleLists);
-				setNoteSidePeekEnabled(settings.ui.noteSidePeek);
-				setResumeLastSession(settings.ui.resumeLastSession);
-			})
-			.catch((error) => {
-				console.error("Failed to load workspace display settings", error);
-				if (!cancelled) setResumeLastSession(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
 	useTauriEvent(
 		"settings:updated",
 		useCallback(
-			(payload: {
-				editor?: {
-					showCollapsibleHeadings?: boolean;
-					showCollapsibleLists?: boolean;
-					zenMode?: boolean;
-				};
-				ui?: {
-					noteSidePeek?: boolean;
-					resumeLastSession?: boolean;
-				};
-			}) => {
-				if (typeof payload.editor?.showCollapsibleHeadings === "boolean") {
-					setShowCollapsibleHeadings(payload.editor.showCollapsibleHeadings);
-				}
-				if (typeof payload.editor?.showCollapsibleLists === "boolean") {
-					setShowCollapsibleLists(payload.editor.showCollapsibleLists);
-				}
+			(payload: { editor?: { zenMode?: boolean }; ui?: { noteSidePeek?: boolean } }) => {
 				if (payload.editor?.zenMode) {
 					setPaletteOpen(false);
 					setTagPickerAction(null);
 					setCalendarOpen(false);
 				}
-				if (typeof payload.ui?.noteSidePeek === "boolean") {
-					setNoteSidePeekEnabled(payload.ui.noteSidePeek);
-					if (!payload.ui.noteSidePeek) setNotePeek(null);
-				}
-				if (typeof payload.ui?.resumeLastSession === "boolean") {
-					setResumeLastSession(payload.ui.resumeLastSession);
-				}
+				if (payload.ui?.noteSidePeek === false) setNotePeek(null);
 			},
 			[setPaletteOpen],
 		),
@@ -400,7 +360,6 @@ export function AppShell() {
 	const { getBinding, actionsWithBindings } = useShortcutBindings();
 	const flushWorkspaceSession = useWorkspaceSession({
 		spacePath,
-		settingsLoaded,
 		resumeLastSession,
 		welcomeNotePath,
 		tabs,
@@ -777,7 +736,6 @@ export function AppShell() {
 	useDeeplinkDispatch({
 		spacePath,
 		settingsSpacePath,
-		settingsLoaded,
 		selectSpace: handleSelectSpace,
 		openWorkspaceFile,
 		openPalette,
@@ -1315,7 +1273,7 @@ export function AppShell() {
 				rightSidebarOpen && "appShellRightSidebarOpen",
 			)}
 		>
-			{!zenMode && isIndexing ? <IndexingNotice /> : null}
+			{zenMode ? null : <IndexingNotice />}
 			<div
 				aria-hidden="true"
 				className="windowDragStrip"

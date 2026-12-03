@@ -216,7 +216,7 @@ fn default_menu_label(id: &str) -> String {
         "menu.window" => "Window".to_string(),
         "menu.help" => "Help".to_string(),
         _ => menu_manifest::command_for_menu_id(id)
-            .map(|command| command.label)
+            .map(|command| command.label.clone())
             .unwrap_or_else(|| id.to_string()),
     }
 }
@@ -238,7 +238,6 @@ fn menu_item_with_shortcut<R: tauri::Runtime, M: Manager<R>>(
 ) -> tauri::Result<MenuItem<R>> {
     let manifest_command = menu_manifest::command_for_menu_id(id);
     let manifest_accelerator = manifest_command
-        .as_ref()
         .and_then(|command| command.default_binding.as_ref())
         .map(menu_manifest::accelerator_for_shortcut);
     let accelerator = match menu_shortcuts.get(id) {
@@ -1364,10 +1363,16 @@ fn set_markdown_menu_visible(app: tauri::AppHandle, visible: bool) -> Result<(),
         .lock()
         .map_err(|_| "failed to lock recent spaces state".to_string())?
         .clone();
-    *menu_state
-        .show_markdown_menu
-        .lock()
-        .map_err(|_| "failed to lock markdown menu state".to_string())? = visible;
+    {
+        let mut show_markdown_menu = menu_state
+            .show_markdown_menu
+            .lock()
+            .map_err(|_| "failed to lock markdown menu state".to_string())?;
+        if *show_markdown_menu == visible {
+            return Ok(());
+        }
+        *show_markdown_menu = visible;
+    }
     let menu_shortcuts = menu_state
         .menu_shortcuts
         .lock()
@@ -1512,6 +1517,14 @@ fn set_menu_shortcuts(
     menu_state: State<'_, MenuState>,
     accelerators: HashMap<String, Option<String>>,
 ) -> Result<(), String> {
+    let unchanged = *menu_state
+        .menu_shortcuts
+        .lock()
+        .map_err(|_| "failed to lock menu shortcuts state".to_string())?
+        == accelerators;
+    if unchanged {
+        return Ok(());
+    }
     let recent_spaces = menu_state
         .recent_spaces
         .lock()
@@ -1559,6 +1572,14 @@ fn set_menu_labels(
     menu_state: State<'_, MenuState>,
     labels: HashMap<String, String>,
 ) -> Result<(), String> {
+    let unchanged = *menu_state
+        .menu_labels
+        .lock()
+        .map_err(|_| "failed to lock menu labels state".to_string())?
+        == labels;
+    if unchanged {
+        return Ok(());
+    }
     let recent_spaces = menu_state
         .recent_spaces
         .lock()
@@ -2023,6 +2044,7 @@ pub fn run() {
             space_fs::read_write::paths::space_rename_path,
             space_fs::read_write::paths::space_delete_path,
             space_fs::read_write::paths::space_resolve_abs_path,
+            space_fs::read_write::paths::space_existing_files,
             space_fs::read_write::paths::space_reveal_path,
             space_fs::read_write::paths::space_relativize_path,
             notes::properties::note_frontmatter_parse_properties,

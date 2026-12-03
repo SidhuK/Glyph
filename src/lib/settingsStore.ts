@@ -13,6 +13,15 @@ let settingsEntriesGeneration = 0;
 let settingsInvalidationUnlisten: UnlistenFn | null = null;
 let settingsInvalidationUnlistenPromise: Promise<UnlistenFn> | null = null;
 let settingsStoreWriteQueue: Promise<unknown> = Promise.resolve();
+let settingsStoreSyncedWithDiskAt = Number.NEGATIVE_INFINITY;
+
+export function markSettingsStoreSyncedWithDisk(): void {
+	settingsStoreSyncedWithDiskAt = performance.now();
+}
+
+export function settingsStoreDiskSyncAgeMs(): number {
+	return performance.now() - settingsStoreSyncedWithDiskAt;
+}
 
 export async function withSettingsStoreWriteLock<T>(operation: () => Promise<T>): Promise<T> {
 	const locks = typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : null;
@@ -79,7 +88,7 @@ export async function getSettingsStore(): Promise<LazyStore> {
 	ensureSettingsInvalidationListener();
 	if (!storeInstance) {
 		storeInstance = new LazyStore("settings.json");
-		storeInitPromise = storeInstance.init().catch((cause) => {
+		storeInitPromise = storeInstance.init().then(markSettingsStoreSyncedWithDisk, (cause) => {
 			storeInstance = null;
 			storeInitPromise = null;
 			throw cause;

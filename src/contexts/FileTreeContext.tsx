@@ -168,6 +168,7 @@ export function FileTreeProvider({ children }: { children: ReactNode }) {
 	const sidebarFolderTabsWriteQueueRef = useRef<Promise<void>>(Promise.resolve());
 	const currentSpacePathRef = useRef<string | null>(spacePath);
 	currentSpacePathRef.current = spacePath;
+	const loadedSpacePathRef = useRef<string | null>(spacePath);
 	const applySidebarFolderTabs = useCallback((next: string[]) => {
 		sidebarFolderTabsRef.current = next;
 		setSidebarFolderTabs(next);
@@ -337,45 +338,36 @@ export function FileTreeProvider({ children }: { children: ReactNode }) {
 		tagsGenerationRef.current = 0;
 		tagsAppliedRef.current = null;
 		tagsRefreshPromiseRef.current = null;
-		setRootEntries([]);
-		setChildrenByDir({});
-		setExpandedDirs(new Set());
-		setActiveDirPath(null);
-		setActiveFilePath(null);
-		setPinnedFiles([]);
-		applySidebarFolderTabs([]);
-		setItemAppearanceState({});
-		setTags([]);
-		setPeople([]);
-		setTagAppearanceState({});
-		setTagsError("");
+		if (loadedSpacePathRef.current !== spacePath) {
+			loadedSpacePathRef.current = spacePath;
+			setRootEntries([]);
+			setChildrenByDir({});
+			setExpandedDirs(new Set());
+			setActiveDirPath(null);
+			setActiveFilePath(null);
+			setPinnedFiles([]);
+			applySidebarFolderTabs([]);
+			setItemAppearanceState({});
+			setTags([]);
+			setPeople([]);
+			setTagAppearanceState({});
+			setTagsError("");
+		}
 		if (!spacePath) return;
 
-		const originSpace = spacePath;
 		let cancelled = false;
 		const indexSync = startIndexSync();
-		// Initial load errors are ignored; each list keeps its empty default.
-		const ignoreLoadError = () => {};
-		void invoke("space_list_dir", {}).then((entries) => {
-			if (!cancelled) setRootEntries(entries);
-		}, ignoreLoadError);
-		void invoke("file_tree_appearance_list").then((appearance) => {
-			if (!cancelled) setItemAppearanceState(appearance);
-		}, ignoreLoadError);
-		const tagAppearanceRequestId = tagAppearanceRequestIdRef.current + 1;
-		tagAppearanceRequestIdRef.current = tagAppearanceRequestId;
-		void invoke("tag_appearance_list").then((appearance) => {
-			if (
-				!cancelled &&
-				tagAppearanceRequestId === tagAppearanceRequestIdRef.current &&
-				originSpace === currentSpacePathRef.current
-			) {
-				setTagAppearanceState(appearance);
-			}
-		}, ignoreLoadError);
-		void invoke("pinned_files_list").then((files) => {
-			if (!cancelled) setPinnedFiles(files);
-		}, ignoreLoadError);
+		const keepEmptyDefault = () => null;
+		void Promise.all([
+			invoke("space_list_dir", {}).catch(keepEmptyDefault),
+			invoke("file_tree_appearance_list").catch(keepEmptyDefault),
+			invoke("pinned_files_list").catch(keepEmptyDefault),
+		]).then(([entries, appearance, files]) => {
+			if (cancelled) return;
+			if (entries) setRootEntries(entries);
+			if (appearance) setItemAppearanceState(appearance);
+			if (files) setPinnedFiles(files);
+		});
 		void indexSync.then(() => {
 			if (!cancelled) void refreshTags();
 		});

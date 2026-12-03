@@ -24,7 +24,9 @@ import {
 	getSettingsStore,
 	invalidateSettingsCache,
 	loadSettingsEntries,
+	markSettingsStoreSyncedWithDisk,
 	saveSettingsStore,
+	settingsStoreDiskSyncAgeMs,
 	withSettingsStoreWriteLock,
 } from "./settingsStore";
 import { emitSpacePathsUpdated } from "./spaceRegistry";
@@ -297,16 +299,23 @@ function normalizeSpaceScopedSettingsMap(value: unknown): SpaceScopedSettingsMap
 	return out;
 }
 
+let currentSpacePathInFlight: Promise<string | null> | null = null;
+
+function currentWindowSpacePath(): Promise<string | null> {
+	currentSpacePathInFlight ??= invoke("space_get_current")
+		.catch(() => null)
+		.finally(() => {
+			currentSpacePathInFlight = null;
+		});
+	return currentSpacePathInFlight;
+}
+
 async function activeSpacePath(scope?: SettingsScope): Promise<string | null> {
 	if (scope && "spacePath" in scope) {
 		const path = scope.spacePath?.trim();
 		return path || null;
 	}
-	try {
-		return await invoke("space_get_current");
-	} catch {
-		return null;
-	}
+	return currentWindowSpacePath();
 }
 
 async function updateActiveSpaceSettings(
@@ -372,6 +381,8 @@ export function findShortcutConflict(
 	return null;
 }
 
+const SETTINGS_DISK_FRESH_MS = 3000;
+
 let reloadFromDiskInFlight: Promise<void> | null = null;
 
 // Several window-focus listeners reload at once; they share one disk read and one query refresh.
@@ -380,6 +391,7 @@ export function reloadFromDisk(): Promise<void> {
 		await withSettingsStoreWriteLock(async () => {
 			const store = await getSettingsStore();
 			await store.reload();
+			markSettingsStoreSyncedWithDisk();
 		});
 		invalidateSettingsCache();
 		await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
@@ -387,6 +399,12 @@ export function reloadFromDisk(): Promise<void> {
 		reloadFromDiskInFlight = null;
 	});
 	return reloadFromDiskInFlight;
+}
+
+export async function reloadFromDiskIfStale(): Promise<boolean> {
+	if (settingsStoreDiskSyncAgeMs() < SETTINGS_DISK_FRESH_MS) return false;
+	await reloadFromDisk();
+	return true;
 }
 
 function isRecentFileArray(value: unknown): value is RecentFile[] {

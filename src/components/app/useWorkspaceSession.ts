@@ -7,8 +7,8 @@ import { toast } from "../../lib/toast";
 import {
 	type WorkspaceSessionSnapshot,
 	type WorkspaceSessionTabSnapshot,
-	loadWorkspaceSessionSnapshot,
 	saveWorkspaceSessionSnapshot,
+	takeRestorableWorkspaceSession,
 } from "../../lib/workspaceSession";
 import type { WorkspaceEditorPane, WorkspaceTab } from "./useTabManager";
 
@@ -36,29 +36,8 @@ function buildWorkspaceSessionTabs(tabs: WorkspaceTab[]): WorkspaceSessionTabSna
 	return snapshotTabs;
 }
 
-async function validateRestorableSessionTabs(
-	tabs: WorkspaceSessionTabSnapshot[],
-): Promise<WorkspaceSessionTabSnapshot[]> {
-	const fileTargets = tabs.filter((tab) => tab.kind === "file").map((tab) => tab.target);
-	if (!fileTargets.length) return tabs;
-
-	try {
-		const [markdownFiles, nonMarkdownFiles] = await Promise.all([
-			invoke("space_list_markdown_files", { recursive: true, limit: null }),
-			invoke("space_list_non_markdown_files", { limit: null }),
-		]);
-		const existingTargets = new Set(
-			[...markdownFiles, ...nonMarkdownFiles.files].map((file) => file.rel_path),
-		);
-		return tabs.filter((tab) => tab.kind === "special" || existingTargets.has(tab.target));
-	} catch {
-		return tabs.filter((tab) => tab.kind === "special");
-	}
-}
-
 interface UseWorkspaceSessionArgs {
 	spacePath: string | null;
-	settingsLoaded: boolean;
 	resumeLastSession: boolean | null;
 	welcomeNotePath: string | null;
 	tabs: WorkspaceTab[];
@@ -83,7 +62,6 @@ interface PendingWorkspaceSessionSave {
 
 export function useWorkspaceSession({
 	spacePath,
-	settingsLoaded,
 	resumeLastSession,
 	welcomeNotePath,
 	tabs,
@@ -100,6 +78,8 @@ export function useWorkspaceSession({
 	// cold-start deeplink) that committed after the restore effect started.
 	const tabsRevisionRef = useRef(tabsRevision);
 	tabsRevisionRef.current = tabsRevision;
+	const restoreWorkspaceTabsRef = useRef(restoreWorkspaceTabs);
+	restoreWorkspaceTabsRef.current = restoreWorkspaceTabs;
 	const pendingSaveRef = useRef<PendingWorkspaceSessionSave | null>(null);
 	const saveTimerRef = useRef<number | null>(null);
 	const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -143,7 +123,6 @@ export function useWorkspaceSession({
 		}
 		if (
 			!spacePath ||
-			!settingsLoaded ||
 			resumeLastSession === null ||
 			tabsRevision !== 0 ||
 			restoredSessionSpaceRef.current === spacePath
@@ -154,32 +133,23 @@ export function useWorkspaceSession({
 
 		const requestId = ++restoreSessionRequestIdRef.current;
 		void (async () => {
-			const snapshot = await loadWorkspaceSessionSnapshot(spacePath);
-			if (requestId !== restoreSessionRequestIdRef.current || !snapshot) {
-				return;
-			}
-
-			const requestedTabs = resumeLastSession
-				? snapshot.tabs
-				: snapshot.tabs.filter((tab) => tab.isPinned);
-			if (!requestedTabs.length && !(resumeLastSession && snapshot.splitLayout)) {
-				return;
-			}
-			const restorableTabs = await validateRestorableSessionTabs(requestedTabs);
+			const session = await takeRestorableWorkspaceSession(spacePath, resumeLastSession);
 			if (
 				requestId !== restoreSessionRequestIdRef.current ||
+				!session ||
 				// A deeplink (or any other open) may have bumped revision while we
 				// awaited; do not clobber that navigation with a stale snapshot.
 				tabsRevisionRef.current !== 0 ||
-				(!restorableTabs.length && !(resumeLastSession && snapshot.splitLayout))
+				(!session.tabs.length && !(resumeLastSession && session.snapshot.splitLayout))
 			) {
 				return;
 			}
+			const { snapshot, tabs: restorableTabs } = session;
 
 			const activeTabTarget = restorableTabs.some((tab) => tab.target === snapshot.activeTabTarget)
 				? snapshot.activeTabTarget
 				: null;
-			restoreWorkspaceTabs(
+			restoreWorkspaceTabsRef.current(
 				restorableTabs,
 				activeTabTarget,
 				resumeLastSession ? snapshot.splitLayout : null,
@@ -193,14 +163,7 @@ export function useWorkspaceSession({
 		return () => {
 			restoreSessionRequestIdRef.current += 1;
 		};
-	}, [
-		restoreWorkspaceTabs,
-		resumeLastSession,
-		welcomeNotePath,
-		settingsLoaded,
-		spacePath,
-		tabsRevision,
-	]);
+	}, [resumeLastSession, welcomeNotePath, spacePath, tabsRevision]);
 
 	useEffect(() => {
 		if (saveSpaceRef.current !== spacePath) {

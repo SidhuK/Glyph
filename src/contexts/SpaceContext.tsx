@@ -11,11 +11,11 @@ import {
 import { clearAiPanelCaches } from "../components/ai/cache";
 import { clearInlineImageHydrationCache } from "../components/editor/hooks/useHydrateInlineImages";
 import { extractErrorMessage } from "../lib/errorUtils";
+import type { InitialSpace } from "../lib/initialSpace";
 import { queryClient } from "../lib/queryClient";
 import { invalidateNavigationPrefetch } from "../lib/navigationPrefetch";
 import {
 	loadRegisteredSpacePaths,
-	loadSettings,
 	removeRegisteredSpacePath,
 	setCurrentSpacePath,
 } from "../lib/settings";
@@ -27,8 +27,6 @@ interface SpaceContextValue {
 	setError: (error: string) => void;
 	spacePath: string | null;
 	welcomeNotePath: string | null;
-	isIndexing: boolean;
-	settingsLoaded: boolean;
 	consumeWelcomeNotePath: () => void;
 	startIndexRebuild: () => Promise<void>;
 	startIndexSync: () => Promise<void>;
@@ -40,6 +38,7 @@ interface SpaceContextValue {
 }
 
 const SpaceContext = createContext<SpaceContextValue | null>(null);
+const IsIndexingContext = createContext(false);
 
 function normalizeSpacePaths(paths: readonly string[], currentSpacePath: string | null): string[] {
 	const out: string[] = [];
@@ -75,12 +74,19 @@ async function selectSpaceFolder(): Promise<string | null> {
 	return Array.isArray(selection) ? (selection[0] ?? null) : selection;
 }
 
-export function SpaceProvider({ children }: { children: ReactNode }) {
-	const [spacePath, setSpacePath] = useState<string | null>(null);
-	const [welcomeNotePath, setWelcomeNotePath] = useState<string | null>(null);
-	const [spacePaths, setSpacePaths] = useState<string[]>([]);
+export function SpaceProvider({
+	children,
+	initialSpace,
+}: {
+	children: ReactNode;
+	initialSpace: InitialSpace;
+}) {
+	const [spacePath, setSpacePath] = useState(initialSpace.spacePath);
+	const [welcomeNotePath, setWelcomeNotePath] = useState(initialSpace.welcomeNotePath);
+	const [spacePaths, setSpacePaths] = useState(() =>
+		normalizeSpacePaths(initialSpace.recentSpaces, initialSpace.spacePath),
+	);
 	const [isIndexing, setIsIndexing] = useState(false);
-	const [settingsLoaded, setSettingsLoaded] = useState(false);
 	const isOpeningSpaceRef = useRef(false);
 	const currentSpacePathRef = useRef<string | null>(spacePath);
 	const registryRefreshIdRef = useRef(0);
@@ -122,56 +128,6 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
 			console.warn("Failed to refresh the space registry", error);
 		});
 	});
-
-	useEffect(() => {
-		let cancelled = false;
-		void (async () => {
-			try {
-				const settings = await loadSettings();
-				if (cancelled) return;
-				const savedSpacePath =
-					settings.currentSpacePath && settings.recentSpaces.includes(settings.currentSpacePath)
-						? settings.currentSpacePath
-						: null;
-				setSpacePaths(normalizeSpacePaths(settings.recentSpaces, savedSpacePath));
-				try {
-					await invoke("index_set_people_mentions_as_tags_enabled", {
-						enabled: settings.editor.enablePeopleMentionsAsTags,
-					});
-				} catch (error) {
-					console.warn("Failed to sync people mentions setting with index runtime", error);
-				}
-
-				const currentWindowSpaceInfo = await invoke("space_get_current_info");
-				if (currentWindowSpaceInfo) {
-					if (!cancelled) {
-						setSpacePath(currentWindowSpaceInfo.root);
-						setWelcomeNotePath(currentWindowSpaceInfo.welcome_note_path ?? null);
-						setSpacePaths((prev) => normalizeSpacePaths(prev, currentWindowSpaceInfo.root));
-					}
-				} else if (savedSpacePath) {
-					try {
-						const spaceInfo = await invoke("space_open", {
-							path: savedSpacePath,
-						});
-						if (!cancelled) {
-							setSpacePath(spaceInfo.root);
-							setWelcomeNotePath(spaceInfo.welcome_note_path ?? null);
-						}
-					} catch {}
-				}
-			} catch (err) {
-				if (!cancelled) {
-					setError(extractErrorMessage(err));
-				}
-			} finally {
-				if (!cancelled) setSettingsLoaded(true);
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
-	}, []);
 
 	const startIndexRebuild = useCallback(async (): Promise<void> => {
 		setIsIndexing(true);
@@ -288,8 +244,6 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
 			setError,
 			spacePath,
 			welcomeNotePath,
-			isIndexing,
-			settingsLoaded,
 			consumeWelcomeNotePath,
 			startIndexRebuild,
 			startIndexSync,
@@ -301,8 +255,6 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
 		[
 			spacePath,
 			welcomeNotePath,
-			isIndexing,
-			settingsLoaded,
 			consumeWelcomeNotePath,
 			startIndexRebuild,
 			startIndexSync,
@@ -313,7 +265,15 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
 		],
 	);
 
-	return <SpaceContext.Provider value={value}>{children}</SpaceContext.Provider>;
+	return (
+		<SpaceContext.Provider value={value}>
+			<IsIndexingContext.Provider value={isIndexing}>{children}</IsIndexingContext.Provider>
+		</SpaceContext.Provider>
+	);
+}
+
+export function useIsIndexing(): boolean {
+	return useContext(IsIndexingContext);
 }
 
 export function useSpace(): SpaceContextValue {

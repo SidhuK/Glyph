@@ -1143,6 +1143,7 @@ interface TauriCommands {
 	>;
 	space_delete_path: CommandDef<{ path: string; recursive?: boolean | null }, void>;
 	space_resolve_abs_path: CommandDef<{ path: string }, string>;
+	space_existing_files: CommandDef<{ paths: string[] }, string[]>;
 	space_reveal_path: CommandDef<{ path: string }, void>;
 	space_scan_attachments: CommandDef<void, AttachmentScan>;
 	space_trash_unused_attachments: CommandDef<{ rel_paths: string[] }, AttachmentTrashResult>;

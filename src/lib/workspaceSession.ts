@@ -1,6 +1,7 @@
 import { isWorkspaceDocumentPath, normalizeRelPath } from "../utils/path";
 import { ACTIVITY_TIMELINE_TAB_ID } from "./activityTimeline";
 import { getSettingsStore, saveSettingsStore } from "./settingsStore";
+import { invoke } from "./tauri";
 import {
 	MAX_SPLIT_RATIO,
 	MIN_SPLIT_RATIO,
@@ -180,6 +181,67 @@ export async function loadWorkspaceSessionSnapshot(
 		await store.get<unknown>(WORKSPACE_SESSION_BY_SPACE_KEY),
 	);
 	return sessionBySpace[spacePath] ?? null;
+}
+
+export interface RestorableWorkspaceSession {
+	snapshot: WorkspaceSessionSnapshot;
+	tabs: WorkspaceSessionTabSnapshot[];
+}
+
+async function existingSessionTabs(
+	tabs: WorkspaceSessionTabSnapshot[],
+): Promise<WorkspaceSessionTabSnapshot[]> {
+	const fileTargets = tabs.filter((tab) => tab.kind === "file").map((tab) => tab.target);
+	if (!fileTargets.length) return tabs;
+
+	try {
+		const existingTargets = new Set(await invoke("space_existing_files", { paths: fileTargets }));
+		return tabs.filter((tab) => tab.kind === "special" || existingTargets.has(tab.target));
+	} catch {
+		return tabs.filter((tab) => tab.kind === "special");
+	}
+}
+
+async function loadRestorableWorkspaceSession(
+	spacePath: string,
+	resumeLastSession: boolean,
+): Promise<RestorableWorkspaceSession | null> {
+	const snapshot = await loadWorkspaceSessionSnapshot(spacePath);
+	if (!snapshot) return null;
+	const requestedTabs = resumeLastSession
+		? snapshot.tabs
+		: snapshot.tabs.filter((tab) => tab.isPinned);
+	if (!requestedTabs.length && !(resumeLastSession && snapshot.splitLayout)) return null;
+	return { snapshot, tabs: await existingSessionTabs(requestedTabs) };
+}
+
+interface PrefetchedWorkspaceSession {
+	spacePath: string;
+	resumeLastSession: boolean;
+	session: Promise<RestorableWorkspaceSession | null>;
+}
+
+let prefetchedWorkspaceSession: PrefetchedWorkspaceSession | null = null;
+
+export function prefetchRestorableWorkspaceSession(
+	spacePath: string,
+	resumeLastSession: boolean,
+): Promise<RestorableWorkspaceSession | null> {
+	const session = loadRestorableWorkspaceSession(spacePath, resumeLastSession);
+	prefetchedWorkspaceSession = { spacePath, resumeLastSession, session };
+	return session;
+}
+
+export function takeRestorableWorkspaceSession(
+	spacePath: string,
+	resumeLastSession: boolean,
+): Promise<RestorableWorkspaceSession | null> {
+	const prefetched = prefetchedWorkspaceSession;
+	prefetchedWorkspaceSession = null;
+	if (prefetched?.spacePath === spacePath && prefetched.resumeLastSession === resumeLastSession) {
+		return prefetched.session;
+	}
+	return loadRestorableWorkspaceSession(spacePath, resumeLastSession);
 }
 
 export async function saveWorkspaceSessionSnapshot(
