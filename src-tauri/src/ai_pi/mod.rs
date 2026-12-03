@@ -495,12 +495,7 @@ pub async fn run_with_pi(
         "starting PI prompt"
     );
 
-    emit_status(
-        app,
-        job_id,
-        "thinking",
-        Some("Starting PI".to_string()),
-    );
+    emit_status(app, job_id, "thinking", Some("Starting PI".to_string()));
 
     let mut child = spawn_rpc(root, false, Some(profile)).await?;
     let mut stdin = child.stdin.take();
@@ -527,12 +522,7 @@ pub async fn run_with_pi(
         return Err("failed to capture PI stdin".to_string());
     }
 
-    emit_status(
-        app,
-        job_id,
-        "thinking",
-        Some("PI is running".to_string()),
-    );
+    emit_status(app, job_id, "thinking", Some("PI is running".to_string()));
 
     let mut full = String::new();
     let mut tool_events = Vec::new();

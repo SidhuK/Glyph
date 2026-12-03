@@ -353,8 +353,11 @@ mod tests {
         let hits = find_matches(text, "i");
         assert_eq!(hits.len(), 1);
         assert_eq!(&text[hits[0].start..hits[0].end], "İ");
-        assert!(snippet_around(text, hits[0].start, hits[0].end)
-            .contains(&format!("{SNIPPET_HIGHLIGHT_START}İ{SNIPPET_HIGHLIGHT_END}")));
+        assert!(
+            snippet_around(text, hits[0].start, hits[0].end).contains(&format!(
+                "{SNIPPET_HIGHLIGHT_START}İ{SNIPPET_HIGHLIGHT_END}"
+            ))
+        );
     }
 
     #[test]
@@ -368,7 +371,11 @@ mod tests {
 
     #[test]
     fn snippet_edges_land_on_word_boundaries() {
-        let text = format!("{} needle {}", "lorem ipsum ".repeat(8), "dolor sit ".repeat(8));
+        let text = format!(
+            "{} needle {}",
+            "lorem ipsum ".repeat(8),
+            "dolor sit ".repeat(8)
+        );
         let start = text.find("needle").unwrap();
         let snippet = snippet_around(&text, start, start + "needle".len());
         let inner = snippet.trim_start_matches('…').trim_end_matches('…');

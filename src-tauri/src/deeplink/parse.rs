@@ -186,9 +186,7 @@ fn require_nonempty(
     params: &BTreeMap<String, String>,
     key: &'static str,
 ) -> Result<String, DeeplinkError> {
-    let value = params
-        .get(key)
-        .ok_or(DeeplinkError::MissingParam(key))?;
+    let value = params.get(key).ok_or(DeeplinkError::MissingParam(key))?;
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return Err(DeeplinkError::EmptyParam(key));
@@ -354,11 +352,8 @@ mod tests {
             }
         );
         assert_eq!(
-            parse_deeplink_url(&format!(
-                "glyph://open/daily-note?space={}",
-                encode(&space)
-            ))
-            .unwrap(),
+            parse_deeplink_url(&format!("glyph://open/daily-note?space={}", encode(&space)))
+                .unwrap(),
             DeeplinkAction::OpenDailyNote { space }
         );
     }
@@ -419,10 +414,7 @@ mod tests {
     fn rejects_fragments_and_duplicates() {
         let space = abs_space();
         assert_eq!(
-            parse_deeplink_url(&format!(
-                "glyph://open/space?space={}#frag",
-                encode(&space)
-            )),
+            parse_deeplink_url(&format!("glyph://open/space?space={}#frag", encode(&space))),
             Err(DeeplinkError::FragmentNotAllowed)
         );
         assert!(matches!(

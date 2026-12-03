@@ -62,7 +62,10 @@ pub(crate) fn recursive_folder_clause(dir: &str) -> (String, Vec<String>) {
     if dir.is_empty() {
         return ("1 = 1".to_string(), Vec::new());
     }
-    ("n.id >= ? AND n.id < ?".to_string(), folder_prefix_bounds(dir))
+    (
+        "n.id >= ? AND n.id < ?".to_string(),
+        folder_prefix_bounds(dir),
+    )
 }
 
 fn folder_source_ids(conn: &Connection, dir: &str, recursive: bool) -> Result<Vec<String>, String> {

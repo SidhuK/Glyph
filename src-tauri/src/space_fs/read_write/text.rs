@@ -8,9 +8,7 @@ use crate::index::unlinked_mentions::{
     mention_target, replace_mentions, selected_mentions_are_valid, LinkUnlinkedMentionsResult,
     UnlinkedMention,
 };
-use crate::note_mutation::{
-    commit_markdown, emit_changed, CommitCtx, PersistMode, SpaceChange,
-};
+use crate::note_mutation::{commit_markdown, emit_changed, CommitCtx, PersistMode, SpaceChange};
 use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
 use crate::{index, io_atomic, paths, space::SpaceState, utils};
 
@@ -116,8 +114,8 @@ pub async fn space_read_texts_batch(
                 let abs = paths::join_under(&root, &rel)?;
                 let bytes = std::fs::read(&abs).map_err(|e| e.to_string())?;
                 let etag = etag_for(&bytes);
-                let text = String::from_utf8(bytes)
-                    .map_err(|_| "file is not valid UTF-8".to_string())?;
+                let text =
+                    String::from_utf8(bytes).map_err(|_| "file is not valid UTF-8".to_string())?;
                 Ok(TextFileDocBatch {
                     rel_path: rel.to_string_lossy().to_string(),
                     text: Some(text),
@@ -344,7 +342,8 @@ pub async fn space_open_or_create_text(
             if let Some(parent) = abs.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
-            if !io_atomic::write_atomic_create_new(&abs, text.as_bytes()).map_err(|e| e.to_string())?
+            if !io_atomic::write_atomic_create_new(&abs, text.as_bytes())
+                .map_err(|e| e.to_string())?
             {
                 return Ok((
                     OpenOrCreateTextResult {

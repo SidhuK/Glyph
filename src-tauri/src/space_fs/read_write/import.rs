@@ -70,7 +70,10 @@ fn ensure_within_space(canonical_root: &Path, abs: &Path) -> Result<(), String> 
 fn reject_symlink(path: &Path, label: &str) -> Result<(), String> {
     let metadata = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
     if metadata.file_type().is_symlink() {
-        return Err(format!("{label} cannot be a symbolic link: {}", path.display()));
+        return Err(format!(
+            "{label} cannot be a symbolic link: {}",
+            path.display()
+        ));
     }
     Ok(())
 }
@@ -330,11 +333,7 @@ fn reindex_markdown_tree(
             if name.to_str().is_some_and(|n| n.starts_with('.')) {
                 continue;
             }
-            reindex_markdown_tree(
-                root,
-                &destination_rel.join(name),
-                recent_local_changes,
-            );
+            reindex_markdown_tree(root, &destination_rel.join(name), recent_local_changes);
         }
         return;
     }
@@ -484,8 +483,7 @@ pub async fn space_import_paths(
         let _guard = note_mutation_mutex
             .lock()
             .map_err(|_| "note mutation mutex poisoned".to_string())?;
-        let (canonical_root, imports) =
-            plan_import(&root_for_import, &source_paths, &target_dir)?;
+        let (canonical_root, imports) = plan_import(&root_for_import, &source_paths, &target_dir)?;
         let conflict_count = count_conflicts(&root_for_import, &imports)?;
         if conflict_count > 0 && conflict_policy.is_none() {
             return Ok(SpaceImportResult::Conflicts { conflict_count });
@@ -532,8 +530,8 @@ pub async fn space_import_paths(
                 && !claimed_in_batch
                 && exists_on_disk
             {
-                let dest_meta = std::fs::symlink_metadata(&requested_abs)
-                    .map_err(|error| error.to_string())?;
+                let dest_meta =
+                    std::fs::symlink_metadata(&requested_abs).map_err(|error| error.to_string())?;
                 let source_meta = std::fs::symlink_metadata(&import.source_abs)
                     .map_err(|error| error.to_string())?;
                 if dest_meta.is_dir() || source_meta.is_dir() {

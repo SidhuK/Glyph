@@ -85,7 +85,10 @@ impl SpaceChange {
         }
     }
 
-    pub fn contents(space_path: &str, rel_paths: impl IntoIterator<Item = impl Into<String>>) -> Self {
+    pub fn contents(
+        space_path: &str,
+        rel_paths: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
         Self::batch(
             space_path,
             rel_paths
@@ -172,7 +175,8 @@ pub fn commit_markdown(
             !existed
         }
         PersistMode::CreateNew => {
-            if existed || !io_atomic::write_atomic_create_new(&abs, bytes).map_err(|e| e.to_string())?
+            if existed
+                || !io_atomic::write_atomic_create_new(&abs, bytes).map_err(|e| e.to_string())?
             {
                 let bytes = std::fs::read(&abs).unwrap_or_default();
                 return Ok(CommitResult {

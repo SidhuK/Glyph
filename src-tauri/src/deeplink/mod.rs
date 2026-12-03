@@ -66,7 +66,9 @@ pub struct DeeplinkState {
 }
 
 fn push_bounded<T>(queue: &Mutex<VecDeque<T>>, item: T) {
-    let mut queue = queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut queue = queue
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     queue.push_back(item);
     while queue.len() > MAX_PENDING {
         queue.pop_front();

@@ -7,8 +7,8 @@ use crate::space::SpaceState;
 use crate::space_fs::helpers::deny_hidden_rel_path;
 
 use super::store::{load_store, save_store};
-use crate::paths::{rewrite_entry_path, should_remove_entry};
 use super::types::FileTreeAppearance;
+use crate::paths::{rewrite_entry_path, should_remove_entry};
 
 #[tauri::command]
 pub async fn file_tree_appearance_list(

@@ -137,7 +137,11 @@ pub fn rename_path(root: &Path, from: &str, to: &str) -> Result<(), String> {
             (next.unwrap_or(path), branches)
         })
         .collect();
-    if changed { save(root, &store) } else { Ok(()) }
+    if changed {
+        save(root, &store)
+    } else {
+        Ok(())
+    }
 }
 
 pub fn delete_path(root: &Path, path: &str) -> Result<(), String> {
@@ -147,7 +151,11 @@ pub fn delete_path(root: &Path, path: &str) -> Result<(), String> {
     store
         .entries
         .retain(|entry, _| entry != &path && !entry.starts_with(&format!("{path}/")));
-    if store.entries.len() == count { Ok(()) } else { save(root, &store) }
+    if store.entries.len() == count {
+        Ok(())
+    } else {
+        save(root, &store)
+    }
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -159,7 +167,9 @@ pub async fn list_collapse_state_get(
     let root = state.root_for_window(&window)?;
     let mutex = state.list_collapse_state_mutex();
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = mutex.lock().map_err(|_| "list collapse state mutex poisoned".to_string())?;
+        let _guard = mutex
+            .lock()
+            .map_err(|_| "list collapse state mutex poisoned".to_string())?;
         branches_for(&root, &path)
     })
     .await
@@ -176,7 +186,9 @@ pub async fn list_collapse_state_set(
     let root = state.root_for_window(&window)?;
     let mutex = state.list_collapse_state_mutex();
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = mutex.lock().map_err(|_| "list collapse state mutex poisoned".to_string())?;
+        let _guard = mutex
+            .lock()
+            .map_err(|_| "list collapse state mutex poisoned".to_string())?;
         set_branches(&root, path, branches)
     })
     .await

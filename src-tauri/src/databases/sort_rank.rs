@@ -5,14 +5,7 @@
 /// Status ids in workflow order, each with the aliases that map to it.
 const STATUS_RANKS: &[&[&str]] = &[
     &["backlog", "icebox", "later", "someday"],
-    &[
-        "todo",
-        "to do",
-        "not started",
-        "open",
-        "new",
-        "unstarted",
-    ],
+    &["todo", "to do", "not started", "open", "new", "unstarted"],
     &["in progress", "progress", "doing", "wip", "active"],
     &["in review", "review", "reviewing"],
     &["blocked", "stuck"],

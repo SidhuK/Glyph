@@ -59,7 +59,9 @@ fn apply_badge(_app: &tauri::AppHandle, _icon: AppIcon) -> Result<(), String> {
 }
 
 fn saved_icon(app: &tauri::AppHandle) -> Result<AppIcon, String> {
-    let store = app.store("settings.json").map_err(|error| error.to_string())?;
+    let store = app
+        .store("settings.json")
+        .map_err(|error| error.to_string())?;
     let icon = store
         .get("ui.appIcon")
         .and_then(|value| serde_json::from_value(value).ok())

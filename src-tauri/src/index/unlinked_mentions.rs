@@ -255,9 +255,7 @@ fn find_mentions_in_markdown(
         let Some(end) = end_after_char_count(body, start, title_char_count) else {
             break;
         };
-        if !has_word_boundary_after(body, end)
-            || is_excluded(&excluded_ranges, start..end)
-        {
+        if !has_word_boundary_after(body, end) || is_excluded(&excluded_ranges, start..end) {
             continue;
         }
         let text = &body[start..end];
