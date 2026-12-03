@@ -1,15 +1,15 @@
 {
-  "version": "0.9.8-alpha.1",
-  "notes": "## What's Changed\n* Add frame window mode and a sidebar toggle beside the traffic lights by @SidhuK in https://github.com/SidhuK/Glyph/pull/726\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.7...v0.9.8-alpha.1",
-  "pub_date": "2026-12-02T05:33:07.837Z",
+  "version": "0.9.8-alpha.2",
+  "notes": "## What's Changed\n* Fix rich-text list editing and Markdown round-trip fidelity by @SidhuK in https://github.com/SidhuK/Glyph/pull/727\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.8-alpha.1...v0.9.8-alpha.2",
+  "pub_date": "2026-12-03T05:06:27.893Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHlyN1ltMHFPOUo5aTQzWFY1a0EwOVJGM3BZWkVPWFVwRUFFY0IwbjlKekdmQ2VOdEYreVlsUi9RZXZzM01yR0dtZk8vSTBwQ0NDTEhGUytFd0V6TXcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg5NTgxCWZpbGU6R2x5cGguYXBwLnRhci5negp1aTFaaWl6VFc1V1h4Z3BObC95ZmRKK1hFTkY5bHFReUxpd2VraU1Ba2kyZ2lRT1F5c3VvRDZaZmQvM0FwU2YyOXMxNEdPUituQXJMTnBFTlEvN1NEdz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.1/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC85Vk1QblQ4UXFNR3Ezdm1sdzVlL3k5WGFjRXZubnpLd2hQMWhsNlMrRlZNR0V2aUdHOExFUmdXaGJ0RmRBM0JiR2hveTBkZWZ5WDRHSkpzTGltU0E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2Mjc0MzgwCWZpbGU6R2x5cGguYXBwLnRhci5negowT210cE55T0tJUitYSEhnNFovaGYxeVY1RHZ2bWQyUlc4ejVWYjJPS0hXdldxMlZka29hRytBUks4UFY3cUpodWtBVUNYZC9JZytSTndPUkFBb3hEQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.2/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHlyN1ltMHFPOUo5aTQzWFY1a0EwOVJGM3BZWkVPWFVwRUFFY0IwbjlKekdmQ2VOdEYreVlsUi9RZXZzM01yR0dtZk8vSTBwQ0NDTEhGUytFd0V6TXcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg5NTgxCWZpbGU6R2x5cGguYXBwLnRhci5negp1aTFaaWl6VFc1V1h4Z3BObC95ZmRKK1hFTkY5bHFReUxpd2VraU1Ba2kyZ2lRT1F5c3VvRDZaZmQvM0FwU2YyOXMxNEdPUituQXJMTnBFTlEvN1NEdz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.1/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC85Vk1QblQ4UXFNR3Ezdm1sdzVlL3k5WGFjRXZubnpLd2hQMWhsNlMrRlZNR0V2aUdHOExFUmdXaGJ0RmRBM0JiR2hveTBkZWZ5WDRHSkpzTGltU0E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2Mjc0MzgwCWZpbGU6R2x5cGguYXBwLnRhci5negowT210cE55T0tJUitYSEhnNFovaGYxeVY1RHZ2bWQyUlc4ejVWYjJPS0hXdldxMlZka29hRytBUks4UFY3cUpodWtBVUNYZC9JZytSTndPUkFBb3hEQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.2/Glyph_aarch64.app.tar.gz"
     }
   }
 }
