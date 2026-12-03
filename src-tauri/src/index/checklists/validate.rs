@@ -64,6 +64,13 @@ pub(super) fn validate_edits(request: &TaskUpdateBatchRequest) -> Result<(), Str
 
 pub(super) fn validate_create(request: &TaskCreateRequest) -> Result<(), String> {
     check_title(&request.title)?;
+    if request
+        .description
+        .as_deref()
+        .is_some_and(|text| text.contains(['\n', '\r']))
+    {
+        return Err("task description must be a single line".to_string());
+    }
     if let Some(due) = request.due.as_deref() {
         check_date(due, "due")?;
     }

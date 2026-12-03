@@ -16,6 +16,7 @@ interface TaskCreateInput {
 	title: string;
 	due: string | null;
 	priority: TaskPriority | null;
+	description: string | null;
 }
 
 interface TaskCreateVariables extends TaskCreateInput {
@@ -59,6 +60,7 @@ export function useTaskCreate(today: string) {
 					title: variables.title,
 					due: variables.due,
 					priority: variables.priority,
+					description: variables.description,
 				},
 			});
 			if (result.outcome.kind === "conflict") throw new Error(t("tasks.conflictChanged"));

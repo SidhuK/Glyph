@@ -5,7 +5,12 @@ use super::lines::{markdown_lines, MarkdownLine};
 const TASKS_SECTION: &str = "tasks";
 const TASKS_SECTION_LEVEL: usize = 2;
 
-pub(crate) fn canonical_task_line(title: &str, priority: Option<u8>, due: Option<&str>) -> String {
+pub(crate) fn canonical_task_block(
+    title: &str,
+    priority: Option<u8>,
+    due: Option<&str>,
+    description: Option<&str>,
+) -> Vec<String> {
     let mut line = format!("- [ ] {}", title.trim());
     if let Some(name) = priority.and_then(priority_name) {
         line.push_str(&format!("  [priority:: {name}]"));
@@ -13,7 +18,10 @@ pub(crate) fn canonical_task_line(title: &str, priority: Option<u8>, due: Option
     if let Some(due) = due {
         line.push_str(&format!("  [due:: {due}]"));
     }
-    line
+    let description = description.map(str::trim).filter(|text| !text.is_empty());
+    std::iter::once(line)
+        .chain(description.map(|text| format!("  - {text}")))
+        .collect()
 }
 
 fn heading_level<'a>(line: &MarkdownLine<'a>) -> Option<(usize, &'a str)> {
@@ -33,17 +41,18 @@ fn tasks_section(lines: &[MarkdownLine<'_>]) -> Option<(usize, usize)> {
     Some((heading, end))
 }
 
-pub(crate) fn insert_task_line(markdown: &str, task_line: &str) -> (String, usize) {
+pub(crate) fn insert_task_block(markdown: &str, block: &[String]) -> (String, usize) {
     let newline = if markdown.contains("\r\n") {
         "\r\n"
     } else {
         "\n"
     };
+    let task_block = block.join(newline);
     let lines = markdown_lines(markdown);
     let (first, end) = tasks_section(&lines).unwrap_or((0, lines.len()));
     let anchor = lines[first..end].iter().rev().find(|line| !line.blank);
     let Some(anchor) = anchor else {
-        return (format!("{task_line}{newline}"), 0);
+        return (format!("{task_block}{newline}"), 0);
     };
     let offset = anchor.start + anchor.text.len();
     let tight = heading_level(anchor).is_some() || (anchor.content && is_list_item(anchor.text));
@@ -54,6 +63,6 @@ pub(crate) fn insert_task_line(markdown: &str, task_line: &str) -> (String, usiz
     };
     let rest = &markdown[offset..];
     let tail = if rest.is_empty() { newline } else { "" };
-    let next = format!("{}{separator}{task_line}{tail}{rest}", &markdown[..offset]);
+    let next = format!("{}{separator}{task_block}{tail}{rest}", &markdown[..offset]);
     (next, offset + separator.len())
 }

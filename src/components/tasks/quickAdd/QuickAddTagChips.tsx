@@ -1,0 +1,55 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { Tag01Icon } from "@hugeicons/core-free-icons";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatTagLabel } from "@/components/editor/noteProperties/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/popover";
+import type { QuickAddToken } from "@/lib/taskFields/quickAdd";
+import { TaskTagPicker } from "../menus/TaskTagButton";
+import { QuickAddChipRemove } from "./QuickAddChipRemove";
+
+interface QuickAddTagChipsProps {
+	tags: readonly QuickAddToken[];
+	onAdd: (tag: string) => void;
+	onRemove: (token: QuickAddToken) => void;
+}
+
+export function QuickAddTagChips({ tags, onAdd, onRemove }: QuickAddTagChipsProps) {
+	const { t } = useTranslation("shell");
+	const [open, setOpen] = useState(false);
+	const pick = (tag: string) => {
+		setOpen(false);
+		onAdd(tag);
+	};
+	return (
+		<>
+			<span className="tasksQuickAddChip" data-icon-only="true">
+				<Popover open={open} onOpenChange={setOpen}>
+					<PopoverTrigger
+						render={
+							<button
+								type="button"
+								className="tasksQuickAddChipButton"
+								title={t("tasks.properties.tagSearch")}
+								aria-label={t("tasks.properties.tagSearch")}
+							/>
+						}
+					>
+						<HugeiconsIcon icon={Tag01Icon} size="var(--icon-sm)" aria-hidden="true" />
+					</PopoverTrigger>
+					<PopoverContent align="start" sideOffset={6} className="tasksPopover">
+						{open ? (
+							<TaskTagPicker taken={tags.map((token) => token.value.slice(1))} onPick={pick} />
+						) : null}
+					</PopoverContent>
+				</Popover>
+			</span>
+			{tags.map((token) => (
+				<span key={token.start} className="tasksQuickAddChip" data-kind="tag">
+					<span className="tasksQuickAddChipLabel">{formatTagLabel(token.value)}</span>
+					<QuickAddChipRemove label={token.value} onRemove={() => onRemove(token)} />
+				</span>
+			))}
+		</>
+	);
+}

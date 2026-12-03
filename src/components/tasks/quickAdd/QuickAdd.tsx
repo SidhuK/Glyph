@@ -1,14 +1,15 @@
 import { parseISO } from "date-fns";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/shadcn/button";
+import { isImeComposing } from "@/lib/imeComposition";
+import type { TaskPriority } from "@/lib/tauri";
 import { type QuickAddToken, parseQuickAdd } from "@/lib/taskFields/quickAdd";
 import { useTaskCreate } from "../data/useTaskCreate";
-import { TaskStatusGlyph } from "../row/TaskStatusGlyph";
+import { dueTone } from "../model/taskDates";
+import { priorityLevel } from "../model/taskPriority";
 import { useTasks } from "../TasksContext";
-import { QuickAddChips } from "./QuickAddChips";
 import { QuickAddInput } from "./QuickAddInput";
-import { QuickAddTargetPicker } from "./QuickAddTargetPicker";
+import { QuickAddToolbar } from "./QuickAddToolbar";
 
 function withoutToken(value: string, token: QuickAddToken): string {
 	return `${value.slice(0, token.start)}${value.slice(token.end)}`
@@ -21,20 +22,47 @@ export function QuickAdd({ due }: { due: string | null }) {
 	const { today, quickAddTarget, closeQuickAdd } = useTasks();
 	const { createTask, isCreating } = useTaskCreate(today);
 	const [value, setValue] = useState("");
-	const [presetDue, setPresetDue] = useState(due);
+	const [description, setDescription] = useState("");
+	const [pickedDue, setPickedDue] = useState(due);
+	const [pickedPriority, setPickedPriority] = useState<TaskPriority | null>(null);
 	const parsed = parseQuickAdd(value, parseISO(today));
 	const title = parsed.title.trim();
-	const canAdd = title.length > 0 && quickAddTarget !== null && !isCreating;
+	const hasName =
+		parsed.tokens
+			.filter((token) => token.kind === "tag")
+			.reduce((rest, token) => rest.replace(token.value, ""), title)
+			.trim().length > 0;
+	const taskDue = parsed.due ?? pickedDue;
+	const taskPriority = parsed.priority ?? pickedPriority;
+	const canAdd = hasName && quickAddTarget !== null && !isCreating;
+
+	const withoutKind = (kind: QuickAddToken["kind"]) => {
+		const token = parsed.tokens.find((candidate) => candidate.kind === kind);
+		return token ? withoutToken(value, token) : value;
+	};
+	const chooseDue = (next: string | null) => {
+		setValue(withoutKind("due"));
+		setPickedDue(next);
+	};
+	const choosePriority = (next: TaskPriority | null) => {
+		setValue(withoutKind("priority"));
+		setPickedPriority(next);
+	};
 
 	const submit = async () => {
 		if (!canAdd || quickAddTarget === null) return;
 		const added = await createTask({
 			target: quickAddTarget,
 			title,
-			due: parsed.due ?? presetDue,
-			priority: parsed.priority,
+			due: taskDue,
+			priority: taskPriority,
+			description: description.trim() || null,
 		});
-		if (added) setValue((current) => (current === value ? "" : current));
+		if (!added) return;
+		setValue((current) => (current === value ? "" : current));
+		setDescription("");
+		setPickedDue(due);
+		setPickedPriority(null);
 	};
 
 	return (
@@ -49,36 +77,47 @@ export function QuickAdd({ due }: { due: string | null }) {
 				closeQuickAdd();
 			}}
 		>
-			<div className="tasksQuickAddField">
-				<span className="tasksQuickAddGlyph" aria-hidden="true">
-					<TaskStatusGlyph status="todo" />
-				</span>
-				<QuickAddInput
-					value={value}
-					tokens={parsed.tokens}
-					label={t("tasks.quickAdd.inputLabel")}
-					placeholder={t("tasks.quickAdd.placeholder")}
-					onChange={setValue}
-					onSubmit={() => void submit()}
-					onCancel={closeQuickAdd}
-				/>
-			</div>
-			<QuickAddChips
-				parsed={parsed}
-				presetDue={presetDue}
-				onRemoveToken={(token) => setValue(withoutToken(value, token))}
-				onRemovePreset={() => setPresetDue(null)}
+			<QuickAddInput
+				value={value}
+				tokens={parsed.tokens}
+				dueTone={parsed.due ? dueTone(parsed.due, today) : null}
+				priorityLevel={priorityLevel(parsed.priority)}
+				label={t("tasks.quickAdd.inputLabel")}
+				placeholder={t("tasks.quickAdd.placeholder")}
+				onChange={setValue}
+				onSubmit={() => void submit()}
+				onCancel={closeQuickAdd}
 			/>
-			<div className="tasksQuickAddFooter">
-				<QuickAddTargetPicker />
-				<span className="tasksQuickAddHint">{t("tasks.quickAdd.hint")}</span>
-				<Button type="button" variant="ghost" size="xs" onClick={closeQuickAdd}>
-					{t("tasks.quickAdd.cancel")}
-				</Button>
-				<Button type="button" size="xs" disabled={!canAdd} onClick={() => void submit()}>
-					{t("tasks.quickAdd.add")}
-				</Button>
-			</div>
+			<input
+				className="tasksQuickAddDescription"
+				type="text"
+				aria-label={t("tasks.quickAdd.descriptionLabel")}
+				placeholder={t("tasks.quickAdd.description")}
+				value={description}
+				autoComplete="off"
+				onChange={(event) => setDescription(event.target.value)}
+				onKeyDown={(event) => {
+					if (isImeComposing(event)) {
+						event.stopPropagation();
+						return;
+					}
+					if (event.key !== "Enter") return;
+					event.preventDefault();
+					void submit();
+				}}
+			/>
+			<QuickAddToolbar
+				due={taskDue}
+				priority={taskPriority}
+				tags={parsed.tokens.filter((token) => token.kind === "tag")}
+				canAdd={canAdd}
+				onDueChange={chooseDue}
+				onPriorityChange={choosePriority}
+				onAddTag={(tag) => setValue(`${value.trimEnd()} #${tag} `.trimStart())}
+				onRemoveTag={(token) => setValue(withoutToken(value, token))}
+				onCancel={closeQuickAdd}
+				onSubmit={() => void submit()}
+			/>
 		</div>
 	);
 }

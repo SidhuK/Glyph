@@ -119,6 +119,7 @@ fn create_appends_under_tasks_or_creates_the_note() {
             title: "Call #home".to_string(),
             due: Some("2026-11-28".to_string()),
             priority: Some(4),
+            description: None,
         };
         let (result, changes) = create_on_disk(ctx, &request).expect("create should run");
         let written = read(root, "Day.md");
@@ -137,6 +138,15 @@ fn create_appends_under_tasks_or_creates_the_note() {
         assert_eq!(read(root, "Daily/2026-11-27.md"), "- [ ] Call #home\n");
         assert_eq!(result.start, 0);
 
+        request.note_path = "Gear.md".to_string();
+        request.description = Some("Two CR2032 cells".to_string());
+        create_on_disk(ctx, &request).expect("create should run");
+        assert_eq!(read(root, "Gear.md"), "- [ ] Call #home\n  - Two CR2032 cells\n");
+
+        request.description = Some("two\nlines".to_string());
+        assert!(create_on_disk(ctx, &request).is_err());
+
+        request.description = None;
         request.title = "  ".to_string();
         assert!(create_on_disk(ctx, &request).is_err());
     });

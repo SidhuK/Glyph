@@ -90,18 +90,23 @@ export function QuickAddTargetPicker() {
 				? t("tasks.quickAdd.dailyNote")
 				: displayNameFromPath(quickAddTarget.path);
 	return (
-		<div className="tasksQuickAddTarget">
-			<span>{t("tasks.quickAdd.addTo")}</span>
+		<span className="tasksQuickAddChip" data-target-missing={quickAddTarget ? undefined : "true"}>
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger
 					render={
 						<button
 							type="button"
-							className="tasksQuickAddTargetButton"
-							data-empty={quickAddTarget ? undefined : "true"}
+							className="tasksQuickAddChipButton"
+							title={t("tasks.quickAdd.addTo", { note: label })}
+							aria-label={t("tasks.quickAdd.addTo", { note: label })}
 						/>
 					}
 				>
+					<HugeiconsIcon
+						icon={quickAddTarget?.kind === "daily" ? Calendar03Icon : File01Icon}
+						size="var(--icon-sm)"
+						aria-hidden="true"
+					/>
 					<span className="tasksQuickAddTargetName">{label}</span>
 					<HugeiconsIcon icon={ArrowDown01Icon} size="var(--icon-xs)" aria-hidden="true" />
 				</PopoverTrigger>
@@ -109,6 +114,6 @@ export function QuickAddTargetPicker() {
 					{open ? <TargetSearch onDone={() => setOpen(false)} /> : null}
 				</PopoverContent>
 			</Popover>
-		</div>
+		</span>
 	);
 }
