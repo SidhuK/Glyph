@@ -18,7 +18,7 @@ interface NoteInfoAnalysis {
 
 const WORDS_PER_MINUTE = 200;
 const HEADING_PATTERN = /^(#{1,6})[\t ]+(.+?)[\t ]*#*[\t ]*$/;
-const TASK_PATTERN = /^\s*[-*+] \[([ xX])\] /;
+const TASK_PATTERN = /^\s*(?:[-*+]|\d{1,9}[.)]) \[([ xX])\] /;
 const FENCE_PATTERN = /^\s*(`{3,}|~{3,})/;
 
 function readingTime(words: number): string {

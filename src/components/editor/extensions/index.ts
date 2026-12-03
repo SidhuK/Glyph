@@ -1,5 +1,4 @@
 import { type AnyExtension, type Editor, Extension } from "@tiptap/core";
-import Link from "@tiptap/extension-link";
 import {
 	renderTableToMarkdown,
 	Table,
@@ -12,7 +11,6 @@ import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
-import { isDoneStatusChar } from "../../../lib/taskFields/taskStatus";
 import type { TemplateInsertRequest } from "../slash/slashMenuItems";
 import { SlashCommand } from "../slashCommands";
 import type { TaskFieldRequest } from "../taskFields/taskFieldRequest";
@@ -21,13 +19,14 @@ import { CalloutDecorations } from "./calloutDecorations";
 import {
 	type ChangedRange,
 	changedRangesFromTransactions,
-	visitChangedNodes,
 	visitNodesInRanges,
 } from "./changedRanges";
 import { CodeBlockCopyControls } from "./codeBlockCopyControls";
 import { SyntaxHighlightedCodeBlock } from "./codeBlockHighlighting";
 import { ColoredText } from "./coloredText";
 import { glyphDetailsExtensions } from "./detailsBlock";
+import { editingBehaviorExtensions } from "./editingBehavior";
+import { EditorLink } from "./editorLink";
 import { FocusModeDecorations } from "./focusModeDecorations";
 import { FootnoteDecorations } from "./footnoteDecorations";
 import { GlyphMarkdown } from "./glyphMarkdown";
@@ -37,6 +36,7 @@ import { HtmlCommentBlock, HtmlCommentInline } from "./htmlComment";
 import { HtmlEmbedPreview } from "./htmlEmbedPreview";
 import { ImagePicker } from "./imagePicker";
 import { InlineTableOfContents } from "./inlineTableOfContents";
+import { markdownFidelityExtensions, markdownFidelityStarterKitOptions } from "./markdownFidelity";
 import { MarkdownImage } from "./markdownImage";
 import { MarkdownImageLivePreview } from "./markdownImageLivePreview";
 import { MarkdownLinkAutocomplete } from "./markdownLinkAutocomplete";
@@ -226,83 +226,6 @@ const MarkdownLinkSyntaxCollapse = Extension.create({
 	},
 });
 
-const TaskListMarkdownShortcut = Extension.create({
-	name: "task-list-markdown-shortcut",
-	addProseMirrorPlugins() {
-		const key = new PluginKey("task-list-markdown-shortcut");
-		return [
-			new Plugin({
-				key,
-				appendTransaction(transactions, _oldState, newState) {
-					if (!transactions.some((tr) => tr.docChanged)) return null;
-
-					const paragraph = newState.schema.nodes.paragraph;
-					const taskList = newState.schema.nodes.taskList;
-					const taskItem = newState.schema.nodes.taskItem;
-					if (!paragraph || !taskList || !taskItem) return null;
-
-					const replacements: Array<{
-						pos: number;
-						size: number;
-						status: string;
-						text: string;
-					}> = [];
-
-					visitChangedNodes(transactions, newState, (node, pos) => {
-						if (node.type !== paragraph || node.childCount !== 1) return;
-						const text = node.textContent ?? "";
-						const match = text.match(/^\[([ xX/-])\]\s*(.*)$/);
-						if (!match) return;
-
-						const $pos = newState.doc.resolve(pos + 1);
-						const listItemDepth = $pos.depth - 1;
-						const listDepth = $pos.depth - 2;
-						if (listItemDepth < 1 || listDepth < 1) return;
-
-						const listItemNode = $pos.node(listItemDepth);
-						const listNode = $pos.node(listDepth);
-						if (
-							listItemNode.type.name !== "listItem" ||
-							listNode.type.name !== "bulletList" ||
-							listNode.childCount !== 1 ||
-							listItemNode.childCount !== 1
-						) {
-							return;
-						}
-
-						replacements.push({
-							pos: $pos.before(listDepth),
-							size: listNode.nodeSize,
-							status: match[1] ?? " ",
-							text: (match[2] ?? "").trimStart(),
-						});
-					});
-
-					if (!replacements.length) return null;
-
-					const textNode = newState.schema.text.bind(newState.schema);
-					let tr = newState.tr;
-					for (let i = replacements.length - 1; i >= 0; i -= 1) {
-						const replacement = replacements[i];
-						const paragraphNode = newState.schema.nodes.paragraph.create(
-							null,
-							replacement.text ? textNode(replacement.text) : null,
-						);
-						const taskItemNode = taskItem.create(
-							{ checked: isDoneStatusChar(replacement.status), status: replacement.status },
-							paragraphNode,
-						);
-						const taskListNode = taskList.create(null, [taskItemNode]);
-						tr = tr.replaceWith(replacement.pos, replacement.pos + replacement.size, taskListNode);
-					}
-
-					return tr.docChanged ? tr : null;
-				},
-			}),
-		];
-	},
-});
-
 const TaskDetailShortcut = Extension.create({
 	name: "task-detail-shortcut",
 	priority: 1000,
@@ -453,19 +376,6 @@ const EditorPlaceholder = Extension.create<EditorPlaceholderOptions>({
 	},
 });
 
-const EditorLink = Link.extend({
-	inclusive: false,
-	addKeyboardShortcuts() {
-		return {
-			"Mod-k": () => true,
-		};
-	},
-}).configure({
-	openOnClick: false,
-	autolink: true,
-	defaultProtocol: "https",
-});
-
 interface CreateEditorExtensionsOptions {
 	additionalExtensions?: AnyExtension[];
 	enableEditingExtensions?: boolean;
@@ -517,23 +427,25 @@ export function createEditorExtensions(options?: CreateEditorExtensionsOptions) 
 			orderedList: { keepMarks: true, keepAttributes: false },
 			link: false,
 			underline: {},
+			...markdownFidelityStarterKitOptions,
 		}),
+		...markdownFidelityExtensions,
 		HighlightedText,
 		ColoredText,
+		GlyphTaskList,
+		GlyphTaskItem,
 		SyntaxHighlightedCodeBlock,
 		CodeBlockCopyControls,
 		EditorLink,
-		GlyphTaskList,
-		GlyphTaskItem,
 		NoteSearch,
 		ImagePicker.configure({ onPickImages: enableEditingExtensions ? onPickImages : undefined }),
 		...(enableEditingExtensions
 			? [
-					TaskListMarkdownShortcut,
 					TaskDetailShortcut,
 					MarkdownLinkSyntaxCollapse,
 					MarkdownImageLivePreview,
 					TableEnterNavigation,
+					...editingBehaviorExtensions,
 				]
 			: []),
 		MarkdownTable.configure({ resizable: enableEditingExtensions }),

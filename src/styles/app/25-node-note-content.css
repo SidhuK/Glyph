@@ -809,6 +809,23 @@
 	color: var(--glyph-inline-color-red);
 }
 
+.tiptapContentInline kbd {
+	padding: 0.05em 0.35em;
+	border: 1px solid var(--border-default);
+	border-bottom-width: 2px;
+	border-radius: var(--radius-sm);
+	background: var(--bg-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	line-height: 1;
+}
+
+.tiptapContentInline .inlineHtmlTag {
+	color: var(--text-tertiary);
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+}
+
 /* Code at code size: 0.875em with tighter leading, so a typical line fits the column and
    the block reads as code rather than airy prose. */
 .tiptapContentInline pre {
@@ -1003,6 +1020,39 @@
 	gap: 0.55em;
 	list-style: none !important;
 	margin: 0;
+}
+
+.tiptapContentInline
+	ul:not([data-type="taskList"]):has(+ ul[data-type="taskList"]:not([data-ordered])),
+.tiptapContentInline
+	ul[data-type="taskList"]:not([data-ordered]):has(+ ul:not([data-type="taskList"])),
+.tiptapContentInline ol:has(+ ul[data-type="taskList"][data-ordered]),
+.tiptapContentInline ul[data-type="taskList"][data-ordered]:has(+ ol) {
+	margin-bottom: 0;
+}
+
+.tiptapContentInline ul:not([data-type="taskList"]) + ul[data-type="taskList"]:not([data-ordered]),
+.tiptapContentInline ul[data-type="taskList"]:not([data-ordered]) + ul:not([data-type="taskList"]),
+.tiptapContentInline ol + ul[data-type="taskList"][data-ordered],
+.tiptapContentInline ul[data-type="taskList"][data-ordered] + ol {
+	margin-top: 4px;
+}
+
+.tiptapContentInline ul[data-type="taskList"][data-ordered] > li {
+	counter-increment: glyph-task-number;
+}
+
+.tiptapContentInline ul[data-type="taskList"][data-ordered] > li::before {
+	content: counter(glyph-task-number) ".";
+	flex: 0 0 auto;
+	min-width: 1.2em;
+	color: var(--text-secondary);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.tiptapContentInline ul[data-type="taskList"][data-ordered][data-delimiter=")"] > li::before {
+	content: counter(glyph-task-number) ")";
 }
 
 .tiptapContentInline ul[data-type="taskList"] > li::marker,

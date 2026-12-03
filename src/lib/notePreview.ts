@@ -81,7 +81,7 @@ function plainMarkdownLine(line: string): string {
 	return line
 		.replace(HEADING_LINE, "")
 		.replace(/^>\s?/, "")
-		.replace(/^[-*+]\s+\[[ xX]\]\s+/, "")
+		.replace(/^(?:[-*+]|\d{1,9}[.)])\s+\[[ xX]\]\s+/, "")
 		.replace(/^[-*+]\s+/, "")
 		.replace(/^\d+\.\s+/, "")
 		.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")

@@ -7,15 +7,24 @@ import { describe, expect, it } from "vite-plus/test";
 import { calloutDecorationsForNode, parseCalloutMarker } from "../extensions/calloutDecorations";
 import { GlyphMarkdown } from "../extensions/glyphMarkdown";
 import { HtmlCommentBlock, HtmlCommentInline } from "../extensions/htmlComment";
+import {
+	markdownFidelityExtensions,
+	markdownFidelityStarterKitOptions,
+} from "../extensions/markdownFidelity";
 import { GlyphTaskItem, GlyphTaskList } from "../extensions/taskItem";
 import { WikiLink } from "../extensions/wikiLink";
 import { applyTaskLineEdit, findTaskItemLine } from "../taskFields/taskItemLine";
 import { planTaskFieldWrite } from "../taskFields/taskLineFields";
 import { postprocessMarkdownFromEditor, preprocessMarkdownForEditor } from "./editorMarkdownBridge";
 
+const glyphStarterKit = [
+	StarterKit.configure(markdownFidelityStarterKitOptions),
+	...markdownFidelityExtensions,
+];
+
 function roundTripThroughEditor(markdown: string): string {
 	const manager = new MarkdownManager({
-		extensions: [StarterKit, HtmlCommentBlock, HtmlCommentInline],
+		extensions: [...glyphStarterKit, HtmlCommentBlock, HtmlCommentInline],
 		markedOptions: { gfm: true, breaks: false },
 	});
 	return postprocessMarkdownFromEditor(
@@ -26,7 +35,7 @@ function roundTripThroughEditor(markdown: string): string {
 function createGlyphMarkdownEditor(markdown: string): Editor {
 	return new Editor({
 		extensions: [
-			StarterKit,
+			...glyphStarterKit,
 			HtmlCommentBlock,
 			HtmlCommentInline,
 			GlyphMarkdown.configure({ markedOptions: { gfm: true, breaks: false } }),
@@ -40,7 +49,7 @@ function createTaskEditor(markdown: string): Editor {
 	return new Editor({
 		element: document.createElement("div"),
 		extensions: [
-			StarterKit,
+			...glyphStarterKit,
 			GlyphTaskList,
 			GlyphTaskItem,
 			WikiLink,
@@ -223,7 +232,7 @@ describe("editorMarkdownBridge", () => {
 			content: [{ type: "paragraph", content: [{ type: "text", text }] }],
 		});
 		expect(postprocessMarkdownFromEditor(editor.getMarkdown())).toBe(
-			"  &gt;a -> b & c &lt;d> AT&T &amp;copy; 1 < 2 &lt;3@example.com>",
+			"  &gt;a -> b & c &lt;d> AT&T &copy; 1 < 2 &lt;3@example.com>",
 		);
 	});
 
@@ -263,6 +272,46 @@ describe("editorMarkdownBridge", () => {
 	it("keeps numbered tasks and ordered lists intact", () => {
 		const markdown = "1. [ ] Numbered task [due:: 2026-12-04]\n2. [x] Done\n3. Plain item";
 		expect(saveTaskEditor(createTaskEditor(markdown))).toBe(markdown);
+	});
+
+	it("loads numbered checklists as task items that keep their numbers", () => {
+		const editor = createTaskEditor("3) [ ] a\n4) [/] b");
+		const taskList = editor.state.doc.firstChild;
+		expect(taskList?.type.name).toBe("taskList");
+		expect(taskList?.attrs).toMatchObject({ ordered: true, start: 3, delimiter: ")" });
+		expect(saveTaskEditor(editor)).toBe("3) [ ] a\n4) [/] b");
+	});
+
+	it.each([
+		["1. a\n    - b\n    - c\n2. d", "1. a\n   - b\n   - c\n2. d"],
+		["1. a\n\t- [ ] b\n\t- [x] c\n2. d", "1. a\n   - [ ] b\n   - [x] c\n2. d"],
+		["- [ ] a\n\t- [ ] b\n\t- [x] c", "- [ ] a\n  - [ ] b\n  - [x] c"],
+		["10. a\n    - b\n11. c", "10. a\n    - b\n11. c"],
+		["1. a\n  - b\n  - c\n2. d", "1. a\n   - b\n   - c\n2. d"],
+		["10. a\n   - [ ] b\n     1. c\n11. d", "10. a\n    - [ ] b\n      1. c\n11. d"],
+		["```\n1. a\n  - b\n```", "```\n1. a\n  - b\n```"],
+		[
+			"- item  \n  2\\. more\n- [ ] task\n  10\\) more",
+			"- item  \n  2\\. more\n- [ ] task\n  10\\) more",
+		],
+		["I was born in\n1990. It was fine.", "I was born in\n1990. It was fine."],
+		["- a\n- [ ] b\n- c", "- a\n- [ ] b\n- c"],
+		["* a\n* b\n\n+ c\n+ d", "* a\n* b\n\n+ c\n+ d"],
+		["1) a\n2) b", "1) a\n2) b"],
+		["1\\. a\n\n\\# b\n\na\n\\- b\n1\\. c\n\\===", "1\\. a\n\n\\# b\n\na\n\\- b\n1\\. c\n\\==="],
+		["snake_case a * b [x] \\[y\\](z)", "snake_case a * b [x] \\[y\\](z)"],
+		[
+			"_it_ and __bold__ and <b>b</b> <kbd>K</kbd> H<sub>2</sub>O",
+			"_it_ and __bold__ and <b>b</b> <kbd>K</kbd> H<sub>2</sub>O",
+		],
+		[
+			"Title\n=====\n\n***\n\na\\\nb\n\n## Closed ##",
+			"Title\n=====\n\n***\n\na\\\nb\n\n## Closed ##",
+		],
+		['x <abbr title="y">z</abbr> &copy; List<T>', 'x <abbr title="y">z</abbr> &copy; List<T>'],
+	])("keeps the source style of %j", (markdown, saved) => {
+		expect(saveTaskEditor(createTaskEditor(markdown))).toBe(saved);
+		expect(saveTaskEditor(createTaskEditor(saved))).toBe(saved);
 	});
 
 	it("toggles any open status to done and done back to todo", () => {
