@@ -41,6 +41,7 @@ export function useSetNoteStatus() {
 				note_path: path,
 				column: STATUS_PROPERTY_COLUMN,
 				value: { kind: "status", value_text: status, value_bool: null, value_list: [] },
+				ignore_key_case: true,
 			});
 		},
 		onSuccess: () => client.invalidateQueries({ queryKey: ["navigation"] }),

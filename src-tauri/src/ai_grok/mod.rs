@@ -17,8 +17,7 @@ use crate::ai_rig::{
     helpers::{cli_runtime_path, emit_tool, find_cli_binary, pipe_stderr},
     providers::build_transcript,
     types::{
-        AiAssistantMode, AiMessage, AiModel, AiProfile, AiReasoningEffortOption,
-        AiStoredToolEvent,
+        AiAssistantMode, AiMessage, AiModel, AiProfile, AiReasoningEffortOption, AiStoredToolEvent,
     },
 };
 
@@ -118,7 +117,10 @@ fn collect_default_model_from_config_line(
     if key.trim() != "default_model" {
         return;
     }
-    let value = value.split_once('#').map_or(value, |(value, _)| value).trim();
+    let value = value
+        .split_once('#')
+        .map_or(value, |(value, _)| value)
+        .trim();
     let value = value.trim_matches(['"', '\'']);
     if is_grok_model_id(value) {
         push_model_id(models, seen, value);
@@ -278,7 +280,11 @@ fn handle_tool_call(
     let call_id = tool_call_id(value);
     let explicit_name = explicit_tool_name(value);
     let tool = explicit_name
-        .or_else(|| call_id.as_ref().and_then(|id| active_tools.get(id).map(String::as_str)))
+        .or_else(|| {
+            call_id
+                .as_ref()
+                .and_then(|id| active_tools.get(id).map(String::as_str))
+        })
         .unwrap_or("tool")
         .to_string();
     if let Some(call_id) = &call_id {

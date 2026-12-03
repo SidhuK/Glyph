@@ -13,10 +13,10 @@ use super::db::open_db;
 use super::indexer::{rebuild_with_progress, sync};
 use super::relationships::{query_note_relationships, NoteRelationship};
 use super::search_advanced::{run_search_advanced, SearchAdvancedRequest};
-use super::search_matches::expand_text_matches;
 use super::search_hybrid::hybrid_search;
+use super::search_matches::expand_text_matches;
 use super::tags::{
-    normalize_tag, person_handle_to_tag, people_tag_to_handle, tag_depth, PEOPLE_TAG_NAMESPACE,
+    normalize_tag, people_tag_to_handle, person_handle_to_tag, tag_depth, PEOPLE_TAG_NAMESPACE,
 };
 use super::types::{
     BacklinkItem, IndexProgress, IndexRebuildResult, LocalConnectionsEdge, LocalConnectionsNode,
@@ -282,14 +282,24 @@ impl NoteScope {
         filters: &mut Vec<&'static str>,
         params: &mut Vec<rusqlite::types::Value>,
     ) {
-        filters.push(if self.archived { ARCHIVED_NOTES } else { ACTIVE_NOTES });
+        filters.push(if self.archived {
+            ARCHIVED_NOTES
+        } else {
+            ACTIVE_NOTES
+        });
         if let Some(prefix) = self.folder_prefix.as_ref() {
             filters.push("n.path LIKE ? ESCAPE '\\'");
-            params.push(rusqlite::types::Value::from(format!("{}/%", escape_like(prefix))));
+            params.push(rusqlite::types::Value::from(format!(
+                "{}/%",
+                escape_like(prefix)
+            )));
         }
         if let Some(prefix) = self.excluded_folder_prefix.as_ref() {
             filters.push("n.path NOT LIKE ? ESCAPE '\\'");
-            params.push(rusqlite::types::Value::from(format!("{}/%", escape_like(prefix))));
+            params.push(rusqlite::types::Value::from(format!(
+                "{}/%",
+                escape_like(prefix)
+            )));
         }
         if let Some(tag) = self.tag.as_ref() {
             filters.push(
@@ -490,7 +500,10 @@ pub async fn all_docs_count(
         let mut filters = Vec::new();
         let mut params = Vec::new();
         scope.push_filters(&mut filters, &mut params);
-        let sql = format!("SELECT COUNT(*) FROM notes n WHERE {}", filters.join(" AND "));
+        let sql = format!(
+            "SELECT COUNT(*) FROM notes n WHERE {}",
+            filters.join(" AND ")
+        );
         let count: i64 = conn
             .query_row(&sql, rusqlite::params_from_iter(params.iter()), |row| {
                 row.get(0)
@@ -1104,10 +1117,12 @@ fn local_connections_tag_expansion_for_seed_nodes(
 
 fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnections, String> {
     let people_tag_like = format!("{PEOPLE_TAG_NAMESPACE}%");
-    let node_query = format!("SELECT n.id, n.title
+    let node_query = format!(
+        "SELECT n.id, n.title
          FROM notes n
          WHERE {ACTIVE_NOTES}
-         ORDER BY n.title COLLATE NOCASE ASC, n.id ASC");
+         ORDER BY n.title COLLATE NOCASE ASC, n.id ASC"
+    );
     let mut node_stmt = conn.prepare(&node_query).map_err(|e| e.to_string())?;
     let mut node_rows = node_stmt.query([]).map_err(|e| e.to_string())?;
     let mut nodes = Vec::new();
@@ -1127,7 +1142,8 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
         });
     }
 
-    let edge_query = format!("SELECT from_id, to_id, kind, SUM(weight) AS weight
+    let edge_query = format!(
+        "SELECT from_id, to_id, kind, SUM(weight) AS weight
          FROM (
             SELECT l.from_id, l.to_id, 'link' AS kind, COUNT(*) AS weight
             FROM links l
@@ -1146,7 +1162,9 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
             GROUP BY r.from_id, r.to_id
          )
          GROUP BY from_id, to_id, kind
-         ORDER BY from_id COLLATE NOCASE ASC, to_id COLLATE NOCASE ASC, kind ASC", archived = crate::notes::archive::ARCHIVED_NOTE_IDS);
+         ORDER BY from_id COLLATE NOCASE ASC, to_id COLLATE NOCASE ASC, kind ASC",
+        archived = crate::notes::archive::ARCHIVED_NOTE_IDS
+    );
     let mut edge_stmt = conn.prepare(&edge_query).map_err(|e| e.to_string())?;
     let mut edge_rows = edge_stmt.query([]).map_err(|e| e.to_string())?;
     let mut edges = Vec::new();
@@ -1166,13 +1184,15 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
         });
     }
 
-    let tag_query = format!("SELECT t.tag, COUNT(DISTINCT t.note_id) AS note_count
+    let tag_query = format!(
+        "SELECT t.tag, COUNT(DISTINCT t.note_id) AS note_count
          FROM tags t
          JOIN notes n ON n.id = t.note_id
          WHERE t.is_explicit = 1 AND {ACTIVE_NOTES}
            AND t.tag NOT LIKE ?1
          GROUP BY t.tag
-         ORDER BY t.tag COLLATE NOCASE ASC");
+         ORDER BY t.tag COLLATE NOCASE ASC"
+    );
     let mut tag_stmt = conn.prepare(&tag_query).map_err(|e| e.to_string())?;
     let mut tag_rows = tag_stmt
         .query([&people_tag_like])
@@ -1187,12 +1207,14 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
         });
     }
 
-    let tag_edge_query = format!("SELECT t.note_id, t.tag
+    let tag_edge_query = format!(
+        "SELECT t.note_id, t.tag
          FROM tags t
          JOIN notes n ON n.id = t.note_id
          WHERE t.is_explicit = 1 AND {ACTIVE_NOTES}
            AND t.tag NOT LIKE ?1
-         ORDER BY t.tag COLLATE NOCASE ASC, t.note_id COLLATE NOCASE ASC");
+         ORDER BY t.tag COLLATE NOCASE ASC, t.note_id COLLATE NOCASE ASC"
+    );
     let mut tag_edge_stmt = conn.prepare(&tag_edge_query).map_err(|e| e.to_string())?;
     let mut tag_edge_rows = tag_edge_stmt
         .query([&people_tag_like])
@@ -1319,15 +1341,28 @@ mod local_connections_tests {
         assert!(!edges.contains(&("notes/outgoing.md", "notes/neighbor-link.md")));
 
         for id in ["notes/center.md", "notes/outgoing.md", "notes/mutual.md"] {
-            conn.execute("INSERT INTO tags(note_id, tag, is_explicit) VALUES(?, 'shared', 1)", [id]).unwrap();
+            conn.execute(
+                "INSERT INTO tags(note_id, tag, is_explicit) VALUES(?, 'shared', 1)",
+                [id],
+            )
+            .unwrap();
         }
         for id in ["notes/center.md", "notes/mutual.md"] {
             conn.execute("INSERT INTO note_properties(note_id, key, value_type, value_text, value_json) VALUES(?, 'archived', 'checkbox', 'true', 'true')", [id]).unwrap();
         }
         let graph = local_note_connections_for_conn(&conn, "notes/center.md").unwrap();
-        assert!(graph.tag_edges.iter().any(|edge| edge.note_id == "notes/center.md"));
-        assert!(graph.tag_edges.iter().any(|edge| edge.note_id == "notes/outgoing.md"));
-        assert!(!graph.tag_edges.iter().any(|edge| edge.note_id == "notes/mutual.md"));
+        assert!(graph
+            .tag_edges
+            .iter()
+            .any(|edge| edge.note_id == "notes/center.md"));
+        assert!(graph
+            .tag_edges
+            .iter()
+            .any(|edge| edge.note_id == "notes/outgoing.md"));
+        assert!(!graph
+            .tag_edges
+            .iter()
+            .any(|edge| edge.note_id == "notes/mutual.md"));
         assert!(!graph.nodes.iter().any(|node| node.id == "notes/mutual.md"));
     }
 
@@ -1436,9 +1471,15 @@ mod local_connections_tests {
             "notes/center.md".to_string(),
             "notes/neighbor.md".to_string(),
         ];
-        let (tags, tagged_nodes, tag_edges) =
-            local_connections_tag_expansion_for_seed_nodes(&conn, &seed_node_ids[0], &seed_node_ids, 12, 12, 5)
-                .unwrap();
+        let (tags, tagged_nodes, tag_edges) = local_connections_tag_expansion_for_seed_nodes(
+            &conn,
+            &seed_node_ids[0],
+            &seed_node_ids,
+            12,
+            12,
+            5,
+        )
+        .unwrap();
 
         assert_eq!(tagged_nodes.len(), 5);
         assert_eq!(tag_edges.len(), 5);
@@ -1507,13 +1548,14 @@ mod space_connections_tests {
         assert!(active_graph.edges.is_empty());
         assert_eq!(active_graph.tags[0].note_count, 1);
         assert_eq!(active_graph.tag_edges.len(), 1);
-        assert!(active_graph.nodes.iter().all(|node| node.id != "notes/alpha.md"));
-        assert!(
-            graph
-                .nodes
-                .iter()
-                .any(|node| node.id == "notes/isolated.md")
-        );
+        assert!(active_graph
+            .nodes
+            .iter()
+            .all(|node| node.id != "notes/alpha.md"));
+        assert!(graph
+            .nodes
+            .iter()
+            .any(|node| node.id == "notes/isolated.md"));
     }
 
     #[test]
@@ -1604,7 +1646,11 @@ mod space_connections_tests {
         }
 
         let graph = space_connections_for_conn(&conn).unwrap();
-        let titles = graph.tags.iter().map(|tag| tag.title.as_str()).collect::<Vec<_>>();
+        let titles = graph
+            .tags
+            .iter()
+            .map(|tag| tag.title.as_str())
+            .collect::<Vec<_>>();
         assert_eq!(titles, ["#alpha", "#work"]);
         assert_eq!(graph.tag_edges.len(), 2);
     }

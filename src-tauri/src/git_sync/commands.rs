@@ -16,7 +16,11 @@ pub async fn git_sync_status_read(
 ) -> Result<GitSyncStatus, String> {
     let label = window.label().to_string();
     tauri::async_runtime::spawn_blocking(move || {
-        service::read_status(app.state::<GitSyncState>(), app.state::<SpaceState>(), &label)
+        service::read_status(
+            app.state::<GitSyncState>(),
+            app.state::<SpaceState>(),
+            &label,
+        )
     })
     .await
     .map_err(|error| error.to_string())?

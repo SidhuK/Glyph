@@ -23,10 +23,15 @@ pub async fn notes_archived_paths(
     tauri::async_runtime::spawn_blocking(move || {
         let conn = index::open_db(&root)?;
         let mut stmt = conn
-            .prepare(&format!("SELECT n.path FROM notes n WHERE {ARCHIVED_NOTES}"))
+            .prepare(&format!(
+                "SELECT n.path FROM notes n WHERE {ARCHIVED_NOTES}"
+            ))
             .map_err(|e| e.to_string())?;
-        let rows = stmt.query_map([], |row| row.get(0)).map_err(|e| e.to_string())?;
-        rows.collect::<Result<Vec<String>, _>>().map_err(|e| e.to_string())
+        let rows = stmt
+            .query_map([], |row| row.get(0))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<String>, _>>()
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -62,8 +67,13 @@ pub async fn notes_set_archived(
     let recent = state.recent_local_changes_for_window(window.label());
     let mutex = state.note_mutation_mutex();
     let (result, changes) = tauri::async_runtime::spawn_blocking(move || -> Result<_, String> {
-        let _guard = mutex.lock().map_err(|_| "note mutation mutex poisoned".to_string())?;
-        let mut result = NoteBatchResult { changed_paths: Vec::new(), failures: Vec::new() };
+        let _guard = mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
+        let mut result = NoteBatchResult {
+            changed_paths: Vec::new(),
+            failures: Vec::new(),
+        };
         let mut changes = Vec::new();
         let mut seen = HashSet::new();
         for path in paths {
@@ -80,12 +90,20 @@ pub async fn notes_set_archived(
                 let mtime = file_mtime_ms(&abs);
                 let text = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
                 let next = set_archived(&text, archived)?;
-                if next == text { return Ok(()); }
+                if next == text {
+                    return Ok(());
+                }
                 let committed = commit_markdown(
-                    &CommitCtx { root: &root, recent: &recent, space_path: &space_path },
+                    &CommitCtx {
+                        root: &root,
+                        recent: &recent,
+                        space_path: &space_path,
+                    },
                     &path,
                     &next,
-                    PersistMode::Replace { expected_mtime_ms: Some(mtime) },
+                    PersistMode::Replace {
+                        expected_mtime_ms: Some(mtime),
+                    },
                 )?;
                 changes.push(committed.change);
                 result.changed_paths.push(path.clone());

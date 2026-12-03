@@ -8,8 +8,8 @@ mod ai_rig;
 mod app_exit;
 mod app_icon;
 mod custom_theme;
-mod databases;
 mod daily_note_rollover;
+mod databases;
 mod deeplink;
 mod diagnostics;
 mod external_markdown;
@@ -425,7 +425,11 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         None::<&str>,
     )?;
     #[cfg(target_os = "macos")]
-    let app_settings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "app.settings",
+    let app_settings = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "app.settings",
         true,
         Some("CmdOrCtrl+,"),
     )?;
@@ -448,72 +452,134 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         ],
     )?;
 
-    let open_space = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.open",
+    let open_space = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.open",
         true,
         Some("CmdOrCtrl+O"),
     )?;
-    let create_space = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.create",
+    let create_space = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.create",
         true,
         Some("CmdOrCtrl+Shift+N"),
     )?;
-    let close_space = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.close",
+    let close_space = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.close",
         space_open,
         None,
     )?;
-    let reveal_space = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.reveal",
+    let reveal_space =
+        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.reveal", true, None)?;
+    let open_space_settings = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.settings",
         true,
         None,
     )?;
-    let open_space_settings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.settings",
+    let sync_now = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.git_sync_now",
         true,
         None,
     )?;
-    let sync_now = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.git_sync_now",
+    let open_git_settings = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "space.git_settings",
         true,
         None,
     )?;
-    let open_git_settings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "space.git_settings",
-        true,
-        None,
-    )?;
-    let new_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.new_note",
+    let new_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.new_note",
         true,
         Some("CmdOrCtrl+N"),
     )?;
-    let create_from_template = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.create_from_template",
+    let create_from_template = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.create_from_template",
         true,
         Some("CmdOrCtrl+Shift+M"),
     )?;
-    let import_files = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.import_files",
+    let import_files = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.import_files",
         space_open,
         None,
     )?;
-    let import_folder = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.import_folder",
+    let import_folder = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.import_folder",
         space_open,
         None,
     )?;
     let (weekly_notes, monthly_notes, quarterly_notes) = period_note_menu_flags(app);
-    let open_daily_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.open_daily_note",
+    let open_daily_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.open_daily_note",
         true,
         Some("CmdOrCtrl+Shift+D"),
     )?;
-    let open_weekly_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.open_weekly_note",
+    let open_weekly_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.open_weekly_note",
         space_open && weekly_notes,
         None,
     )?;
-    let open_monthly_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.open_monthly_note",
+    let open_monthly_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.open_monthly_note",
         space_open && monthly_notes,
         None,
     )?;
-    let open_quarterly_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.open_quarterly_note",
+    let open_quarterly_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.open_quarterly_note",
         space_open && quarterly_notes,
         None,
     )?;
-    let save_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.save_note",
+    let save_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.save_note",
         true,
         Some("CmdOrCtrl+S"),
     )?;
-    let print_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.print_note",
+    let print_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.print_note",
         show_markdown_menu,
         None,
     )?;
@@ -525,170 +591,342 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         show_markdown_menu,
         None,
     )?;
-    let close_tab = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "file.close_tab",
+    let close_tab = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "file.close_tab",
         true,
         Some("CmdOrCtrl+W"),
     )?;
-    let toggle_ai = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "ai.toggle",
+    let toggle_ai = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "ai.toggle",
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
     let editor_bold =
         menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.bold", true, None)?;
-    let editor_italic =
-        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.italic", true, None)?;
-    let editor_underline = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.underline",
+    let editor_italic = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.italic",
         true,
         None,
     )?;
-    let editor_strikethrough = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.strikethrough",
+    let editor_underline = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.underline",
         true,
         None,
     )?;
-    let editor_link_set = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.link_set",
+    let editor_strikethrough = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.strikethrough",
         true,
         None,
     )?;
-    let editor_link_clear = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.link_clear",
+    let editor_link_set = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.link_set",
         true,
         None,
     )?;
-    let editor_heading_1 = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.heading_1",
+    let editor_link_clear = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.link_clear",
         true,
         None,
     )?;
-    let editor_heading_2 = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.heading_2",
+    let editor_heading_1 = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.heading_1",
         true,
         None,
     )?;
-    let editor_heading_3 = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.heading_3",
+    let editor_heading_2 = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.heading_2",
         true,
         None,
     )?;
-    let editor_collapse_all_headings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.collapse_all_headings",
+    let editor_heading_3 = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.heading_3",
         true,
         None,
     )?;
-    let editor_expand_all_headings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.expand_all_headings",
+    let editor_collapse_all_headings = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.collapse_all_headings",
         true,
         None,
     )?;
-    let editor_bullet_list = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.bullet_list",
+    let editor_expand_all_headings = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.expand_all_headings",
         true,
         None,
     )?;
-    let editor_numbered_list = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.numbered_list",
+    let editor_bullet_list = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.bullet_list",
         true,
         None,
     )?;
-    let editor_todo_list = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.todo_list",
+    let editor_numbered_list = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.numbered_list",
+        true,
+        None,
+    )?;
+    let editor_todo_list = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.todo_list",
         true,
         None,
     )?;
     let editor_quote =
         menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.quote", true, None)?;
-    let editor_code_block = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.code_block",
+    let editor_code_block = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.code_block",
         true,
         None,
     )?;
-    let editor_mermaid_chart = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.mermaid_chart",
+    let editor_mermaid_chart = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.mermaid_chart",
         true,
         None,
     )?;
     let editor_table =
         menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.table", true, None)?;
-    let editor_insert_image = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.insert_image",
+    let editor_insert_image = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.insert_image",
         true,
         None,
     )?;
-    let editor_divider =
-        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.divider", true, None)?;
-    let editor_details_block = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.details_block",
+    let editor_divider = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.divider",
         true,
         None,
     )?;
-    let editor_callout_info = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.callout_info",
+    let editor_details_block = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.details_block",
         true,
         None,
     )?;
-    let editor_callout_warning = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.callout_warning",
+    let editor_callout_info = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.callout_info",
         true,
         None,
     )?;
-    let editor_callout_error = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.callout_error",
+    let editor_callout_warning = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.callout_warning",
         true,
         None,
     )?;
-    let editor_callout_success = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.callout_success",
+    let editor_callout_error = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.callout_error",
         true,
         None,
     )?;
-    let editor_callout_tip = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.callout_tip",
+    let editor_callout_success = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.callout_success",
         true,
         None,
     )?;
-    let editor_color_gray =
-        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_gray", true, None)?;
-    let editor_color_brown = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_brown",
+    let editor_callout_tip = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.callout_tip",
         true,
         None,
     )?;
-    let editor_color_orange = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_orange",
+    let editor_color_gray = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_gray",
         true,
         None,
     )?;
-    let editor_color_yellow = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_yellow",
+    let editor_color_brown = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_brown",
         true,
         None,
     )?;
-    let editor_color_green = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_green",
+    let editor_color_orange = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_orange",
         true,
         None,
     )?;
-    let editor_color_blue =
-        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_blue", true, None)?;
-    let editor_color_purple = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_purple",
+    let editor_color_yellow = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_yellow",
         true,
         None,
     )?;
-    let editor_color_red =
-        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_red", true, None)?;
-    let editor_color_clear = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.color_clear",
+    let editor_color_green = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_green",
         true,
         None,
     )?;
-    let editor_highlight_yellow = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.highlight_yellow",
+    let editor_color_blue = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_blue",
         true,
         None,
     )?;
-    let editor_highlight_blue = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.highlight_blue",
+    let editor_color_purple = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_purple",
         true,
         None,
     )?;
-    let editor_highlight_green = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.highlight_green",
+    let editor_color_red = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_red",
         true,
         None,
     )?;
-    let editor_highlight_red = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.highlight_red",
+    let editor_color_clear = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.color_clear",
         true,
         None,
     )?;
-    let editor_highlight_clear = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "editor.highlight_clear",
+    let editor_highlight_yellow = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.highlight_yellow",
         true,
         None,
     )?;
-    let attach_current_note = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "ai.attach_current_note",
+    let editor_highlight_blue = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.highlight_blue",
+        true,
+        None,
+    )?;
+    let editor_highlight_green = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.highlight_green",
+        true,
+        None,
+    )?;
+    let editor_highlight_red = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.highlight_red",
+        true,
+        None,
+    )?;
+    let editor_highlight_clear = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "editor.highlight_clear",
+        true,
+        None,
+    )?;
+    let attach_current_note = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "ai.attach_current_note",
         true,
         Some("CmdOrCtrl+Alt+A"),
     )?;
-    let attach_all_open_notes = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "ai.attach_all_open_notes",
+    let attach_all_open_notes = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "ai.attach_all_open_notes",
         true,
         Some("CmdOrCtrl+Alt+Shift+A"),
     )?;
-    let open_ai_settings = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "ai.settings",
-        true,
-        None,
-    )?;
+    let open_ai_settings =
+        menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "ai.settings", true, None)?;
     #[cfg(target_os = "macos")]
     let paste_without_formatting = menu_item_with_shortcut(
         app,
@@ -858,7 +1096,11 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         ],
     )?;
 
-    let help_shortcuts = menu_item_with_shortcut(app, menu_labels, menu_shortcuts, "help.shortcuts",
+    let help_shortcuts = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "help.shortcuts",
         true,
         None,
     )?;
@@ -872,18 +1114,13 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         &["help.discord", "help.github", "help.x"],
     ];
     let help_menu = {
-        let builder = SubmenuBuilder::with_id(
-            app,
-            HELP_SUBMENU_ID,
-            menu_label(menu_labels, "menu.help"),
-        );
+        let builder =
+            SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, menu_label(menu_labels, "menu.help"));
         #[cfg(not(target_os = "macos"))]
         let builder = builder
             .item(&PredefinedMenuItem::about(app, None, None)?)
             .separator();
-        let builder = builder
-            .item(&help_shortcuts)
-            .separator();
+        let builder = builder.item(&help_shortcuts).separator();
         let mut builder = builder;
         for (group_index, group) in HELP_LINK_GROUPS.iter().enumerate() {
             if group_index > 0 {
@@ -1050,8 +1287,7 @@ fn read_clipboard_plain_text() -> Option<String> {
 
 fn open_external_markdown_from_finder(app: &tauri::AppHandle, path: std::path::PathBuf) {
     let state = app.state::<external_markdown::ExternalMarkdownState>();
-    if let Err(error) = external_markdown::open_external_markdown_window(app, &state, path, None)
-    {
+    if let Err(error) = external_markdown::open_external_markdown_window(app, &state, path, None) {
         warn!("Failed to open external markdown file: {error}");
     }
 }
@@ -1090,21 +1326,21 @@ fn dispatch_menu_command_to_main(app: &tauri::AppHandle, command_id: &str) {
     let main_window_missing = app
         .get_webview_window(window_geometry::MAIN_WINDOW_LABEL)
         .is_none();
-    let should_queue = app
-        .try_state::<MenuState>()
-        .is_some_and(|state| match state.pending_commands.lock() {
-            Ok(mut pending) if main_window_missing || !pending.shell_ready => {
-                pending.commands.push(AppCommandPayload {
-                    command_id: command_id.to_string(),
-                });
-                true
-            }
-            Ok(_) => false,
-            Err(_) => {
-                warn!("Failed to lock pending menu commands");
-                false
-            }
-        });
+    let should_queue =
+        app.try_state::<MenuState>()
+            .is_some_and(|state| match state.pending_commands.lock() {
+                Ok(mut pending) if main_window_missing || !pending.shell_ready => {
+                    pending.commands.push(AppCommandPayload {
+                        command_id: command_id.to_string(),
+                    });
+                    true
+                }
+                Ok(_) => false,
+                Err(_) => {
+                    warn!("Failed to lock pending menu commands");
+                    false
+                }
+            });
 
     if should_queue {
         if main_window_missing {

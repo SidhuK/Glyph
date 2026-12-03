@@ -7,10 +7,10 @@ use tauri::{State, WebviewWindow};
 use uuid::Uuid;
 
 use crate::index::open_db;
-use crate::note_mutation::{
-    commit_markdown, emit_changed, CommitCtx, PersistMode,
+use crate::note_mutation::{commit_markdown, emit_changed, CommitCtx, PersistMode};
+use crate::notes::frontmatter::{
+    existing_frontmatter_key, render_frontmatter_mapping_yaml, set_frontmatter_key,
 };
-use crate::notes::frontmatter::{render_frontmatter_mapping_yaml, set_frontmatter_key};
 use crate::paths;
 use crate::space::SpaceState;
 use crate::space_fs::helpers::deny_hidden_rel_path;
@@ -239,16 +239,24 @@ fn apply_cell_update_to_markdown(
     markdown: &str,
     column: &DatabaseColumn,
     value: &DatabaseCellValue,
+    ignore_key_case: bool,
 ) -> Result<String, String> {
     let next = yaml_value_from_cell(column, value)?;
     let property_key = match column.column_type.as_str() {
-        "property" => column
-            .property_key
-            .as_deref()
-            .ok_or_else(|| "property column is missing property_key".to_string())?,
-        other => other,
+        "property" => {
+            let key = column
+                .property_key
+                .as_deref()
+                .ok_or_else(|| "property column is missing property_key".to_string())?;
+            if ignore_key_case {
+                existing_frontmatter_key(markdown, key)?
+            } else {
+                key.to_string()
+            }
+        }
+        other => other.to_string(),
     };
-    set_frontmatter_key(markdown, property_key, Some(&next))
+    set_frontmatter_key(markdown, &property_key, Some(&next))
 }
 
 fn row_folder(note_path: &str) -> String {
@@ -614,7 +622,9 @@ pub async fn databases_create(
                 kind: "folder".to_string(),
                 value: normalize_collection_folder(
                     &root,
-                    folder.as_deref().ok_or_else(|| "folder is required".to_string())?,
+                    folder
+                        .as_deref()
+                        .ok_or_else(|| "folder is required".to_string())?,
                 )?,
                 recursive: true,
             },
@@ -776,6 +786,7 @@ pub async fn databases_update_cell(
     note_path: String,
     column: DatabaseColumn,
     value: DatabaseCellValue,
+    ignore_key_case: Option<bool>,
 ) -> Result<DatabaseRow, String> {
     let root = state.root_for_window(&window)?;
     let space_path = root.to_string_lossy().to_string();
@@ -792,14 +803,14 @@ pub async fn databases_update_cell(
         deny_hidden_rel_path(&rel)?;
         let abs = paths::join_under(&root, &rel)?;
         let markdown = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
-        let next = apply_cell_update_to_markdown(&markdown, &column, &value)?;
-        let change = write_markdown_note(
-            &root,
-            &recent_local_changes,
-            &space_path,
-            &note_path,
-            &next,
+        let next = apply_cell_update_to_markdown(
+            &markdown,
+            &column,
+            &value,
+            ignore_key_case.unwrap_or(false),
         )?;
+        let change =
+            write_markdown_note(&root, &recent_local_changes, &space_path, &note_path, &next)?;
         let row = row_by_path(&root, &note_path)
             .unwrap_or_else(|_| apply_cell_to_row(existing_row, &column, &value));
         Ok::<_, String>((row, change))
@@ -850,9 +861,13 @@ pub async fn databases_create_row(
         let mut index = 2;
         loop {
             let next = create_new_row_markdown(&database, &title, &initial_values)?;
-            if let Some(change) =
-                write_new_markdown_note(&root, &recent_local_changes, &space_path, &candidate, &next)?
-            {
+            if let Some(change) = write_new_markdown_note(
+                &root,
+                &recent_local_changes,
+                &space_path,
+                &candidate,
+                &next,
+            )? {
                 let row = row_by_path(&root, &candidate).unwrap_or_else(|_| {
                     fallback_created_row(&candidate, &title, &database, &initial_values)
                 });

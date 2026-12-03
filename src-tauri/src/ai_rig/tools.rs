@@ -590,7 +590,8 @@ impl Tool for ApplyPatchTool {
         if utils::is_markdown_path(&abs) {
             commit_markdown_tool(&self.root, &self.ctx, &rel, &updated, false)?;
         } else {
-            io_atomic::write_atomic(&abs, updated.as_bytes()).map_err(|e| ToolError(e.to_string()))?;
+            io_atomic::write_atomic(&abs, updated.as_bytes())
+                .map_err(|e| ToolError(e.to_string()))?;
             emit_changed(
                 &self.ctx.app,
                 &self.ctx.window_label,
@@ -912,7 +913,12 @@ pub struct ToolBundle {
 }
 
 impl ToolBundle {
-    pub fn new(root: PathBuf, app: AppHandle, window_label: String, recent: RecentLocalChanges) -> Self {
+    pub fn new(
+        root: PathBuf,
+        app: AppHandle,
+        window_label: String,
+        recent: RecentLocalChanges,
+    ) -> Self {
         let ctx = SpaceWriteCtx {
             app,
             window_label,

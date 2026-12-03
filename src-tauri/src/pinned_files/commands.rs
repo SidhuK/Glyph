@@ -5,9 +5,7 @@ use tauri::{State, WebviewWindow};
 use crate::space::SpaceState;
 use crate::space_fs::helpers::deny_hidden_rel_path;
 
-use super::store::{
-    load_store, normalize_store, save_store, toggle_file,
-};
+use super::store::{load_store, normalize_store, save_store, toggle_file};
 use crate::paths::{rewrite_entry_path, should_remove_entry};
 
 #[tauri::command]

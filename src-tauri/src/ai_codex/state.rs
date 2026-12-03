@@ -165,27 +165,28 @@ impl CodexState {
         {
             let existing_path = std::env::var_os("PATH").filter(|path| !path.is_empty());
             let path = std::env::join_paths(
-                [PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin")]
-                    .into_iter()
-                    .chain(
-                        existing_path
-                            .iter()
-                            .flat_map(|path| std::env::split_paths(path)),
-                    ),
+                [
+                    PathBuf::from("/opt/homebrew/bin"),
+                    PathBuf::from("/usr/local/bin"),
+                ]
+                .into_iter()
+                .chain(
+                    existing_path
+                        .iter()
+                        .flat_map(|path| std::env::split_paths(path)),
+                ),
             )
             .map_err(|error| format!("failed to configure Codex PATH: {error}"))?;
             command.env("PATH", path);
         }
 
-        let mut child = command
-            .spawn()
-            .map_err(|e| {
-                format!(
-                    "failed to start codex app-server using {}: {}",
-                    codex_bin.display(),
-                    e
-                )
-            })?;
+        let mut child = command.spawn().map_err(|e| {
+            format!(
+                "failed to start codex app-server using {}: {}",
+                codex_bin.display(),
+                e
+            )
+        })?;
 
         let stdin = match child.stdin.take() {
             Some(stdin) => stdin,

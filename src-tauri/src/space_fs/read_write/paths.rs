@@ -147,7 +147,12 @@ fn duplicate_file_under_root(
         if is_markdown {
             match std::fs::read_to_string(&duplicate_abs) {
                 Ok(markdown) => {
-                    index_written_markdown(root, recent_local_changes, &duplicate_rel_string, &markdown);
+                    index_written_markdown(
+                        root,
+                        recent_local_changes,
+                        &duplicate_rel_string,
+                        &markdown,
+                    );
                 }
                 Err(error) => {
                     tracing::warn!(
@@ -282,7 +287,10 @@ pub async fn space_rename_path(
 ) -> Result<LinkRewriteResult, String> {
     let root = state.root_for_window(&window)?;
     let space_path = root.to_string_lossy().to_string();
-    if expected_space.as_deref().is_some_and(|expected| expected != space_path.as_str()) {
+    if expected_space
+        .as_deref()
+        .is_some_and(|expected| expected != space_path.as_str())
+    {
         return Err("Space changed before moving the note".into());
     }
     let window_label = window.label().to_string();
@@ -292,102 +300,103 @@ pub async fn space_rename_path(
     let list_collapse_state_mutex = state.list_collapse_state_mutex();
     let (rewrite_result, recursive) = tauri::async_runtime::spawn_blocking(
         move || -> Result<(LinkRewriteResult, bool), String> {
-        let from_rel = PathBuf::from(&from_path);
-        let to_rel = PathBuf::from(&to_path);
-        deny_hidden_rel_path(&from_rel)?;
-        deny_hidden_rel_path(&to_rel)?;
-        let from_abs = paths::join_under(&root, &from_rel)?;
-        let to_abs = paths::join_under(&root, &to_rel)?;
-        if !from_abs.exists() {
-            return Err("source path does not exist".to_string());
-        }
-        if to_abs.exists() {
-            return Err("destination path already exists".to_string());
-        }
-        if let Some(parent) = to_abs.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let is_dir = from_abs.is_dir();
-        let rewrite_plan = if is_dir
-            || utils::is_markdown_path(&from_abs)
-            || link_rewrite::is_supported_attachment_path(&from_abs)
-        {
-            Some(link_rewrite::plan_for_rename(
-                &root, &from_abs, &from_path, &to_path,
-            ))
-        } else {
-            None
-        };
-        std::fs::rename(&from_abs, &to_abs).map_err(|e| e.to_string())?;
-        reindex_after_rename(
-            &root,
-            &from_path,
-            &to_path,
-            &to_abs,
-            is_dir,
-            &recent_local_changes,
-        );
-        let rewrite_result = if let Some(plan) = rewrite_plan {
-            match link_rewrite::rewrite_links_after_rename(&root, &plan) {
-                Ok(result) => {
-                    for changed in &result.changed_files {
-                        match std::fs::read_to_string(root.join(changed)) {
-                            Ok(markdown) => {
-                                index_written_markdown(
-                                    &root,
-                                    &recent_local_changes,
-                                    changed,
-                                    &markdown,
-                                );
-                            }
-                            Err(error) => {
-                                tracing::warn!(
-                                    note_id = %changed,
-                                    error = %error,
-                                    "failed to read rewritten note after rename"
-                                );
+            let from_rel = PathBuf::from(&from_path);
+            let to_rel = PathBuf::from(&to_path);
+            deny_hidden_rel_path(&from_rel)?;
+            deny_hidden_rel_path(&to_rel)?;
+            let from_abs = paths::join_under(&root, &from_rel)?;
+            let to_abs = paths::join_under(&root, &to_rel)?;
+            if !from_abs.exists() {
+                return Err("source path does not exist".to_string());
+            }
+            if to_abs.exists() {
+                return Err("destination path already exists".to_string());
+            }
+            if let Some(parent) = to_abs.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            let is_dir = from_abs.is_dir();
+            let rewrite_plan = if is_dir
+                || utils::is_markdown_path(&from_abs)
+                || link_rewrite::is_supported_attachment_path(&from_abs)
+            {
+                Some(link_rewrite::plan_for_rename(
+                    &root, &from_abs, &from_path, &to_path,
+                ))
+            } else {
+                None
+            };
+            std::fs::rename(&from_abs, &to_abs).map_err(|e| e.to_string())?;
+            reindex_after_rename(
+                &root,
+                &from_path,
+                &to_path,
+                &to_abs,
+                is_dir,
+                &recent_local_changes,
+            );
+            let rewrite_result = if let Some(plan) = rewrite_plan {
+                match link_rewrite::rewrite_links_after_rename(&root, &plan) {
+                    Ok(result) => {
+                        for changed in &result.changed_files {
+                            match std::fs::read_to_string(root.join(changed)) {
+                                Ok(markdown) => {
+                                    index_written_markdown(
+                                        &root,
+                                        &recent_local_changes,
+                                        changed,
+                                        &markdown,
+                                    );
+                                }
+                                Err(error) => {
+                                    tracing::warn!(
+                                        note_id = %changed,
+                                        error = %error,
+                                        "failed to read rewritten note after rename"
+                                    );
+                                }
                             }
                         }
+                        result
                     }
-                    result
+                    Err(error) => {
+                        tracing::warn!(
+                            from_path = %from_path,
+                            to_path = %to_path,
+                            error = %error,
+                            "link rewrite failed after successful rename"
+                        );
+                        LinkRewriteResult::default()
+                    }
+                }
+            } else {
+                LinkRewriteResult::default()
+            };
+            match list_collapse_state_mutex.lock() {
+                Ok(_guard) => {
+                    if let Err(error) =
+                        crate::list_collapse_state::rename_path(&root, &from_path, &to_path)
+                    {
+                        tracing::warn!(
+                            %from_path,
+                            %to_path,
+                            %error,
+                            "failed to update list collapse state after rename"
+                        );
+                    }
                 }
                 Err(error) => {
-                    tracing::warn!(
-                        from_path = %from_path,
-                        to_path = %to_path,
-                        error = %error,
-                        "link rewrite failed after successful rename"
-                    );
-                    LinkRewriteResult::default()
-                }
-            }
-        } else {
-            LinkRewriteResult::default()
-        };
-        match list_collapse_state_mutex.lock() {
-            Ok(_guard) => {
-                if let Err(error) = crate::list_collapse_state::rename_path(
-                    &root, &from_path, &to_path,
-                ) {
                     tracing::warn!(
                         %from_path,
                         %to_path,
                         %error,
-                        "failed to update list collapse state after rename"
+                        "failed to lock list collapse state after rename"
                     );
                 }
             }
-            Err(error) => {
-                tracing::warn!(
-                    %from_path,
-                    %to_path,
-                    %error,
-                    "failed to lock list collapse state after rename"
-                );
-            }
-        }
-        Ok((rewrite_result, is_dir))
-    })
+            Ok((rewrite_result, is_dir))
+        },
+    )
     .await
     .map_err(|e| e.to_string())??;
     let mut changes = vec![SpaceChange::rename(

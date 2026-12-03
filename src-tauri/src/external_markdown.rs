@@ -6,12 +6,7 @@ use std::{
 };
 use tauri::{Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::{
-    io_atomic, paths,
-    space::SpaceState,
-    space_fs::helpers::deny_hidden_rel_path,
-    utils,
-};
+use crate::{io_atomic, paths, space::SpaceState, space_fs::helpers::deny_hidden_rel_path, utils};
 
 const EXTERNAL_MARKDOWN_LABEL_PREFIX: &str = "external-markdown-";
 const EXTERNAL_MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown", "mdown"];

@@ -91,7 +91,10 @@ fn keyword_search(
     }
     sql.push_str("WHERE notes_fts MATCH ? ");
     if !include_archived {
-        sql.push_str(&format!("AND notes_fts.id NOT IN ({}) ", crate::notes::archive::ARCHIVED_NOTE_IDS));
+        sql.push_str(&format!(
+            "AND notes_fts.id NOT IN ({}) ",
+            crate::notes::archive::ARCHIVED_NOTE_IDS
+        ));
     }
     sql.push_str("ORDER BY score LIMIT ?");
 
@@ -190,7 +193,8 @@ pub fn hybrid_search(
     let q_lc = q.to_lowercase();
     let terms = tokenize_query(&q_lc);
 
-    let keyword = keyword_search(conn, q, tags, include_archived, limit.max(50)).unwrap_or_default();
+    let keyword =
+        keyword_search(conn, q, tags, include_archived, limit.max(50)).unwrap_or_default();
     let candidates = semantic_candidates(conn, &terms, tags, include_archived)?;
 
     let mut ranked: HashMap<String, SearchResult> = HashMap::new();

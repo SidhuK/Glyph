@@ -29,7 +29,11 @@ pub enum RepoInspection {
 
 fn run_command(command: Command) -> Result<(bool, String, String), String> {
     let (success, stdout, stderr) = run_command_raw(command)?;
-    Ok((success, String::from_utf8_lossy(&stdout).trim().to_string(), stderr))
+    Ok((
+        success,
+        String::from_utf8_lossy(&stdout).trim().to_string(),
+        stderr,
+    ))
 }
 
 /// Like `run_command`, but keeps stdout byte-for-byte (no trimming).

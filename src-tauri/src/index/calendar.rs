@@ -137,7 +137,9 @@ fn collect_daily_note_events(
 ) -> Result<(), String> {
     let daily_glob = daily_note_glob(daily_folder);
     let mut stmt = conn
-        .prepare(&format!("SELECT path, title FROM notes n WHERE {ACTIVE_NOTES} AND path GLOB ?"))
+        .prepare(&format!(
+            "SELECT path, title FROM notes n WHERE {ACTIVE_NOTES} AND path GLOB ?"
+        ))
         .map_err(|e| e.to_string())?;
     let mut rows = stmt.query([&daily_glob]).map_err(|e| e.to_string())?;
     while let Some(row) = rows.next().map_err(|e| e.to_string())? {

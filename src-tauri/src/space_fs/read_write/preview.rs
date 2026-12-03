@@ -66,8 +66,8 @@ pub async fn space_read_text_preview(
 ) -> Result<TextFilePreviewDoc, String> {
     let root = state.root_for_window(&window)?;
     tauri::async_runtime::spawn_blocking(move || read_text_preview(&root, &path, max_bytes))
-    .await
-    .map_err(|e| e.to_string())?
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command(rename_all = "snake_case")]
