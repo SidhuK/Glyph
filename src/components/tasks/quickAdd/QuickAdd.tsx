@@ -27,9 +27,14 @@ export function QuickAdd({ due }: { due: string | null }) {
 	const [pickedPriority, setPickedPriority] = useState<TaskPriority | null>(null);
 	const parsed = parseQuickAdd(value, parseISO(today));
 	const title = parsed.title.trim();
+	const hasName =
+		parsed.tokens
+			.filter((token) => token.kind === "tag")
+			.reduce((rest, token) => rest.replace(token.value, ""), title)
+			.trim().length > 0;
 	const taskDue = parsed.due ?? pickedDue;
 	const taskPriority = parsed.priority ?? pickedPriority;
-	const canAdd = title.length > 0 && quickAddTarget !== null && !isCreating;
+	const canAdd = hasName && quickAddTarget !== null && !isCreating;
 
 	const withoutKind = (kind: QuickAddToken["kind"]) => {
 		const token = parsed.tokens.find((candidate) => candidate.kind === kind);
@@ -92,7 +97,11 @@ export function QuickAdd({ due }: { due: string | null }) {
 				autoComplete="off"
 				onChange={(event) => setDescription(event.target.value)}
 				onKeyDown={(event) => {
-					if (event.key !== "Enter" || isImeComposing(event)) return;
+					if (isImeComposing(event)) {
+						event.stopPropagation();
+						return;
+					}
+					if (event.key !== "Enter") return;
 					event.preventDefault();
 					void submit();
 				}}
