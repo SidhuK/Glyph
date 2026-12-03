@@ -3,7 +3,8 @@ import {
 	readStoredSelectedDatabaseId,
 	resolveSelectedDatabaseId,
 } from "./database/selectedViewStorage";
-import { parseNotePreview } from "./notePreview";
+import { displayNameFromPath } from "../utils/path";
+import { notePreviewContent } from "./notePreview";
 import { queryClient } from "./queryClient";
 import type {
 	AllDocsItem,
@@ -32,11 +33,6 @@ const normalizeAllDocsPath = (path: string) =>
 		.trim()
 		.replace(/\\/g, "/")
 		.replace(/^\/+|\/+$/g, "");
-
-const titleFromAllDocsPath = (path: string) => {
-	const name = normalizeAllDocsPath(path).split("/").pop() ?? "Untitled";
-	return name.toLowerCase().endsWith(".md") ? name.slice(0, -3) : name;
-};
 
 const allDocsFolderContainsPath = (folderKey: string, path: string) => {
 	if (folderKey === "__all__") return true;
@@ -443,15 +439,12 @@ export function optimisticallyAddAllDocsNote(args: {
 	const normalizedPath = normalizeAllDocsPath(args.path);
 	if (!normalizedPath.toLowerCase().endsWith(".md")) return;
 	const source = args.sourcePath ? findCachedAllDocsItem(args.sourcePath) : null;
-	const preview = parseNotePreview(normalizedPath, args.text ?? "");
 	const now = new Date().toISOString();
 	const alreadyCached = findCachedAllDocsItem(normalizedPath) !== null;
 	upsertAllDocsPrefetchItem({
 		note_path: normalizedPath,
-		title:
-			source?.title ??
-			(args.text !== undefined ? preview.title : titleFromAllDocsPath(normalizedPath)),
-		preview: source?.preview ?? (args.text !== undefined ? preview.content : ""),
+		title: displayNameFromPath(normalizedPath),
+		preview: source?.preview ?? notePreviewContent(args.text ?? ""),
 		updated: now,
 		created: now,
 		tags: source?.tags ?? [],
@@ -470,8 +463,6 @@ export function optimisticallyRenameAllDocsPath(
 	const from = normalizeAllDocsPath(fromPath);
 	const to = normalizeAllDocsPath(toPath);
 	if (!from || !to) return;
-	const fromTitle = titleFromAllDocsPath(from);
-	const toTitle = titleFromAllDocsPath(to);
 	updateAllDocsCaches((current, folderKey) => {
 		const next: AllDocsItem[] = [];
 		for (const note of current) {
@@ -488,7 +479,7 @@ export function optimisticallyRenameAllDocsPath(
 					? {
 							...note,
 							note_path: renamedPath,
-							title: note.title === fromTitle ? toTitle : note.title,
+							title: displayNameFromPath(renamedPath),
 						}
 					: note,
 			);

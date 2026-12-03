@@ -10,6 +10,7 @@ import type {
 	WorkspaceDatabaseDocument,
 } from "../../lib/tauri";
 import { invoke } from "../../lib/tauri";
+import { displayNameFromPath } from "../../utils/path";
 import type { PaneErrorHandlers } from "./types";
 
 function fileNameFromTitle(notePath: string, nextTitle: string): string {
@@ -24,8 +25,7 @@ function fileNameFromTitle(notePath: string, nextTitle: string): string {
 interface UseDatabaseRowActionsOptions extends PaneErrorHandlers {
 	document: WorkspaceDatabaseDocument | null;
 	selectedViewId: string | null;
-	activeColumns: DatabaseColumn[];
-	onRenameNotePath?: (notePath: string, nextName: string) => Promise<string | null>;
+	onRenameNotePath: (notePath: string, nextName: string) => Promise<string | null>;
 	setRows: Dispatch<SetStateAction<DatabaseRow[]>>;
 	setSelectedRowPath: Dispatch<SetStateAction<string | null>>;
 }
@@ -33,7 +33,6 @@ interface UseDatabaseRowActionsOptions extends PaneErrorHandlers {
 export function useDatabaseRowActions({
 	document,
 	selectedViewId,
-	activeColumns,
 	onRenameNotePath,
 	setRows,
 	setSelectedRowPath,
@@ -73,41 +72,26 @@ export function useDatabaseRowActions({
 		async (notePath: string, nextTitle: string): Promise<boolean> => {
 			const title = nextTitle.trim();
 			if (!title) return false;
-			const titleColumn = activeColumns.find((column) => column.type === "title");
-			if (!titleColumn) return false;
-			const originalName = notePath.split("/").pop()?.trim() || "Untitled.md";
-			let renamedPath: string | null = null;
 			try {
-				let targetPath = notePath;
-				if (onRenameNotePath) {
-					const nextName = fileNameFromTitle(notePath, title);
-					renamedPath = await onRenameNotePath(notePath, nextName);
-					if (!renamedPath) return false;
-					targetPath = renamedPath;
-				}
-				await handleUpdateCell(targetPath, titleColumn, {
-					kind: "text",
-					value_text: title,
-					value_list: [],
-				});
-				if (renamedPath && renamedPath !== notePath) {
-					setRows((current) => current.filter((row) => row.note_path !== notePath));
-					setSelectedRowPath((current) => (current === notePath ? renamedPath : current));
-				}
+				const renamedPath = await onRenameNotePath(notePath, fileNameFromTitle(notePath, title));
+				if (!renamedPath) return false;
+				clearError();
+				setRows((current) =>
+					current.map((row) =>
+						row.note_path === notePath
+							? { ...row, note_path: renamedPath, title: displayNameFromPath(renamedPath) }
+							: row,
+					),
+				);
+				setSelectedRowPath((current) => (current === notePath ? renamedPath : current));
+				if (document) invalidateDatabasePrefetch(document.database.id);
 				return true;
 			} catch (cause) {
-				if (onRenameNotePath && renamedPath && renamedPath !== notePath) {
-					try {
-						await onRenameNotePath(renamedPath, originalName);
-					} catch {
-						// Keep the original error path; rollback is best effort.
-					}
-				}
 				setError(extractErrorMessage(cause));
 				return false;
 			}
 		},
-		[activeColumns, handleUpdateCell, onRenameNotePath, setError, setRows, setSelectedRowPath],
+		[clearError, document, onRenameNotePath, setError, setRows, setSelectedRowPath],
 	);
 
 	const handleCreateRow = useCallback(

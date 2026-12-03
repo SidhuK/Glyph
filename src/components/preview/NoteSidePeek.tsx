@@ -6,7 +6,6 @@ import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef } fr
 import { useTranslation } from "react-i18next";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { noteDocumentQueryOptions } from "../../lib/navigationPrefetch";
-import { parseNotePreview } from "../../lib/notePreview";
 import { displayNameFromPath, parentDir } from "../../utils/path";
 import { NoteInlineEditor } from "../editor/NoteInlineEditor";
 import { extractHeadingsFromDoc, scrollEditorToHeading } from "../editor/hooks/useTableOfContents";
@@ -25,9 +24,7 @@ export function NoteSidePeek({ relPath, onClose, onOpen }: NoteSidePeekProps) {
 		enabled: Boolean(relPath),
 	});
 	const markdown = noteQuery.data?.text ?? "";
-	const title = noteQuery.data
-		? parseNotePreview(relPath, noteQuery.data.text).title
-		: displayNameFromPath(relPath);
+	const title = displayNameFromPath(relPath);
 	const folder = parentDir(relPath);
 	const error = noteQuery.error ? extractErrorMessage(noteQuery.error) : "";
 	const isPending = noteQuery.isPending;

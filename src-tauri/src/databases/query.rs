@@ -686,7 +686,7 @@ pub(super) fn view_matching_ids(
 }
 
 fn is_hidden_property_key(key: &str) -> bool {
-    matches!(key, "title" | "created" | "updated" | "tags" | "glyph")
+    matches!(key, "created" | "updated" | "tags" | "glyph")
 }
 
 fn available_properties(

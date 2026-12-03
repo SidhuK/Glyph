@@ -20,7 +20,6 @@ import { invoke } from "../../lib/tauri";
 import { basename, displayNameFromPath, parentDir, splitEditableFileName } from "../../utils/path";
 import { InlineRenameInput } from "../InlineRenameInput";
 import { NoteThumbnail } from "../NoteThumbnail";
-import { noteDisplayTitle } from "../app/allDocsPreviewLines";
 import { TaskProgressIndicator } from "../checklists/TaskProgressIndicator";
 import { HairlineTagList } from "../database/HairlineTagList";
 import { formatDatabaseTagLabel } from "../database/databaseTagLabel";
@@ -70,35 +69,21 @@ interface FolioNoteListItemProps {
 
 const FOLIO_DRAG_CLICK_DISTANCE_PX = 5;
 const FOLIO_VISIBLE_TAG_LIMIT = 2;
-/** `![[file]]` and `![alt](src)` embeds, which carry no preview text of their own. */
 const MARKDOWN_EMBED_PATTERN = /!\[\[[^\]]*\]\]|!\[[^\]]*\]\((?:[^()\\]|\\.)*\)/g;
 
-function previewText(preview: string, title: string, emptyLabel: string): string {
-	const lowerTitle = title.trim().toLowerCase();
-	const lines = preview.replace(/\r\n?/g, "\n").split("\n");
+function previewText(preview: string, emptyLabel: string): string {
 	const previewLines: string[] = [];
-
-	for (const rawLine of lines) {
+	for (const rawLine of preview.replace(/\r\n?/g, "\n").split("\n")) {
 		const line = rawLine.replace(MARKDOWN_EMBED_PATTERN, "").trim();
-		if (!line || /^#\s+/.test(line)) continue;
-
+		if (!line) continue;
 		const withoutMarkdownPrefix = line
-			.replace(/^#{2,6}\s+/, "")
+			.replace(/^#{1,6}\s+/, "")
 			.replace(/^>\s?/, "")
 			.replace(/^(?:[-*+]|\d+\.)(?:\s+|$)/, "")
 			.replace(/^\[(?: |x|X)\](?:\s+|$)/, "");
 		const normalized = normalizeInlineMarkdown(withoutMarkdownPrefix);
-		if (!normalized) continue;
-
-		if (lowerTitle && normalized.toLowerCase().startsWith(lowerTitle)) {
-			const withoutTitle = normalized.slice(title.length).trim();
-			if (withoutTitle) previewLines.push(withoutTitle);
-			continue;
-		}
-
-		previewLines.push(normalized);
+		if (normalized) previewLines.push(normalized);
 	}
-
 	return previewLines.join(" ") || emptyLabel;
 }
 
@@ -155,7 +140,7 @@ export const FolioNoteListItem = memo(
 		const { i18n, t } = useTranslation("shell");
 		const dateDisplayFormat = useDateDisplayFormat();
 		const untitledLabel = t("folio.untitled");
-		const title = noteDisplayTitle(note) || untitledLabel;
+		const title = displayNameFromPath(note.note_path) || untitledLabel;
 		const isMarkdown = note.is_markdown;
 		const { spacePath } = useSpace();
 		const { getEditorState, saveCurrentEditor } = useEditorContext();
@@ -168,9 +153,10 @@ export const FolioNoteListItem = memo(
 				} as CSSProperties)
 			: undefined;
 		const extBadge = !isMarkdown && fileExt ? fileExt.slice(1) : "";
-		const preview = useMemo(() => {
-			return previewText(note.preview, title, t("folio.noPreview"));
-		}, [note.preview, t, title]);
+		const preview = useMemo(
+			() => previewText(note.preview, t("folio.noPreview")),
+			[note.preview, t],
+		);
 		const updatedDate = note.updated
 			? formatDisplayDate(note.updated, dateDisplayFormat)
 			: undefined;
@@ -308,7 +294,6 @@ export const FolioNoteListItem = memo(
 						<span className="folioNoteDates" title={updatedTitle}>
 							{updated}
 						</span>
-						{/* Tags, else the first link, else the folder: one kind of detail per row. */}
 						{note.tags.length > 0 ? (
 							<HairlineTagList
 								tags={note.tags}

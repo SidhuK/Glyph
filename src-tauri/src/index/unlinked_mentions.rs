@@ -277,24 +277,14 @@ fn find_mentions_in_markdown(
 
 fn wikilink_for_target(target: &UnlinkedMentionTarget) -> Result<String, String> {
     let path = target.id.strip_suffix(".md").unwrap_or(&target.id);
-    if path.contains('[')
-        || path.contains(']')
-        || target.title.contains('[')
-        || target.title.contains(']')
-    {
+    if path.contains('[') || path.contains(']') {
         return Err("This note title cannot be represented as a wikilink.".to_string());
     }
     let escaped_path = path
         .replace('\\', "\\\\")
         .replace('|', "\\|")
         .replace('#', "\\#");
-    let escaped_title = target.title.replace('\\', "\\\\").replace('|', "\\|");
-    let path_label = path.rsplit('/').next().unwrap_or(path);
-    if path_label.eq_ignore_ascii_case(&target.title) {
-        Ok(format!("[[{escaped_path}]]"))
-    } else {
-        Ok(format!("[[{escaped_path}|{escaped_title}]]"))
-    }
+    Ok(format!("[[{escaped_path}]]"))
 }
 
 fn excluded_ranges(markdown: &str) -> Vec<Range<usize>> {

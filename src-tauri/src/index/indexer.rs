@@ -10,9 +10,7 @@ use crate::utils::{self, file_timestamp_strings_if_exists};
 
 use super::checklists::reindex_note_checklist_items;
 use super::db::{open_db, resolve_title_to_id};
-use super::frontmatter::{
-    parse_frontmatter_title_created_updated, preview_from_markdown, split_frontmatter,
-};
+use super::frontmatter::{preview_from_markdown, split_frontmatter};
 use super::helpers::{path_to_slash_string, sha256_hex, should_skip_entry};
 use super::links::parse_outgoing_links;
 use super::properties::{delete_note_properties, reindex_note_properties};
@@ -164,19 +162,8 @@ pub(crate) fn index_note_with_conn(
 
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
 
-    let (mut title, created, updated) =
-        parse_frontmatter_title_created_updated(markdown, file_path);
-    if title == "Untitled" {
-        if let Some(stem) = Path::new(note_id)
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty())
-        {
-            title = stem.to_string();
-        }
-    }
-    let title_for_fts = title.clone();
+    let title = utils::note_title_from_path(note_id);
+    let (created, updated) = utils::file_timestamp_strings(file_path);
     let preview = preview_from_markdown(markdown);
     let rel_path = note_id.to_string();
     let (checklist_total, checklist_completed) =
@@ -203,7 +190,7 @@ pub(crate) fn index_note_with_conn(
     let body = fts_body_with_frontmatter(markdown);
     tx.execute(
         "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
-        rusqlite::params![note_id, title_for_fts, body],
+        rusqlite::params![note_id, title, body],
     )
     .map_err(|e| e.to_string())?;
 
@@ -378,18 +365,8 @@ where
     for (index, (rel, path)) in note_paths.iter().enumerate() {
         let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
 
-        let (mut title, created, updated) =
-            parse_frontmatter_title_created_updated(&markdown, path);
-        if title == "Untitled" {
-            if let Some(stem) = Path::new(rel)
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .map(|s| s.trim())
-                .filter(|s| !s.is_empty())
-            {
-                title = stem.to_string();
-            }
-        }
+        let title = utils::note_title_from_path(rel);
+        let (created, updated) = utils::file_timestamp_strings(path);
         let etag = sha256_hex(markdown.as_bytes());
         let preview = preview_from_markdown(&markdown);
         let (checklist_total, checklist_completed) =

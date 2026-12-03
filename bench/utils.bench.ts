@@ -2,7 +2,7 @@ import { test, describe } from "vite-plus/test";
 import { normalizeInlineMarkdown } from "../src/lib/markdownUtils";
 import {
 	joinYamlFrontmatter,
-	parseNotePreview,
+	notePreviewContent,
 	splitYamlFrontmatter,
 } from "../src/lib/notePreview";
 import { type RelationshipGroup, groupRelationshipsByField } from "../src/lib/relationships";
@@ -65,9 +65,9 @@ describe("markdownUtils", () => {
 });
 
 describe("notePreview", () => {
-	test("parseNotePreview with frontmatter", async ({ bench }) => {
-		await bench("parseNotePreview with frontmatter", () => {
-			parseNotePreview("notes/my-detailed-note.md", noteWithFrontmatter);
+	test("notePreviewContent with frontmatter", async ({ bench }) => {
+		await bench("notePreviewContent with frontmatter", () => {
+			notePreviewContent(noteWithFrontmatter);
 		}).run();
 	});
 

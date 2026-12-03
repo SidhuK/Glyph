@@ -1256,7 +1256,6 @@ interface TauriCommands {
 	databases_create_row: CommandDef<
 		{
 			database_id: string;
-			title?: string | null;
 			initial_values?: DatabaseCreateRowInitialValue[] | null;
 		},
 		DatabaseCreateRowResult
