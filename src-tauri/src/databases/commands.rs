@@ -239,16 +239,21 @@ fn apply_cell_update_to_markdown(
     markdown: &str,
     column: &DatabaseColumn,
     value: &DatabaseCellValue,
+    ignore_key_case: bool,
 ) -> Result<String, String> {
     let next = yaml_value_from_cell(column, value)?;
     let property_key = match column.column_type.as_str() {
-        "property" => existing_frontmatter_key(
-            markdown,
-            column
+        "property" => {
+            let key = column
                 .property_key
                 .as_deref()
-                .ok_or_else(|| "property column is missing property_key".to_string())?,
-        )?,
+                .ok_or_else(|| "property column is missing property_key".to_string())?;
+            if ignore_key_case {
+                existing_frontmatter_key(markdown, key)?
+            } else {
+                key.to_string()
+            }
+        }
         other => other.to_string(),
     };
     set_frontmatter_key(markdown, &property_key, Some(&next))
@@ -781,6 +786,7 @@ pub async fn databases_update_cell(
     note_path: String,
     column: DatabaseColumn,
     value: DatabaseCellValue,
+    ignore_key_case: Option<bool>,
 ) -> Result<DatabaseRow, String> {
     let root = state.root_for_window(&window)?;
     let space_path = root.to_string_lossy().to_string();
@@ -797,7 +803,12 @@ pub async fn databases_update_cell(
         deny_hidden_rel_path(&rel)?;
         let abs = paths::join_under(&root, &rel)?;
         let markdown = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
-        let next = apply_cell_update_to_markdown(&markdown, &column, &value)?;
+        let next = apply_cell_update_to_markdown(
+            &markdown,
+            &column,
+            &value,
+            ignore_key_case.unwrap_or(false),
+        )?;
         let change =
             write_markdown_note(&root, &recent_local_changes, &space_path, &note_path, &next)?;
         let row = row_by_path(&root, &note_path)

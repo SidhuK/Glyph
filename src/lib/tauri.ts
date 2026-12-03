@@ -1248,6 +1248,7 @@ interface TauriCommands {
 			note_path: string;
 			column: DatabaseColumn;
 			value: DatabaseCellValue;
+			ignore_key_case?: boolean;
 		},
 		DatabaseRow
 	>;
