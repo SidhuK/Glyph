@@ -217,6 +217,7 @@ function restorableWorkspaceSessionQuery(spacePath: string, resumeLastSession: b
 	return queryOptions({
 		queryKey: ["restorable-workspace-session", spacePath, resumeLastSession],
 		queryFn: () => loadRestorableWorkspaceSession(spacePath, resumeLastSession),
+		networkMode: "always",
 		retry: false,
 	});
 }

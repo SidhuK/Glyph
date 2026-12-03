@@ -5,6 +5,8 @@ import type { SettingsUpdatedPayload } from "./settings/model";
 
 export const SETTINGS_QUERY_KEY = ["app-settings"] as const;
 
+queryClient.setQueryDefaults(SETTINGS_QUERY_KEY, { networkMode: "always" });
+
 let storeInstance: LazyStore | null = null;
 let storeInitPromise: Promise<void> | null = null;
 let settingsEntriesCache: Map<string, unknown> | null = null;
