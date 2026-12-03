@@ -49,7 +49,7 @@ fn migrate_if_needed(conn: &rusqlite::Connection) -> Result<(), String> {
     }
 
     if current_version < 13 {
-        reindex_all_notes_on_next_sync(conn)?;
+        migrate_titles_to_file_names(conn)?;
     }
 
     conn.pragma_update(None, "user_version", INDEX_DB_VERSION)
@@ -151,15 +151,28 @@ fn migrate_checklist_items(conn: &rusqlite::Connection) -> Result<(), String> {
         [],
     )
     .map_err(|e| e.to_string())?;
-    reindex_all_notes_on_next_sync(conn)
+    Ok(())
 }
 
-fn reindex_all_notes_on_next_sync(conn: &rusqlite::Connection) -> Result<(), String> {
+fn migrate_titles_to_file_names(conn: &rusqlite::Connection) -> Result<(), String> {
+    let note_ids = conn
+        .prepare("SELECT id FROM notes")
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(|e| e.to_string())?;
+    for note_id in note_ids {
+        conn.execute(
+            "UPDATE notes SET title = ?, etag = '' WHERE id = ?",
+            rusqlite::params![crate::utils::note_title_from_path(&note_id), note_id],
+        )
+        .map_err(|e| e.to_string())?;
+    }
     conn.execute("DELETE FROM indexed_files", [])
         .map_err(|e| e.to_string())?;
-    conn.execute("UPDATE notes SET etag = ''", [])
-        .map_err(|e| e.to_string())?;
-    tracing::info!("Cleared indexed file fingerprints; next sync reindexes every note");
+    tracing::info!("Set note titles to file names; next sync reindexes every note");
     Ok(())
 }
 

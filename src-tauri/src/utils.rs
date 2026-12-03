@@ -104,8 +104,7 @@ pub fn note_title_from_path(rel_path: &str) -> String {
     Path::new(rel_path)
         .file_stem()
         .and_then(|stem| stem.to_str())
-        .map(str::trim)
-        .filter(|stem| !stem.is_empty())
+        .filter(|stem| !stem.trim().is_empty())
         .unwrap_or(rel_path)
         .to_string()
 }
