@@ -426,8 +426,10 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 			</React.StrictMode>,
 		),
 	);
-	void revealRequestedBeforeFirstRender
-		.then(() => requestAnimationFrame(() => void loadMarkdownEditorPane()))
-		.catch(() => {});
+	if (windowLabel === MAIN_WINDOW_LABEL) {
+		void revealRequestedBeforeFirstRender
+			.then(() => requestAnimationFrame(() => void loadMarkdownEditorPane()))
+			.catch(() => {});
+	}
 	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

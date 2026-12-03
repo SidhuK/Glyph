@@ -197,9 +197,8 @@ export function AppShell() {
 	const showCollapsibleHeadings = settingsQuery.data?.editor.showCollapsibleHeadings ?? false;
 	const showCollapsibleLists = settingsQuery.data?.editor.showCollapsibleLists ?? false;
 	const noteSidePeekEnabled = settingsQuery.data?.ui.noteSidePeek ?? false;
-	const resumeLastSession = settingsQuery.isError
-		? false
-		: (settingsQuery.data?.ui.resumeLastSession ?? null);
+	const resumeLastSession =
+		settingsQuery.data?.ui.resumeLastSession ?? (settingsQuery.isError ? false : null);
 	const [notePeek, setNotePeek] = useState<{
 		spacePath: string;
 		relPath: string;

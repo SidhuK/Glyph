@@ -1,5 +1,7 @@
+import { queryOptions } from "@tanstack/react-query";
 import { isWorkspaceDocumentPath, normalizeRelPath } from "../utils/path";
 import { ACTIVITY_TIMELINE_TAB_ID } from "./activityTimeline";
+import { queryClient } from "./queryClient";
 import { getSettingsStore, saveSettingsStore } from "./settingsStore";
 import { invoke } from "./tauri";
 import {
@@ -194,12 +196,8 @@ async function existingSessionTabs(
 	const fileTargets = tabs.filter((tab) => tab.kind === "file").map((tab) => tab.target);
 	if (!fileTargets.length) return tabs;
 
-	try {
-		const existingTargets = new Set(await invoke("space_existing_files", { paths: fileTargets }));
-		return tabs.filter((tab) => tab.kind === "special" || existingTargets.has(tab.target));
-	} catch {
-		return tabs.filter((tab) => tab.kind === "special");
-	}
+	const existingTargets = new Set(await invoke("space_existing_files", { paths: fileTargets }));
+	return tabs.filter((tab) => tab.kind === "special" || existingTargets.has(tab.target));
 }
 
 async function loadRestorableWorkspaceSession(
@@ -215,33 +213,31 @@ async function loadRestorableWorkspaceSession(
 	return { snapshot, tabs: await existingSessionTabs(requestedTabs) };
 }
 
-interface PrefetchedWorkspaceSession {
-	spacePath: string;
-	resumeLastSession: boolean;
-	session: Promise<RestorableWorkspaceSession | null>;
+function restorableWorkspaceSessionQuery(spacePath: string, resumeLastSession: boolean) {
+	return queryOptions({
+		queryKey: ["restorable-workspace-session", spacePath, resumeLastSession],
+		queryFn: () => loadRestorableWorkspaceSession(spacePath, resumeLastSession),
+		retry: false,
+	});
 }
-
-let prefetchedWorkspaceSession: PrefetchedWorkspaceSession | null = null;
 
 export function prefetchRestorableWorkspaceSession(
 	spacePath: string,
 	resumeLastSession: boolean,
-): Promise<RestorableWorkspaceSession | null> {
-	const session = loadRestorableWorkspaceSession(spacePath, resumeLastSession);
-	prefetchedWorkspaceSession = { spacePath, resumeLastSession, session };
-	return session;
+): Promise<void> {
+	return queryClient.prefetchQuery(restorableWorkspaceSessionQuery(spacePath, resumeLastSession));
 }
 
-export function takeRestorableWorkspaceSession(
+export async function takeRestorableWorkspaceSession(
 	spacePath: string,
 	resumeLastSession: boolean,
 ): Promise<RestorableWorkspaceSession | null> {
-	const prefetched = prefetchedWorkspaceSession;
-	prefetchedWorkspaceSession = null;
-	if (prefetched?.spacePath === spacePath && prefetched.resumeLastSession === resumeLastSession) {
-		return prefetched.session;
+	const query = restorableWorkspaceSessionQuery(spacePath, resumeLastSession);
+	try {
+		return await queryClient.fetchQuery(query);
+	} finally {
+		queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
 	}
-	return loadRestorableWorkspaceSession(spacePath, resumeLastSession);
 }
 
 export async function saveWorkspaceSessionSnapshot(

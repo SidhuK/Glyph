@@ -24,9 +24,8 @@ import {
 	getSettingsStore,
 	invalidateSettingsCache,
 	loadSettingsEntries,
-	markSettingsStoreSyncedWithDisk,
 	saveSettingsStore,
-	settingsStoreDiskSyncAgeMs,
+	settingsStoreFirstLoadAgeMs,
 	withSettingsStoreWriteLock,
 } from "./settingsStore";
 import { emitSpacePathsUpdated } from "./spaceRegistry";
@@ -381,7 +380,7 @@ export function findShortcutConflict(
 	return null;
 }
 
-const SETTINGS_DISK_FRESH_MS = 3000;
+const SETTINGS_FIRST_LOAD_FRESH_MS = 3000;
 
 let reloadFromDiskInFlight: Promise<void> | null = null;
 
@@ -391,7 +390,6 @@ export function reloadFromDisk(): Promise<void> {
 		await withSettingsStoreWriteLock(async () => {
 			const store = await getSettingsStore();
 			await store.reload();
-			markSettingsStoreSyncedWithDisk();
 		});
 		invalidateSettingsCache();
 		await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
@@ -402,7 +400,7 @@ export function reloadFromDisk(): Promise<void> {
 }
 
 export async function reloadFromDiskIfStale(): Promise<boolean> {
-	if (settingsStoreDiskSyncAgeMs() < SETTINGS_DISK_FRESH_MS) return false;
+	if (settingsStoreFirstLoadAgeMs() < SETTINGS_FIRST_LOAD_FRESH_MS) return false;
 	await reloadFromDisk();
 	return true;
 }

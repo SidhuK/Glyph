@@ -49,10 +49,7 @@ export async function resolveInitialSpace(): Promise<InitialSpace> {
 			initial.settings = spaceSettings;
 			queryClient.setQueryData(SETTINGS_QUERY_KEY, spaceSettings);
 			if (!initial.welcomeNotePath) {
-				await prefetchRestorableWorkspaceSession(
-					space.root,
-					spaceSettings.ui.resumeLastSession,
-				).catch(() => null);
+				await prefetchRestorableWorkspaceSession(space.root, spaceSettings.ui.resumeLastSession);
 			}
 		}
 	} catch (error) {
