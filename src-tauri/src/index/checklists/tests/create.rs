@@ -1,9 +1,9 @@
-use super::super::create::{canonical_task_line, insert_task_line};
+use super::super::create::{canonical_task_block, insert_task_block};
 
 const LINE: &str = "- [ ] New";
 
 fn insert(markdown: &str) -> (String, usize) {
-    let (next, start) = insert_task_line(markdown, LINE);
+    let (next, start) = insert_task_block(markdown, &[LINE.to_string()]);
     assert!(next[start..].starts_with(LINE));
     (next, start)
 }
@@ -11,10 +11,23 @@ fn insert(markdown: &str) -> (String, usize) {
 #[test]
 fn canonical_line_writes_priority_then_due() {
     assert_eq!(
-        canonical_task_line(" Send mockups #web ", Some(2), Some("2026-11-28")),
-        "- [ ] Send mockups #web  [priority:: medium]  [due:: 2026-11-28]"
+        canonical_task_block(" Send mockups #web ", Some(2), Some("2026-11-28"), None),
+        ["- [ ] Send mockups #web  [priority:: medium]  [due:: 2026-11-28]"]
     );
-    assert_eq!(canonical_task_line("Plain", None, None), "- [ ] Plain");
+    assert_eq!(
+        canonical_task_block("Plain", None, None, Some("  ")),
+        ["- [ ] Plain"]
+    );
+}
+
+#[test]
+fn description_becomes_a_nested_bullet_using_the_note_newline() {
+    let block = canonical_task_block("Pack", None, None, Some(" Check the reserve card "));
+    assert_eq!(block, ["- [ ] Pack", "  - Check the reserve card"]);
+    assert_eq!(
+        insert_task_block("- [ ] a\r\n", &block).0,
+        "- [ ] a\r\n- [ ] Pack\r\n  - Check the reserve card\r\n"
+    );
 }
 
 #[test]

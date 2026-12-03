@@ -13,22 +13,23 @@ import { TaskSearchList } from "./TaskSearchList";
 
 const TAG_OPTION_LIMIT = 40;
 
-function TaskTagPicker({ record, onDone }: { record: TaskRecord; onDone: () => void }) {
+export function TaskTagPicker({
+	taken: takenTags,
+	onPick,
+}: {
+	taken: readonly string[];
+	onPick: (tag: string) => void;
+}) {
 	const { t } = useTranslation("shell");
 	const { tags } = useFileTreeContext();
-	const { setTitle } = useTasks();
 	const [query, setQuery] = useState("");
-	const taken = new Set(record.tags);
+	const taken = new Set(takenTags);
 	const options = buildDatabaseTagPickerOptions(tags, query, TAG_OPTION_LIMIT).filter(
 		({ tag }) => !taken.has(tag),
 	);
 	const draft = normalizeTagToken(query);
 	const canCreate =
 		draft !== null && !taken.has(draft) && !options.some(({ tag }) => tag === draft);
-	const addTag = (tag: string) => {
-		onDone();
-		void setTitle(record, `${record.title.trimEnd()} #${tag}`);
-	};
 	return (
 		<TaskSearchList
 			label={t("tasks.properties.tagSearch")}
@@ -41,12 +42,12 @@ function TaskTagPicker({ record, onDone }: { record: TaskRecord; onDone: () => v
 				label: tag,
 				icon: <Hash className="glyphMenuItemIcon" aria-hidden="true" />,
 			}))}
-			onSelect={addTag}
+			onSelect={onPick}
 			create={
 				canCreate
 					? {
 							label: t("tasks.properties.createTag", { tag: formatTagLabel(draft) }),
-							onCreate: () => addTag(draft),
+							onCreate: () => onPick(draft),
 						}
 					: null
 			}
@@ -56,7 +57,12 @@ function TaskTagPicker({ record, onDone }: { record: TaskRecord; onDone: () => v
 
 export function TaskTagButton({ record }: { record: TaskRecord }) {
 	const { t } = useTranslation("shell");
+	const { setTitle } = useTasks();
 	const [open, setOpen] = useState(false);
+	const addTag = (tag: string) => {
+		setOpen(false);
+		void setTitle(record, `${record.title.trimEnd()} #${tag}`);
+	};
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
@@ -66,7 +72,7 @@ export function TaskTagButton({ record }: { record: TaskRecord }) {
 				<span>{t("tasks.properties.tag")}</span>
 			</PopoverTrigger>
 			<PopoverContent align="start" sideOffset={6} className="tasksPopover">
-				{open ? <TaskTagPicker record={record} onDone={() => setOpen(false)} /> : null}
+				{open ? <TaskTagPicker taken={record.tags} onPick={addTag} /> : null}
 			</PopoverContent>
 		</Popover>
 	);

@@ -119,6 +119,7 @@ pub struct TaskCreateRequest {
     pub title: String,
     pub due: Option<String>,
     pub priority: Option<u8>,
+    pub description: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]

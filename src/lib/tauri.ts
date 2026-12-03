@@ -637,6 +637,7 @@ export interface TaskCreateRequest {
 	title: string;
 	due: string | null;
 	priority: TaskPriority | null;
+	description: string | null;
 }
 
 export interface TaskCreateResult {

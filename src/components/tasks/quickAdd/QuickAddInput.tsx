@@ -5,6 +5,8 @@ import { isImeComposing } from "@/lib/imeComposition";
 interface QuickAddInputProps {
 	value: string;
 	tokens: readonly QuickAddToken[];
+	dueTone: string | null;
+	priorityLevel: string | null;
 	label: string;
 	placeholder: string;
 	onChange: (value: string) => void;
@@ -45,6 +47,8 @@ function focusOnMount(node: HTMLInputElement | null) {
 export function QuickAddInput({
 	value,
 	tokens,
+	dueTone,
+	priorityLevel,
 	label,
 	placeholder,
 	onChange,
@@ -75,7 +79,13 @@ export function QuickAddInput({
 			<div ref={mirrorRef} className="tasksQuickAddMirror" aria-hidden="true">
 				{mirrorSegments(value, tokens).map((segment) =>
 					segment.kind ? (
-						<mark key={segment.key} className="tasksQuickAddToken" data-kind={segment.kind}>
+						<mark
+							key={segment.key}
+							className="tasksQuickAddToken"
+							data-kind={segment.kind}
+							data-tone={segment.kind === "due" ? (dueTone ?? undefined) : undefined}
+							data-level={segment.kind === "priority" ? (priorityLevel ?? undefined) : undefined}
+						>
 							{segment.text}
 						</mark>
 					) : (

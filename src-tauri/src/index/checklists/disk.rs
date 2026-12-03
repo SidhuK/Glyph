@@ -8,7 +8,7 @@ use super::api::{
     TaskCreateRequest, TaskCreateResult, TaskEdit, TaskNoteWriteResult, TaskUpdateBatchRequest,
     TaskWriteOutcome,
 };
-use super::create::{canonical_task_line, insert_task_line};
+use super::create::{canonical_task_block, insert_task_block};
 use super::edit::apply_task_edits;
 use super::validate::{validate_create, validate_edits};
 
@@ -125,16 +125,21 @@ pub(super) fn create_on_disk(
 ) -> Result<Written<TaskCreateResult>, String> {
     validate_create(request)?;
     let abs = note_abs_path(ctx.root, &request.note_path)?;
-    let task_line = canonical_task_line(&request.title, request.priority, request.due.as_deref());
+    let block = canonical_task_block(
+        &request.title,
+        request.priority,
+        request.due.as_deref(),
+        request.description.as_deref(),
+    );
     let (next, start, mode) = match read_note(&abs)? {
         Some((markdown, mtime_ms)) => {
-            let (next, start) = insert_task_line(&markdown, &task_line);
+            let (next, start) = insert_task_block(&markdown, &block);
             let mode = PersistMode::Replace {
                 expected_mtime_ms: Some(mtime_ms),
             };
             (next, start, mode)
         }
-        None => (format!("{task_line}\n"), 0, PersistMode::CreateNew),
+        None => (format!("{}\n", block.join("\n")), 0, PersistMode::CreateNew),
     };
     let creating = matches!(mode, PersistMode::CreateNew);
     let committed = commit_markdown(ctx, &request.note_path, &next, mode);
