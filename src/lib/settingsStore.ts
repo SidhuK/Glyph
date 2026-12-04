@@ -5,6 +5,8 @@ import type { SettingsUpdatedPayload } from "./settings/model";
 
 export const SETTINGS_QUERY_KEY = ["app-settings"] as const;
 
+queryClient.setQueryDefaults(SETTINGS_QUERY_KEY, { networkMode: "always" });
+
 let storeInstance: LazyStore | null = null;
 let storeInitPromise: Promise<void> | null = null;
 let settingsEntriesCache: Map<string, unknown> | null = null;
@@ -13,6 +15,11 @@ let settingsEntriesGeneration = 0;
 let settingsInvalidationUnlisten: UnlistenFn | null = null;
 let settingsInvalidationUnlistenPromise: Promise<UnlistenFn> | null = null;
 let settingsStoreWriteQueue: Promise<unknown> = Promise.resolve();
+let settingsStoreFirstLoadedAt = Number.NEGATIVE_INFINITY;
+
+export function settingsStoreFirstLoadAgeMs(): number {
+	return performance.now() - settingsStoreFirstLoadedAt;
+}
 
 export async function withSettingsStoreWriteLock<T>(operation: () => Promise<T>): Promise<T> {
 	const locks = typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : null;
@@ -79,11 +86,16 @@ export async function getSettingsStore(): Promise<LazyStore> {
 	ensureSettingsInvalidationListener();
 	if (!storeInstance) {
 		storeInstance = new LazyStore("settings.json");
-		storeInitPromise = storeInstance.init().catch((cause) => {
-			storeInstance = null;
-			storeInitPromise = null;
-			throw cause;
-		});
+		storeInitPromise = storeInstance.init().then(
+			() => {
+				settingsStoreFirstLoadedAt = performance.now();
+			},
+			(cause) => {
+				storeInstance = null;
+				storeInitPromise = null;
+				throw cause;
+			},
+		);
 	}
 	if (storeInitPromise) {
 		await storeInitPromise;

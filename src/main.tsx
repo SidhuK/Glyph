@@ -26,21 +26,29 @@ import {
 	applyUiTypography,
 	applyUiWindowFrame,
 } from "./lib/appearance";
+import { loadMarkdownEditorPane } from "./components/app/prefetchablePanes";
 import { applyCustomThemes } from "./lib/customThemeCss";
 import { type CustomTheme, normalizeCustomThemes } from "./lib/customThemes";
 import { installDiagnosticsForwarding } from "./lib/diagnostics";
 import { isEditorViewMode, setCachedDefaultEditorViewMode } from "./lib/editorMode";
 import { applyEditorHeadingPalette, isHeadingPaletteId } from "./lib/headingPalettes";
+import { resolveInitialSpace } from "./lib/initialSpace";
 import { queryClient } from "./lib/queryClient";
-import type { UiCornerRadiusStyle, UiDarkThemeId, UiLightThemeId } from "./lib/settings";
+import type {
+	AppSettings,
+	UiCornerRadiusStyle,
+	UiDarkThemeId,
+	UiLightThemeId,
+} from "./lib/settings";
 import {
 	isUiCornerRadiusStyle,
 	isUiWindowFrame,
 	loadSettings,
-	reloadFromDisk,
+	reloadFromDiskIfStale,
 } from "./lib/settings";
 import { invoke } from "./lib/tauri";
 import { useTauriEvent } from "./lib/tauriEvents";
+import { toast } from "./lib/toast";
 import { isUiDarkThemeId, isUiLightThemeId } from "./lib/uiThemes";
 import {
 	EXTERNAL_MARKDOWN_WINDOW_PREFIX,
@@ -60,31 +68,55 @@ function LanguageBridge() {
 	return null;
 }
 
-function ThemeAndTypographyBridge() {
+function applyDocumentAppearance(settings: AppSettings) {
+	applyEditorHeadingPalette(settings.editor.headingPaletteId);
+	applyEditorWidthMode(settings.editor.editorWidthMode);
+	applyUiWindowFrame(settings.ui.windowFrame);
+}
+
+function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSettings | null }) {
 	const { setTheme, resolvedTheme, theme } = useTheme();
-	const [lightThemeId, setLightThemeId] = React.useState<UiLightThemeId | null>(null);
-	const [darkThemeId, setDarkThemeId] = React.useState<UiDarkThemeId | null>(null);
-	const [fontFamily, setFontFamily] = React.useState<string | null>(null);
-	const [editorFontFamily, setEditorFontFamily] = React.useState<string | null>(null);
-	const [headingFontEnabled, setHeadingFontEnabled] = React.useState<boolean | null>(null);
-	const [headingFontFamily, setHeadingFontFamily] = React.useState<string | null>(null);
-	const [monoFontFamily, setMonoFontFamily] = React.useState<string | null>(null);
-	const [uiFontSize, setUiFontSize] = React.useState<number | null>(null);
-	const [editorFontSize, setEditorFontSize] = React.useState<number | null>(null);
-	const [translucentApp, setTranslucentApp] = React.useState<boolean | null>(null);
-	const [cornerRadiusStyle, setCornerRadiusStyle] = React.useState<UiCornerRadiusStyle | null>(
-		null,
+	const initialUi = initialSettings?.ui;
+	const [lightThemeId, setLightThemeId] = React.useState<UiLightThemeId | null>(
+		initialUi?.lightThemeId ?? null,
 	);
-	const [customThemes, setCustomThemes] = React.useState<CustomTheme[] | null>(null);
+	const [darkThemeId, setDarkThemeId] = React.useState<UiDarkThemeId | null>(
+		initialUi?.darkThemeId ?? null,
+	);
+	const [fontFamily, setFontFamily] = React.useState<string | null>(initialUi?.fontFamily ?? null);
+	const [editorFontFamily, setEditorFontFamily] = React.useState<string | null>(
+		initialUi?.editorFontFamily ?? null,
+	);
+	const [headingFontEnabled, setHeadingFontEnabled] = React.useState<boolean | null>(
+		initialUi?.headingFontEnabled ?? null,
+	);
+	const [headingFontFamily, setHeadingFontFamily] = React.useState<string | null>(
+		initialUi?.headingFontFamily ?? null,
+	);
+	const [monoFontFamily, setMonoFontFamily] = React.useState<string | null>(
+		initialUi?.monoFontFamily ?? null,
+	);
+	const [uiFontSize, setUiFontSize] = React.useState<number | null>(initialUi?.fontSize ?? null);
+	const [editorFontSize, setEditorFontSize] = React.useState<number | null>(
+		initialUi?.editorFontSize ?? null,
+	);
+	const [translucentApp, setTranslucentApp] = React.useState<boolean | null>(
+		initialUi?.translucentApp ?? null,
+	);
+	const [cornerRadiusStyle, setCornerRadiusStyle] = React.useState<UiCornerRadiusStyle | null>(
+		initialUi?.cornerRadiusStyle ?? null,
+	);
+	const [customThemes, setCustomThemes] = React.useState<CustomTheme[] | null>(
+		initialUi?.customThemes ?? null,
+	);
+	const initialThemeRef = React.useRef(initialUi?.theme ?? null);
 
 	React.useEffect(() => {
 		let cancelled = false;
 
 		const applyFromSettings = async (withReload: boolean) => {
 			try {
-				if (withReload) {
-					await reloadFromDisk();
-				}
+				if (withReload && !(await reloadFromDiskIfStale())) return;
 				const settings = await loadSettings();
 				if (cancelled) return;
 				setTheme(settings.ui.theme);
@@ -100,9 +132,7 @@ function ThemeAndTypographyBridge() {
 				setEditorFontSize(settings.ui.editorFontSize);
 				setTranslucentApp(settings.ui.translucentApp);
 				setCornerRadiusStyle(settings.ui.cornerRadiusStyle);
-				applyEditorHeadingPalette(settings.editor.headingPaletteId);
-				applyEditorWidthMode(settings.editor.editorWidthMode);
-				applyUiWindowFrame(settings.ui.windowFrame);
+				applyDocumentAppearance(settings);
 				void invoke("index_set_people_mentions_as_tags_enabled", {
 					enabled: settings.editor.enablePeopleMentionsAsTags,
 				}).catch(() => {});
@@ -111,7 +141,11 @@ function ThemeAndTypographyBridge() {
 			}
 		};
 
-		void applyFromSettings(false);
+		if (initialThemeRef.current) {
+			setTheme(initialThemeRef.current);
+		} else {
+			void applyFromSettings(false);
+		}
 
 		let cleanup: (() => void) | null = null;
 		try {
@@ -301,6 +335,8 @@ if (import.meta.env.PROD) {
 	});
 }
 
+const startupErrors: string[] = [];
+
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("Missing #root element");
 
@@ -317,61 +353,83 @@ const isQuickNoteWindow = windowLabel === QUICK_NOTE_WINDOW_LABEL;
 const isQuickSearchWindow = windowLabel === QUICK_SEARCH_WINDOW_LABEL;
 const isExternalMarkdownWindow = windowLabel.startsWith(EXTERNAL_MARKDOWN_WINDOW_PREFIX);
 
-// The main window starts hidden; reveal it once the first commit and its fonts
-// are ready so the native chrome and the content appear together. Hidden
-// WKWebViews pause requestAnimationFrame, so this must not wait on a frame.
-function showMainWindowWhenReady() {
-	if (windowLabel !== MAIN_WINDOW_LABEL) return;
-	void document.fonts.ready.then(() => invoke("show_main_window")).catch(() => {});
+function revealMainWindow(): Promise<void> {
+	if (windowLabel !== MAIN_WINDOW_LABEL) return Promise.resolve();
+	return invoke("show_main_window");
+}
+
+interface WindowRoot {
+	node: React.ReactNode;
+	settings: AppSettings | null;
 }
 
 // Each window imports only its own root so floating windows skip the main app shell and editor.
-async function loadWindowRoot(): Promise<React.ReactNode> {
+async function loadWindowRoot(): Promise<WindowRoot> {
 	if (isQuickNoteWindow) {
 		const { QuickNoteWindow } = await import("./components/quick-note/QuickNoteWindow");
-		return (
-			<QueryClientProvider client={queryClient}>
-				<QuickNoteWindow />
-			</QueryClientProvider>
-		);
+		return {
+			node: (
+				<QueryClientProvider client={queryClient}>
+					<QuickNoteWindow />
+				</QueryClientProvider>
+			),
+			settings: null,
+		};
 	}
 	if (isQuickSearchWindow) {
 		const { QuickSearchWindow } = await import("./components/quick-search/QuickSearchWindow");
-		return (
-			<QueryClientProvider client={queryClient}>
-				<QuickSearchWindow />
-			</QueryClientProvider>
-		);
+		return {
+			node: (
+				<QueryClientProvider client={queryClient}>
+					<QuickSearchWindow />
+				</QueryClientProvider>
+			),
+			settings: null,
+		};
 	}
 	if (isExternalMarkdownWindow) {
 		const { ExternalMarkdownWindow } =
 			await import("./components/external-markdown/ExternalMarkdownWindow");
-		return (
-			<QueryClientProvider client={queryClient}>
-				<ExternalMarkdownWindow />
-			</QueryClientProvider>
-		);
+		return {
+			node: (
+				<QueryClientProvider client={queryClient}>
+					<ExternalMarkdownWindow />
+				</QueryClientProvider>
+			),
+			settings: null,
+		};
 	}
-	const { default: App } = await import("./App");
-	return <App />;
+	const [{ default: App }, initialSpace] = await Promise.all([
+		import("./App"),
+		resolveInitialSpace(),
+	]);
+	if (initialSpace.error) startupErrors.push(initialSpace.error);
+	return { node: <App initialSpace={initialSpace} />, settings: initialSpace.settings };
 }
 
 void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([, windowRoot]) => {
 	void syncNativeMenuLabels().catch(() => {});
+	if (windowRoot.settings) applyDocumentAppearance(windowRoot.settings);
 	const root = ReactDOM.createRoot(rootEl);
+	const revealRequestedBeforeFirstRender = revealMainWindow();
 	flushSync(() =>
 		root.render(
 			<React.StrictMode>
 				<I18nextProvider i18n={i18n}>
 					<ThemeProvider attribute="class" defaultTheme="system" enableSystem>
 						<LanguageBridge />
-						<ThemeAndTypographyBridge />
-						<TooltipProvider>{windowRoot}</TooltipProvider>
+						<ThemeAndTypographyBridge initialSettings={windowRoot.settings} />
+						<TooltipProvider>{windowRoot.node}</TooltipProvider>
 						<Toaster />
 					</ThemeProvider>
 				</I18nextProvider>
 			</React.StrictMode>,
 		),
 	);
-	showMainWindowWhenReady();
+	if (windowLabel === MAIN_WINDOW_LABEL) {
+		void revealRequestedBeforeFirstRender
+			.then(() => requestAnimationFrame(() => void loadMarkdownEditorPane()))
+			.catch(() => {});
+	}
+	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

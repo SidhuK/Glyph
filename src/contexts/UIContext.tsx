@@ -28,7 +28,13 @@ import {
 	periodNoteTemplatesFromSettings,
 	periodNotesEnabledFromSettings,
 } from "../lib/periodNotes";
-import { type AiAssistantMode, loadSettings, reloadFromDisk } from "../lib/settings";
+import {
+	type AiAssistantMode,
+	type AppSettings,
+	loadSettings,
+	reloadFromDisk,
+	reloadFromDiskIfStale,
+} from "../lib/settings";
 import {
 	DEFAULT_FOLIO_NOTES_WIDTH,
 	DEFAULT_FILE_TREE_SORT_MODE,
@@ -328,16 +334,12 @@ function uiReducer(state: UIState, action: UIAction): UIState {
 		case "setSettingsTab":
 			return { ...state, settingsTab: action.value };
 		case "onSpacePathChanged":
-			return action.hasSpace
-				? {
-						...state,
-						sidebarCollapsed: false,
-					}
-				: {
-						...state,
-						openMarkdownTabs: [],
-						activeMarkdownTabPath: null,
-					};
+			if (action.hasSpace) {
+				return state.sidebarCollapsed ? { ...state, sidebarCollapsed: false } : state;
+			}
+			return state.openMarkdownTabs.length > 0 || state.activeMarkdownTabPath !== null
+				? { ...state, openMarkdownTabs: [], activeMarkdownTabPath: null }
+				: state;
 		case "hydrateSpaceSettings":
 			return {
 				...state,
@@ -377,23 +379,64 @@ function uiReducer(state: UIState, action: UIAction): UIState {
 	}
 }
 
-export function UIProvider({ children }: { children: ReactNode }) {
+type HydrateSettingsAction = Extract<UIAction, { type: "hydrateSettings" }>;
+
+function settingsHydration(spacePath: string | null, s: AppSettings): HydrateSettingsAction {
+	return {
+		type: "hydrateSettings",
+		spacePath,
+		aiEnabled: s.ui.aiEnabled,
+		aiAssistantMode: s.ui.aiAssistantMode,
+		dailyNotesFolder: s.dailyNotes?.folder ?? null,
+		defaultNewNoteFolder: s.noteCreation.defaultFolder,
+		archiveEnabled: s.archive.enabled,
+		templateFolder: s.templates?.folder ?? null,
+		periodNoteTemplates: periodNoteTemplatesFromSettings(s.templates),
+		periodNotesEnabled: periodNotesEnabledFromSettings(s.dailyNotes),
+		sidebarVisibility: s.ui.sidebarVisibility,
+		sidebarOrder: s.ui.sidebarOrder,
+		sidebarCalendar: s.ui.sidebarCalendar,
+		showToc: s.ui.showToc,
+		zenMode: s.editor.zenMode,
+		folioMode: s.ui.folioMode,
+		folioSortMode: s.ui.folioSortMode,
+		folioNotesWidth: s.ui.folioNotesWidth,
+		dateDisplayFormat: s.ui.dateDisplayFormat,
+	};
+}
+
+function uiStateAtMount(spacePath: string | null, settings: AppSettings | null): UIState {
+	const state = { ...initialUIState, sidebarCollapsed: !spacePath };
+	return settings ? uiReducer(state, settingsHydration(spacePath, settings)) : state;
+}
+
+export function UIProvider({
+	children,
+	initialSettings,
+}: {
+	children: ReactNode;
+	initialSettings: AppSettings | null;
+}) {
 	const { spacePath } = useSpace();
-	const [state, dispatch] = useReducer(uiReducer, initialUIState);
+	const [state, dispatch] = useReducer(uiReducer, null, () =>
+		uiStateAtMount(spacePath, initialSettings),
+	);
 	const spacePathRef = useRef(spacePath);
-	const sidebarVisibilityRef = useRef(initialUIState.sidebarVisibility);
+	const spacePathHydratedAtMountRef = useRef(spacePath);
+	const hydratedAtMountRef = useRef(initialSettings !== null);
+	const sidebarVisibilityRef = useRef(state.sidebarVisibility);
 	const sidebarVisibilityRevisionRef = useRef(0);
-	const sidebarOrderRef = useRef(initialUIState.sidebarOrder);
+	const sidebarOrderRef = useRef(state.sidebarOrder);
 	const sidebarOrderRevisionRef = useRef(0);
-	const sidebarCalendarRef = useRef(initialUIState.sidebarCalendar);
+	const sidebarCalendarRef = useRef(state.sidebarCalendar);
 	const sidebarCalendarRevisionRef = useRef(0);
-	const archiveEnabledRef = useRef(initialUIState.archiveEnabled);
+	const archiveEnabledRef = useRef(state.archiveEnabled);
 	const archiveRevisionRef = useRef(0);
-	const zenModeRef = useRef(initialUIState.zenMode);
+	const zenModeRef = useRef(state.zenMode);
 	const zenModeRevisionRef = useRef(0);
-	const folioSortModeRef = useRef(initialUIState.folioSortMode);
+	const folioSortModeRef = useRef(state.folioSortMode);
 	const folioSortModeRevisionRef = useRef(0);
-	const folioNotesWidthRef = useRef(initialUIState.folioNotesWidth);
+	const folioNotesWidthRef = useRef(state.folioNotesWidth);
 	const folioNotesWidthRevisionRef = useRef(0);
 	const {
 		sidebarCollapsed,
@@ -615,42 +658,30 @@ export function UIProvider({ children }: { children: ReactNode }) {
 				folioSortModeRef.current = nextFolioSortMode;
 				folioNotesWidthRef.current = nextFolioNotesWidth;
 				dispatch({
-					type: "hydrateSettings",
-					spacePath: requestedSpacePath,
-					aiEnabled: s.ui.aiEnabled,
-					aiAssistantMode: s.ui.aiAssistantMode,
-					dailyNotesFolder: s.dailyNotes?.folder ?? null,
-					defaultNewNoteFolder: s.noteCreation.defaultFolder,
+					...settingsHydration(requestedSpacePath, s),
 					archiveEnabled:
 						archiveRevision === archiveRevisionRef.current
 							? s.archive.enabled
 							: archiveEnabledRef.current,
-					templateFolder: s.templates?.folder ?? null,
-					periodNoteTemplates: periodNoteTemplatesFromSettings(s.templates),
-					periodNotesEnabled: periodNotesEnabledFromSettings(s.dailyNotes),
 					sidebarVisibility: nextSidebarVisibility,
 					sidebarOrder: nextSidebarOrder,
 					sidebarCalendar: nextSidebarCalendar,
-					showToc: s.ui.showToc,
 					zenMode: nextZenMode,
-					folioMode: s.ui.folioMode,
 					folioSortMode: nextFolioSortMode,
 					folioNotesWidth: nextFolioNotesWidth,
-					dateDisplayFormat: s.ui.dateDisplayFormat,
 				});
 			} catch {
 				// best-effort settings hydration
 			}
 		};
 
-		void loadAndApplySettings();
+		if (!hydratedAtMountRef.current) void loadAndApplySettings();
 		const win = getCurrentWindow();
 		const unlisten = win.onFocusChanged(({ payload: focused }) => {
 			if (!focused || cancelled) return;
 			void (async () => {
 				try {
-					await reloadFromDisk();
-					if (cancelled) return;
+					if (!(await reloadFromDiskIfStale()) || cancelled) return;
 					await loadAndApplySettings();
 				} catch {
 					// best-effort refresh
@@ -665,6 +696,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	useEffect(() => {
+		if (spacePath === spacePathHydratedAtMountRef.current) return;
+		spacePathHydratedAtMountRef.current = null;
 		if (!spacePath) return;
 		let cancelled = false;
 		void (async () => {

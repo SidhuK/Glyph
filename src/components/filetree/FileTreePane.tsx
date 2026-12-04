@@ -617,6 +617,8 @@ export const FileTreePane = memo(function FileTreePane({
 	const previousSpacePathRef = useRef(spacePath);
 	const itemAppearanceRef = useRef(itemAppearance);
 	focusedDirPathRef.current = focusedDirPath;
+	const onImportPathsInDirRef = useRef(onImportPathsInDir);
+	onImportPathsInDirRef.current = onImportPathsInDir;
 	useEffect(() => {
 		return () => {
 			if (moveClickSuppressResetTimerRef.current !== null) {
@@ -950,7 +952,7 @@ export const FileTreePane = memo(function FileTreePane({
 				setExternalDropTargetPath(null);
 				if (payload.paths.length === 0) return;
 				if (targetDir === null) return;
-				onImportPathsInDir(payload.paths, targetDir);
+				onImportPathsInDirRef.current(payload.paths, targetDir);
 			})
 			.then((stopListening) => {
 				if (disposed) {
@@ -966,7 +968,7 @@ export const FileTreePane = memo(function FileTreePane({
 			disposed = true;
 			unlisten?.();
 		};
-	}, [onImportPathsInDir]);
+	}, []);
 
 	return (
 		<m.aside

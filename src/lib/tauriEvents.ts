@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DeeplinkErrorPayload, DeeplinkEvent } from "./deeplink";
 import type { SettingsUpdatedPayload } from "./settings/model";
@@ -50,17 +50,45 @@ type TauriEventHandler<K extends keyof TauriEventMap> = TauriEventMap[K] extends
 	? () => void
 	: (payload: TauriEventMap[K]) => void;
 
-export async function listenTauriEvent<K extends keyof TauriEventMap>(
-	event: K,
-	handler: TauriEventHandler<K>,
-): Promise<() => void> {
-	return listen<TauriEventMap[K]>(event, (evt) => {
-		const payload = evt.payload as TauriEventMap[K];
-		if (payload === undefined) {
-			(handler as () => void)();
-			return;
+type PayloadListener = (payload: unknown) => void;
+
+interface SharedEventSource {
+	listeners: Set<PayloadListener>;
+	stop: Promise<UnlistenFn>;
+}
+
+const sharedEventSources = new Map<string, SharedEventSource>();
+
+async function listenForAll(event: string, listeners: Set<PayloadListener>): Promise<UnlistenFn> {
+	return listen<unknown>(event, (evt) => {
+		for (const listener of Array.from(listeners)) {
+			try {
+				listener(evt.payload);
+			} catch (error) {
+				console.error(`Listener for ${event} failed`, error);
+			}
 		}
-		(handler as (value: TauriEventMap[K]) => void)(payload);
+	});
+}
+
+function sharedEventSource(event: string): SharedEventSource {
+	const existing = sharedEventSources.get(event);
+	if (existing) return existing;
+	const listeners = new Set<PayloadListener>();
+	const source: SharedEventSource = { listeners, stop: listenForAll(event, listeners) };
+	sharedEventSources.set(event, source);
+	source.stop.catch(() => {
+		if (sharedEventSources.get(event) === source) sharedEventSources.delete(event);
+	});
+	return source;
+}
+
+if (import.meta.hot) {
+	import.meta.hot.dispose(() => {
+		for (const source of sharedEventSources.values()) {
+			void source.stop.then(runUnlisten).catch(() => {});
+		}
+		sharedEventSources.clear();
 	});
 }
 
@@ -77,6 +105,31 @@ function runUnlisten(unlisten: (() => void) | null): void {
 	}
 }
 
+export async function listenTauriEvent<K extends keyof TauriEventMap>(
+	event: K,
+	handler: TauriEventHandler<K>,
+): Promise<() => void> {
+	const source = sharedEventSource(event);
+	const listener: PayloadListener = (value) => {
+		const payload = value as TauriEventMap[K];
+		if (payload === undefined) {
+			(handler as () => void)();
+			return;
+		}
+		(handler as (value: TauriEventMap[K]) => void)(payload);
+	};
+	source.listeners.add(listener);
+	try {
+		await source.stop;
+	} catch (error) {
+		source.listeners.delete(listener);
+		throw error;
+	}
+	return () => {
+		source.listeners.delete(listener);
+	};
+}
+
 export function useTauriEvent<K extends keyof TauriEventMap>(
 	event: K,
 	handler: TauriEventHandler<K>,
@@ -91,53 +144,32 @@ export function useTauriEvent<K extends keyof TauriEventMap>(
 	}, [handler, onListening]);
 
 	useEffect(() => {
-		let cancelled = false;
-		let unlisten: (() => void) | null = null;
+		let active = true;
 		let onListeningCleanup: (() => void) | null = null;
-		let didUnlisten = false;
-		let pendingTeardown = false;
-
-		const cleanup = () => {
-			if (didUnlisten) return;
-			runUnlisten(onListeningCleanup);
-			onListeningCleanup = null;
-			if (unlisten) {
-				runUnlisten(unlisten);
-				unlisten = null;
-				didUnlisten = true;
-				pendingTeardown = false;
+		const source = sharedEventSource(event);
+		const listener: PayloadListener = (value) => {
+			const payload = value as TauriEventMap[K];
+			if (payload === undefined) {
+				(handlerRef.current as () => void)();
 				return;
 			}
-			pendingTeardown = true;
+			(handlerRef.current as (value: TauriEventMap[K]) => void)(payload);
 		};
-
-		void (async () => {
-			const stop = await listen<TauriEventMap[K]>(event, (evt) => {
-				const payload = evt.payload as TauriEventMap[K];
-				if (payload === undefined) {
-					(handlerRef.current as () => void)();
-					return;
-				}
-				(handlerRef.current as (value: TauriEventMap[K]) => void)(payload);
-			});
-			if (cancelled) {
-				unlisten = stop;
-				cleanup();
-				return;
-			}
-			unlisten = stop;
-			onListeningCleanup = onListeningRef.current?.() ?? null;
-			if (pendingTeardown && !didUnlisten) {
-				runUnlisten(unlisten);
-				unlisten = null;
-				didUnlisten = true;
-				pendingTeardown = false;
-			}
-		})();
+		source.listeners.add(listener);
+		void source.stop.then(
+			() => {
+				if (active) onListeningCleanup = onListeningRef.current?.() ?? null;
+			},
+			(error: unknown) => {
+				console.error(`Failed to listen for ${event}`, error);
+			},
+		);
 
 		return () => {
-			cancelled = true;
-			cleanup();
+			active = false;
+			source.listeners.delete(listener);
+			runUnlisten(onListeningCleanup);
+			onListeningCleanup = null;
 		};
 	}, [event]);
 }

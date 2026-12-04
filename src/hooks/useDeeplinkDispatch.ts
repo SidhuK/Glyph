@@ -21,7 +21,6 @@ export interface UseDeeplinkDispatchOptions {
 	spacePath: string | null;
 	/** Space whose settings are currently hydrated; see `UIContext`. */
 	settingsSpacePath: string | null;
-	settingsLoaded: boolean;
 	/** Saves the open editors, switches space, and reports whether it worked. */
 	selectSpace: (path: string) => Promise<boolean>;
 	openWorkspaceFile: (path: string) => Promise<void>;
@@ -35,7 +34,7 @@ export interface UseDeeplinkDispatchOptions {
  * `deeplink:error` codes rather than being re-checked here.
  */
 export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
-	const { spacePath, settingsSpacePath, settingsLoaded } = options;
+	const { spacePath, settingsSpacePath } = options;
 	const { t } = useTranslation("shell");
 
 	const optionsRef = useRef(options);
@@ -182,9 +181,7 @@ export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
 		(event: DeeplinkEvent) => {
 			if (!claimId(event.id)) return;
 			queueRef.current.push(event);
-			// Hold until bootstrap finishes so live cold-start events cannot race
-			// SpaceContext's session restore `space_open`.
-			if (optionsRef.current.settingsLoaded) void processQueue();
+			void processQueue();
 		},
 		[claimId, processQueue],
 	);
@@ -217,13 +214,11 @@ export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
 		reportError(payload);
 	});
 
-	// Wait for settings so a cold-start deeplink does not race session restore.
 	// Drain the native pending queue and process anything already enqueued live.
 	useEffect(() => {
-		if (!settingsLoaded) return;
 		void (async () => {
 			await drainPending();
 			void processQueue();
 		})();
-	}, [drainPending, processQueue, settingsLoaded]);
+	}, [drainPending, processQueue]);
 }

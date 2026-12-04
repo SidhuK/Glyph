@@ -5,7 +5,7 @@ import {
 	type ShortcutBindings,
 	getEffectiveShortcutBindings,
 	loadShortcutSettings,
-	reloadFromDisk,
+	reloadFromDiskIfStale,
 } from "../lib/settings";
 import {
 	SHORTCUT_ACTIONS,
@@ -22,9 +22,7 @@ export function useShortcutBindings() {
 	const mountedRef = useRef(false);
 
 	const refresh = useCallback(async (withReload = false) => {
-		if (withReload) {
-			await reloadFromDisk();
-		}
+		if (withReload && !(await reloadFromDiskIfStale())) return;
 		const shortcutSettings = await loadShortcutSettings();
 		if (!mountedRef.current) return;
 		setBindings(getEffectiveShortcutBindings(shortcutSettings.bindings));

@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import type { InitialSpace } from "../lib/initialSpace";
 import { queryClient } from "../lib/queryClient";
 import { EditorProvider } from "./EditorContext";
 import { FileTreeProvider } from "./FileTreeContext";
@@ -47,13 +48,19 @@ class ProvidersErrorBoundary extends Component<
 	}
 }
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function AppProviders({
+	children,
+	initialSpace,
+}: {
+	children: ReactNode;
+	initialSpace: InitialSpace;
+}) {
 	return (
 		<ProvidersErrorBoundary>
 			<QueryClientProvider client={queryClient}>
-				<SpaceProvider>
+				<SpaceProvider initialSpace={initialSpace}>
 					<FileTreeProvider>
-						<UIProvider>
+						<UIProvider initialSettings={initialSpace.settings}>
 							<EditorProvider>
 								<GitSyncProvider>{children}</GitSyncProvider>
 							</EditorProvider>

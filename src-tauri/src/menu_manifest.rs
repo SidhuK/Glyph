@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use serde::Deserialize;
 
@@ -26,16 +27,22 @@ pub struct ManifestShortcut {
     pub key: String,
 }
 
-pub fn manifest() -> AppCommandManifest {
+static MANIFEST: LazyLock<AppCommandManifest> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../src/shared/appCommandManifest.json"))
         .expect("app command manifest must be valid")
-}
+});
 
-pub fn command_for_menu_id(menu_id: &str) -> Option<ManifestCommand> {
-    manifest()
-        .commands
-        .into_values()
-        .find(|command| command.menu_id.as_deref() == Some(menu_id))
+static COMMANDS_BY_MENU_ID: LazyLock<HashMap<&'static str, &'static ManifestCommand>> =
+    LazyLock::new(|| {
+        MANIFEST
+            .commands
+            .values()
+            .filter_map(|command| Some((command.menu_id.as_deref()?, command)))
+            .collect()
+    });
+
+pub fn command_for_menu_id(menu_id: &str) -> Option<&'static ManifestCommand> {
+    COMMANDS_BY_MENU_ID.get(menu_id).copied()
 }
 
 pub fn accelerator_for_shortcut(shortcut: &ManifestShortcut) -> String {
@@ -60,12 +67,11 @@ pub fn accelerator_for_shortcut(shortcut: &ManifestShortcut) -> String {
 mod tests {
     use std::collections::HashSet;
 
-    use super::manifest;
+    use super::MANIFEST;
 
     #[test]
     fn menu_ids_are_unique() {
-        let manifest = manifest();
-        let menu_ids = manifest
+        let menu_ids = MANIFEST
             .commands
             .values()
             .filter_map(|command| command.menu_id.as_deref())
