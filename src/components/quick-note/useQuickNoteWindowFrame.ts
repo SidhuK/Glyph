@@ -15,6 +15,7 @@ const MAX_WINDOW_HEIGHT = 620;
 const SIZE_MATCH_TOLERANCE_PX = 3;
 const MIN_VISIBLE_WIDTH = 200;
 const MIN_VISIBLE_HEIGHT = 80;
+const MAX_RECENT_AUTO_SIZES = 8;
 
 interface StoredFrame {
 	x: number;
@@ -36,8 +37,8 @@ function isFrameVisible(frame: StoredFrame, monitors: Monitor[]): boolean {
 	return monitors.some((monitor) => {
 		const position = monitor.position.toLogical(monitor.scaleFactor);
 		const size = monitor.size.toLogical(monitor.scaleFactor);
-		const width = frame.width ?? MIN_VISIBLE_WIDTH;
-		const height = frame.height ?? MIN_VISIBLE_HEIGHT;
+		const width = frame.width ?? window.innerWidth;
+		const height = frame.height ?? window.innerHeight;
 		return (
 			overlap(frame.x, width, position.x, size.width) >= MIN_VISIBLE_WIDTH &&
 			overlap(frame.y, height, position.y, size.height) >= MIN_VISIBLE_HEIGHT
@@ -54,11 +55,11 @@ async function restoreFrame(appWindow: TauriWindow, frame: StoredFrame) {
 	}
 }
 
-function matchesAutoSize(size: LogicalSize, autoSize: AutoSize | null): boolean {
-	return (
-		autoSize !== null &&
-		Math.abs(size.width - autoSize.width) <= SIZE_MATCH_TOLERANCE_PX &&
-		Math.abs(size.height - autoSize.height) <= SIZE_MATCH_TOLERANCE_PX
+function matchesAutoSize(size: LogicalSize, autoSizes: AutoSize[]): boolean {
+	return autoSizes.some(
+		(autoSize) =>
+			Math.abs(size.width - autoSize.width) <= SIZE_MATCH_TOLERANCE_PX &&
+			Math.abs(size.height - autoSize.height) <= SIZE_MATCH_TOLERANCE_PX,
 	);
 }
 
@@ -121,7 +122,7 @@ export function useQuickNoteWindowFrame({
 	const [windowFocused, setWindowFocused] = useState(true);
 	const storedFrameRef = useRef<StoredFrame | null>(null);
 	const manualSizeRef = useRef(false);
-	const autoSizeRef = useRef<AutoSize | null>(null);
+	const recentAutoSizesRef = useRef<AutoSize[]>([]);
 
 	useEffect(() => {
 		const stored = readStoredFrame();
@@ -145,7 +146,7 @@ export function useQuickNoteWindowFrame({
 			}),
 			appWindow.onResized(({ payload }) => {
 				const size = payload.toLogical(window.devicePixelRatio);
-				if (matchesAutoSize(size, autoSizeRef.current)) return;
+				if (matchesAutoSize(size, recentAutoSizesRef.current)) return;
 				manualSizeRef.current = true;
 				void (async () => {
 					let x = storedFrameRef.current?.x;
@@ -190,15 +191,22 @@ export function useQuickNoteWindowFrame({
 			// Measure content, not the scroll host — scrollHeight of a host that
 			// already fits content equals clientHeight, so the window never shrinks.
 			const nextHeight = clampWindowHeight(chromeHeight + contentElement.scrollHeight);
-			const currentHeights = [window.innerHeight, autoSizeRef.current?.height ?? Number.NaN];
+			const recentAutoSizes = recentAutoSizesRef.current;
+			const lastAutoHeight = recentAutoSizes[recentAutoSizes.length - 1]?.height ?? Number.NaN;
 			if (
-				currentHeights.some((height) => Math.abs(nextHeight - height) <= SIZE_MATCH_TOLERANCE_PX)
+				[window.innerHeight, lastAutoHeight].some(
+					(height) => Math.abs(nextHeight - height) <= SIZE_MATCH_TOLERANCE_PX,
+				)
 			) {
 				return;
 			}
-			autoSizeRef.current = { width: window.innerWidth, height: nextHeight };
+			const autoSize = { width: window.innerWidth, height: nextHeight };
+			recentAutoSizesRef.current = [
+				...recentAutoSizesRef.current.slice(1 - MAX_RECENT_AUTO_SIZES),
+				autoSize,
+			];
 			appWindow
-				.setSize(new LogicalSize(autoSizeRef.current.width, nextHeight))
+				.setSize(new LogicalSize(autoSize.width, autoSize.height))
 				.catch(reportFrameError("fit to content"));
 		};
 
