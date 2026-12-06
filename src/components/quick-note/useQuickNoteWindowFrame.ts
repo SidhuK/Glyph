@@ -45,6 +45,10 @@ function writeStoredFrame(frame: StoredFrame) {
 	}
 }
 
+function reportFrameError(action: string) {
+	return (cause: unknown) => console.error(`Quick Note window failed to ${action}`, cause);
+}
+
 function clampWindowHeight(height: number): number {
 	const screenLimit = Math.round(window.screen.availHeight * 0.7);
 	const maxHeight = Math.max(MIN_WINDOW_HEIGHT, Math.min(MAX_WINDOW_HEIGHT, screenLimit));
@@ -77,9 +81,13 @@ export function useQuickNoteWindowFrame({
 		storedFrameRef.current = stored;
 		if (!stored) return;
 		manualSizeRef.current = stored.width !== undefined;
-		void appWindow.setPosition(new PhysicalPosition(stored.x, stored.y));
+		appWindow
+			.setPosition(new PhysicalPosition(stored.x, stored.y))
+			.catch(reportFrameError("restore position"));
 		if (stored.width !== undefined && stored.height !== undefined) {
-			void appWindow.setSize(new LogicalSize(stored.width, stored.height));
+			appWindow
+				.setSize(new LogicalSize(stored.width, stored.height))
+				.catch(reportFrameError("restore size"));
 		}
 	}, []);
 
@@ -94,11 +102,11 @@ export function useQuickNoteWindowFrame({
 				};
 				writeStoredFrame(storedFrameRef.current);
 			}),
-			appWindow.onResized(() => {
+			appWindow.onResized(({ payload }) => {
+				const size = payload.toLogical(window.devicePixelRatio);
 				const autoHeight = autoHeightRef.current;
 				const isAutoResize =
-					autoHeight !== null &&
-					Math.abs(window.innerHeight - autoHeight) <= HEIGHT_MATCH_TOLERANCE_PX;
+					autoHeight !== null && Math.abs(size.height - autoHeight) <= HEIGHT_MATCH_TOLERANCE_PX;
 				if (isAutoResize) return;
 				manualSizeRef.current = true;
 				void (async () => {
@@ -118,8 +126,8 @@ export function useQuickNoteWindowFrame({
 					storedFrameRef.current = {
 						x,
 						y,
-						width: window.innerWidth,
-						height: window.innerHeight,
+						width: size.width,
+						height: size.height,
 					};
 					writeStoredFrame(storedFrameRef.current);
 				})();
@@ -148,7 +156,9 @@ export function useQuickNoteWindowFrame({
 				return;
 			}
 			autoHeightRef.current = nextHeight;
-			void appWindow.setSize(new LogicalSize(window.innerWidth, nextHeight));
+			appWindow
+				.setSize(new LogicalSize(window.innerWidth, nextHeight))
+				.catch(reportFrameError("fit to content"));
 		};
 
 		const observer = new ResizeObserver(fitWindowToContent);
