@@ -1,17 +1,65 @@
-import { LogicalSize, PhysicalPosition, getCurrentWindow } from "@tauri-apps/api/window";
+import {
+	LogicalPosition,
+	LogicalSize,
+	type Monitor,
+	type Window as TauriWindow,
+	availableMonitors,
+	getCurrentWindow,
+} from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 
-const FRAME_STORAGE_KEY = "glyph.quickNote.frame";
+const FRAME_STORAGE_KEY = "glyph.quickNote.logicalFrame";
 const MIN_WINDOW_HEIGHT = 210;
 const MAX_WINDOW_HEIGHT = 620;
-/** Rounding and OS chrome make exact height matches unreliable. */
-const HEIGHT_MATCH_TOLERANCE_PX = 3;
+/** Rounding and OS chrome make exact size matches unreliable. */
+const SIZE_MATCH_TOLERANCE_PX = 3;
+const MIN_VISIBLE_WIDTH = 200;
+const MIN_VISIBLE_HEIGHT = 80;
 
 interface StoredFrame {
 	x: number;
 	y: number;
 	width?: number;
 	height?: number;
+}
+
+interface AutoSize {
+	width: number;
+	height: number;
+}
+
+function overlap(start: number, length: number, otherStart: number, otherLength: number) {
+	return Math.min(start + length, otherStart + otherLength) - Math.max(start, otherStart);
+}
+
+function isFrameVisible(frame: StoredFrame, monitors: Monitor[]): boolean {
+	return monitors.some((monitor) => {
+		const position = monitor.position.toLogical(monitor.scaleFactor);
+		const size = monitor.size.toLogical(monitor.scaleFactor);
+		const width = frame.width ?? MIN_VISIBLE_WIDTH;
+		const height = frame.height ?? MIN_VISIBLE_HEIGHT;
+		return (
+			overlap(frame.x, width, position.x, size.width) >= MIN_VISIBLE_WIDTH &&
+			overlap(frame.y, height, position.y, size.height) >= MIN_VISIBLE_HEIGHT
+		);
+	});
+}
+
+async function restoreFrame(appWindow: TauriWindow, frame: StoredFrame) {
+	if (frame.width !== undefined && frame.height !== undefined) {
+		await appWindow.setSize(new LogicalSize(frame.width, frame.height));
+	}
+	if (isFrameVisible(frame, await availableMonitors())) {
+		await appWindow.setPosition(new LogicalPosition(frame.x, frame.y));
+	}
+}
+
+function matchesAutoSize(size: LogicalSize, autoSize: AutoSize | null): boolean {
+	return (
+		autoSize !== null &&
+		Math.abs(size.width - autoSize.width) <= SIZE_MATCH_TOLERANCE_PX &&
+		Math.abs(size.height - autoSize.height) <= SIZE_MATCH_TOLERANCE_PX
+	);
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -73,41 +121,31 @@ export function useQuickNoteWindowFrame({
 	const [windowFocused, setWindowFocused] = useState(true);
 	const storedFrameRef = useRef<StoredFrame | null>(null);
 	const manualSizeRef = useRef(false);
-	const autoHeightRef = useRef<number | null>(null);
+	const autoSizeRef = useRef<AutoSize | null>(null);
 
 	useEffect(() => {
-		const appWindow = getCurrentWindow();
 		const stored = readStoredFrame();
 		storedFrameRef.current = stored;
 		if (!stored) return;
 		manualSizeRef.current = stored.width !== undefined;
-		appWindow
-			.setPosition(new PhysicalPosition(stored.x, stored.y))
-			.catch(reportFrameError("restore position"));
-		if (stored.width !== undefined && stored.height !== undefined) {
-			appWindow
-				.setSize(new LogicalSize(stored.width, stored.height))
-				.catch(reportFrameError("restore size"));
-		}
+		restoreFrame(getCurrentWindow(), stored).catch(reportFrameError("restore its frame"));
 	}, []);
 
 	useEffect(() => {
 		const appWindow = getCurrentWindow();
 		const unlistenPromises = [
 			appWindow.onMoved(({ payload }) => {
+				const position = payload.toLogical(window.devicePixelRatio);
 				storedFrameRef.current = {
 					...storedFrameRef.current,
-					x: payload.x,
-					y: payload.y,
+					x: position.x,
+					y: position.y,
 				};
 				writeStoredFrame(storedFrameRef.current);
 			}),
 			appWindow.onResized(({ payload }) => {
 				const size = payload.toLogical(window.devicePixelRatio);
-				const autoHeight = autoHeightRef.current;
-				const isAutoResize =
-					autoHeight !== null && Math.abs(size.height - autoHeight) <= HEIGHT_MATCH_TOLERANCE_PX;
-				if (isAutoResize) return;
+				if (matchesAutoSize(size, autoSizeRef.current)) return;
 				manualSizeRef.current = true;
 				void (async () => {
 					let x = storedFrameRef.current?.x;
@@ -116,7 +154,7 @@ export function useQuickNoteWindowFrame({
 					// desktop origin when the user resizes before moving.
 					if (!isFiniteNumber(x) || !isFiniteNumber(y)) {
 						try {
-							const position = await appWindow.outerPosition();
+							const position = (await appWindow.outerPosition()).toLogical(window.devicePixelRatio);
 							x = position.x;
 							y = position.y;
 						} catch {
@@ -152,12 +190,15 @@ export function useQuickNoteWindowFrame({
 			// Measure content, not the scroll host — scrollHeight of a host that
 			// already fits content equals clientHeight, so the window never shrinks.
 			const nextHeight = clampWindowHeight(chromeHeight + contentElement.scrollHeight);
-			if (Math.abs(nextHeight - window.innerHeight) <= HEIGHT_MATCH_TOLERANCE_PX) {
+			const currentHeights = [window.innerHeight, autoSizeRef.current?.height ?? Number.NaN];
+			if (
+				currentHeights.some((height) => Math.abs(nextHeight - height) <= SIZE_MATCH_TOLERANCE_PX)
+			) {
 				return;
 			}
-			autoHeightRef.current = nextHeight;
+			autoSizeRef.current = { width: window.innerWidth, height: nextHeight };
 			appWindow
-				.setSize(new LogicalSize(window.innerWidth, nextHeight))
+				.setSize(new LogicalSize(autoSizeRef.current.width, nextHeight))
 				.catch(reportFrameError("fit to content"));
 		};
 
