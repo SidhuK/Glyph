@@ -15,7 +15,7 @@ const MAX_WINDOW_HEIGHT = 620;
 const SIZE_MATCH_TOLERANCE_PX = 3;
 const MIN_VISIBLE_WIDTH = 200;
 const MIN_VISIBLE_HEIGHT = 80;
-const MAX_RECENT_AUTO_SIZES = 8;
+const MAX_PENDING_AUTO_SIZES = 8;
 
 interface StoredFrame {
 	x: number;
@@ -55,8 +55,8 @@ async function restoreFrame(appWindow: TauriWindow, frame: StoredFrame) {
 	}
 }
 
-function matchesAutoSize(size: LogicalSize, autoSizes: AutoSize[]): boolean {
-	return autoSizes.some(
+function findAutoSize(size: LogicalSize, autoSizes: AutoSize[]): number {
+	return autoSizes.findIndex(
 		(autoSize) =>
 			Math.abs(size.width - autoSize.width) <= SIZE_MATCH_TOLERANCE_PX &&
 			Math.abs(size.height - autoSize.height) <= SIZE_MATCH_TOLERANCE_PX,
@@ -122,7 +122,8 @@ export function useQuickNoteWindowFrame({
 	const [windowFocused, setWindowFocused] = useState(true);
 	const storedFrameRef = useRef<StoredFrame | null>(null);
 	const manualSizeRef = useRef(false);
-	const recentAutoSizesRef = useRef<AutoSize[]>([]);
+	const pendingAutoSizesRef = useRef<AutoSize[]>([]);
+	const lastAutoHeightRef = useRef<number | null>(null);
 
 	useEffect(() => {
 		const stored = readStoredFrame();
@@ -146,7 +147,13 @@ export function useQuickNoteWindowFrame({
 			}),
 			appWindow.onResized(({ payload }) => {
 				const size = payload.toLogical(window.devicePixelRatio);
-				if (!manualSizeRef.current && matchesAutoSize(size, recentAutoSizesRef.current)) return;
+				const pendingIndex = findAutoSize(size, pendingAutoSizesRef.current);
+				if (!manualSizeRef.current && pendingIndex !== -1) {
+					pendingAutoSizesRef.current = pendingAutoSizesRef.current.filter(
+						(_, index) => index !== pendingIndex,
+					);
+					return;
+				}
 				manualSizeRef.current = true;
 				void (async () => {
 					let x = storedFrameRef.current?.x;
@@ -191,18 +198,17 @@ export function useQuickNoteWindowFrame({
 			// Measure content, not the scroll host — scrollHeight of a host that
 			// already fits content equals clientHeight, so the window never shrinks.
 			const nextHeight = clampWindowHeight(chromeHeight + contentElement.scrollHeight);
-			const recentAutoSizes = recentAutoSizesRef.current;
-			const lastAutoHeight = recentAutoSizes[recentAutoSizes.length - 1]?.height ?? Number.NaN;
 			if (
-				[window.innerHeight, lastAutoHeight].some(
+				[window.innerHeight, lastAutoHeightRef.current ?? Number.NaN].some(
 					(height) => Math.abs(nextHeight - height) <= SIZE_MATCH_TOLERANCE_PX,
 				)
 			) {
 				return;
 			}
 			const autoSize = { width: window.innerWidth, height: nextHeight };
-			recentAutoSizesRef.current = [
-				...recentAutoSizesRef.current.slice(1 - MAX_RECENT_AUTO_SIZES),
+			lastAutoHeightRef.current = nextHeight;
+			pendingAutoSizesRef.current = [
+				...pendingAutoSizesRef.current.slice(1 - MAX_PENDING_AUTO_SIZES),
 				autoSize,
 			];
 			appWindow
