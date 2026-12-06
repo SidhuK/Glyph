@@ -146,7 +146,7 @@ export function useQuickNoteWindowFrame({
 			}),
 			appWindow.onResized(({ payload }) => {
 				const size = payload.toLogical(window.devicePixelRatio);
-				if (matchesAutoSize(size, recentAutoSizesRef.current)) return;
+				if (!manualSizeRef.current && matchesAutoSize(size, recentAutoSizesRef.current)) return;
 				manualSizeRef.current = true;
 				void (async () => {
 					let x = storedFrameRef.current?.x;
