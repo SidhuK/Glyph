@@ -124,6 +124,7 @@ export function useQuickNoteWindowFrame({
 	const manualSizeRef = useRef(false);
 	const pendingAutoSizesRef = useRef<AutoSize[]>([]);
 	const lastAutoHeightRef = useRef<number | null>(null);
+	const lastReportedSizeRef = useRef<AutoSize | null>(null);
 
 	useEffect(() => {
 		const stored = readStoredFrame();
@@ -147,6 +148,11 @@ export function useQuickNoteWindowFrame({
 			}),
 			appWindow.onResized(({ payload }) => {
 				const size = payload.toLogical(window.devicePixelRatio);
+				const previousSize = lastReportedSizeRef.current;
+				lastReportedSizeRef.current = { width: size.width, height: size.height };
+				if (!manualSizeRef.current && previousSize && findAutoSize(size, [previousSize]) !== -1) {
+					return;
+				}
 				const pendingIndex = findAutoSize(size, pendingAutoSizesRef.current);
 				if (!manualSizeRef.current && pendingIndex !== -1) {
 					pendingAutoSizesRef.current = pendingAutoSizesRef.current.filter(
