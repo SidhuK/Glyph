@@ -150,7 +150,11 @@ export function useQuickNoteWindowFrame({
 				const size = payload.toLogical(window.devicePixelRatio);
 				const previousSize = lastReportedSizeRef.current;
 				lastReportedSizeRef.current = { width: size.width, height: size.height };
-				if (!manualSizeRef.current && previousSize && findAutoSize(size, [previousSize]) !== -1) {
+				if (
+					!manualSizeRef.current &&
+					previousSize?.width === size.width &&
+					previousSize.height === size.height
+				) {
 					return;
 				}
 				const pendingIndex = findAutoSize(size, pendingAutoSizesRef.current);
