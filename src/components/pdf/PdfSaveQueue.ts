@@ -38,7 +38,7 @@ export class PdfSaveQueue {
 	private etag: string;
 	private pending = false;
 	private timer: number | null = null;
-	private saving: Promise<void> | null = null;
+	private saving: Promise<boolean> | null = null;
 
 	constructor(private readonly options: PdfSaveQueueOptions) {
 		this.etag = options.initialEtag;
@@ -56,8 +56,8 @@ export class PdfSaveQueue {
 
 	async flush(): Promise<void> {
 		if (this.saving) {
-			await this.saving;
-			return this.flush();
+			if (await this.saving) return this.flush();
+			return;
 		}
 		if (this.timer !== null) {
 			window.clearTimeout(this.timer);
@@ -66,23 +66,22 @@ export class PdfSaveQueue {
 		if (!this.pending) return;
 		this.pending = false;
 		this.options.onStateChange("saving");
-		let failed = false;
 		this.saving = this.options
 			.serialize()
 			.then((bytes) => this.options.write(bytes, this.etag))
 			.then((etag) => {
 				this.etag = etag;
 				if (!this.pending) this.options.onStateChange("saved");
+				return true;
 			})
 			.catch((error: unknown) => {
-				failed = true;
 				this.pending = true;
 				this.options.onError(error);
+				return false;
 			})
 			.finally(() => {
 				this.saving = null;
 			});
-		await this.saving;
-		if (this.pending && !failed) await this.flush();
+		if ((await this.saving) && this.pending) await this.flush();
 	}
 }
