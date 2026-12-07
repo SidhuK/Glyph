@@ -1114,5 +1114,22 @@
 			"accept": "초대 수락하기",
 			"welcome": "환영해요! 피자 가져오셨죠?"
 		}
+	},
+	"pdf": {
+		"loadError": "PDF를 열 수 없습니다: {{message}}",
+		"saveError": "PDF에 저장할 수 없습니다: {{message}}",
+		"pageOf": "{{count}}페이지 중 {{page}}페이지",
+		"zoomOut": "축소",
+		"zoomIn": "확대",
+		"toolSelect": "텍스트 선택",
+		"toolHighlight": "하이라이트",
+		"toolText": "텍스트 메모",
+		"savedInFile": "파일에 저장됨",
+		"saving": "PDF에 저장 중…",
+		"copyPageLink": "이 페이지 링크 복사",
+		"pageLinkCopied": "{{page}}페이지 링크를 복사했습니다",
+		"pageLinkCopyFailed": "페이지 링크를 복사할 수 없습니다",
+		"commentPlaceholder": "이 하이라이트에 댓글 추가…",
+		"commentLabel": "하이라이트 댓글"
 	}
 }

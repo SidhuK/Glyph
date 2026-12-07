@@ -1,6 +1,6 @@
 import type { FileTreeSortMode } from "../lib/settings";
 import type { FsEntry } from "../lib/tauri";
-import { isExcalidrawPath, normalizeRelPath } from "../utils/path";
+import { isWorkspaceDocumentPath, normalizeRelPath } from "../utils/path";
 
 export function filterVisibleFileTreeEntries(
 	entries: FsEntry[],
@@ -8,7 +8,7 @@ export function filterVisibleFileTreeEntries(
 ): FsEntry[] {
 	if (showNonMarkdownFiles) return entries;
 	return entries.filter(
-		(entry) => entry.kind === "dir" || entry.is_markdown || isExcalidrawPath(entry.rel_path),
+		(entry) => entry.kind === "dir" || entry.is_markdown || isWorkspaceDocumentPath(entry.rel_path),
 	);
 }
 
@@ -18,7 +18,7 @@ export function hasVisibleFileTreeEntries(
 ): boolean {
 	if (showNonMarkdownFiles) return entries.length > 0;
 	return entries.some(
-		(entry) => entry.kind === "dir" || entry.is_markdown || isExcalidrawPath(entry.rel_path),
+		(entry) => entry.kind === "dir" || entry.is_markdown || isWorkspaceDocumentPath(entry.rel_path),
 	);
 }
 

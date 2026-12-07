@@ -1140,5 +1140,22 @@
 			"accept": "Accepter l'invitation",
 			"welcome": "Bienvenue ! On espère que vous avez apporté une pizza."
 		}
+	},
+	"pdf": {
+		"loadError": "Impossible d’ouvrir le PDF : {{message}}",
+		"saveError": "Impossible d’enregistrer dans le PDF : {{message}}",
+		"pageOf": "Page {{page}} sur {{count}}",
+		"zoomOut": "Zoom arrière",
+		"zoomIn": "Zoom avant",
+		"toolSelect": "Sélectionner du texte",
+		"toolHighlight": "Surligner",
+		"toolText": "Note texte",
+		"savedInFile": "Enregistré dans le fichier",
+		"saving": "Enregistrement dans le PDF…",
+		"copyPageLink": "Copier le lien vers cette page",
+		"pageLinkCopied": "Lien vers la page {{page}} copié",
+		"pageLinkCopyFailed": "Impossible de copier le lien de la page",
+		"commentPlaceholder": "Ajouter un commentaire à ce surlignage…",
+		"commentLabel": "Commentaire du surlignage"
 	}
 }

@@ -1140,5 +1140,22 @@
 			"accept": "Einladung annehmen",
 			"welcome": "Willkommen! Hoffentlich hast du Pizza mitgebracht."
 		}
+	},
+	"pdf": {
+		"loadError": "PDF konnte nicht geöffnet werden: {{message}}",
+		"saveError": "Speichern in PDF fehlgeschlagen: {{message}}",
+		"pageOf": "Seite {{page}} von {{count}}",
+		"zoomOut": "Verkleinern",
+		"zoomIn": "Vergrößern",
+		"toolSelect": "Text auswählen",
+		"toolHighlight": "Markieren",
+		"toolText": "Textnotiz",
+		"savedInFile": "In Datei gespeichert",
+		"saving": "Wird in PDF gespeichert…",
+		"copyPageLink": "Link zu dieser Seite kopieren",
+		"pageLinkCopied": "Link zu Seite {{page}} kopiert",
+		"pageLinkCopyFailed": "Seitenlink konnte nicht kopiert werden",
+		"commentPlaceholder": "Kommentar zu dieser Markierung hinzufügen…",
+		"commentLabel": "Kommentar zur Markierung"
 	}
 }

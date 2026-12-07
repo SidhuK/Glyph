@@ -2033,6 +2033,8 @@ pub fn run() {
             space_fs::read_write::preview::space_read_text_previews_batch,
             space_fs::read_write::binary::space_save_pasted_image,
             space_fs::read_write::binary::space_import_images,
+            space_fs::read_write::pdf::space_read_pdf,
+            space_fs::read_write::pdf::space_write_pdf,
             space_fs::read_write::import::space_import_paths,
             space_fs::read_write::text::space_write_text,
             space_fs::read_write::text::space_link_unlinked_mentions,

@@ -1140,5 +1140,22 @@
 			"accept": "Accept Invite",
 			"welcome": "Welcome, you. We hope you brought pizza."
 		}
+	},
+	"pdf": {
+		"loadError": "Could not open PDF: {{message}}",
+		"saveError": "Could not save into PDF: {{message}}",
+		"pageOf": "Page {{page}} of {{count}}",
+		"zoomOut": "Zoom out",
+		"zoomIn": "Zoom in",
+		"toolSelect": "Select text",
+		"toolHighlight": "Highlight",
+		"toolText": "Text note",
+		"savedInFile": "Saved in file",
+		"saving": "Saving to PDF…",
+		"copyPageLink": "Copy link to this page",
+		"pageLinkCopied": "Copied link to page {{page}}",
+		"pageLinkCopyFailed": "Could not copy page link",
+		"commentPlaceholder": "Add a comment to this highlight…",
+		"commentLabel": "Highlight comment"
 	}
 }
