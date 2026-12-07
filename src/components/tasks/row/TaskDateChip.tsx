@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Alert02Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
+import { useDateDisplayFormat } from "@/contexts";
 import { compactAbsoluteDate, dueTone, fullDisplayDate, weekdayName } from "../model/taskDates";
 import { useTasks } from "../TasksContext";
 
@@ -14,9 +15,10 @@ export function TaskInvalidDateFlag() {
 	);
 }
 
-export function useDueLabel() {
-	const { t } = useTranslation("shell");
-	const { today, locale, dateFormat } = useTasks();
+export function useDueLabel(today: string) {
+	const { t, i18n } = useTranslation("shell");
+	const locale = i18n.language;
+	const dateFormat = useDateDisplayFormat();
 	return (due: string) => {
 		const tone = dueTone(due, today);
 		switch (tone) {
@@ -35,7 +37,7 @@ export function useDueLabel() {
 
 export function TaskDateChip({ due }: { due: string }) {
 	const { today, dateFormat } = useTasks();
-	const label = useDueLabel()(due);
+	const label = useDueLabel(today)(due);
 	return (
 		<span
 			className="tasksDateChip"

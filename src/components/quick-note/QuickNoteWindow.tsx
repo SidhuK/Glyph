@@ -24,8 +24,11 @@ import {
 import {
 	QUICK_NOTE_TARGET_SUMMARY_KEY,
 	QuickNoteDestination,
+	type QuickNoteKind,
+	QuickNoteKindControl,
 	QuickNoteModeControl,
 } from "./QuickNoteTargetSummary";
+import { EMPTY_TASK_DRAFT, QuickNoteTaskForm } from "./QuickNoteTaskForm";
 import {
 	type QuickNoteMode,
 	appendQuickNoteToPath,
@@ -36,6 +39,10 @@ import { useQuickNoteWindowFrame } from "./useQuickNoteWindowFrame";
 
 const SAVE_CONFIRMATION_MS = 1600;
 const REFOCUS_DELAY_MS = 20;
+const KIND_BY_KEY: ReadonlyMap<string, QuickNoteKind> = new Map([
+	["1", "note"],
+	["2", "task"],
+]);
 
 function quickNoteTarget(folder: string, label: string): QuickNoteTarget {
 	const path = quickNotePath(folder);
@@ -70,8 +77,12 @@ export function QuickNoteWindow() {
 	const [saving, setSaving] = useState(false);
 	const [targetValue, setTargetValue] = useState(QUICK_NOTE_TARGET_VALUE);
 	const [mode, setMode] = useState<QuickNoteMode>("append");
+	const [kind, setKind] = useState<QuickNoteKind>("note");
+	const [taskDraft, setTaskDraft] = useState(EMPTY_TASK_DRAFT);
 	const [editorAreaElement, setEditorAreaElement] = useState<HTMLDivElement | null>(null);
 	const [contentElement, setContentElement] = useState<HTMLElement | null>(null);
+	const [taskAreaElement, setTaskAreaElement] = useState<HTMLDivElement | null>(null);
+	const [taskContentElement, setTaskContentElement] = useState<HTMLDivElement | null>(null);
 	const editorRef = useRef<Editor | null>(null);
 	const unsubscribeRef = useRef<(() => void) | null>(null);
 	const hideWindow = useMutation({ mutationFn: () => invoke("hide_quick_note_window") });
@@ -82,10 +93,11 @@ export function QuickNoteWindow() {
 	const confirmationTimerRef = useRef<number | null>(null);
 	const focusTimerRef = useRef<number | null>(null);
 	const queryClient = useQueryClient();
-	const { windowFocused } = useQuickNoteWindowFrame({
-		editorAreaElement,
-		contentElement,
-	});
+	const { windowFocused } = useQuickNoteWindowFrame(
+		kind === "task"
+			? { editorAreaElement: taskAreaElement, contentElement: taskContentElement }
+			: { editorAreaElement, contentElement },
+	);
 
 	const todayQuickNotePath = useMemo(() => quickNotePath(folder), [folder]);
 	const selectedTarget = useMemo((): QuickNoteTarget => {
@@ -101,6 +113,9 @@ export function QuickNoteWindow() {
 	const shortcutLabel = `⌘${KEY_GLYPHS.Enter}`;
 	const wordCount = countWords(draft);
 	const charCount = draft.trim().length;
+
+	const destinationPath = () =>
+		selectedTarget.value === QUICK_NOTE_TARGET_VALUE ? quickNotePath(folder) : selectedTarget.path;
 
 	const readDraft = useCallback(() => editorRef.current?.getMarkdown().trim() ?? "", []);
 
@@ -149,6 +164,21 @@ export function QuickNoteWindow() {
 		}
 	});
 
+	const confirmSaved = useCallback(
+		(path: string) => {
+			setConfirmation(displayNameFromPath(path));
+			void queryClient.invalidateQueries({ queryKey: [QUICK_NOTE_TARGET_SUMMARY_KEY] });
+			if (confirmationTimerRef.current !== null) {
+				window.clearTimeout(confirmationTimerRef.current);
+			}
+			confirmationTimerRef.current = window.setTimeout(
+				() => setConfirmation(""),
+				SAVE_CONFIRMATION_MS,
+			);
+		},
+		[queryClient],
+	);
+
 	const save = useCallback(async () => {
 		const text = readDraft();
 		if (!text || saving) return;
@@ -158,30 +188,15 @@ export function QuickNoteWindow() {
 			const path =
 				mode === "new"
 					? await createQuickNoteInFolder(parentDir(selectedTarget.path), text)
-					: await appendQuickNoteToPath(
-							selectedTarget.value === QUICK_NOTE_TARGET_VALUE
-								? quickNotePath(folder)
-								: selectedTarget.path,
-							text,
-						);
+					: await appendQuickNoteToPath(destinationPath(), text);
 			clearDraft(editorRef.current);
 			setDraft("");
 			setHasText(false);
-			setConfirmation(displayNameFromPath(path));
+			confirmSaved(path);
 			void emitTo("main", "app:open_note", { path }).catch(() => {});
-			void queryClient.invalidateQueries({
-				queryKey: [QUICK_NOTE_TARGET_SUMMARY_KEY],
-			});
-			if (confirmationTimerRef.current !== null) {
-				window.clearTimeout(confirmationTimerRef.current);
-			}
 			if (focusTimerRef.current !== null) {
 				window.clearTimeout(focusTimerRef.current);
 			}
-			confirmationTimerRef.current = window.setTimeout(
-				() => setConfirmation(""),
-				SAVE_CONFIRMATION_MS,
-			);
 			focusTimerRef.current = window.setTimeout(
 				() => focusEditor(editorRef.current),
 				REFOCUS_DELAY_MS,
@@ -191,7 +206,13 @@ export function QuickNoteWindow() {
 		} finally {
 			setSaving(false);
 		}
-	}, [folder, mode, queryClient, readDraft, saving, selectedTarget.path, selectedTarget.value]);
+	}, [confirmSaved, folder, mode, readDraft, saving, selectedTarget.path, selectedTarget.value]);
+
+	const changeKind = (nextKind: QuickNoteKind) => {
+		setKind(nextKind);
+		setConfirmation("");
+		if (nextKind === "note") focusEditor(editorRef.current);
+	};
 
 	shortcutsRef.current = {
 		onEscape: () => hideWindow.mutate(),
@@ -240,8 +261,19 @@ export function QuickNoteWindow() {
 	}, []);
 
 	return (
-		<div className="quickNoteRoot" data-window-focused={windowFocused ? "true" : "false"}>
+		<div
+			className="quickNoteRoot"
+			data-window-focused={windowFocused ? "true" : "false"}
+			onKeyDown={(event) => {
+				if (!event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+				const nextKind = KIND_BY_KEY.get(event.key);
+				if (!nextKind) return;
+				event.preventDefault();
+				changeKind(nextKind);
+			}}
+		>
 			<header className="quickNoteHeader" data-tauri-drag-region>
+				<QuickNoteKindControl kind={kind} onChange={changeKind} />
 				<div className="quickNoteTargetGroup">
 					{/* Only offered once another note is the target; today's note needs no way back. */}
 					{targetValue === QUICK_NOTE_TARGET_VALUE ? null : (
@@ -262,16 +294,18 @@ export function QuickNoteWindow() {
 						onSelectTarget={chooseTarget}
 					/>
 				</div>
-				<QuickNoteModeControl
-					mode={mode}
-					onChange={(nextMode) => {
-						setMode(nextMode);
-						setConfirmation("");
-						focusEditor(editorRef.current);
-					}}
-				/>
+				{kind === "note" ? (
+					<QuickNoteModeControl
+						mode={mode}
+						onChange={(nextMode) => {
+							setMode(nextMode);
+							setConfirmation("");
+							focusEditor(editorRef.current);
+						}}
+					/>
+				) : null}
 			</header>
-			<div className="quickNoteEditorArea" ref={setEditorAreaElement}>
+			<div className="quickNoteEditorArea" ref={setEditorAreaElement} hidden={kind === "task"}>
 				<NoteInlineEditor
 					markdown={draft}
 					relPath={selectedTarget.path}
@@ -285,60 +319,81 @@ export function QuickNoteWindow() {
 					onEditorReady={handleEditorReady}
 				/>
 			</div>
-			<footer className="quickNoteFooter">
-				<div className="quickNoteFooterStatus" aria-live="polite">
-					{error || hideWindow.error ? (
-						<span className="quickNoteFooterError">
-							{error || extractErrorMessage(hideWindow.error)}
-						</span>
-					) : hasText ? (
-						<span>
-							{t("quickNoteWindow.words", { count: wordCount })}
-							{" · "}
-							{t("quickNoteWindow.characters", { count: charCount })}
-						</span>
-					) : (
-						<span className="quickNoteFooterHint">
-							<QuickNoteDestination path={selectedTarget.path} mode={mode} />
-						</span>
-					)}
-				</div>
-				<button type="button" className="quickNoteCancelButton" onClick={() => hideWindow.mutate()}>
-					{t("quickNoteWindow.cancel")}
-				</button>
-				<button
-					type="button"
-					className="quickNoteSaveButton"
-					data-state={confirmation ? "saved" : undefined}
-					aria-label={saving ? t("quickNoteWindow.saving") : t("quickNoteWindow.save")}
-					title={
-						saving ? t("quickNoteWindow.saving") : `${t("quickNoteWindow.save")} (${shortcutLabel})`
-					}
-					disabled={saving || (!hasText && !confirmation)}
-					onClick={() => void save()}
-				>
-					{confirmation ? (
-						<>
-							<HugeiconsIcon
-								icon={CheckmarkCircle02Icon}
-								size="var(--icon-lg)"
-								aria-hidden="true"
-							/>
-							<span className="quickNoteSaveLabel">
-								{t("quickNoteWindow.savedTo", { name: confirmation })}
+			{kind === "task" ? (
+				<QuickNoteTaskForm
+					areaRef={setTaskAreaElement}
+					contentRef={setTaskContentElement}
+					notePath={destinationPath()}
+					resolveNotePath={destinationPath}
+					draft={taskDraft}
+					onDraftChange={setTaskDraft}
+					confirmation={confirmation}
+					onAdded={confirmSaved}
+					onCancel={() => hideWindow.mutate()}
+					cancelError={hideWindow.error}
+				/>
+			) : (
+				<footer className="quickNoteFooter">
+					<div className="quickNoteFooterStatus" aria-live="polite">
+						{error || hideWindow.error ? (
+							<span className="quickNoteFooterError">
+								{error || extractErrorMessage(hideWindow.error)}
 							</span>
-						</>
-					) : (
-						<>
-							<Save size="var(--icon-lg)" />
-							<span className="quickNoteSaveLabel">{t("quickNoteWindow.save")}</span>
-							<kbd className="quickNoteSaveShortcut" aria-hidden="true">
-								{shortcutLabel}
-							</kbd>
-						</>
-					)}
-				</button>
-			</footer>
+						) : hasText ? (
+							<span>
+								{t("quickNoteWindow.words", { count: wordCount })}
+								{" · "}
+								{t("quickNoteWindow.characters", { count: charCount })}
+							</span>
+						) : (
+							<span className="quickNoteFooterHint">
+								<QuickNoteDestination path={selectedTarget.path} mode={mode} />
+							</span>
+						)}
+					</div>
+					<button
+						type="button"
+						className="quickNoteCancelButton"
+						onClick={() => hideWindow.mutate()}
+					>
+						{t("quickNoteWindow.cancel")}
+					</button>
+					<button
+						type="button"
+						className="quickNoteSaveButton"
+						data-state={confirmation ? "saved" : undefined}
+						aria-label={saving ? t("quickNoteWindow.saving") : t("quickNoteWindow.save")}
+						title={
+							saving
+								? t("quickNoteWindow.saving")
+								: `${t("quickNoteWindow.save")} (${shortcutLabel})`
+						}
+						disabled={saving || (!hasText && !confirmation)}
+						onClick={() => void save()}
+					>
+						{confirmation ? (
+							<>
+								<HugeiconsIcon
+									icon={CheckmarkCircle02Icon}
+									size="var(--icon-lg)"
+									aria-hidden="true"
+								/>
+								<span className="quickNoteSaveLabel">
+									{t("quickNoteWindow.savedTo", { name: confirmation })}
+								</span>
+							</>
+						) : (
+							<>
+								<Save size="var(--icon-lg)" />
+								<span className="quickNoteSaveLabel">{t("quickNoteWindow.save")}</span>
+								<kbd className="quickNoteSaveShortcut" aria-hidden="true">
+									{shortcutLabel}
+								</kbd>
+							</>
+						)}
+					</button>
+				</footer>
+			)}
 		</div>
 	);
 }

@@ -5,7 +5,6 @@ import { TaskDatePicker } from "@/components/taskDatePicker/TaskDatePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/popover";
 import { dueTone } from "../model/taskDates";
 import { useDueLabel } from "../row/TaskDateChip";
-import { useTasks } from "../TasksContext";
 import { QuickAddChipRemove } from "./QuickAddChipRemove";
 
 function CalendarDayIcon({ day }: { day: number | null }) {
@@ -25,15 +24,16 @@ function CalendarDayIcon({ day }: { day: number | null }) {
 }
 
 export function QuickAddDateChip({
+	today,
 	due,
 	onChange,
 }: {
+	today: string;
 	due: string | null;
 	onChange: (due: string | null) => void;
 }) {
 	const { t } = useTranslation("shell");
-	const { today } = useTasks();
-	const dueLabel = useDueLabel();
+	const dueLabel = useDueLabel(today);
 	const [open, setOpen] = useState(false);
 	const label = due ? dueLabel(due) : t("tasks.quickAdd.date");
 	const choose = (next: string | null) => {

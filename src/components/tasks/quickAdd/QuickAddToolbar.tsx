@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { ArrowUp02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { useFileTreeContext } from "@/contexts";
 import type { TaskPriority } from "@/lib/tauri";
 import type { QuickAddToken } from "@/lib/taskFields/quickAdd";
 import { QuickAddDateChip } from "./QuickAddDateChip";
@@ -10,6 +11,7 @@ import { QuickAddTagChips } from "./QuickAddTagChips";
 import { QuickAddTargetPicker } from "./QuickAddTargetPicker";
 
 interface QuickAddToolbarProps {
+	today: string;
 	due: string | null;
 	priority: TaskPriority | null;
 	tags: readonly QuickAddToken[];
@@ -23,6 +25,7 @@ interface QuickAddToolbarProps {
 }
 
 export function QuickAddToolbar({
+	today,
 	due,
 	priority,
 	tags,
@@ -35,11 +38,12 @@ export function QuickAddToolbar({
 	onSubmit,
 }: QuickAddToolbarProps) {
 	const { t } = useTranslation("shell");
+	const { tags: spaceTags } = useFileTreeContext();
 	return (
 		<div className="tasksQuickAddToolbar">
-			<QuickAddDateChip due={due} onChange={onDueChange} />
+			<QuickAddDateChip today={today} due={due} onChange={onDueChange} />
 			<QuickAddPriorityChip priority={priority} onChange={onPriorityChange} />
-			<QuickAddTagChips tags={tags} onAdd={onAddTag} onRemove={onRemoveTag} />
+			<QuickAddTagChips spaceTags={spaceTags} tags={tags} onAdd={onAddTag} onRemove={onRemoveTag} />
 			<span className="tasksQuickAddSeparator" aria-hidden="true" />
 			<QuickAddTargetPicker />
 			<span className="tasksQuickAddActions">

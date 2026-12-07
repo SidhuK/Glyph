@@ -3,7 +3,10 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
-use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
+use crate::space::state::{
+    mark_recent_local_change, shares_main_space_session, RecentLocalChanges,
+};
+use crate::window_geometry::MAIN_WINDOW_LABEL;
 use crate::space_fs::helpers::{deny_hidden_rel_path, etag_for, file_mtime_ms};
 use crate::{index, io_atomic, paths, utils};
 
@@ -101,6 +104,9 @@ impl SpaceChange {
 
 pub fn emit_changed(app: &AppHandle, window_label: &str, change: &SpaceChange) {
     let _ = app.emit_to(window_label, CHANGED_EVENT, change);
+    if shares_main_space_session(window_label) {
+        let _ = app.emit_to(MAIN_WINDOW_LABEL, CHANGED_EVENT, change);
+    }
 }
 
 pub struct CommitCtx<'a> {

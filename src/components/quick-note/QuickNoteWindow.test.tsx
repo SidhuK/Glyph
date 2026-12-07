@@ -137,6 +137,11 @@ vi.mock("./QuickNoteTargetSummary", () => ({
 	QUICK_NOTE_TARGET_SUMMARY_KEY: "quick-note-target-summary",
 	QuickNoteDestination: () => null,
 	QuickNoteModeControl: () => null,
+	QuickNoteKindControl: ({ onChange }: { onChange: (kind: "note" | "task") => void }) => (
+		<button type="button" onClick={() => onChange("task")}>
+			Task tab
+		</button>
+	),
 }));
 
 vi.mock("./useQuickNoteWindowFrame", () => ({
@@ -277,5 +282,54 @@ describe("QuickNoteWindow", () => {
 			"app:open_note",
 			expect.objectContaining({ path: expect.stringContaining("Quick Note") }),
 		);
+	});
+
+	it("adds a parsed task to today's quick note from the Task tab", async () => {
+		invokeMock.mockImplementation((command: string) => {
+			if (command === "space_get_current") return Promise.resolve("/space");
+			if (command === "tasks_create") {
+				return Promise.resolve({
+					note_path: "Quick Notes/today.md",
+					start: 0,
+					outcome: { kind: "saved", etag: "1" },
+				});
+			}
+			return Promise.resolve();
+		});
+		await renderWindow();
+		const taskTab = Array.from(container.querySelectorAll("button")).find(
+			(button) => button.textContent === "Task tab",
+		);
+		act(() => taskTab?.click());
+		const input = container.querySelector<HTMLInputElement>(".tasksQuickAddInput");
+		expect(input).not.toBeNull();
+		const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+		act(() => {
+			setValue?.call(input, "Call the plumber tomorrow !! #home");
+			input?.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await act(async () => {
+			input?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		});
+		const now = new Date();
+		const stamp = (date: Date) =>
+			[date.getFullYear(), date.getMonth() + 1, date.getDate()]
+				.map((part) => String(part).padStart(2, "0"))
+				.join("-");
+		const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+		await vi.waitFor(() => {
+			expect(invokeMock).toHaveBeenCalledWith("tasks_create", {
+				request: {
+					space_path: "/space",
+					note_path: `Quick Notes/${stamp(now)} - Quick Note.md`,
+					title: "Call the plumber #home",
+					due: stamp(tomorrow),
+					priority: 2,
+					description: null,
+				},
+			});
+		});
+		await vi.waitFor(() => expect(input?.value).toBe(""));
+		expect(emitToMock).not.toHaveBeenCalled();
 	});
 });

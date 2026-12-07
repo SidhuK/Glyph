@@ -98,7 +98,7 @@ function sameRecordLists<T extends object>(prev: readonly T[], next: readonly T[
 // Tags and people share a page size so metadata lists do not silently truncate.
 const TAG_METADATA_PAGE_SIZE = 500;
 
-async function fetchAllTags(): Promise<TagCount[]> {
+export async function fetchAllTags(): Promise<TagCount[]> {
 	const tags: TagCount[] = [];
 	for (let offset = 0; ; offset += TAG_METADATA_PAGE_SIZE) {
 		const page = await invoke("tags_list", {

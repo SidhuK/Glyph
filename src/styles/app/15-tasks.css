@@ -1,4 +1,5 @@
-.tasksPane {
+.tasksPane,
+.quickNoteTaskForm {
 	--tasks-row-height: 30px;
 	--tasks-row-radius: var(--radius-md);
 	--tasks-row-pad: 6px;
