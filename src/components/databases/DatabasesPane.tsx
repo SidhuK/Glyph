@@ -90,6 +90,9 @@ function DatabasesPaneContent({
 						/>
 					</div>
 					{ui.error ? <div className="databaseNotice databaseNoticeError">{ui.error}</div> : null}
+					{ui.laneRenameError ? (
+						<div className="databaseNotice databaseNoticeError">{ui.laneRenameError}</div>
+					) : null}
 					{rows.sourceTruncated ? (
 						<div className="databaseNotice">
 							{t("collections.sourceTruncated", {
@@ -129,7 +132,7 @@ function DatabasesPaneContent({
 								viewId: activeCollection.view.id,
 								revision: activeCollection.document.database.updated_at,
 							}}
-							onLaneRenameError={ui.setError}
+							onLaneRenameError={ui.setLaneRenameError}
 							membershipComplete={
 								rows.allRowsLoaded &&
 								activeCollection.view.filters.length === 0 &&

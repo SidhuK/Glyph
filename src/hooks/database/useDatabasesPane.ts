@@ -23,6 +23,7 @@ export function useDatabasesPane({
 	initialDocument = null,
 }: UseDatabasesPaneOptions) {
 	const [error, setError] = useState("");
+	const [laneRenameError, setLaneRenameError] = useState("");
 	const clearError = useCallback(() => setError(""), []);
 
 	const workspace = useCollectionWorkspace({
@@ -97,7 +98,13 @@ export function useDatabasesPane({
 		},
 		activeCollection,
 		actions: rowActions,
-		ui: { error: error || workspace.loadError, setError, clearError },
+		ui: {
+			error: error || workspace.loadError,
+			setError,
+			clearError,
+			laneRenameError,
+			setLaneRenameError,
+		},
 	};
 }
 

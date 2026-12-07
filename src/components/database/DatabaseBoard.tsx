@@ -249,6 +249,7 @@ export function DatabaseBoard({
 		(lane: DatabaseBoardLane) => {
 			if (!groupColumn || !canManageLanes) return;
 			setMoveError("");
+			onLaneRenameError("");
 			promptLaneRename(
 				groupColumn,
 				lane,
