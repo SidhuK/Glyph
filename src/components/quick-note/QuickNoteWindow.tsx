@@ -114,6 +114,9 @@ export function QuickNoteWindow() {
 	const wordCount = countWords(draft);
 	const charCount = draft.trim().length;
 
+	const destinationPath = () =>
+		selectedTarget.value === QUICK_NOTE_TARGET_VALUE ? quickNotePath(folder) : selectedTarget.path;
+
 	const readDraft = useCallback(() => editorRef.current?.getMarkdown().trim() ?? "", []);
 
 	const chooseTarget = useCallback((target: QuickNoteTarget) => {
@@ -185,12 +188,7 @@ export function QuickNoteWindow() {
 			const path =
 				mode === "new"
 					? await createQuickNoteInFolder(parentDir(selectedTarget.path), text)
-					: await appendQuickNoteToPath(
-							selectedTarget.value === QUICK_NOTE_TARGET_VALUE
-								? quickNotePath(folder)
-								: selectedTarget.path,
-							text,
-						);
+					: await appendQuickNoteToPath(destinationPath(), text);
 			clearDraft(editorRef.current);
 			setDraft("");
 			setHasText(false);
@@ -325,12 +323,13 @@ export function QuickNoteWindow() {
 				<QuickNoteTaskForm
 					areaRef={setTaskAreaElement}
 					contentRef={setTaskContentElement}
-					notePath={selectedTarget.path}
+					notePath={destinationPath()}
 					draft={taskDraft}
 					onDraftChange={setTaskDraft}
 					confirmation={confirmation}
 					onAdded={confirmSaved}
 					onCancel={() => hideWindow.mutate()}
+					cancelError={hideWindow.error}
 				/>
 			) : (
 				<footer className="quickNoteFooter">

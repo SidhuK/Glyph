@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -51,10 +52,11 @@ interface QuickNoteTaskFormProps {
 	contentRef: (element: HTMLDivElement | null) => void;
 	notePath: string;
 	draft: QuickNoteTaskDraft;
-	onDraftChange: (draft: QuickNoteTaskDraft) => void;
+	onDraftChange: Dispatch<SetStateAction<QuickNoteTaskDraft>>;
 	confirmation: string;
 	onAdded: (notePath: string) => void;
 	onCancel: () => void;
+	cancelError: unknown;
 }
 
 export function QuickNoteTaskForm({
@@ -66,6 +68,7 @@ export function QuickNoteTaskForm({
 	confirmation,
 	onAdded,
 	onCancel,
+	cancelError,
 }: QuickNoteTaskFormProps) {
 	const { t } = useTranslation("shell");
 	const { value, description } = draft;
@@ -81,7 +84,7 @@ export function QuickNoteTaskForm({
 	};
 
 	const addTask = useMutation({
-		mutationFn: async (task: NewTask) => {
+		mutationFn: async ({ task }: { task: NewTask; draft: QuickNoteTaskDraft }) => {
 			const spacePath = await invoke("space_get_current");
 			if (!spacePath) throw new Error(t("quickNoteWindow.noSpace"));
 			const result = await invoke("tasks_create", {
@@ -93,8 +96,8 @@ export function QuickNoteTaskForm({
 				toast.warning(t("tasks.indexFailed"), { description: t("tasks.indexFailedDetail") });
 			return result.note_path;
 		},
-		onSuccess: (addedPath) => {
-			onDraftChange(EMPTY_TASK_DRAFT);
+		onSuccess: (addedPath, { draft: submitted }) => {
+			onDraftChange((current) => (current === submitted ? EMPTY_TASK_DRAFT : current));
 			onAdded(addedPath);
 		},
 	});
@@ -103,10 +106,13 @@ export function QuickNoteTaskForm({
 	const submit = () => {
 		if (!canAdd) return;
 		addTask.mutate({
-			title: parsed.title.trim(),
-			due,
-			priority,
-			description: description.trim() || null,
+			task: {
+				title: parsed.title.trim(),
+				due,
+				priority,
+				description: description.trim() || null,
+			},
+			draft,
 		});
 	};
 
@@ -123,7 +129,7 @@ export function QuickNoteTaskForm({
 						placeholder={t("tasks.quickAdd.placeholder")}
 						onChange={(next) => {
 							update({ value: next });
-							addTask.reset();
+							if (addTask.isError) addTask.reset();
 						}}
 						onSubmit={submit}
 						onCancel={onCancel}
@@ -141,6 +147,10 @@ export function QuickNoteTaskForm({
 							if (event.key === "Enter") {
 								event.preventDefault();
 								submit();
+							}
+							if (event.key === "Escape") {
+								event.preventDefault();
+								onCancel();
 							}
 						}}
 					/>
@@ -165,8 +175,10 @@ export function QuickNoteTaskForm({
 			</div>
 			<footer className="quickNoteFooter">
 				<div className="quickNoteFooterStatus" aria-live="polite">
-					{addTask.error ? (
-						<span className="quickNoteFooterError">{extractErrorMessage(addTask.error)}</span>
+					{addTask.error || cancelError ? (
+						<span className="quickNoteFooterError">
+							{extractErrorMessage(addTask.error ?? cancelError)}
+						</span>
 					) : (
 						<span className="quickNoteFooterHint" title={notePath}>
 							{t("quickNoteWindow.addsTaskTo", { path: notePath })}
