@@ -51,6 +51,7 @@ interface QuickNoteTaskFormProps {
 	areaRef: (element: HTMLDivElement | null) => void;
 	contentRef: (element: HTMLDivElement | null) => void;
 	notePath: string;
+	resolveNotePath: () => string;
 	draft: QuickNoteTaskDraft;
 	onDraftChange: Dispatch<SetStateAction<QuickNoteTaskDraft>>;
 	confirmation: string;
@@ -63,6 +64,7 @@ export function QuickNoteTaskForm({
 	areaRef,
 	contentRef,
 	notePath,
+	resolveNotePath,
 	draft,
 	onDraftChange,
 	confirmation,
@@ -88,7 +90,7 @@ export function QuickNoteTaskForm({
 			const spacePath = await invoke("space_get_current");
 			if (!spacePath) throw new Error(t("quickNoteWindow.noSpace"));
 			const result = await invoke("tasks_create", {
-				request: { space_path: spacePath, note_path: notePath, ...task },
+				request: { space_path: spacePath, note_path: resolveNotePath(), ...task },
 			});
 			if (result.outcome.kind === "conflict") throw new Error(t("tasks.conflictChanged"));
 			if (result.outcome.kind === "failed") throw new Error(result.outcome.message);

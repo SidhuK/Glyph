@@ -324,6 +324,7 @@ export function QuickNoteWindow() {
 					areaRef={setTaskAreaElement}
 					contentRef={setTaskContentElement}
 					notePath={destinationPath()}
+					resolveNotePath={destinationPath}
 					draft={taskDraft}
 					onDraftChange={setTaskDraft}
 					confirmation={confirmation}
