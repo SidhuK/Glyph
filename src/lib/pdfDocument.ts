@@ -14,18 +14,17 @@ export function pdfPageLink(relPath: string, page: number): string {
 	return `[[${relPath}#page=${page}]]`;
 }
 
-let pendingPageRequest: { path: string; page: number } | null = null;
+const pendingPageRequests = new Map<string, number>();
 const pageRequestListeners = new Set<(path: string) => void>();
 
 export function requestPdfPage(path: string, page: number): void {
-	pendingPageRequest = { path, page };
+	pendingPageRequests.set(path, page);
 	for (const listener of pageRequestListeners) listener(path);
 }
 
 export function takePdfPageRequest(path: string): number | null {
-	if (pendingPageRequest?.path !== path) return null;
-	const { page } = pendingPageRequest;
-	pendingPageRequest = null;
+	const page = pendingPageRequests.get(path) ?? null;
+	pendingPageRequests.delete(path);
 	return page;
 }
 

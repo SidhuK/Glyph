@@ -24,6 +24,7 @@ interface UsePdfViewerArgs {
 	write: (bytes: Uint8Array, baseEtag: string) => Promise<string>;
 	onSaveStateChange: (state: PdfSaveState) => void;
 	onError: (error: unknown) => void;
+	onLoadError: (error: unknown) => void;
 }
 
 function editorModeFor(pdfjs: Pdfjs, tool: PdfTool): number {
@@ -40,6 +41,7 @@ export function usePdfViewer({
 	write,
 	onSaveStateChange,
 	onError,
+	onLoadError,
 }: UsePdfViewerArgs) {
 	const readerRef = useRef<PdfReader | null>(null);
 	const [initialEtag] = useState(diskEtag);
@@ -152,7 +154,9 @@ export function usePdfViewer({
 				openedReader = { pdfjs, viewer, document };
 				readerRef.current = openedReader;
 			};
-			open().catch(onError);
+			open().catch((cause: unknown) => {
+				if (!disposed) onLoadError(cause);
+			});
 			return () => {
 				disposed = true;
 				stopPageRequests?.();
@@ -164,7 +168,7 @@ export function usePdfViewer({
 				});
 			};
 		},
-		[bytes, onError, relPath, saveQueue],
+		[bytes, onLoadError, relPath, saveQueue],
 	);
 
 	const setTool = useCallback((next: PdfTool) => {

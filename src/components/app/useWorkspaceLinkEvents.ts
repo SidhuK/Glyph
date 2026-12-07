@@ -186,8 +186,9 @@ export function useWorkspaceLinkEvents({
 						href: detail.href,
 						sourcePath: detail.sourcePath,
 					});
+					const pageAnchor = detail.href.split("#")[1];
 					if (resolved) {
-						const page = isPdfPath(resolved) ? pdfPageFromAnchor(detail.href.split("#")[1]) : null;
+						const page = isPdfPath(resolved) ? pdfPageFromAnchor(pageAnchor) : null;
 						if (page) requestPdfPage(resolved, page);
 						await openBrowseNote(resolved);
 						return;
@@ -196,6 +197,8 @@ export function useWorkspaceLinkEvents({
 						target: detail.href,
 					});
 					if (wikiFallback) {
+						const page = isPdfPath(wikiFallback) ? pdfPageFromAnchor(pageAnchor) : null;
+						if (page) requestPdfPage(wikiFallback, page);
 						await openBrowseNote(wikiFallback);
 						return;
 					}

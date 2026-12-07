@@ -56,7 +56,10 @@ function LoadedPdfReader({
 }: PdfReaderPaneProps & { loaded: LoadedPdfDocument }) {
 	const { t } = useTranslation("shell");
 	const [saveState, setSaveState] = useState<PdfSaveState>("saved");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<{
+		key: "pdf.saveError" | "pdf.loadError";
+		message: string;
+	} | null>(null);
 	const saveMutation = usePdfSaveMutation(relPath);
 	const mutationRef = useRef(saveMutation);
 	mutationRef.current = saveMutation;
@@ -72,7 +75,14 @@ function LoadedPdfReader({
 		},
 		[onDirtyChange],
 	);
-	const onError = useCallback((cause: unknown) => setError(extractErrorMessage(cause)), []);
+	const onError = useCallback(
+		(cause: unknown) => setError({ key: "pdf.saveError", message: extractErrorMessage(cause) }),
+		[],
+	);
+	const onLoadError = useCallback(
+		(cause: unknown) => setError({ key: "pdf.loadError", message: extractErrorMessage(cause) }),
+		[],
+	);
 	const [opened] = useState(loaded);
 	const reader = usePdfViewer({
 		relPath,
@@ -81,6 +91,7 @@ function LoadedPdfReader({
 		write,
 		onSaveStateChange,
 		onError,
+		onLoadError,
 	});
 
 	const copyPageLink = async () => {
@@ -142,7 +153,7 @@ function LoadedPdfReader({
 				</button>
 				<span className={styles.status} role="status">
 					{error ? (
-						<span className={styles.errorText}>{t("pdf.saveError", { message: error })}</span>
+						<span className={styles.errorText}>{t(error.key, { message: error.message })}</span>
 					) : saveState === "saved" ? (
 						<>
 							<HugeiconsIcon icon={Tick02Icon} size={13} />

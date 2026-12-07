@@ -91,7 +91,11 @@ pub async fn space_write_pdf(
     let recent_local_changes = state.recent_local_changes_for_window(window.label());
     let rel = checked_pdf_rel(&path)?;
     let rel_path = rel.to_string_lossy().into_owned();
+    let note_mutation_mutex = state.note_mutation_mutex();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
         let result = write_pdf_under_root(&root, &rel, &bytes, &base_etag)?;
         mark_recent_local_change(&recent_local_changes, &rel.to_string_lossy());
         Ok::<_, String>(result)

@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Comment01Icon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
+import { isImeComposing } from "../../lib/imeComposition";
 import styles from "./PdfReaderPane.module.css";
 
 interface PdfCommentBarProps {
@@ -30,7 +31,8 @@ export function PdfCommentBar({ highlight, onSave }: PdfCommentBarProps) {
 				aria-label={t("pdf.commentLabel")}
 				onBlur={(event) => onSave(event.currentTarget.value)}
 				onKeyDown={(event) => {
-					if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+					event.stopPropagation();
+					if (event.key !== "Enter" || event.shiftKey || isImeComposing(event)) return;
 					event.preventDefault();
 					event.currentTarget.form?.requestSubmit();
 				}}
