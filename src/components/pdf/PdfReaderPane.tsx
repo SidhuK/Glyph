@@ -73,10 +73,11 @@ function LoadedPdfReader({
 		[onDirtyChange],
 	);
 	const onError = useCallback((cause: unknown) => setError(extractErrorMessage(cause)), []);
+	const [opened] = useState(loaded);
 	const reader = usePdfViewer({
 		relPath,
-		bytes: loaded.bytes,
-		diskEtag: loaded.diskEtag,
+		bytes: opened.bytes,
+		diskEtag: opened.diskEtag,
 		write,
 		onSaveStateChange,
 		onError,

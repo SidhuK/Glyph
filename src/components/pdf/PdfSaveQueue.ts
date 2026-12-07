@@ -1,5 +1,31 @@
 const PDF_AUTOSAVE_DELAY_MS = 800;
 
+interface EditorCommandManager {
+	addCommands(params: object): void;
+	undo(): void;
+	redo(): void;
+}
+
+export function saveAfterEditorCommands(manager: EditorCommandManager, onEdit: () => void) {
+	const addCommands = manager.addCommands.bind(manager);
+	const undo = manager.undo.bind(manager);
+	const redo = manager.redo.bind(manager);
+	Object.assign(manager, {
+		addCommands: (params: object) => {
+			addCommands(params);
+			onEdit();
+		},
+		undo: () => {
+			undo();
+			onEdit();
+		},
+		redo: () => {
+			redo();
+			onEdit();
+		},
+	});
+}
+
 interface PdfSaveQueueOptions {
 	initialEtag: string;
 	serialize: () => Promise<Uint8Array>;
@@ -29,7 +55,10 @@ export class PdfSaveQueue {
 	}
 
 	async flush(): Promise<void> {
-		if (this.saving) return this.saving;
+		if (this.saving) {
+			await this.saving;
+			return this.flush();
+		}
 		if (this.timer !== null) {
 			window.clearTimeout(this.timer);
 			this.timer = null;

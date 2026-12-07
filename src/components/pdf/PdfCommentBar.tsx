@@ -20,15 +20,20 @@ export function PdfCommentBar({ highlight, onSave }: PdfCommentBarProps) {
 			}}
 		>
 			<HugeiconsIcon icon={Comment01Icon} size={14} />
-			<input
+			<textarea
 				key={highlight.id}
-				type="text"
+				rows={1}
 				name="comment"
 				className={styles.commentInput}
 				defaultValue={highlight.comment}
 				placeholder={t("pdf.commentPlaceholder")}
 				aria-label={t("pdf.commentLabel")}
 				onBlur={(event) => onSave(event.currentTarget.value)}
+				onKeyDown={(event) => {
+					if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+					event.preventDefault();
+					event.currentTarget.form?.requestSubmit();
+				}}
 			/>
 		</form>
 	);

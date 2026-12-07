@@ -77,6 +77,16 @@
 	background: none;
 	color: var(--text-primary);
 	font-size: var(--text-sm);
+	line-height: 1.4;
+	height: 1.4em;
+	min-height: 0;
+	padding: 0;
+	resize: none;
+}
+
+.commentInput:focus {
+	border: 0;
+	box-shadow: none;
 }
 
 .commentInput::placeholder {

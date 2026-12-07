@@ -3,7 +3,7 @@ import type { Pdfjs } from "./pdfjsLib";
 import { loadPdfjs } from "./pdfjsLib";
 import { onPdfPageRequest, takePdfPageRequest } from "../../lib/pdfDocument";
 import { type HighlightEditor, commentText, isHighlightEditor } from "./highlightComment";
-import { PdfSaveQueue } from "./PdfSaveQueue";
+import { PdfSaveQueue, saveAfterEditorCommands } from "./PdfSaveQueue";
 
 const HIGHLIGHT_COLORS = "yellow=#FFFF98,green=#53FFBC,blue=#80EBFF,pink=#FFCBE6,red=#FF4F5F";
 
@@ -75,6 +75,7 @@ export function usePdfViewer({
 			const abortController = new AbortController();
 			let loadingTask: ReturnType<Pdfjs["lib"]["getDocument"]> | null = null;
 			let mountedViewer: PdfReader["viewer"] | null = null;
+			let openedReader: PdfReader | null = null;
 			let stopPageRequests: (() => void) | null = null;
 			const open = async () => {
 				const pdfjs = await loadPdfjs();
@@ -109,6 +110,9 @@ export function usePdfViewer({
 					"annotationeditoruimanager",
 					(event: { uiManager: InstanceType<Pdfjs["lib"]["AnnotationEditorUIManager"]> }) => {
 						editorManager = event.uiManager;
+						saveAfterEditorCommands(event.uiManager, () => {
+							if (!disposed) saveQueue.enqueue();
+						});
 					},
 				);
 				const syncSelectedHighlight = () => {
@@ -135,6 +139,9 @@ export function usePdfViewer({
 								: "select",
 					);
 				});
+				eventBus.on("showannotationeditorui", (event: { mode: number }) => {
+					viewer.annotationEditorMode = { mode: event.mode };
+				});
 				loadingTask = pdfjs.lib.getDocument({ data: bytes.slice() });
 				const document = await loadingTask.promise;
 				if (disposed) return;
@@ -142,14 +149,15 @@ export function usePdfViewer({
 				viewer.setDocument(document);
 				linkService.setDocument(document);
 				setPageCount(document.numPages);
-				readerRef.current = { pdfjs, viewer, document };
+				openedReader = { pdfjs, viewer, document };
+				readerRef.current = openedReader;
 			};
 			open().catch(onError);
 			return () => {
 				disposed = true;
-				readerRef.current = null;
 				stopPageRequests?.();
 				void saveQueue.flush().finally(() => {
+					if (readerRef.current === openedReader) readerRef.current = null;
 					mountedViewer?.setDocument(null);
 					abortController.abort();
 					void loadingTask?.destroy();
@@ -177,7 +185,7 @@ export function usePdfViewer({
 			const editor = selectedEditorRef.current;
 			if (!editor) return;
 			const next = text.trim();
-			if (next === commentText(editor)) return;
+			if (next === commentText(editor).trim()) return;
 			editor.comment = next || null;
 			saveQueue.enqueue();
 			setSelectedHighlight({ id: editor.id, comment: commentText(editor) });

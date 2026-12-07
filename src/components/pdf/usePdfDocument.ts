@@ -45,10 +45,10 @@ export function usePdfSaveMutation(relPath: string) {
 		mutationKey: queryKey,
 		mutationFn: ({ bytes, baseEtag }: { bytes: Uint8Array; baseEtag: string }) =>
 			writeSpacePdf(relPath, bytes, baseEtag),
-		onSuccess: (result) => {
+		onSuccess: (result, { bytes }) => {
 			queryClient.setQueryData<LoadedPdfDocument>(
 				queryKey,
-				(current) => current && { ...current, diskEtag: result.etag },
+				(current) => current && { ...current, diskEtag: result.etag, bytes: new Uint8Array(bytes) },
 			);
 		},
 		onSettled: () => {
