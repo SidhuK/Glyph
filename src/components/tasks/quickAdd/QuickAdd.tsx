@@ -3,19 +3,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isImeComposing } from "@/lib/imeComposition";
 import type { TaskPriority } from "@/lib/tauri";
-import { type QuickAddToken, parseQuickAdd } from "@/lib/taskFields/quickAdd";
+import {
+	type QuickAddToken,
+	parseQuickAdd,
+	quickAddHasName,
+	withoutToken,
+} from "@/lib/taskFields/quickAdd";
 import { useTaskCreate } from "../data/useTaskCreate";
 import { dueTone } from "../model/taskDates";
 import { priorityLevel } from "../model/taskPriority";
 import { useTasks } from "../TasksContext";
 import { QuickAddInput } from "./QuickAddInput";
 import { QuickAddToolbar } from "./QuickAddToolbar";
-
-function withoutToken(value: string, token: QuickAddToken): string {
-	return `${value.slice(0, token.start)}${value.slice(token.end)}`
-		.replace(/\s{2,}/g, " ")
-		.trimStart();
-}
 
 export function QuickAdd({ due }: { due: string | null }) {
 	const { t } = useTranslation("shell");
@@ -27,11 +26,7 @@ export function QuickAdd({ due }: { due: string | null }) {
 	const [pickedPriority, setPickedPriority] = useState<TaskPriority | null>(null);
 	const parsed = parseQuickAdd(value, parseISO(today));
 	const title = parsed.title.trim();
-	const hasName =
-		parsed.tokens
-			.filter((token) => token.kind === "tag")
-			.reduce((rest, token) => rest.replace(token.value, ""), title)
-			.trim().length > 0;
+	const hasName = quickAddHasName(parsed);
 	const taskDue = parsed.due ?? pickedDue;
 	const taskPriority = parsed.priority ?? pickedPriority;
 	const canAdd = hasName && quickAddTarget !== null && !isCreating;
@@ -107,6 +102,7 @@ export function QuickAdd({ due }: { due: string | null }) {
 				}}
 			/>
 			<QuickAddToolbar
+				today={today}
 				due={taskDue}
 				priority={taskPriority}
 				tags={parsed.tokens.filter((token) => token.kind === "tag")}

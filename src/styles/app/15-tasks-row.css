@@ -117,27 +117,27 @@
 	background: var(--bg-hover);
 }
 
-.tasksPane [data-tone="overdue"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="overdue"] {
 	--tasks-tone: var(--tasks-tone-overdue);
 }
 
-.tasksPane [data-tone="today"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="today"] {
 	--tasks-tone: var(--tasks-tone-today);
 }
 
-.tasksPane [data-tone="tomorrow"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="tomorrow"] {
 	--tasks-tone: var(--tasks-tone-tomorrow);
 }
 
-.tasksPane [data-tone="week"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="week"] {
 	--tasks-tone: var(--tasks-tone-week);
 }
 
-.tasksPane [data-tone="later"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="later"] {
 	--tasks-tone: var(--tasks-tone-later);
 }
 
-.tasksPane [data-tone="invalid"] {
+:is(.tasksPane, .quickNoteTaskForm) [data-tone="invalid"] {
 	--tasks-tone: var(--text-error);
 }
 

@@ -7,21 +7,22 @@ import { formatTagLabel, normalizeTagToken } from "@/components/editor/notePrope
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/popover";
 import { Hash } from "@/components/Icons";
 import { useFileTreeContext } from "@/contexts";
-import type { TaskRecord } from "@/lib/tauri";
+import type { TagCount, TaskRecord } from "@/lib/tauri";
 import { useTasks } from "../TasksContext";
 import { TaskSearchList } from "./TaskSearchList";
 
 const TAG_OPTION_LIMIT = 40;
 
 export function TaskTagPicker({
+	tags,
 	taken: takenTags,
 	onPick,
 }: {
+	tags: TagCount[];
 	taken: readonly string[];
 	onPick: (tag: string) => void;
 }) {
 	const { t } = useTranslation("shell");
-	const { tags } = useFileTreeContext();
 	const [query, setQuery] = useState("");
 	const taken = new Set(takenTags);
 	const options = buildDatabaseTagPickerOptions(tags, query, TAG_OPTION_LIMIT).filter(
@@ -58,6 +59,7 @@ export function TaskTagPicker({
 export function TaskTagButton({ record }: { record: TaskRecord }) {
 	const { t } = useTranslation("shell");
 	const { setTitle } = useTasks();
+	const { tags } = useFileTreeContext();
 	const [open, setOpen] = useState(false);
 	const addTag = (tag: string) => {
 		setOpen(false);
@@ -72,7 +74,7 @@ export function TaskTagButton({ record }: { record: TaskRecord }) {
 				<span>{t("tasks.properties.tag")}</span>
 			</PopoverTrigger>
 			<PopoverContent align="start" sideOffset={6} className="tasksPopover">
-				{open ? <TaskTagPicker taken={record.tags} onPick={addTag} /> : null}
+				{open ? <TaskTagPicker tags={tags} taken={record.tags} onPick={addTag} /> : null}
 			</PopoverContent>
 		</Popover>
 	);

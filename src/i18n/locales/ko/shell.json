@@ -1066,6 +1066,12 @@
 		"save": "저장",
 		"saving": "저장 중…",
 		"savedTo": "{{name}}에 저장됨",
+		"kindLabel": "기록할 항목",
+		"kindNote": "노트",
+		"kindTask": "작업",
+		"addsTaskTo": "{{path}}에 추가",
+		"addTask": "작업 추가",
+		"noSpace": "작업을 추가하려면 Glyph에서 스페이스를 여세요.",
 		"words_other": "{{count}}단어",
 		"characters_other": "{{count}}자"
 	},

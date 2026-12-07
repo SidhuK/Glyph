@@ -362,3 +362,20 @@
 	white-space: nowrap;
 	box-shadow: none;
 }
+
+.quickNoteTaskForm {
+	--quick-note-date-picker-room: 290px;
+
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	-webkit-app-region: no-drag;
+}
+
+.quickNoteTaskFields {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-height: var(--quick-note-date-picker-room);
+	padding: 4px 24px 12px;
+}

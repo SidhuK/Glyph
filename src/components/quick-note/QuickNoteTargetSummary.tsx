@@ -40,6 +40,33 @@ export function QuickNoteModeControl({
 	);
 }
 
+export type QuickNoteKind = "note" | "task";
+
+export function QuickNoteKindControl({
+	kind,
+	onChange,
+}: {
+	kind: QuickNoteKind;
+	onChange: (kind: QuickNoteKind) => void;
+}) {
+	const { t } = useTranslation("shell");
+	return (
+		<ToggleGroup
+			className="quickNoteModes"
+			aria-label={t("quickNoteWindow.kindLabel")}
+			value={kind}
+			onValueChange={onChange}
+		>
+			<ToggleGroupItem value="note" title="⌘1">
+				{t("quickNoteWindow.kindNote")}
+			</ToggleGroupItem>
+			<ToggleGroupItem value="task" title="⌘2">
+				{t("quickNoteWindow.kindTask")}
+			</ToggleGroupItem>
+		</ToggleGroup>
+	);
+}
+
 /** Tells the user where the next save goes before they start typing. */
 export function QuickNoteDestination({ path, mode }: { path: string; mode: QuickNoteMode }) {
 	const { t } = useTranslation("shell");

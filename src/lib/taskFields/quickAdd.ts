@@ -98,3 +98,18 @@ export function parseQuickAdd(input: string, today: Date): QuickAddParse {
 		tokens,
 	};
 }
+
+export function withoutToken(value: string, token: QuickAddToken): string {
+	return `${value.slice(0, token.start)}${value.slice(token.end)}`
+		.replace(/\s{2,}/g, " ")
+		.trimStart();
+}
+
+export function quickAddHasName(parsed: QuickAddParse): boolean {
+	return (
+		parsed.tokens
+			.filter((token) => token.kind === "tag")
+			.reduce((rest, token) => rest.replace(token.value, ""), parsed.title)
+			.trim().length > 0
+	);
+}

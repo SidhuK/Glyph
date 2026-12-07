@@ -5,16 +5,18 @@ import { useTranslation } from "react-i18next";
 import { formatTagLabel } from "@/components/editor/noteProperties/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/popover";
 import type { QuickAddToken } from "@/lib/taskFields/quickAdd";
+import type { TagCount } from "@/lib/tauri";
 import { TaskTagPicker } from "../menus/TaskTagButton";
 import { QuickAddChipRemove } from "./QuickAddChipRemove";
 
 interface QuickAddTagChipsProps {
+	spaceTags: TagCount[];
 	tags: readonly QuickAddToken[];
 	onAdd: (tag: string) => void;
 	onRemove: (token: QuickAddToken) => void;
 }
 
-export function QuickAddTagChips({ tags, onAdd, onRemove }: QuickAddTagChipsProps) {
+export function QuickAddTagChips({ spaceTags, tags, onAdd, onRemove }: QuickAddTagChipsProps) {
 	const { t } = useTranslation("shell");
 	const [open, setOpen] = useState(false);
 	const pick = (tag: string) => {
@@ -39,7 +41,11 @@ export function QuickAddTagChips({ tags, onAdd, onRemove }: QuickAddTagChipsProp
 					</PopoverTrigger>
 					<PopoverContent align="start" sideOffset={6} className="tasksPopover">
 						{open ? (
-							<TaskTagPicker taken={tags.map((token) => token.value.slice(1))} onPick={pick} />
+							<TaskTagPicker
+								tags={spaceTags}
+								taken={tags.map((token) => token.value.slice(1))}
+								onPick={pick}
+							/>
 						) : null}
 					</PopoverContent>
 				</Popover>

@@ -1066,6 +1066,12 @@
 		"save": "保存",
 		"saving": "保存中…",
 		"savedTo": "{{name}} に保存しました",
+		"kindLabel": "記録する内容",
+		"kindNote": "ノート",
+		"kindTask": "タスク",
+		"addsTaskTo": "{{path}} に追加",
+		"addTask": "タスクを追加",
+		"noSpace": "タスクを追加するには Glyph でスペースを開いてください。",
 		"words_other": "{{count}} 語",
 		"characters_other": "{{count}} 文字"
 	},

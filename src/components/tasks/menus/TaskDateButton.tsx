@@ -12,7 +12,7 @@ import { useTasks } from "../TasksContext";
 export function TaskDateButton({ record }: { record: TaskRecord }) {
 	const { t } = useTranslation("shell");
 	const { today, setFields } = useTasks();
-	const dueLabel = useDueLabel();
+	const dueLabel = useDueLabel(today);
 	const [open, setOpen] = useState(false);
 	const label = record.due ? dueLabel(record.due) : t("tasks.properties.due");
 	const choose = (due: string | null) => {
