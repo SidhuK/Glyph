@@ -132,7 +132,9 @@ function DatabasesPaneContent({
 								viewId: activeCollection.view.id,
 								revision: activeCollection.document.database.updated_at,
 							}}
-							onLaneRenameError={ui.setLaneRenameError}
+							onLaneRenameError={(message) =>
+								ui.setLaneRenameError(activeCollection.document.database.id, message)
+							}
 							membershipComplete={
 								rows.allRowsLoaded &&
 								activeCollection.view.filters.length === 0 &&

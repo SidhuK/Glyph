@@ -23,8 +23,14 @@ export function useDatabasesPane({
 	initialDocument = null,
 }: UseDatabasesPaneOptions) {
 	const [error, setError] = useState("");
-	const [laneRenameError, setLaneRenameError] = useState("");
+	const [laneRenameFailure, setLaneRenameFailure] = useState<{
+		databaseId: string;
+		message: string;
+	} | null>(null);
 	const clearError = useCallback(() => setError(""), []);
+	const setLaneRenameError = useCallback((databaseId: string, message: string) => {
+		setLaneRenameFailure(message ? { databaseId, message } : null);
+	}, []);
 
 	const workspace = useCollectionWorkspace({
 		databasesOpenRequest,
@@ -32,6 +38,10 @@ export function useDatabasesPane({
 		clearError,
 		initialDocument,
 	});
+	const laneRenameError =
+		laneRenameFailure && laneRenameFailure.databaseId === workspace.document?.database.id
+			? laneRenameFailure.message
+			: "";
 
 	const { colors: statusColors, setStatusColor } = useStatusPropertyColors();
 
