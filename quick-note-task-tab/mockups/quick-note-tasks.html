@@ -1,0 +1,117 @@
+<style>
+.wrap{display:grid;gap:12px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.trade{max-width:68ch;text-wrap:pretty}
+.desk{border-radius:12px;padding:28px 20px;background:linear-gradient(160deg,#c9d3df,#e3ddd3);display:flex;justify-content:center}
+.desk.dark{background:linear-gradient(160deg,#2a3340,#3a342c)}
+.qn{--ink:55,53,47;--bg:rgba(255,255,255,.94);--tx:#37352f;--mu:rgba(55,53,47,.72);--fa:rgba(55,53,47,.45);--hr:rgba(55,53,47,.16);--hv:rgba(55,53,47,.08);--act:rgba(55,53,47,.16);--acc:#2f2e2b;--accfg:#fff;--red:#d44c47;--org:#cf6c04;--grn:#448361;--pur:#9065b0;--ok:#2f7d4f;
+width:min(620px,100%);background:var(--bg);color:var(--tx);border:1px solid var(--hr);border-radius:20px;overflow:hidden;font:14px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;min-width:0}
+.dark .qn{--ink:233,231,227;--bg:rgba(32,32,31,.94);--tx:#e9e7e3;--mu:rgba(233,231,227,.7);--fa:rgba(233,231,227,.42);--hr:rgba(255,255,255,.14);--hv:rgba(255,255,255,.07);--act:rgba(255,255,255,.14);--acc:#e9e7e3;--accfg:#1f1f1e;--red:#e5736e;--org:#e0954a;--grn:#6fb38b;--pur:#b48fd0;--ok:#3f9a66}
+.qn button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.qn button:focus-visible,.qn input:focus-visible{outline:2px solid #0a7aff;outline-offset:1px;border-radius:6px}
+.hd{display:flex;align-items:center;gap:10px;min-height:38px;padding:8px 16px 0 18px;color:var(--fa)}
+.tl{display:flex;gap:8px;flex:none;margin-right:6px}.tl i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.tl i:nth-child(2){background:#febc2e}.tl i:nth-child(3){background:#28c840}
+.crumb{display:flex;align-items:center;gap:2px;min-width:0;flex:1;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden}
+.crumb b{font-weight:500;color:var(--tx);padding:2px 6px;border-radius:6px;overflow:hidden;text-overflow:ellipsis}.crumb span{padding:2px 4px}.crumb .sep{color:var(--fa);padding:0}
+.crumb button:hover{background:var(--hv)}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--hr);border-radius:7px;flex:none}
+.seg button{height:22px;padding:0 8px;border-radius:5px!important;color:var(--mu);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.seg button:hover{background:var(--hv)}
+.seg button[aria-pressed=true]{background:var(--act);color:var(--tx)}
+.seg.big button{height:24px;padding:0 10px;font-size:12.5px}
+.ed{padding:6px 24px 12px;min-height:96px}
+.ph{color:var(--fa)}
+.draft p{margin:0 0 6px}
+.draft .h{font-weight:600}
+.caret{display:inline-block;width:1.5px;height:17px;background:var(--tx);vertical-align:-3px;margin-left:1px}
+.tin{width:100%;border:0;outline:0;background:none;font:16px/24px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--tx);padding:0}
+.qn .tin:focus-visible{outline:0}
+.tin::placeholder{color:var(--fa)}
+.desc{color:var(--fa);font-size:13px;margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--hr);font-size:12px;color:var(--mu);white-space:nowrap}
+.chip.set{border-color:transparent;background:var(--hv)}
+.chip.grn{color:var(--grn)}.chip.org{color:var(--org)}.chip.red{color:var(--red)}.chip.pur{color:var(--pur)}
+.chip:hover{background:var(--hv)}
+.ft{display:flex;align-items:center;gap:12px;padding:6px 18px 14px 20px}
+.st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fa);font-size:12px}
+.st b{font-weight:500;color:var(--mu)}
+.cancel{min-height:28px;padding:0 10px!important;border-radius:7px!important;color:var(--mu)!important;font-size:13px;font-weight:500}
+.cancel:hover{background:var(--hv)!important}
+.save{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:0 6px 0 10px!important;border-radius:7px!important;background:var(--acc)!important;color:var(--accfg)!important;font-size:13px;font-weight:500;white-space:nowrap}
+.save:disabled{background:var(--hv)!important;color:var(--fa)!important;cursor:default}
+.save.ok{background:var(--ok)!important;color:#fff!important;padding-right:10px!important}
+.kbd{display:inline-flex;align-items:center;height:20px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,currentColor 16%,transparent);font-size:12px;letter-spacing:1px}
+.hint{color:var(--fa);font-size:11.5px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.hint .kbd{height:18px;font-size:11px}
+.ui-enter-x{animation:enter .18s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ui-enter-x{animation:none}}
+@media (max-width:520px){.crumb .far{display:none}.hint{display:none}}
+</style>
+<div class="wrap">
+<div class="ui-header"><div class="ui-title">Note and Task tabs in Quick Note, so one shortcut captures either</div><div class="ui-sub">Quick Note window rebuilt from 46-quick-note.css. The Task tab reuses the Tasks pane's quick add parser and chips. Type in the task field: try "tomorrow", "fri", "!!" or "#home".</div></div>
+<div class="ctl"><div class="ui-seg" id="dir"></div></div>
+<div class="ctl"><span class="ui-label">State</span><div class="ui-seg" id="cond"><button data-value="note">Note tab</button><button data-value="task" aria-selected="true">Task tab</button><button data-value="saved">Task added</button></div><div class="ui-seg" id="theme"><button data-value="light" aria-selected="true">Light</button><button data-value="dark">Dark</button></div></div>
+<div class="ui-caption trade" id="trade"></div>
+<div id="stage"></div>
+<div class="ui-row"><button class="ui-btn sm outline" id="reset">Reset</button><span class="ui-caption">Sample data from the orb's sample space, dated Monday, December 7, 2026. No app code changed.</span></div>
+</div>
+<script>
+{
+const DIRS=[
+['today','Today','Shipped now: one editor, the destination breadcrumb on the left, Append / New note on the right. Tasks can only be typed as "- [ ]" lines.'],
+['header','Header tabs','Note | Task sits right after the traffic lights. The control on the right changes with the tab (Append / New note, or the note a task goes to). ⌘1 and ⌘2 switch tabs. Cost: the breadcrumb loses about 110px, so long note paths truncate sooner.'],
+['footer','Footer toggle','The header stays as it is, and a small Note | Task toggle sits next to Save, where your hand already is. Cost: easier to miss, and the header picker means two different things depending on a control at the bottom.'],
+];
+const SVG=(p,s=13)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={note:SVG('<path d="M4 2.5h5.5l3 3v8H4z"/><path d="M9.5 2.5v3h3"/>',12),task:SVG('<circle cx="8" cy="8" r="5.5"/><path d="M5.6 8.2l1.6 1.6 3.2-3.4"/>',12),cal:SVG('<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',12),flag:SVG('<path d="M4 14V2.5h7.5l-1.5 3 1.5 3H4"/>',12),tag:SVG('<path d="M2.5 8.5V2.5h6l5 5-6 6z"/><circle cx="5.5" cy="5.5" r=".8"/>',12),save:SVG('<path d="M3 2.5h8l2.5 2.5v8.5h-10.5z"/><path d="M5.5 2.5v3.5h5v-3.5M5.5 13.5v-4h5v4"/>',14),ok:SVG('<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8L10.8 6.4"/>',14),caret:SVG('<path d="M5 6.5l3 3 3-3"/>',11)};
+const INIT={dir:'header',cond:'task',dark:false,text:'Call the plumber about the sink tomorrow !! #home'};
+let S={...INIT};
+const DATES={today:['Today','2026-12-07'],tomorrow:['Tomorrow','2026-12-08'],tue:['Tue, Dec 8','2026-12-08'],wed:['Wed, Dec 9','2026-12-09'],thu:['Thu, Dec 10','2026-12-10'],fri:['Fri, Dec 11','2026-12-11'],sat:['Sat, Dec 12','2026-12-12'],sun:['Sun, Dec 13','2026-12-13'],mon:['Mon, Dec 14','2026-12-14']};
+function parse(s){const tags=[...s.matchAll(/#([\w-]+)/g)].map(m=>m[1]);const pm=s.match(/(^|\s)(!{1,3})(?=\s|$)/);const dm=s.match(/\b(today|tomorrow|mon|tue|wed|thu|fri|sat|sun)\b/i);
+const pri=pm?['Medium','High','Highest'][pm[2].length-1]:null;const date=dm?DATES[dm[1].toLowerCase()]:null;
+let title=s.replace(/#[\w-]+/g,'').replace(/(^|\s)!{1,3}(?=\s|$)/g,' ');if(dm)title=title.replace(dm[0],'');title=title.replace(/\s+/g,' ').trim();
+const note=tags.some(g=>['home','admin','personal'].includes(g))?['Errands','Home/Errands.md']:tags.some(g=>['launch','web','comms','docs','design'].includes(g))?['Launch Plan','Work/Launch Plan.md']:["Today's daily note",'Daily/2026-12-07.md'];
+return {title,tags,pri,date,note}}
+const QN_PATH='Quick Notes/2026-12-07 - Quick Note.md';
+const tabs=(cls='')=>`<div class="seg ${cls}" role="tablist" aria-label="Capture"><button role="tab" data-tab="note" aria-pressed="${S.cond==='note'}">${I.note}Note</button><button role="tab" data-tab="task" aria-pressed="${S.cond!=='note'}">${I.task}Task</button></div>`;
+const noteCrumb=()=>`<div class="crumb"><span class="far">Quick Notes</span><span class="sep far">›</span><button><b>Today's quick note</b></button>${I.caret}</div>`;
+const modeSeg=()=>`<div class="seg"><button aria-pressed="true">Append</button><button aria-pressed="false">New note</button></div>`;
+const noteEditor=()=>`<div class="ed draft"><p class="h">Pricing page call</p><p>Maya wants the annual plan first and a shorter FAQ. Ask design for a calmer comparison table.<span class="caret"></span></p></div>`;
+function taskEditor(p){const pr=p.pri?`<button class="chip set ${p.pri==='Medium'?'':'org'} ${p.pri==='Highest'?'red':''}">${I.flag}${p.pri}</button>`:`<button class="chip">${I.flag}Priority</button>`;
+return `<div class="ed"><input class="tin" id="tin" aria-label="Task title" placeholder="Task name — try “tomorrow”, “!!” or “#tag”" value="${S.text.replace(/"/g,'&quot;')}"><div class="desc">Add a description</div><div class="chips">${p.date?`<button class="chip set grn">${I.cal}${p.date[0]}</button>`:`<button class="chip">${I.cal}Date</button>`}${pr}${p.tags.length?p.tags.map(g=>`<button class="chip set pur">#${g}</button>`).join(''):`<button class="chip">${I.tag}Tag</button>`}</div></div>`}
+function savedEditor(){return `<div class="ed"><input class="tin" id="tin" aria-label="Task title" placeholder="Task name — try “tomorrow”, “!!” or “#tag”" value=""><div class="desc">Add a description</div><div class="chips"><button class="chip">${I.cal}Date</button><button class="chip">${I.flag}Priority</button><button class="chip">${I.tag}Tag</button></div></div>`}
+function render(focus){
+document.getElementById('trade').textContent=DIRS.find(d=>d[0]===S.dir)[2];
+const p=parse(S.text);const isTask=S.cond!=='note'&&S.dir!=='today';const saved=S.cond==='saved'&&S.dir!=='today';
+const target=isTask?`<div class="crumb"><span>Add to</span><button><b>${saved?'Errands':p.note[0]}</b></button>${I.caret}</div>`:noteCrumb();
+let header,editor,status,saveBtn,extra='';
+if(S.dir==='today'){header=`${noteCrumb()}${modeSeg()}`;editor=S.cond==='note'?noteEditor():`<div class="ed draft"><p>- [ ] Call the plumber about the sink #home [due:: 2026-12-08]<span class="caret"></span></p></div>`;status=`Appends to ${QN_PATH}`;saveBtn=`<button class="save">${I.save}Save <span class="kbd">⌘↩</span></button>`}
+else{
+const right=isTask?`<span class="hint"><span class="kbd">⇥</span>change note</span>`:modeSeg();
+header=S.dir==='header'?`${tabs('big')}${target}${right}`:`${target}${right}`;
+editor=!isTask?noteEditor():saved?savedEditor():taskEditor(p);
+status=!isTask?`Appends to ${QN_PATH}`:saved?`Keep typing to add another task`:`Adds to <b>${p.note[1]}</b>`;
+const can=isTask?p.title.length>0:true;
+saveBtn=saved?`<button class="save ok">${I.ok}Task added to Errands</button>`:isTask?`<button class="save" ${can?'':'disabled'} data-add>${I.task}Add task <span class="kbd">↩</span></button>`:`<button class="save">${I.save}Save <span class="kbd">⌘↩</span></button>`;
+if(S.dir==='footer')extra=tabs();
+}
+document.getElementById('stage').innerHTML=`<div class="desk ${S.dark?'dark':''}"><div class="qn" role="dialog" aria-label="Quick Note"><div class="hd"><span class="tl"><i></i><i></i><i></i></span>${header}</div><div class="${isTask||S.dir==='today'?'':''}">${editor}</div><div class="ft"><div class="st">${status}</div>${extra}<button class="cancel">Cancel</button>${saveBtn}</div></div></div>`;
+const tin=document.getElementById('tin');if(tin&&focus!=null){tin.focus();tin.setSelectionRange(focus,focus)}else if(typeof focus==='string'){const el=document.querySelector(focus);el&&el.focus()}}
+const stage=document.getElementById('stage');
+stage.addEventListener('input',e=>{if(e.target.id==='tin'){S.text=e.target.value;if(S.cond==='saved'){S.cond='task';syncSeg(cond,'task')}render(e.target.selectionStart)}});
+stage.addEventListener('keydown',e=>{if(e.target.id==='tin'&&e.key==='Enter'&&parse(S.text).title){S.cond='saved';S.text='';syncSeg(cond,'saved');render(0)}});
+stage.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){S.cond=t.dataset.tab;syncSeg(cond,S.cond);render(`[data-tab="${S.cond}"]`);return}
+if(e.target.closest('[data-add]')){S.cond='saved';S.text='';syncSeg(cond,'saved');render(0)}});
+const syncSeg=(el,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.value===v));
+const pick=(el,fn)=>{el.addEventListener('change',e=>fn(e.detail.value));el.addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;syncSeg(el,b.dataset.value);fn(b.dataset.value)})};
+const dir=document.getElementById('dir'),cond=document.getElementById('cond');
+dir.innerHTML=DIRS.map(([k,l])=>`<button data-value="${k}" aria-selected="${k===S.dir}">${l}</button>`).join('');
+pick(dir,v=>{S.dir=v;render()});
+pick(cond,v=>{S.cond=v;if(v==='task'&&!S.text)S.text=INIT.text;render()});
+pick(document.getElementById('theme'),v=>{S.dark=v==='dark';render()});
+document.getElementById('reset').addEventListener('click',()=>{S={...INIT,dark:S.dark};syncSeg(dir,S.dir);syncSeg(cond,S.cond);render()});
+render();
+}
+</script>

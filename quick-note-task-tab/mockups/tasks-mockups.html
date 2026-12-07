@@ -1,0 +1,155 @@
+<style>
+.wrap{display:grid;gap:12px}
+.segwrap{overflow-x:auto;max-width:100%}
+.trade{max-width:65ch;text-wrap:pretty}
+.win{--ink:55,53,47;--bg:#fff;--bg2:#fbfbfa;--side:#f3f3f2;--surf:#fff;--tx:#37352f;--mu:rgba(var(--ink),.62);--fa:rgba(var(--ink),.42);--hr:rgba(var(--ink),.09);--hv:rgba(var(--ink),.05);--red:#d44c47;--org:#cf6c04;--grn:#448361;--pur:#9065b0;--blu:#337ea9;--yel:#b47c09;--sys:#0a7aff;--sel:rgba(10,122,255,.1);
+position:relative;background:var(--bg);color:var(--tx);border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 10px 28px -14px rgba(0,0,0,.3);overflow:hidden;font:13px/18px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;min-width:0}
+.win button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.win button:focus-visible{outline:2px solid var(--sys);outline-offset:1px;border-radius:4px}
+.tb{height:30px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--hr);background:var(--bg2);color:var(--mu);font-size:12px}
+.tl{display:flex;gap:7px}.tl i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.tl i:nth-child(2){background:#febc2e}.tl i:nth-child(3){background:#28c840}
+.body{display:flex;min-height:360px}
+.main{flex:1;min-width:0;padding:18px 22px 20px}
+.h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.h1{font-size:20px;line-height:26px;font-weight:600}.h1 small{font-size:20px;font-weight:400;color:var(--fa);margin-left:6px}
+.dsub{color:var(--mu);font-size:12px}
+.tabs{display:flex;border:1px solid var(--hr);border-radius:7px;padding:2px;gap:2px;font-size:12px}.tabs span{padding:1px 9px;border-radius:5px;color:var(--mu)}.tabs span.on{background:rgba(var(--ink),.08);color:var(--tx)}
+.nbtn{border:1px solid var(--hr);border-radius:7px;padding:1px 9px;font-size:12px}
+.sec{display:flex;align-items:baseline;gap:6px;font-weight:600;font-size:12.5px;padding:10px 4px 3px}.sec .n{color:var(--fa);font-weight:400}.sec.red .l{color:var(--red)}.sec .act{margin-left:auto;font-weight:400;color:var(--mu);font-size:12px}.sec .act.link{color:var(--sys)}
+.row{display:flex;align-items:center;gap:7px;height:30px;padding:0 6px 0 2px;border-radius:6px;min-width:0}
+.row:hover{background:var(--hv)}
+.pri{width:16px;display:inline-flex;justify-content:center;flex:none}
+.ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.done .ttl{color:var(--fa);text-decoration:line-through}
+.box{font-size:11px;line-height:16px;padding:0 5px;border-radius:4px;border:1px solid currentColor;flex:none;opacity:.9}
+.subc{font-size:11px;padding:0 5px;border-radius:4px;background:rgba(var(--ink),.07);color:var(--mu);flex:none;font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.meta{display:inline-flex;align-items:center;gap:4px;color:var(--mu);font-size:12px;white-space:nowrap;flex:none}.meta.red{color:var(--red)}.meta.grn{color:var(--grn)}.meta.pur{color:var(--pur)}
+.cb{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.3px rgba(var(--ink),.45);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.cb.on{background:var(--sys);box-shadow:none}
+.cb.p4{box-shadow:inset 0 0 0 1.5px var(--red)}.cb.p3{box-shadow:inset 0 0 0 1.5px var(--org)}
+.cb.on.p4,.cb.on.p3{box-shadow:none}
+.bang{font-weight:700;flex:none}.bang.p4{color:var(--red)}.bang.p3{color:var(--org)}
+.hash{color:var(--fa);font-size:12px;white-space:nowrap;flex:none}
+.row2{height:32px}
+.acts{display:inline-flex;gap:2px}.acts span{width:24px;height:22px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:var(--mu)}.acts span:hover{background:rgba(var(--ink),.08)}
+.pinned{background:var(--hv)}
+.ring{flex:none}
+.side{width:178px;flex:none;background:var(--side);border-right:1px solid var(--hr);padding:10px 8px;display:flex;flex-direction:column;gap:1px;font-size:12.5px}
+.sl{display:flex;align-items:center;gap:8px;height:26px;padding:0 8px;border-radius:6px}.sl .c{margin-left:auto;color:var(--fa);font-variant-numeric:tabular-nums}.sl.on{background:rgba(var(--ink),.09)}.sl .ic{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.sg{color:var(--fa);font-size:11px;font-weight:600;padding:12px 8px 3px}
+.kb{font-size:11px;color:var(--fa);margin-left:auto}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.card{border-radius:9px;background:#fff;box-shadow:0 0 0 1px var(--hr);padding:6px 8px;display:flex;justify-content:space-between;align-items:flex-start}.card b{font-size:18px;font-weight:600}.card .ic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.insp{width:262px;flex:none;border-left:1px solid var(--hr);background:var(--bg2);padding:14px 14px;display:flex;flex-direction:column;gap:10px;font-size:12px;min-width:0}
+.insp .t{font-size:14px;font-weight:600;line-height:19px}
+.prop{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;color:var(--mu)}.prop>span:last-child{color:var(--tx);display:flex;gap:4px;flex-wrap:wrap}
+.pill{border-radius:5px;padding:1px 6px;background:rgba(var(--ink),.06);color:var(--tx)}
+.ctx{border-radius:7px;background:var(--surf);box-shadow:0 0 0 1px var(--hr);padding:8px 10px;font:11.5px/17px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);white-space:pre-wrap;word-break:break-word}.ctx .me{color:var(--tx);background:rgba(10,122,255,.08);display:block;margin:0 -10px;padding:0 10px}
+.sel{background:var(--sel)!important}
+.st{display:flex;align-items:center;gap:7px;height:24px}
+.link{color:var(--sys)}
+.dim{position:absolute;inset:30px 0 0 0;background:rgba(255,255,255,.55);backdrop-filter:blur(2px)}
+.qa{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:var(--surf);border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.14),0 18px 40px -12px rgba(0,0,0,.35);padding:12px 14px 10px;display:grid;gap:9px}
+.qa input{width:100%;box-sizing:border-box;border:0;outline:0;background:none;font:16px/24px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--tx)}
+.tok{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 7px;border-radius:6px;background:rgba(var(--ink),.06)}
+.tok.red{color:var(--red)}.tok.org{color:var(--org)}.tok.grn{color:var(--grn)}.tok.pur{color:var(--pur)}
+.md{font:11.5px/17px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);border-top:1px solid var(--hr);padding-top:8px;word-break:break-word}
+.foot{display:flex;gap:14px;flex-wrap:wrap;color:var(--fa);font-size:11.5px}.k{font-family:inherit;border:1px solid var(--hr);border-radius:4px;padding:0 4px;color:var(--mu);margin-right:3px}
+.desk{background:#dfe3e8;position:relative}
+.mb{height:24px;background:rgba(246,246,246,.85);display:flex;align-items:center;gap:16px;padding:0 12px;font-size:12.5px;color:#1d1d1f}.mb b{font-weight:600}.mb .r{margin-left:auto;display:flex;gap:14px;align-items:center}
+.mbi{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.12)}
+.pops{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:6px 12px 16px}
+.pop{width:300px;max-width:100%;background:var(--surf);border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.14),0 16px 36px -12px rgba(0,0,0,.35);padding:10px;display:grid;gap:2px;align-self:flex-start}
+.pin{border-radius:7px;background:rgba(var(--ink),.06);padding:5px 9px;color:var(--fa);margin-bottom:4px}
+.ban{width:300px;max-width:100%;background:var(--surf);border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 12px 30px -12px rgba(0,0,0,.3);padding:10px 12px;display:grid;gap:6px;align-self:flex-start;font-size:12.5px}
+.ban .bt{display:flex;gap:6px}.ban .bt button{flex:1;border-radius:7px;background:rgba(var(--ink),.08);padding:3px 0;font-size:12px}
+.app{width:20px;height:20px;border-radius:5px;background:#37352f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.win.dark{--ink:233,231,227;--bg:#1f1f1e;--bg2:#252524;--side:#2a2a29;--surf:#2e2e2d;--tx:#e9e7e3;--mu:rgba(233,231,227,.62);--fa:rgba(233,231,227,.4);--hr:rgba(255,255,255,.09);--hv:rgba(255,255,255,.05);--red:#e5736e;--org:#e0954a;--grn:#6fb38b;--pur:#b48fd0;--sys:#4a9bff;--sel:rgba(74,155,255,.18);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 10px 28px -14px rgba(0,0,0,.5)}
+.dark .dim{background:rgba(0,0,0,.4)}.win.dark.desk{background:#2b3038}.dark .mb{background:rgba(38,38,38,.88);color:#eee}
+.sl{width:100%;text-align:left}
+.pill.on{box-shadow:inset 0 0 0 1px var(--sys);color:var(--sys)}button.pill:hover{background:rgba(var(--ink),.1)}
+.row.hov .hv{display:none;align-items:center;gap:8px}.row.hov:hover .hv,.row.hov.pinned .hv,.row.hov:focus-within .hv{display:inline-flex}.row.hov:hover .rest,.row.hov.pinned .rest{display:none}
+.main:hover .row.hov.pinned:not(:hover) .hv{display:none}.main:hover .row.hov.pinned:not(:hover) .rest{display:inline}.main:hover .row.hov.pinned:not(:hover){background:none}
+.empty{color:var(--fa);padding:24px 6px}
+@media (max-width:640px){.side{display:none}.insp{display:none}}
+</style>
+<div class="wrap">
+<div class="ui-header"><div class="ui-title">Five ways to make Glyph tasks feel native on macOS</div><div class="ui-sub">Mockups built on the sample space from the orb preview, dated Monday, December 7, 2026. "Today" is the shipped pane; every idea works: hover rows in Calmer rows, switch lists in Source list, change the date or priority in Inspector and watch the Markdown line update, type in Quick add.</div></div>
+<div class="ui-row" style="flex-wrap:wrap"><div class="segwrap"><div class="ui-seg" id="seg"></div></div><div class="ui-seg" id="theme"><button data-value="light" aria-selected="true">Light</button><button data-value="dark">Dark</button></div></div>
+<div class="ui-caption trade" id="trade"></div>
+<div id="stage"></div>
+<div class="ui-row"><button class="ui-btn sm outline" id="reset">Reset</button><span class="ui-caption">Sample data in Glyph's light and dark palettes. No app code changed.</span></div>
+</div>
+<script>
+{
+const IDEAS=[
+['today','Today','Shipped now: a priority column, boxed colored tags, the source note on every row and view tabs in the header. Expanding a row edits it inline.'],
+['rows','Calmer rows','Styling only. Reminders-style !! marks replace the priority column, tags become quiet #text, the source note and actions appear on hover. Cost: you can no longer scan which note a task lives in without hovering.'],
+['sidebar','Source list','A Reminders/Things sidebar with smart lists, counts and notes as lists, with ⌘1–⌘4. Cost: 180px of width; narrow windows fall back to today\'s tabs.'],
+['inspector','Inspector','Selecting a row opens a Finder-style inspector with the task\'s lines in its note. Cost: editing moves to the right edge, and the pane needs a resizable split and an empty state.'],
+['quick','Quick add','A Spotlight-style panel on a global shortcut (Glyph already has one for Quick Note) that parses natural language and shows the exact Markdown it will write. Cost: parsing words like "Sat" or "may" inside titles needs clear escaping.'],
+['menubar','Menu bar','A menu bar extra with today\'s count and a due-date notification with Complete and Tomorrow actions. Cost: a tray icon, notification permission and a Rust scheduler, since tasks only live in Markdown.'],
+];
+const TASKS=[
+{id:1,title:'Renew passport',tags:['admin'],pri:3,due:'Dec 3',iso:'2026-12-03',sec:'overdue',note:'Errands',path:'Home/Errands'},
+{id:2,title:'Record product demo video',tags:['launch'],pri:4,due:'Dec 4',iso:'2026-12-04',sec:'overdue',note:'Launch Plan',path:'Work/Launch Plan'},
+{id:3,title:'Finalize pricing page copy',tags:['launch','web'],pri:3,due:'Today',iso:'2026-12-07',sec:'today',sub:[1,3],note:'Launch Plan',path:'Work/Launch Plan'},
+{id:4,title:'Buy groceries for the week',tags:['home'],due:'Today',iso:'2026-12-07',sec:'today',note:'Errands',path:'Home/Errands'},
+{id:5,title:'Email beta testers about release notes',tags:['comms'],due:'Today',iso:'2026-12-07',sec:'today',note:'Launch Plan',path:'Work/Launch Plan'},
+];
+const TAGC={admin:'#d44c47',launch:'#d44c47',web:'#b47c09',home:'#c4554d',comms:'#d44c47'};
+const INIT={view:'rows',done:new Set(),sel:3,qa:'Call the plumber about the sink tomorrow !high #home',snoozed:false,list:'today',dark:false};
+let S={...INIT,done:new Set()};
+const svg=(p,s=13)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={cal:svg('<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',12),note:svg('<path d="M4 2.5h5.5l3 3v8H4z"/><path d="M9.5 2.5v3h3"/>',12),flag:svg('<path d="M4 14V2.5h7.5l-1.5 3 1.5 3H4"/>'),more:svg('<circle cx="4" cy="8" r=".8"/><circle cx="8" cy="8" r=".8"/><circle cx="12" cy="8" r=".8"/>'),check:svg('<path d="M4 8.5l2.5 2.5L12 5.5"/>',11),star:svg('<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5z"/>',11),inbox:svg('<path d="M2.5 9h3l1 2h3l1-2h3"/><path d="M2.5 9l2-5.5h7l2 5.5v4.5h-11z"/>',11),list:svg('<path d="M5.5 4.5h8M5.5 8h8M5.5 11.5h8M2.5 4.5h0M2.5 8h0M2.5 11.5h0"/>',11),done:svg('<circle cx="8" cy="8" r="5.5"/><path d="M5.5 8.2l1.7 1.7L10.6 6.5"/>',11)};
+const bars=c=>`<svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="7" width="2" height="4" fill="${c}"/><rect x="5" y="4" width="2" height="7" fill="${c}"/><rect x="9" y="1" width="2" height="10" fill="${c}"/></svg>`;
+const priIcon=p=>p===4?`<svg width="12" height="12" viewBox="0 0 12 12"><rect width="12" height="12" rx="2.5" fill="#d44c47"/><rect x="5.2" y="2.5" width="1.6" height="4.6" fill="#fff"/><rect x="5.2" y="8.3" width="1.6" height="1.6" fill="#fff"/></svg>`:p===3?bars('#cf6c04'):'';
+const isDone=t=>S.done.has(t.id);
+const cb=(t,cls='')=>`<button class="cb ${cls} ${t.pri?'p'+t.pri:''} ${isDone(t)?'on':''}" data-toggle="${t.id}" aria-label="Complete ${t.title}" aria-pressed="${isDone(t)}">${isDone(t)?`<span style="color:#fff;display:inline-flex">${I.check}</span>`:''}</button>`;
+const curCb=t=>`<button class="cb ${isDone(t)?'on':''}" data-toggle="${t.id}" aria-label="Complete ${t.title}">${isDone(t)?`<span style="color:#fff;display:inline-flex">${I.check}</span>`:''}</button>`;
+const ring=(d,n)=>{const r=6,c=2*Math.PI*r;return `<svg class="ring" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${r}" fill="none" style="stroke:rgba(var(--ink),.15)" stroke-width="2"/><circle cx="8" cy="8" r="${r}" fill="none" stroke="#448361" stroke-width="2" stroke-dasharray="${c*d/n} ${c}" transform="rotate(-90 8 8)"/></svg>`};
+const bang=p=>p===4?'<span class="bang p4">!!!</span>':p===3?'<span class="bang p3">!!</span>':'';
+const groups=(f=()=>true)=>[['overdue','Overdue'],['today','Today'],['upcoming','Upcoming']].map(([k,l])=>[k,l,TASKS.filter(t=>t.sec===k&&f(t))]).filter(([k,,ts])=>ts.length||k==='today');
+const LISTS={today:{title:'Today',color:'#0a7aff',sub:'Monday, December 7',f:t=>t.sec!=='upcoming'},upcoming:{title:'Upcoming',color:'#d44c47',sub:'After today',f:t=>t.sec==='upcoming'},all:{title:'All',color:'var(--tx)',sub:'Every open task in the space',f:()=>true,src:true},done:{title:'Done',color:'var(--mu)',sub:'Completed',f:t=>isDone(t),src:true},'launch-plan':{title:'Launch Plan',color:'#cf6c04',sub:'Work/Launch Plan.md',f:t=>t.note==='Launch Plan'},errands:{title:'Errands',color:'#448361',sub:'Home/Errands.md',f:t=>t.note==='Errands'},'tag-launch':{title:'#launch',color:'var(--tx)',sub:'Tag',f:t=>t.tags.includes('launch'),src:true},'tag-home':{title:'#home',color:'var(--tx)',sub:'Tag',f:t=>t.tags.includes('home'),src:true}};
+const DUE={today:['Today','2026-12-07','today'],tomorrow:['Dec 8','2026-12-08','upcoming'],nextmon:['Dec 14','2026-12-14','upcoming']};
+const PRI={0:null,2:'medium',3:'high',4:'highest'};
+const open=()=>TASKS.filter(t=>!isDone(t)).length;
+const win=(title,inner,extra='')=>`<div class="win ${S.dark?'dark':''}" ${extra}><div class="tb"><span class="tl"><i></i><i></i><i></i></span><span>${title}</span></div>${inner}</div>`;
+
+function curRow(t){return `<div class="row ${isDone(t)?'done':''}"><span class="pri">${priIcon(t.pri)}</span>${curCb(t)}<span class="ttl">${t.title}</span>${t.tags.map(g=>`<span class="box" style="color:${TAGC[g]}">${g}</span>`).join('')}${t.sub?`<span class="subc">${t.sub[0]}/${t.sub[1]}</span>`:''}<span class="sp"></span>${t.sec==='overdue'?`<span class="meta red">${I.cal}${t.due}</span>`:''}<span class="meta">${I.note}${t.note}</span></div>`}
+function calmRow(t,{pin=false,selectable=false,src=false,hoverActs=false}={}){const d=t.sec==='overdue'?`<span class="meta red">${t.due}</span>`:t.sec==='upcoming'?`<span class="meta">${t.due}</span>`:'';const acts=`<span class="acts"><span title="Date">${I.cal}</span><span title="Priority">${I.flag}</span><span title="More">${I.more}</span></span><span class="meta">${I.note}${t.note}</span>`;return `<div class="row row2 ${isDone(t)?'done':''} ${pin?'pinned':''} ${hoverActs?'hov':''} ${selectable&&S.sel===t.id?'sel':''}" ${selectable?`data-sel="${t.id}"`:''}>${cb(t)}${bang(t.pri)}<span class="ttl">${t.title}</span><span class="hash">${t.tags.map(g=>'#'+g).join(' ')}</span>${t.sub?ring(t.sub[0],t.sub[1]):''}<span class="sp"></span>${hoverActs?`<span class="rest">${d}</span><span class="hv">${acts}</span>`:d+(src?`<span class="meta">${t.note}</span>`:'')}</div>`}
+function calmList(opts={}){const g=groups(opts.filter).filter(([,,ts])=>ts.length);if(!g.length)return '<div class="empty">No tasks here.</div>';return g.map(([k,l,ts])=>`<div class="sec ${k==='overdue'?'red':''}"><span class="l">${l}</span><span class="n">${ts.filter(t=>!isDone(t)).length}</span>${k==='overdue'?'<button class="act link" data-movetoday>Move all to Today</button>':''}</div>${ts.map(t=>calmRow(t,{...opts,pin:opts.pinId===t.id})).join('')}`).join('')}
+
+const R={
+today:()=>win('Tasks',`<div class="body"><div class="main"><div class="h"><div><div class="h1">Today</div><div class="dsub">Monday, December 7, 2026</div></div><div style="display:flex;gap:8px"><div class="tabs"><span class="on">Today</span><span>Upcoming</span><span>All</span><span>Done</span></div><span class="nbtn">+ New task</span></div></div><div class="row" style="color:var(--fa)"><span class="pri"></span>+ Add to today's note…</div>${groups().map(([k,l,ts])=>`<div class="sec ${k==='overdue'?'red':''}"><span class="l">${l}</span><span class="n">${ts.length}</span>${k==='overdue'?'<span class="act">Reschedule…</span>':''}</div>${ts.map(curRow).join('')}`).join('')}</div></div>`),
+rows:()=>win('Tasks',`<div class="body"><div class="main"><div class="h"><div><div class="h1">Today<small>${open()}</small></div><div class="dsub">Monday, December 7</div></div><div style="display:flex;gap:8px"><div class="tabs"><span class="on">Today</span><span>Upcoming</span><span>All</span><span>Done</span></div><span class="nbtn">+</span></div></div>${calmList({pinId:3,hoverActs:true})}<div class="row row2" style="color:var(--fa)"><span class="cb" style="box-shadow:inset 0 0 0 1.3px rgba(var(--ink),.2)"></span>New task <span class="kb">⌘N</span></div></div></div>`),
+sidebar:()=>{const L=LISTS[S.list];const cnt=k=>k==='done'?TASKS.filter(isDone).length:TASKS.filter(LISTS[k].f).filter(t=>!isDone(t)).length;const c=(k,bg,ic,l)=>`<button class="sl ${S.list===k?'on':''}" data-list="${k}"><span class="ic" style="background:${bg}">${ic}</span>${l}<span class="c">${cnt(k)}</span></button>`;const tg=(k,l)=>`<button class="sl ${S.list===k?'on':''}" data-list="${k}">${l}<span class="c">${cnt(k)}</span></button>`;return win('Tasks',`<div class="body"><div class="side">${c('today','#0a7aff',I.cal,'Today')}${c('upcoming','#d44c47',I.cal,'Upcoming')}${c('all','#5e5c58',I.inbox,'All')}${c('done','#7a7975',I.done,'Done')}<div class="sg">Notes</div>${c('launch-plan','#cf6c04',I.list,'Launch Plan')}${c('errands','#448361',I.list,'Errands')}<div class="sg">Tags</div>${tg('tag-launch','#launch')}${tg('tag-home','#home')}</div><div class="main"><div class="h"><div><div class="h1" style="color:${L.color}">${L.title}<small>${cnt(S.list)}</small></div><div class="dsub">${L.sub}</div></div><span class="kb">⌘1 Today · ⌘2 Upcoming</span></div>${calmList({src:L.src,filter:L.f})}</div></div>`)},
+inspector:()=>{const t=TASKS.find(x=>x.id===S.sel)||TASKS[2];const line=`- [${isDone(t)?'x':' '}] ${t.title} ${t.tags.map(g=>'#'+g).join(' ')}${PRI[t.pri||0]?`  [priority:: ${PRI[t.pri]}]`:''}  [due:: ${t.iso}]`;const lines=[t.note==='Errands'?'# Errands':'## Tasks',{me:line},...(t.id===3?['  - [x] Draft headline options','  - [ ] Review with Maya','  - [ ] Ship to staging']:[]),'…'];const dp=(k)=>`<button class="pill ${t.iso===DUE[k][1]?'on':''}" data-due="${k}">${k==='today'?'Today':k==='tomorrow'?'Tomorrow':'Next Mon'}</button>`;const pp=(v,l)=>`<button class="pill ${(t.pri||0)===v?'on':''}" data-pri="${v}">${l}</button>`;
+return win('Tasks',`<div class="body"><div class="main"><div class="h"><div><div class="h1">Today<small>${open()}</small></div><div class="dsub">Monday, December 7</div></div></div>${calmList({selectable:true})}</div><aside class="insp" aria-label="Inspector"><div class="st">${cb(t)}<span class="t">${t.title}</span></div><div class="prop"><span>Due</span><span>${t.sec==='overdue'?`<span class="pill" style="color:var(--red)">${t.due}, overdue</span>`:''}${dp('today')}${dp('tomorrow')}${dp('nextmon')}</span></div><div class="prop"><span>Priority</span><span>${pp(0,'None')}${pp(3,'High')}${pp(4,'Highest')}</span></div><div class="prop"><span>Tags</span><span>${t.tags.map(g=>`<span class="pill">#${g}</span>`).join('')}</span></div>${t.sub?`<div class="prop"><span>Subtasks</span><span>${t.sub[0]} of ${t.sub[1]}</span></div>`:''}<div class="prop"><span>Note</span><span class="link">${t.path} ›</span></div><div class="ctx">${lines.map(l=>typeof l==='string'?`<div>${l.replace(/</g,'&lt;')}</div>`:`<div class="me">${l.me}</div>`).join('')}</div><div class="foot"><span><span class="k">⌘O</span>Open in note</span><span><span class="k">⌘⌥I</span>Hide</span></div></aside></div>`)},
+quick:()=>{const p=parse(S.qa);return win('Tasks',`<div class="body"><div class="main"><div class="h"><div><div class="h1">Today<small>${open()}</small></div></div></div>${calmList()}</div></div><div class="dim"></div><div class="qa" role="dialog" aria-label="Quick add task"><input id="qa" value="${S.qa.replace(/"/g,'&quot;')}" aria-label="Task"><div style="display:flex;gap:6px;flex-wrap:wrap">${p.date?`<span class="tok grn">${I.cal}${p.date[0]}</span>`:''}${p.pri?`<span class="tok ${p.pri==='highest'?'red':'org'}">${p.pri[0].toUpperCase()+p.pri.slice(1)}</span>`:''}${p.tags.map(g=>`<span class="tok pur">#${g}</span>`).join('')}<span class="tok" style="margin-left:auto">${I.note} ${p.target} ▾</span></div><div class="md">${p.md.replace(/</g,'&lt;')}</div><div class="foot"><span><span class="k">↩</span>Add</span><span><span class="k">⌘↩</span>Add and open note</span><span><span class="k">⇥</span>Change note</span><span><span class="k">⌥Space</span>from anywhere</span></div></div>`)},
+menubar:()=>{const td=TASKS.filter(t=>!isDone(t)).length;const t2=TASKS[1];return `<div class="win desk ${S.dark?'dark':''}"><div class="mb"><b></b><b>Glyph</b><span>File</span><span>Edit</span><span>Window</span><div class="r"><span class="mbi">${I.done}<span style="font-variant-numeric:tabular-nums">${td}</span></span><span>Mon 7 Dec 9:41</span></div></div><div class="pops"><div class="pop"><div class="pin">New task…  ⌥Space</div>${groups().map(([k,l,ts])=>`<div class="sec ${k==='overdue'?'red':''}" style="padding-top:6px"><span class="l">${l}</span><span class="n">${ts.filter(t=>!isDone(t)).length}</span></div>${ts.map(t=>`<div class="row ${isDone(t)?'done':''}" style="height:28px">${cb(t)}${bang(t.pri)}<span class="ttl">${t.title}</span></div>`).join('')}`).join('')}<div class="foot" style="border-top:1px solid var(--hr);padding:7px 4px 0;margin-top:4px"><span>Open Tasks in Glyph</span><span style="margin-left:auto"><span class="k">⌘T</span></span></div></div>${isDone(t2)||S.snoozed?'':`<div class="ban" role="status"><div style="display:flex;gap:8px;align-items:center"><span class="app">G</span><b style="font-weight:600">Glyph</b><span style="margin-left:auto;color:var(--fa);font-size:11px">now</span></div><div><div style="font-weight:600">Record product demo video</div><div style="color:var(--mu)">Overdue since Dec 4 · Launch Plan</div></div><div class="bt"><button data-toggle="2">Complete</button><button data-snooze>Tomorrow</button></div></div>`}</div></div>`},
+};
+function parse(s){const tags=[...s.matchAll(/#([\w-]+)/g)].map(m=>m[1]);const pm=s.match(/!(highest|high|medium|low|lowest)\b/i);const dm=s.match(/\b(today|tomorrow|mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i);
+const DATES={today:['Today','2026-12-07'],tomorrow:['Tomorrow, Dec 8','2026-12-08'],tue:['Tue, Dec 8','2026-12-08'],wed:['Wed, Dec 9','2026-12-09'],thu:['Thu, Dec 10','2026-12-10'],fri:['Fri, Dec 11','2026-12-11'],sat:['Sat, Dec 12','2026-12-12'],sun:['Sun, Dec 13','2026-12-13'],mon:['Mon, Dec 14','2026-12-14']};
+const date=dm?DATES[dm[1].toLowerCase()]:null;let title=s.replace(/#[\w-]+/g,'').replace(/![a-z]+/ig,'');if(dm)title=title.replace(dm[0],'');title=title.replace(/\s+/g,' ').trim();const pri=pm?pm[1].toLowerCase():null;
+const target=tags.includes('home')||tags.includes('admin')?'Errands':tags.some(g=>['launch','web','comms','docs'].includes(g))?'Launch Plan':"Today's note";
+return {tags,pri,date,target,md:`- [ ] ${title||'…'}${tags.map(g=>' #'+g).join('')}${pri?`  [priority:: ${pri}]`:''}${date?`  [due:: ${date[1]}]`:''}`}}
+const seg=document.getElementById('seg'),stage=document.getElementById('stage'),trade=document.getElementById('trade');
+seg.innerHTML=IDEAS.map(([k,l])=>`<button data-value="${k}" aria-selected="${k===S.view}">${l}</button>`).join('');
+seg.addEventListener('change',e=>{S.view=e.detail.value;render()});
+const theme=document.getElementById('theme');const setTheme=v=>{S.dark=v==='dark';render()};theme.addEventListener('change',e=>setTheme(e.detail.value));theme.addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;theme.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));setTheme(b.dataset.value)});
+seg.addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;S.view=b.dataset.value;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
+function render(focusSel){trade.textContent=IDEAS.find(i=>i[0]===S.view)[2];stage.innerHTML=R[S.view]();const q=document.getElementById('qa');if(q&&focusSel!=null){q.focus();q.setSelectionRange(focusSel,focusSel)}else if(focusSel){const el=stage.querySelector(focusSel);el&&el.focus()}}
+stage.addEventListener('click',e=>{const tg=e.target.closest('[data-toggle]');if(tg){const id=+tg.dataset.toggle;S.done.has(id)?S.done.delete(id):S.done.add(id);render(`[data-toggle="${id}"]`);return}
+const li=e.target.closest('[data-list]');if(li){S.list=li.dataset.list;render(`[data-list="${S.list}"]`);return}
+const du=e.target.closest('[data-due]');if(du){const t=TASKS.find(x=>x.id===S.sel);const[d,iso,sec]=DUE[du.dataset.due];Object.assign(t,{due:d,iso,sec});render(`[data-due="${du.dataset.due}"]`);return}
+const pr=e.target.closest('[data-pri]');if(pr){TASKS.find(x=>x.id===S.sel).pri=+pr.dataset.pri;render(`[data-pri="${pr.dataset.pri}"]`);return}
+if(e.target.closest('[data-snooze]')){S.snoozed=true;render();return}
+if(e.target.closest('[data-movetoday]')){TASKS.forEach(t=>{if(t.sec==='overdue'){t.sec='today';t.due='Today';t.iso='2026-12-07'}});render();return}
+const r=e.target.closest('[data-sel]');if(r){S.sel=+r.dataset.sel;render()}});
+stage.addEventListener('input',e=>{if(e.target.id==='qa'){S.qa=e.target.value;render(e.target.selectionStart)}});
+document.getElementById('reset').addEventListener('click',()=>{location.reload()});
+render();
+}
+</script>
