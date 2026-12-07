@@ -1701,7 +1701,6 @@ fn set_window_vibrancy_theme(window: tauri::WebviewWindow, theme: String) -> Res
     }
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     diagnostics::init_tracing();
 
@@ -2028,7 +2027,6 @@ pub fn run() {
             space_fs::link_ops::space_suggest_links,
             space_fs::summary::space_dir_children_summary,
             space_fs::read_write::text::space_read_text,
-            space_fs::read_write::text::space_read_texts_batch,
             space_fs::read_write::preview::space_read_text_preview,
             space_fs::read_write::preview::space_read_text_previews_batch,
             space_fs::read_write::binary::space_save_pasted_image,

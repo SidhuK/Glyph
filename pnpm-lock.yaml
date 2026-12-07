@@ -14,8 +14,6 @@ catalogs:
       version: 1.0.0
 
 overrides:
-  smol-toml: '>=1.6.1'
-  picomatch@4.0.3: 4.0.4
   lodash-es: '>=4.18.0'
   dompurify: '>=3.4.0'
   vite@*: npm:@voidzero-dev/vite-plus-core@1.0.0
@@ -3076,7 +3074,7 @@ packages:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
     engines: {node: '>=12.0.0'}
     peerDependencies:
-      picomatch: 4.0.4
+      picomatch: ^3 || ^4
     peerDependenciesMeta:
       picomatch:
         optional: true

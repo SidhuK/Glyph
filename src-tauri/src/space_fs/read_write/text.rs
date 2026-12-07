@@ -13,9 +13,7 @@ use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
 use crate::{index, io_atomic, paths, space::SpaceState, utils};
 
 use super::super::helpers::{deny_hidden_rel_path, etag_for, file_mtime_ms};
-use super::super::types::{
-    OpenOrCreateTextResult, TextFileDoc, TextFileDocBatch, TextFileWriteResult,
-};
+use super::super::types::{OpenOrCreateTextResult, TextFileDoc, TextFileWriteResult};
 
 fn write_text_under_root(
     root: &Path,
@@ -93,49 +91,6 @@ pub async fn space_read_text(
             mtime_ms: file_mtime_ms(&abs),
             text,
         })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn space_read_texts_batch(
-    window: WebviewWindow,
-    state: State<'_, SpaceState>,
-    paths: Vec<String>,
-) -> Result<Vec<TextFileDocBatch>, String> {
-    let root = state.root_for_window(&window)?;
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<TextFileDocBatch>, String> {
-        let mut results = Vec::with_capacity(paths.len());
-        for path in paths {
-            let rel = PathBuf::from(&path);
-            let result = (|| -> Result<TextFileDocBatch, String> {
-                deny_hidden_rel_path(&rel)?;
-                let abs = paths::join_under(&root, &rel)?;
-                let bytes = std::fs::read(&abs).map_err(|e| e.to_string())?;
-                let etag = etag_for(&bytes);
-                let text =
-                    String::from_utf8(bytes).map_err(|_| "file is not valid UTF-8".to_string())?;
-                Ok(TextFileDocBatch {
-                    rel_path: rel.to_string_lossy().to_string(),
-                    text: Some(text),
-                    etag: Some(etag),
-                    mtime_ms: file_mtime_ms(&abs),
-                    error: None,
-                })
-            })();
-            match result {
-                Ok(doc) => results.push(doc),
-                Err(error) => results.push(TextFileDocBatch {
-                    rel_path: path,
-                    text: None,
-                    etag: None,
-                    mtime_ms: 0,
-                    error: Some(error),
-                }),
-            }
-        }
-        Ok(results)
     })
     .await
     .map_err(|e| e.to_string())?

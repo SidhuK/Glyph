@@ -46,15 +46,6 @@ pub struct DirChildSummary {
 }
 
 #[derive(Serialize)]
-pub struct TextFileDocBatch {
-    pub rel_path: String,
-    pub text: Option<String>,
-    pub etag: Option<String>,
-    pub mtime_ms: u64,
-    pub error: Option<String>,
-}
-
-#[derive(Serialize)]
 pub struct TextFilePreviewDoc {
     pub rel_path: String,
     pub text: String,

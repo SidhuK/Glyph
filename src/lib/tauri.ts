@@ -126,14 +126,6 @@ interface OpenOrCreateTextResult {
 	mtime_ms: number;
 }
 
-interface TextFileDocBatch {
-	rel_path: string;
-	text: string | null;
-	etag: string | null;
-	mtime_ms: number;
-	error: string | null;
-}
-
 interface TextFilePreviewDoc {
 	rel_path: string;
 	text: string;
@@ -1075,7 +1067,6 @@ interface TauriCommands {
 	>;
 	space_dir_children_summary: CommandDef<{ dirs: string[] }, DirChildSummary[]>;
 	space_read_text: CommandDef<{ path: string }, TextFileDoc>;
-	space_read_texts_batch: CommandDef<{ paths: string[] }, TextFileDocBatch[]>;
 	daily_note_rollover_candidates: CommandDef<
 		{ folder: string; before_date: string; source_date?: string | null },
 		RolloverCandidate[]

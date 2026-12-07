@@ -27,16 +27,11 @@ actool "$ICON_PATH" --compile "$OUTPUT_PATH" \
 
 ICONSET_PATH="$TEMP_PATH/Glyph.iconset"
 iconutil -c iconset "$OUTPUT_PATH/Glyph.icns" -o "$ICONSET_PATH"
-cp "$OUTPUT_PATH/Glyph.icns" "$OUTPUT_PATH/icon.icns"
+mv "$OUTPUT_PATH/Glyph.icns" "$OUTPUT_PATH/icon.icns"
 
 # Use Apple's rendered margins consistently in the Dock and in-app previews.
 cp "$ICONSET_PATH/icon_128x128@2x.png" "$OUTPUT_PATH/icon.png"
 cp "$ICONSET_PATH/icon_128x128@2x.png" "$ROOT_DIR/public/glyph-app-icon.png"
-for size in 32 64 128; do
-  sips -z "$size" "$size" "$OUTPUT_PATH/icon.png" \
-    --out "$OUTPUT_PATH/${size}x${size}.png" >/dev/null
-done
-cp "$ICONSET_PATH/icon_128x128@2x.png" "$OUTPUT_PATH/128x128@2x.png"
 
 # Settings display these at 40 points; keep previews separate from Dock artwork.
 for icon in blue-star blue-glyph confetti-star; do
@@ -44,4 +39,4 @@ for icon in blue-star blue-glyph confetti-star; do
     --out "$ROOT_DIR/public/app-icons/$icon.png" >/dev/null
 done
 
-echo "Exported Assets.car, ICNS, PNG sizes, and the in-app icon preview."
+echo "Exported Assets.car, ICNS, PNG, and the in-app icon preview."
