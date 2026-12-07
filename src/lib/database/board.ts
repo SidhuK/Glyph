@@ -452,17 +452,22 @@ export function moveBoardLaneToIndex(
 	laneIds: string[],
 	sourceLaneId: string,
 	targetIndex: number,
+	savedLaneIds: string[] = [],
 ): string[] {
-	const normalizedLaneIds = laneIds.filter((laneId) => laneId !== DATABASE_BOARD_EMPTY_LANE_ID);
-	const sourceIndex = normalizedLaneIds.indexOf(sourceLaneId);
-	if (sourceIndex === -1) return normalizedLaneIds;
-	const boundedTargetIndex = Math.max(0, Math.min(targetIndex, normalizedLaneIds.length - 1));
-	if (sourceIndex === boundedTargetIndex) return normalizedLaneIds;
-	const nextLaneIds = [...normalizedLaneIds];
-	const [movedLaneId] = nextLaneIds.splice(sourceIndex, 1);
-	if (!movedLaneId) return normalizedLaneIds;
-	nextLaneIds.splice(boundedTargetIndex, 0, movedLaneId);
-	return nextLaneIds;
+	const shownLaneIds = laneIds.filter((laneId) => laneId !== DATABASE_BOARD_EMPTY_LANE_ID);
+	const shownLaneIdSet = new Set(shownLaneIds);
+	const allLaneIds = [...new Set([...savedLaneIds, ...shownLaneIds])].filter(
+		(laneId) => laneId !== DATABASE_BOARD_EMPTY_LANE_ID,
+	);
+	const sourceIndex = shownLaneIds.indexOf(sourceLaneId);
+	if (sourceIndex === -1) return allLaneIds;
+	const boundedTargetIndex = Math.max(0, Math.min(targetIndex, shownLaneIds.length - 1));
+	const movedShownLaneIds = shownLaneIds.filter((laneId) => laneId !== sourceLaneId);
+	movedShownLaneIds.splice(boundedTargetIndex, 0, sourceLaneId);
+	let nextShownIndex = 0;
+	return allLaneIds.map((laneId) =>
+		shownLaneIdSet.has(laneId) ? (movedShownLaneIds[nextShownIndex++] ?? laneId) : laneId,
+	);
 }
 
 export function boardLaneValue(column: DatabaseColumn, laneId: string): DatabaseCellValue {

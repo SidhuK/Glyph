@@ -256,6 +256,16 @@ describe("database board helpers", () => {
 				2,
 			),
 		).toEqual(["doing", "review", "backlog"]);
+
+		expect(
+			moveBoardLaneToIndex(["doing", "review", "done", DATABASE_BOARD_EMPTY_LANE_ID], "done", 0, [
+				"backlog",
+				"doing",
+				"blocked",
+				"review",
+				"done",
+			]),
+		).toEqual(["backlog", "done", "blocked", "doing", "review"]);
 	});
 
 	it("moves multi-membership cards without removing unrelated lanes", () => {

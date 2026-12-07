@@ -254,8 +254,14 @@ export function useDatabaseBoard({
 		(sourceLaneId: string, targetIndex: number) => {
 			if (!groupColumn) return;
 			const laneIds = lanes.map((lane) => lane.id);
-			const nextLaneOrder = moveBoardLaneToIndex(laneIds, sourceLaneId, targetIndex);
-			const currentLaneOrder = laneOrderByGroup[groupColumn.id] ?? [];
+			const currentLaneOrder =
+				laneOrderByGroup[groupColumn.id] ?? displayedLaneIdsRef.current[groupColumn.id] ?? [];
+			const nextLaneOrder = moveBoardLaneToIndex(
+				laneIds,
+				sourceLaneId,
+				targetIndex,
+				currentLaneOrder,
+			);
 			if (laneOrdersEqual(nextLaneOrder, currentLaneOrder)) {
 				return;
 			}

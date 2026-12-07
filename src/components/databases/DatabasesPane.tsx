@@ -99,6 +99,7 @@ function DatabasesPaneContent({
 					) : null}
 					{activeCollection.config.view.layout === "board" && views.boardHandlers ? (
 						<DatabaseBoard
+							key={`${activeCollection.document.database.id}:${activeCollection.view.id}`}
 							rows={rows.rows}
 							columns={views.resolvedColumns ?? activeCollection.config.columns}
 							groupColumnId={activeCollection.config.view.board_group_by ?? null}
