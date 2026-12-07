@@ -29,7 +29,11 @@ hex = "0.4"
 base64 = "0.22"
 notify = "6"
 regex = "1"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = [
+	"rustls-tls",
+	"rustls-tls-native-roots",
+	"json",
+] }
 rusqlite = { version = "0.31", features = ["bundled"] }
 url = "2"
 icu_normalizer = { version = "2.1", default-features = false, features = ["compiled_data"] }
