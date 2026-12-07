@@ -129,6 +129,7 @@ function DatabasesPaneContent({
 								viewId: activeCollection.view.id,
 								revision: activeCollection.document.database.updated_at,
 							}}
+							onLaneRenameError={ui.setError}
 							membershipComplete={
 								rows.allRowsLoaded &&
 								activeCollection.view.filters.length === 0 &&

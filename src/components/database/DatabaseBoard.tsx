@@ -67,6 +67,7 @@ interface DatabaseBoardProps {
 	/** Cards show a date only when the view is sorted by one, so the date explains the order. */
 	activeSort?: DatabaseSort | null;
 	laneRenameTarget: BoardLaneRenameTarget;
+	onLaneRenameError: (message: string) => void;
 	membershipComplete: boolean;
 	hasMoreRows?: boolean;
 	isLoadingMoreRows?: boolean;
@@ -155,6 +156,7 @@ export function DatabaseBoard({
 	boardCardFields,
 	activeSort = null,
 	laneRenameTarget,
+	onLaneRenameError,
 	membershipComplete,
 	hasMoreRows = false,
 	isLoadingMoreRows = false,
@@ -251,9 +253,9 @@ export function DatabaseBoard({
 				groupColumn,
 				lane,
 				lanes.map((entry) => entry.id),
-			).catch((error: unknown) => setMoveError(extractErrorMessage(error)));
+			).catch((error: unknown) => onLaneRenameError(extractErrorMessage(error)));
 		},
-		[canManageLanes, groupColumn, lanes, promptLaneRename],
+		[canManageLanes, groupColumn, lanes, onLaneRenameError, promptLaneRename],
 	);
 
 	const handleLaneDrop = useCallback(
