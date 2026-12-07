@@ -1,0 +1,129 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	background: var(--bg-canvas);
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 36px;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--border-light);
+	background: var(--bg-primary);
+	color: var(--text-secondary);
+	font-size: var(--text-xs);
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.muted {
+	font-variant-numeric: tabular-nums;
+	padding: 0 4px;
+}
+
+.separator {
+	width: 1px;
+	height: 16px;
+	margin: 0 4px;
+	background: var(--border-default);
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	height: 26px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: inherit;
+}
+
+.button:hover,
+.button[aria-pressed="true"] {
+	background: var(--bg-hover);
+	color: var(--text-primary);
+}
+
+.commentBar {
+	position: absolute;
+	top: 12px;
+	left: 50%;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: min(520px, calc(100% - 32px));
+	height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--border-default);
+	border-radius: 10px;
+	background: var(--bg-primary);
+	box-shadow: var(--shadow-float);
+	color: var(--text-secondary);
+	transform: translateX(-50%);
+}
+
+.commentInput {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: none;
+	background: none;
+	color: var(--text-primary);
+	font-size: var(--text-sm);
+	line-height: 1.4;
+	height: 1.4em;
+	min-height: 0;
+	padding: 0;
+	resize: none;
+}
+
+.commentInput:focus {
+	border: 0;
+	box-shadow: none;
+}
+
+.commentInput::placeholder {
+	color: var(--text-placeholder);
+}
+
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-left: auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.errorText,
+.error {
+	color: var(--text-error);
+}
+
+.error {
+	padding: 24px;
+}
+
+.stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+.container {
+	position: absolute;
+	inset: 0;
+	overflow: auto;
+}
+
+.container :global(.page) {
+	box-sizing: content-box;
+}

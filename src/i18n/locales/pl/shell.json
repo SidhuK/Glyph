@@ -1207,5 +1207,22 @@
 			"accept": "Przyjmij zaproszenie",
 			"welcome": "Witaj! Mamy nadzieję, że przyniosłeś pizzę."
 		}
+	},
+	"pdf": {
+		"loadError": "Nie można otworzyć PDF: {{message}}",
+		"saveError": "Nie można zapisać w PDF: {{message}}",
+		"pageOf": "Strona {{page}} z {{count}}",
+		"zoomOut": "Pomniejsz",
+		"zoomIn": "Powiększ",
+		"toolSelect": "Zaznacz tekst",
+		"toolHighlight": "Zakreśl",
+		"toolText": "Notatka tekstowa",
+		"savedInFile": "Zapisano w pliku",
+		"saving": "Zapisywanie w PDF…",
+		"copyPageLink": "Kopiuj link do tej strony",
+		"pageLinkCopied": "Skopiowano link do strony {{page}}",
+		"pageLinkCopyFailed": "Nie można skopiować linku do strony",
+		"commentPlaceholder": "Dodaj komentarz do tego zakreślenia…",
+		"commentLabel": "Komentarz do zakreślenia"
 	}
 }

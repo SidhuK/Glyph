@@ -112,7 +112,7 @@ fn decode_rel_path(uri_path: &str) -> Option<PathBuf> {
     Some(rel)
 }
 
-fn percent_decode_utf8(value: &str) -> Option<String> {
+pub(crate) fn percent_decode_utf8(value: &str) -> Option<String> {
     if !value.as_bytes().contains(&b'%') {
         return Some(value.to_string());
     }

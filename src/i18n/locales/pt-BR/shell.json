@@ -1140,5 +1140,22 @@
 			"accept": "Aceitar convite",
 			"welcome": "Boas-vindas! Esperamos que você tenha trazido pizza."
 		}
+	},
+	"pdf": {
+		"loadError": "Não foi possível abrir o PDF: {{message}}",
+		"saveError": "Não foi possível salvar no PDF: {{message}}",
+		"pageOf": "Página {{page}} de {{count}}",
+		"zoomOut": "Diminuir zoom",
+		"zoomIn": "Aumentar zoom",
+		"toolSelect": "Selecionar texto",
+		"toolHighlight": "Destacar",
+		"toolText": "Nota de texto",
+		"savedInFile": "Salvo no arquivo",
+		"saving": "Salvando no PDF…",
+		"copyPageLink": "Copiar link para esta página",
+		"pageLinkCopied": "Link para a página {{page}} copiado",
+		"pageLinkCopyFailed": "Não foi possível copiar o link da página",
+		"commentPlaceholder": "Adicione um comentário a este destaque…",
+		"commentLabel": "Comentário do destaque"
 	}
 }

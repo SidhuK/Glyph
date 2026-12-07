@@ -1123,6 +1123,8 @@ interface TauriCommands {
 		},
 		SpaceImportResult
 	>;
+	space_read_pdf: CommandDef<{ path: string }, ArrayBuffer>;
+	space_write_pdf: CommandDef<Uint8Array, TextFileWriteResult>;
 	space_write_text: CommandDef<
 		{ path: string; text: string; base_mtime_ms?: number | null },
 		TextFileWriteResult
@@ -1407,6 +1409,20 @@ function errorMessage(raw: unknown): string {
 		if (typeof maybeError === "string") return maybeError;
 	}
 	return "Unknown error";
+}
+
+export async function writeSpacePdf(
+	path: string,
+	bytes: Uint8Array,
+	baseEtag: string,
+): Promise<TauriCommands["space_write_pdf"]["result"]> {
+	try {
+		return await tauriInvoke("space_write_pdf" satisfies keyof TauriCommands, bytes, {
+			headers: { "x-glyph-path": encodeURIComponent(path), "x-glyph-base-etag": baseEtag },
+		});
+	} catch (raw) {
+		throw new TauriInvokeError(errorMessage(raw), raw);
+	}
 }
 
 function asInvokePayload(value: unknown): Record<string, unknown> {

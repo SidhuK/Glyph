@@ -23,7 +23,7 @@ import {
 import { SPACE_CONNECTIONS_TAB_ID } from "../../lib/spaceConnections";
 import { TASKS_TAB_ID } from "../../lib/tasks";
 import type { FsEntry, GitCommitDiff } from "../../lib/tauri";
-import { isExcalidrawPath, isMarkdownPath } from "../../utils/path";
+import { isExcalidrawPath, isMarkdownPath, isPdfPath } from "../../utils/path";
 import { onWindowDragMouseDown } from "../../utils/window";
 import type { CreateMarkdownFileOptions, ExtractToNoteActions } from "../editor/types";
 import { CanvasPaneAwait } from "./CanvasPaneAwait";
@@ -53,6 +53,12 @@ const SpaceConnectionsView = lazy(() =>
 const ExcalidrawCanvasPane = lazy(() =>
 	import("../excalidraw/ExcalidrawCanvasPane").then((module) => ({
 		default: module.ExcalidrawCanvasPane,
+	})),
+);
+
+const PdfReaderPane = lazy(() =>
+	import("../pdf/PdfReaderPane").then((module) => ({
+		default: module.PdfReaderPane,
 	})),
 );
 
@@ -311,6 +317,13 @@ function EditorPaneContent({
 					onOpenNote={onOpenFileInNewTab}
 					onDirtyChange={handleDirtyChange}
 				/>
+			</Suspense>
+		);
+	}
+	if (isPdfPath(viewerPath)) {
+		return (
+			<Suspense fallback={<div className="canvasPaneAwait" aria-busy="true" />}>
+				<PdfReaderPane relPath={viewerPath} onDirtyChange={handleDirtyChange} />
 			</Suspense>
 		);
 	}

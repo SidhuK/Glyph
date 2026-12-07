@@ -1114,5 +1114,22 @@
 			"accept": "招待を受ける",
 			"welcome": "ようこそ！ピザを持ってきてくれたかな？"
 		}
+	},
+	"pdf": {
+		"loadError": "PDFを開けませんでした: {{message}}",
+		"saveError": "PDFに保存できませんでした: {{message}}",
+		"pageOf": "{{page}} / {{count}} ページ",
+		"zoomOut": "縮小",
+		"zoomIn": "拡大",
+		"toolSelect": "テキストを選択",
+		"toolHighlight": "ハイライト",
+		"toolText": "テキストメモ",
+		"savedInFile": "ファイルに保存済み",
+		"saving": "PDFに保存中…",
+		"copyPageLink": "このページへのリンクをコピー",
+		"pageLinkCopied": "{{page}} ページへのリンクをコピーしました",
+		"pageLinkCopyFailed": "ページリンクをコピーできませんでした",
+		"commentPlaceholder": "このハイライトにコメントを追加…",
+		"commentLabel": "ハイライトのコメント"
 	}
 }

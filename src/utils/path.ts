@@ -33,7 +33,7 @@ export function isExcalidrawPath(relPath: string): boolean {
 }
 
 export function isWorkspaceDocumentPath(relPath: string): boolean {
-	return isMarkdownPath(relPath) || isExcalidrawPath(relPath);
+	return isMarkdownPath(relPath) || isExcalidrawPath(relPath) || isPdfPath(relPath);
 }
 
 const IMAGE_EXTENSIONS = new Set([

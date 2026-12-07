@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import type { UseFileTreeResult } from "../../hooks/useFileTree";
 import { isGlyphDeeplink } from "../../lib/deeplink";
 import { openDeeplink } from "../../lib/deeplinkOpen";
+import { pdfPageFromAnchor, requestPdfPage } from "../../lib/pdfDocument";
 import { invoke } from "../../lib/tauri";
 import {
 	isImagePath,
@@ -57,6 +58,8 @@ export function useWorkspaceLinkEvents({
 					target: normalizedTarget,
 				});
 				if (resolved) {
+					const page = pdfPageFromAnchor(headingAnchor);
+					if (page) requestPdfPage(resolved, page);
 					await openWorkspaceFile(resolved);
 					return resolved;
 				}
@@ -145,7 +148,7 @@ export function useWorkspaceLinkEvents({
 
 					const sourcePath = detail.sourcePath ?? activeMarkdownTabPath;
 					if (isPdfPath(normalizedTarget)) {
-						await openOrCreateWikiLinkTarget(detail.target, sourcePath);
+						await openOrCreateWikiLinkTarget(detail.target, sourcePath, detail.anchor);
 						return;
 					}
 
@@ -183,7 +186,10 @@ export function useWorkspaceLinkEvents({
 						href: detail.href,
 						sourcePath: detail.sourcePath,
 					});
+					const pageAnchor = detail.href.split("#")[1];
 					if (resolved) {
+						const page = isPdfPath(resolved) ? pdfPageFromAnchor(pageAnchor) : null;
+						if (page) requestPdfPage(resolved, page);
 						await openBrowseNote(resolved);
 						return;
 					}
@@ -191,6 +197,8 @@ export function useWorkspaceLinkEvents({
 						target: detail.href,
 					});
 					if (wikiFallback) {
+						const page = isPdfPath(wikiFallback) ? pdfPageFromAnchor(pageAnchor) : null;
+						if (page) requestPdfPage(wikiFallback, page);
 						await openBrowseNote(wikiFallback);
 						return;
 					}
