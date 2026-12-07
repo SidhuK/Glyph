@@ -7,9 +7,7 @@
 		"core:default",
 		"core:window:allow-close",
 		"core:window:allow-destroy",
-		"core:window:allow-create",
 		"core:window:allow-start-dragging",
-		"core:window:allow-set-focus",
 		"core:window:allow-set-position",
 		"core:window:allow-set-size",
 		"core:window:allow-set-title",
@@ -28,7 +26,6 @@
 		"opener:default",
 		"process:allow-restart",
 		"store:default",
-		"updater:default",
-		"deep-link:default"
+		"updater:default"
 	]
 }

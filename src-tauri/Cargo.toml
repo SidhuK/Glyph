@@ -2,17 +2,10 @@
 name = "glyph"
 version = "0.2.1"
 description = "Glyph"
-authors = ["you"]
 edition = "2021"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "glyph_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -30,25 +23,20 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["formatting"] }
-chrono = { version = "0.4", default-features = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
 notify = "6"
 regex = "1"
-reqwest = { version = "0.12", default-features = false, features = [
-	"rustls-tls",
-	"json",
-	"stream",
-] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 rusqlite = { version = "0.31", features = ["bundled"] }
 url = "2"
 icu_normalizer = { version = "2.1", default-features = false, features = ["compiled_data"] }
 futures-util = "0.3"
 tokio-util = "0.7"
-tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "time"] }
-window-vibrancy = "0.7"
-rig-core = { version = "0.24.0", features = ["derive"] }
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "sync", "time"] }
+rig-core = { version = "0.24.0", default-features = false, features = ["reqwest-rustls"] }
 schemars = "0.8"
 tauri-plugin-process = "2"
 tauri-plugin-global-shortcut = "2"
@@ -57,6 +45,7 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-text = "20"
+window-vibrancy = "0.7"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
 	"std",
 	"NSAlert",
@@ -72,6 +61,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 ] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
 	"std",
+	"NSGeometry",
 	"NSString",
 	"NSData",
 	"NSUserDefaults",
