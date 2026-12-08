@@ -1,5 +1,5 @@
 import type { TaskFieldEdits, TaskPriority, TaskRecord } from "@/lib/tauri";
-import { orderTasks, visibleTasks } from "./allRows";
+import { orderTasks } from "./allRows";
 import { daysFromToday } from "./taskDates";
 
 export const TASK_MATRIX_QUADRANTS = [
@@ -28,8 +28,8 @@ const QUADRANT_AXES = {
 	notUrgentNotImportant: { urgent: false, important: false },
 } as const satisfies Record<TaskMatrixQuadrant, { urgent: boolean; important: boolean }>;
 
-export function isTaskMatrixQuadrant(value: unknown): value is TaskMatrixQuadrant {
-	return TASK_MATRIX_QUADRANTS.some((quadrant) => quadrant === value);
+export function isTaskMatrixLaneId(value: unknown): value is TaskMatrixLaneId {
+	return value === "noPriority" || TASK_MATRIX_QUADRANTS.some((quadrant) => quadrant === value);
 }
 
 function isUrgent(record: TaskRecord, today: string): boolean {
@@ -51,7 +51,7 @@ export function createTaskMatrixLanes(
 	records: readonly TaskRecord[],
 	today: string,
 ): TaskMatrixLane[] {
-	const ordered = orderTasks(visibleTasks(records, false), "due");
+	const ordered = orderTasks(records, "due");
 	return [...TASK_MATRIX_QUADRANTS, "noPriority" as const].map((id) => ({
 		id,
 		records: ordered.filter((record) => laneOf(record, today) === id),
@@ -60,10 +60,11 @@ export function createTaskMatrixLanes(
 
 export function matrixDropFields(
 	record: TaskRecord,
-	quadrant: TaskMatrixQuadrant,
+	laneId: TaskMatrixLaneId,
 	today: string,
 ): TaskFieldEdits | null {
-	const target = QUADRANT_AXES[quadrant];
+	if (laneId === "noPriority") return record.priority === null ? null : { priority: null };
+	const target = QUADRANT_AXES[laneId];
 	const fields: TaskFieldEdits = {};
 	if (record.priority === null || isImportant(record) !== target.important) {
 		fields.priority = target.important ? IMPORTANT_PRIORITY : NOT_IMPORTANT_PRIORITY;

@@ -197,9 +197,3 @@
 [data-lane="urgentNotImportant"] .tasksMatrixDot {
 	background: var(--palette-yellow);
 }
-
-@container (max-width: 560px) {
-	.tasksMatrix {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}

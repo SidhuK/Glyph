@@ -4,7 +4,7 @@ import { TaskBoardLane } from "../board/TaskBoardLane";
 import { NO_TASK_FILTERS } from "../data/taskQueries";
 import { useTaskRecords } from "../data/useTaskRecords";
 import { taskKey } from "../model/taskIdentity";
-import { createTaskMatrixLanes, isTaskMatrixQuadrant, matrixDropFields } from "../model/taskMatrix";
+import { createTaskMatrixLanes, isTaskMatrixLaneId, matrixDropFields } from "../model/taskMatrix";
 import { useTasks } from "../TasksContext";
 import { TasksQueryState } from "./TasksQueryState";
 
@@ -19,11 +19,11 @@ export function MatrixView({ paneElement }: { paneElement: HTMLElement | null })
 		if (event.canceled) return;
 		const { source, target } = event.operation;
 		const key = source?.data.taskKey;
-		const quadrant = target?.data.laneId;
-		if (typeof key !== "string" || !isTaskMatrixQuadrant(quadrant)) return;
+		const laneId = target?.data.laneId;
+		if (typeof key !== "string" || !isTaskMatrixLaneId(laneId)) return;
 		const record = records.find((candidate) => taskKey(candidate) === key);
 		if (!record) return;
-		const fields = matrixDropFields(record, quadrant, today);
+		const fields = matrixDropFields(record, laneId, today);
 		if (fields) setFields(record, fields);
 	};
 
