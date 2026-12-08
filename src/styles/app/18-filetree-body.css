@@ -248,7 +248,7 @@
 	height: var(--icon-lg);
 	justify-content: center;
 	align-items: center;
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 	flex-shrink: 0;
 	border-radius: var(--radius-sm);
 	transition: background var(--transition-fast);
@@ -271,7 +271,7 @@
 	width: var(--icon-lg);
 	height: var(--icon-lg);
 	justify-content: center;
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 	flex-shrink: 0;
 	opacity: 1;
 }
