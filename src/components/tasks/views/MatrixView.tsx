@@ -23,8 +23,7 @@ export function MatrixView({ paneElement }: { paneElement: HTMLElement | null })
 		if (typeof key !== "string" || !isTaskMatrixLaneId(laneId)) return;
 		const record = records.find((candidate) => taskKey(candidate) === key);
 		if (!record) return;
-		const fields = matrixDropFields(record, laneId, today);
-		if (fields) setFields(record, fields);
+		setFields(record, (current) => matrixDropFields(current, laneId, today));
 	};
 
 	return (

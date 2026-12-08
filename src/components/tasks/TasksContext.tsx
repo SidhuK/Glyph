@@ -1,9 +1,10 @@
 import { createContext, use } from "react";
 import type { DateDisplayFormat } from "@/lib/dateDisplayFormat";
-import type { TaskFieldEdits, TaskRecord } from "@/lib/tauri";
+import type { TaskRecord } from "@/lib/tauri";
 import type { HeldTasks } from "./data/heldTasks";
 import type { UndoNotice } from "./data/useUndoNotice";
 import type { QuickAddTarget } from "./data/useTaskCreate";
+import type { TaskFieldsChange } from "./data/useTaskWrites";
 
 export interface QuickAddAnchor {
 	anchor: string;
@@ -24,7 +25,7 @@ export interface TasksContextValue {
 	toggleCircle: (record: TaskRecord) => void;
 	writeStatus: (record: TaskRecord, statusChar: string) => void;
 	setStatus: (record: TaskRecord, statusChar: string) => void;
-	setFields: (record: TaskRecord, fields: TaskFieldEdits) => void;
+	setFields: (record: TaskRecord, fields: TaskFieldsChange) => void;
 	setTitle: (record: TaskRecord, title: string) => Promise<boolean>;
 	reschedule: (records: readonly TaskRecord[], due: string) => void;
 	openInNote: (record: TaskRecord) => void;
