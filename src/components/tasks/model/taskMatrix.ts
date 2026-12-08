@@ -63,14 +63,17 @@ export function matrixDropFields(
 	laneId: TaskMatrixLaneId,
 	today: string,
 ): TaskFieldEdits | null {
-	if (laneId === "noPriority") return record.priority === null ? null : { priority: null };
+	if (laneOf(record, today) === laneId) return null;
+	if (laneId === "noPriority") return { priority: null };
 	const target = QUADRANT_AXES[laneId];
-	const fields: TaskFieldEdits = {};
-	if (record.priority === null || isImportant(record) !== target.important) {
-		fields.priority = target.important ? IMPORTANT_PRIORITY : NOT_IMPORTANT_PRIORITY;
-	}
-	if (isUrgent(record, today) !== target.urgent) {
-		fields.due = target.urgent ? today : null;
-	}
-	return Object.keys(fields).length > 0 ? fields : null;
+	const keepsPriority = record.priority !== null && isImportant(record) === target.important;
+	const keepsDue = isUrgent(record, today) === target.urgent;
+	return {
+		priority: keepsPriority
+			? record.priority
+			: target.important
+				? IMPORTANT_PRIORITY
+				: NOT_IMPORTANT_PRIORITY,
+		due: keepsDue ? record.due : target.urgent ? today : null,
+	};
 }
