@@ -1,12 +1,13 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
-import type { TaskView } from "@/lib/tauri";
 import { useTasks } from "../TasksContext";
 
-const TASK_VIEWS = ["today", "upcoming", "all", "done"] as const satisfies readonly TaskView[];
+const TASK_VIEWS = ["today", "upcoming", "all", "matrix", "done"] as const;
 
-function adjacentView(view: TaskView, key: string): TaskView | null {
+export type TaskTab = (typeof TASK_VIEWS)[number];
+
+function adjacentView(view: TaskTab, key: string): TaskTab | null {
 	const step = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
 	if (step === 0) return null;
 	const index = TASK_VIEWS.indexOf(view);
@@ -14,9 +15,9 @@ function adjacentView(view: TaskView, key: string): TaskView | null {
 }
 
 interface TasksHeaderProps {
-	view: TaskView;
+	view: TaskTab;
 	subtitle: string | null;
-	onViewChange: (view: TaskView) => void;
+	onViewChange: (view: TaskTab) => void;
 	onNewTask: () => void;
 }
 

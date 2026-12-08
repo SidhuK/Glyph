@@ -148,3 +148,58 @@
 	color: var(--text-quaternary);
 	font-size: var(--text-sm);
 }
+
+.tasksMatrix {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: stretch;
+	gap: var(--space-3);
+	width: var(--activity-content-width);
+}
+
+.tasksMatrix .tasksBoardLane {
+	min-height: 160px;
+	padding: 0 6px 6px;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-default) 72%, transparent);
+}
+
+.tasksMatrix .tasksBoardLaneHeader {
+	position: static;
+	background: transparent;
+}
+
+.tasksMatrix .tasksBoardLane[data-lane="noPriority"] {
+	grid-column: 1 / -1;
+	min-height: 0;
+	box-shadow: none;
+}
+
+.tasksMatrix .tasksBoardLane[data-lane="urgentImportant"] {
+	background: color-mix(in srgb, var(--palette-red) 4%, var(--bg-primary));
+}
+
+.tasksMatrixDot {
+	width: 8px;
+	height: 8px;
+	flex: 0 0 8px;
+	border-radius: 999px;
+	background: var(--text-quaternary);
+}
+
+[data-lane="urgentImportant"] .tasksMatrixDot {
+	background: var(--palette-red);
+}
+
+[data-lane="importantNotUrgent"] .tasksMatrixDot {
+	background: var(--palette-blue);
+}
+
+[data-lane="urgentNotImportant"] .tasksMatrixDot {
+	background: var(--palette-yellow);
+}
+
+@container (max-width: 560px) {
+	.tasksMatrix {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

@@ -1,8 +1,10 @@
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { useTranslation } from "react-i18next";
 import type { TaskRecord } from "@/lib/tauri";
 import { boardDropStatusChar, createTaskBoardLanes, isTaskBoardLaneId } from "../model/taskBoard";
 import type { TaskOrderBy } from "../model/taskDisplay";
 import { taskKey } from "../model/taskIdentity";
+import { TaskStatusGlyph } from "../row/TaskStatusGlyph";
 import { useTasks } from "../TasksContext";
 import { TaskBoardLane } from "./TaskBoardLane";
 
@@ -13,6 +15,7 @@ interface TaskBoardProps {
 }
 
 export function TaskBoard({ records, orderBy, paneElement }: TaskBoardProps) {
+	const { t } = useTranslation("shell");
 	const { writeStatus } = useTasks();
 	const lanes = createTaskBoardLanes(records, orderBy);
 
@@ -33,7 +36,14 @@ export function TaskBoard({ records, orderBy, paneElement }: TaskBoardProps) {
 		<DragDropProvider onDragEnd={handleDragEnd}>
 			<div className="tasksBoard" data-keeps-done="true">
 				{lanes.map((lane) => (
-					<TaskBoardLane key={lane.id} lane={lane} paneElement={paneElement} />
+					<TaskBoardLane
+						key={lane.id}
+						id={lane.id}
+						title={t(`tasks.status.${lane.id}`)}
+						icon={<TaskStatusGlyph status={lane.id} />}
+						records={lane.records}
+						paneElement={paneElement}
+					/>
 				))}
 			</div>
 		</DragDropProvider>

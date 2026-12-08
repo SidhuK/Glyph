@@ -1,6 +1,5 @@
 import { memo, useCallback, useState } from "react";
-import type { TaskView } from "@/lib/tauri";
-import { TasksHeader } from "./header/TasksHeader";
+import { type TaskTab, TasksHeader } from "./header/TasksHeader";
 import { TaskUndoBar } from "./TaskUndoBar";
 import { fullDisplayDate } from "./model/taskDates";
 import { TODAY_ADD_ROW_ID } from "./model/todayRows";
@@ -9,6 +8,7 @@ import { TasksContext } from "./TasksContext";
 import { useTasksController } from "./useTasksController";
 import { AllView } from "./views/AllView";
 import { DoneView } from "./views/DoneView";
+import { MatrixView } from "./views/MatrixView";
 import { TodayView } from "./views/TodayView";
 import { UpcomingView } from "./views/UpcomingView";
 
@@ -23,9 +23,9 @@ function TaskViewContent({
 	paneElement,
 	onViewChange,
 }: {
-	view: TaskView;
+	view: TaskTab;
 	paneElement: HTMLElement | null;
-	onViewChange: (view: TaskView) => void;
+	onViewChange: (view: TaskTab) => void;
 }) {
 	switch (view) {
 		case "today":
@@ -34,6 +34,8 @@ function TaskViewContent({
 			return <UpcomingView paneElement={paneElement} />;
 		case "all":
 			return <AllView paneElement={paneElement} />;
+		case "matrix":
+			return <MatrixView paneElement={paneElement} />;
 		case "done":
 			return <DoneView paneElement={paneElement} />;
 	}
@@ -42,7 +44,7 @@ function TaskViewContent({
 export const TasksPane = memo(function TasksPane({ onOpenFile }: TasksPaneProps) {
 	const { value, clearTimers, flushHolds } = useTasksController(onOpenFile);
 	const [paneElement, setPaneElement] = useState<HTMLElement | null>(null);
-	const [view, setView] = useState<TaskView>("today");
+	const [view, setView] = useState<TaskTab>("today");
 	const attachPane = useCallback(
 		(node: HTMLElement | null) => {
 			setPaneElement(node);
@@ -51,7 +53,7 @@ export const TasksPane = memo(function TasksPane({ onOpenFile }: TasksPaneProps)
 		[clearTimers],
 	);
 
-	const changeView = (next: TaskView) => {
+	const changeView = (next: TaskTab) => {
 		flushHolds();
 		value.collapse();
 		value.closeQuickAdd();

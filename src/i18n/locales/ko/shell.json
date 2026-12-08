@@ -698,6 +698,10 @@
 				"tab": "전체",
 				"title": "모든 작업"
 			},
+			"matrix": {
+				"tab": "매트릭스",
+				"title": "아이젠하워 매트릭스"
+			},
 			"done": {
 				"tab": "완료",
 				"title": "완료"
@@ -885,6 +889,13 @@
 				"title": "아직 완료한 작업이 없습니다",
 				"body": "완료하거나 취소한 작업이 여기에 표시됩니다."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "긴급하고 중요함",
+			"importantNotUrgent": "중요하지만 긴급하지 않음",
+			"urgentNotImportant": "긴급하지만 중요하지 않음",
+			"notUrgentNotImportant": "긴급하지도 중요하지도 않음",
+			"noPriority": "우선순위 없음"
 		}
 	},
 	"appearancePicker": {

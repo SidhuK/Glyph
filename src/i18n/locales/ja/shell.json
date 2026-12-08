@@ -698,6 +698,10 @@
 				"tab": "すべて",
 				"title": "すべてのタスク"
 			},
+			"matrix": {
+				"tab": "マトリクス",
+				"title": "アイゼンハワー・マトリクス"
+			},
 			"done": {
 				"tab": "完了",
 				"title": "完了"
@@ -885,6 +889,13 @@
 				"title": "完了したタスクはまだありません",
 				"body": "完了またはキャンセルしたタスクがここに表示されます。"
 			}
+		},
+		"matrix": {
+			"urgentImportant": "緊急かつ重要",
+			"importantNotUrgent": "重要だが緊急でない",
+			"urgentNotImportant": "緊急だが重要でない",
+			"notUrgentNotImportant": "緊急でも重要でもない",
+			"noPriority": "優先度なし"
 		}
 	},
 	"appearancePicker": {

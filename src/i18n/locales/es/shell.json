@@ -707,6 +707,10 @@
 				"tab": "Todas",
 				"title": "Todas las tareas"
 			},
+			"matrix": {
+				"tab": "Matriz",
+				"title": "Matriz de Eisenhower"
+			},
 			"done": {
 				"tab": "Hechas",
 				"title": "Hechas"
@@ -898,6 +902,13 @@
 				"title": "Aún no hay nada completado",
 				"body": "Aquí aparecen las tareas que completes o canceles."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "Urgente, importante",
+			"importantNotUrgent": "Importante, no urgente",
+			"urgentNotImportant": "Urgente, no importante",
+			"notUrgentNotImportant": "No urgente, no importante",
+			"noPriority": "Sin prioridad"
 		}
 	},
 	"appearancePicker": {

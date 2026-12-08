@@ -707,6 +707,10 @@
 				"tab": "Toutes",
 				"title": "Toutes les tâches"
 			},
+			"matrix": {
+				"tab": "Matrice",
+				"title": "Matrice d'Eisenhower"
+			},
 			"done": {
 				"tab": "Terminées",
 				"title": "Terminées"
@@ -898,6 +902,13 @@
 				"title": "Rien de terminé pour l’instant",
 				"body": "Les tâches que vous terminez ou annulez apparaissent ici."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "Urgent, important",
+			"importantNotUrgent": "Important, pas urgent",
+			"urgentNotImportant": "Urgent, pas important",
+			"notUrgentNotImportant": "Ni urgent ni important",
+			"noPriority": "Sans priorité"
 		}
 	},
 	"appearancePicker": {

@@ -707,6 +707,10 @@
 				"tab": "Alle",
 				"title": "Alle Aufgaben"
 			},
+			"matrix": {
+				"tab": "Matrix",
+				"title": "Eisenhower-Matrix"
+			},
 			"done": {
 				"tab": "Erledigt",
 				"title": "Erledigt"
@@ -898,6 +902,13 @@
 				"title": "Noch nichts erledigt",
 				"body": "Aufgaben, die du erledigst oder abbrichst, erscheinen hier."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "Dringend, wichtig",
+			"importantNotUrgent": "Wichtig, nicht dringend",
+			"urgentNotImportant": "Dringend, nicht wichtig",
+			"notUrgentNotImportant": "Nicht dringend, nicht wichtig",
+			"noPriority": "Keine Priorität"
 		}
 	},
 	"appearancePicker": {

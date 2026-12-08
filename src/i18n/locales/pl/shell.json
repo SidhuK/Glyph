@@ -754,6 +754,10 @@
 				"tab": "Wszystkie",
 				"title": "Wszystkie zadania"
 			},
+			"matrix": {
+				"tab": "Macierz",
+				"title": "Macierz Eisenhowera"
+			},
 			"done": {
 				"tab": "Wykonane",
 				"title": "Wykonane"
@@ -953,6 +957,13 @@
 				"title": "Nic jeszcze nie wykonano",
 				"body": "Tutaj pojawiają się zadania, które wykonasz lub anulujesz."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "Pilne, ważne",
+			"importantNotUrgent": "Ważne, niepilne",
+			"urgentNotImportant": "Pilne, nieważne",
+			"notUrgentNotImportant": "Niepilne, nieważne",
+			"noPriority": "Bez priorytetu"
 		}
 	},
 	"appearancePicker": {

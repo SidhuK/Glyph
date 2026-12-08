@@ -1,51 +1,53 @@
 import { useDroppable } from "@dnd-kit/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TaskBoardLane as TaskBoardLaneModel } from "../model/taskBoard";
+import type { TaskRecord } from "@/lib/tauri";
 import { taskKey } from "../model/taskIdentity";
-import { TaskStatusGlyph } from "../row/TaskStatusGlyph";
 import { TASK_BOARD_CARD_TYPE, TaskBoardCard } from "./TaskBoardCard";
 
 const CARD_ESTIMATE = 68;
 const CARD_OVERSCAN = 6;
 
 interface TaskBoardLaneProps {
-	lane: TaskBoardLaneModel;
+	id: string;
+	title: string;
+	icon: ReactNode;
+	records: readonly TaskRecord[];
 	paneElement: HTMLElement | null;
 }
 
-export function TaskBoardLane({ lane, paneElement }: TaskBoardLaneProps) {
+export function TaskBoardLane({ id, title, icon, records, paneElement }: TaskBoardLaneProps) {
 	const { t } = useTranslation("shell");
 	const [cardsElement, setCardsElement] = useState<HTMLDivElement | null>(null);
 	const { ref, isDropTarget } = useDroppable({
-		id: `lane:${lane.id}`,
+		id: `lane:${id}`,
 		accept: TASK_BOARD_CARD_TYPE,
-		data: { laneId: lane.id },
+		data: { laneId: id },
 	});
 	const virtualizer = useVirtualizer<HTMLElement, HTMLDivElement>({
-		count: lane.records.length,
+		count: records.length,
 		estimateSize: () => CARD_ESTIMATE,
 		getItemKey: (index) => {
-			const record = lane.records[index];
+			const record = records[index];
 			return record ? taskKey(record) : index;
 		},
 		getScrollElement: () => paneElement,
 		scrollMargin: cardsElement?.offsetTop ?? 0,
 		overscan: CARD_OVERSCAN,
 	});
-	const title = t(`tasks.status.${lane.id}`);
 	return (
 		<section
 			ref={ref}
 			className="tasksBoardLane"
+			data-lane={id}
 			data-drop-target={isDropTarget ? "true" : undefined}
-			aria-label={t("tasks.board.laneLabel", { lane: title, count: lane.records.length })}
+			aria-label={t("tasks.board.laneLabel", { lane: title, count: records.length })}
 		>
 			<header className="tasksBoardLaneHeader">
-				<TaskStatusGlyph status={lane.id} />
+				{icon}
 				<h2 className="tasksBoardLaneTitle">{title}</h2>
-				<span className="tasksBoardLaneCount">{lane.records.length}</span>
+				<span className="tasksBoardLaneCount">{records.length}</span>
 			</header>
 			<div
 				ref={setCardsElement}
@@ -53,7 +55,7 @@ export function TaskBoardLane({ lane, paneElement }: TaskBoardLaneProps) {
 				style={{ height: `${virtualizer.getTotalSize()}px` }}
 			>
 				{virtualizer.getVirtualItems().map((item) => {
-					const record = lane.records[item.index];
+					const record = records[item.index];
 					if (!record) return null;
 					return (
 						<div
@@ -70,9 +72,7 @@ export function TaskBoardLane({ lane, paneElement }: TaskBoardLaneProps) {
 					);
 				})}
 			</div>
-			{lane.records.length === 0 ? (
-				<p className="tasksBoardEmpty">{t("tasks.board.empty")}</p>
-			) : null}
+			{records.length === 0 ? <p className="tasksBoardEmpty">{t("tasks.board.empty")}</p> : null}
 		</section>
 	);
 }

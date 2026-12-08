@@ -764,6 +764,10 @@
 				"tab": "All",
 				"title": "All tasks"
 			},
+			"matrix": {
+				"tab": "Matrix",
+				"title": "Eisenhower matrix"
+			},
 			"done": {
 				"tab": "Done",
 				"title": "Done"
@@ -955,6 +959,13 @@
 				"title": "Nothing completed yet",
 				"body": "Tasks you finish or cancel show up here."
 			}
+		},
+		"matrix": {
+			"urgentImportant": "Urgent, Important",
+			"importantNotUrgent": "Important, Not Urgent",
+			"urgentNotImportant": "Urgent, Not Important",
+			"notUrgentNotImportant": "Not Urgent, Not Important",
+			"noPriority": "No priority"
 		}
 	},
 	"activity": {
