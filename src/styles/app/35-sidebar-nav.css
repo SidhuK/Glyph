@@ -41,7 +41,7 @@ button.sidebarCreateMenuTrigger:focus-visible {
 	flex: 0 0 auto;
 	width: var(--icon-lg);
 	height: var(--icon-lg);
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 }
 
 .sidebarNavRow {
