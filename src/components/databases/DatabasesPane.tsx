@@ -90,6 +90,9 @@ function DatabasesPaneContent({
 						/>
 					</div>
 					{ui.error ? <div className="databaseNotice databaseNoticeError">{ui.error}</div> : null}
+					{ui.laneRenameError ? (
+						<div className="databaseNotice databaseNoticeError">{ui.laneRenameError}</div>
+					) : null}
 					{rows.sourceTruncated ? (
 						<div className="databaseNotice">
 							{t("collections.sourceTruncated", {
@@ -99,6 +102,7 @@ function DatabasesPaneContent({
 					) : null}
 					{activeCollection.config.view.layout === "board" && views.boardHandlers ? (
 						<DatabaseBoard
+							key={`${activeCollection.document.database.id}:${activeCollection.view.id}`}
 							rows={rows.rows}
 							columns={views.resolvedColumns ?? activeCollection.config.columns}
 							groupColumnId={activeCollection.config.view.board_group_by ?? null}
@@ -128,6 +132,9 @@ function DatabasesPaneContent({
 								viewId: activeCollection.view.id,
 								revision: activeCollection.document.database.updated_at,
 							}}
+							onLaneRenameError={(message) =>
+								ui.setLaneRenameError(activeCollection.document.database.id, message)
+							}
 							membershipComplete={
 								rows.allRowsLoaded &&
 								activeCollection.view.filters.length === 0 &&
