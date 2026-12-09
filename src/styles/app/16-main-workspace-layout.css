@@ -139,10 +139,12 @@
 }
 
 .noteSidePeek {
+	--note-side-peek-inset: 12px;
+
 	position: absolute;
-	top: 0;
-	right: 10px;
-	bottom: 0;
+	top: var(--note-side-peek-inset);
+	right: var(--note-side-peek-inset);
+	bottom: var(--note-side-peek-inset);
 	z-index: 40;
 	width: min(520px, 48%);
 	display: flex;
@@ -154,7 +156,8 @@
 	background: var(--bg-primary);
 	box-shadow:
 		0 0 0 1px color-mix(in srgb, var(--border-default) 88%, transparent),
-		0 18px 48px color-mix(in srgb, #000 14%, transparent);
+		0 2px 6px color-mix(in srgb, #000 6%, transparent),
+		0 16px 40px -8px color-mix(in srgb, #000 20%, transparent);
 	color: var(--text-primary);
 	animation: noteSidePeekIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -168,7 +171,8 @@
 .dark .noteSidePeek {
 	box-shadow:
 		0 0 0 1px color-mix(in srgb, var(--border-default) 88%, transparent),
-		0 18px 48px color-mix(in srgb, #000 38%, transparent);
+		0 2px 6px color-mix(in srgb, #000 24%, transparent),
+		0 16px 40px -8px color-mix(in srgb, #000 48%, transparent);
 }
 
 @keyframes noteSidePeekIn {
