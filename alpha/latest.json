@@ -1,15 +1,15 @@
 {
-  "version": "0.9.8-alpha.5",
-  "notes": "## What's Changed\n* Redesign the DMG background by @SidhuK in https://github.com/SidhuK/Glyph/pull/734\n* Let Quick Note restore its frame and grow with its content by @SidhuK in https://github.com/SidhuK/Glyph/pull/735\n* Add a Task tab to Quick Note by @SidhuK in https://github.com/SidhuK/Glyph/pull/736\n* Add an in-app PDF reader that saves highlights and comments into the PDF by @SidhuK in https://github.com/SidhuK/Glyph/pull/737\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.8-alpha.4...v0.9.8-alpha.5",
-  "pub_date": "2026-12-07T08:38:53.254Z",
+  "version": "0.9.8-alpha.6",
+  "notes": "## What's Changed\n* Remove leftover dependency features, permissions, overrides and files by @SidhuK in https://github.com/SidhuK/Glyph/pull/738\n* Keep each board view's lane order when switching views by @SidhuK in https://github.com/SidhuK/Glyph/pull/739\n* Brighten sidebar icons so they sit with their labels in dark mode by @SidhuK in https://github.com/SidhuK/Glyph/pull/740\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.8-alpha.5...v0.9.8-alpha.6",
+  "pub_date": "2026-12-09T04:27:54.875Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC9RckxGbndEU2JCdTczd3FEMzNFb3gvUTBnMmVONlRSMzY4K3VVSDJrdlFxTEc0cDJsZ1hoSSt5L0JIaVFTQkxkanlsczJNS2VXTDVoVUpaeXJOcXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjMyNzI1CWZpbGU6R2x5cGguYXBwLnRhci5negpVNWVmOGd3a0tQaDRPVHdsdVhVODduYzhxY3o3MUlBV0sva0hXY3BxNWxoT05VVE02OHBqSk1OSmlLdEI1SVBmS2dESWw5U1RMVldBRnk0TURGMzVBZz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.5/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHpBZloxRm9HQkkwcElQeUVJckFOSGpGdFJzaTAwRk96S2R0WjdNclIrY1lvaE1FdGc5cTBXOU5DWHpGcGEzUVNraFFYS0lkZzdEb2ZGM0hON2dsL2djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzkwNDY3CWZpbGU6R2x5cGguYXBwLnRhci5nego2bVdidzYzN3FnUndtZ1ZqbktUZUNwa0FrOVJWQ3E1RjlNcDVvVXU2a0M0ZHJmMGQ2TXkvNHN5Z3ZjRHp0emI1NjNXTjZzaHMveUN1UUJyRzlmWThDQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.6/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC9RckxGbndEU2JCdTczd3FEMzNFb3gvUTBnMmVONlRSMzY4K3VVSDJrdlFxTEc0cDJsZ1hoSSt5L0JIaVFTQkxkanlsczJNS2VXTDVoVUpaeXJOcXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjMyNzI1CWZpbGU6R2x5cGguYXBwLnRhci5negpVNWVmOGd3a0tQaDRPVHdsdVhVODduYzhxY3o3MUlBV0sva0hXY3BxNWxoT05VVE02OHBqSk1OSmlLdEI1SVBmS2dESWw5U1RMVldBRnk0TURGMzVBZz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.5/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHpBZloxRm9HQkkwcElQeUVJckFOSGpGdFJzaTAwRk96S2R0WjdNclIrY1lvaE1FdGc5cTBXOU5DWHpGcGEzUVNraFFYS0lkZzdEb2ZGM0hON2dsL2djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzkwNDY3CWZpbGU6R2x5cGguYXBwLnRhci5nego2bVdidzYzN3FnUndtZ1ZqbktUZUNwa0FrOVJWQ3E1RjlNcDVvVXU2a0M0ZHJmMGQ2TXkvNHN5Z3ZjRHp0emI1NjNXTjZzaHMveUN1UUJyRzlmWThDQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.8-alpha.6/Glyph_aarch64.app.tar.gz"
     }
   }
 }
