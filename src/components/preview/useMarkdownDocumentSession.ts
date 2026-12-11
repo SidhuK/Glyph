@@ -450,10 +450,11 @@ export function useMarkdownDocumentSession({
 
 	useLayoutEffect(() => {
 		return () => {
+			flushPendingEdits();
 			if (textRef.current === savedTextRef.current) return;
 			void runAutosave();
 		};
-	}, [runAutosave]);
+	}, [flushPendingEdits, runAutosave]);
 
 	const handleExternalNoteChanged = useCallback(
 		(changedPath: string) => {

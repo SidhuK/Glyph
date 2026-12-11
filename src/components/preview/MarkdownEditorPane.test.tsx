@@ -75,32 +75,62 @@ vi.mock("../../lib/tauriEvents", () => ({
 	useTauriEvent: () => {},
 }));
 
-vi.mock("../editor/NoteInlineEditor", () => ({
-	NoteInlineEditor: ({
-		onChange,
-		mode,
-		pasteMarkdownBehavior,
-	}: {
-		onChange: (nextText: string) => void;
-		mode: "plain" | "rich" | "preview";
-		pasteMarkdownBehavior?: "plain-text" | "smart-markdown";
-	}) => (
-		<button
-			type="button"
-			onClick={() => onChange("latest typed text")}
-			data-paste-markdown-behavior={pasteMarkdownBehavior}
-			data-mode={mode}
-			ref={() => {
-				noteInlineEditorMock({
-					mode,
-					pasteMarkdownBehavior,
-				});
-			}}
-		>
-			Type latest text
-		</button>
-	),
-}));
+vi.mock("../editor/NoteInlineEditor", async () => {
+	const { useLayoutEffect, useRef } = await import("react");
+	return {
+		NoteInlineEditor: ({
+			onChange,
+			onFlushPendingEditsReady,
+			mode,
+			pasteMarkdownBehavior,
+		}: {
+			onChange: (nextText: string) => void;
+			onFlushPendingEditsReady?: (flush: (() => void) | null) => void;
+			mode: "plain" | "rich" | "preview";
+			pasteMarkdownBehavior?: "plain-text" | "smart-markdown";
+		}) => {
+			const bufferedTextRef = useRef<string | null>(null);
+			const flushBufferedText = () => {
+				const bufferedText = bufferedTextRef.current;
+				bufferedTextRef.current = null;
+				if (bufferedText !== null) onChange(bufferedText);
+			};
+			useLayoutEffect(() => {
+				onFlushPendingEditsReady?.(flushBufferedText);
+				return () => {
+					flushBufferedText();
+					onFlushPendingEditsReady?.(null);
+				};
+			});
+			return (
+				<>
+					<button
+						type="button"
+						onClick={() => onChange("latest typed text")}
+						data-paste-markdown-behavior={pasteMarkdownBehavior}
+						data-mode={mode}
+						ref={() => {
+							noteInlineEditorMock({
+								mode,
+								pasteMarkdownBehavior,
+							});
+						}}
+					>
+						Type latest text
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							bufferedTextRef.current = "buffered typed text";
+						}}
+					>
+						Type without syncing
+					</button>
+				</>
+			);
+		},
+	};
+});
 
 vi.mock("../editor/rollover/DailyNoteRollover", () => ({
 	DailyNoteRollover: ({ children }: { children: (actions: null) => ReactNode }) => children(null),
@@ -267,6 +297,35 @@ describe("MarkdownEditorPane", () => {
 		expect(invokeMock).toHaveBeenCalledWith("space_write_text", {
 			path: "notes/first.md",
 			text: "latest typed text",
+			base_mtime_ms: 1,
+		});
+	});
+
+	it("saves an edit the editor still buffers when the pane closes", async () => {
+		await act(async () => {
+			root.render(
+				<MarkdownEditorPane
+					relPath="notes/closing.md"
+					initialDoc={makeDoc("notes/closing.md", "initial text")}
+				/>,
+			);
+		});
+
+		const typeButton = Array.from(container.querySelectorAll("button")).find((button) =>
+			button.textContent?.includes("Type without syncing"),
+		);
+		expect(typeButton).not.toBeNull();
+		await act(async () => {
+			typeButton?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		});
+
+		await act(async () => {
+			root.render(<div />);
+		});
+
+		expect(invokeMock).toHaveBeenCalledWith("space_write_text", {
+			path: "notes/closing.md",
+			text: "buffered typed text",
 			base_mtime_ms: 1,
 		});
 	});
