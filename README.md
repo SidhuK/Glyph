@@ -22,7 +22,7 @@
   <a href="https://discord.gg/cNqrBfFx7D"><strong>Discord</strong></a>
 </p>
 
-![Glyph with the file tree, a note open in the editor, and the AI chat panel](.github/assets/screenshot.png)
+![Glyph with the sidebar, the notes list, a note open in the editor, and the AI chat panel](.github/assets/screenshot.png)
 
 ## Install
 
