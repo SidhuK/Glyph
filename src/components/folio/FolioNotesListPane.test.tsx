@@ -409,6 +409,7 @@ describe("FolioNotesListPane", () => {
 
 		expect(event.defaultPrevented).toBe(true);
 		expect(vi.mocked(onOpenFile)).toHaveBeenCalledWith("Ideas/Sketch.md");
+		expect(prefetchNoteMock).not.toHaveBeenCalledWith("Projects/Roadmap.md");
 		expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest" });
 	});
 });

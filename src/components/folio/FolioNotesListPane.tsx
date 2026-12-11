@@ -385,9 +385,11 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			if (!nextNote) return;
 			scrollNoteIntoView(nextNote.note_path);
 			openNote(nextNote.note_path);
-			const followingNote =
-				sortedNotes[(nextIndex + direction + sortedNotes.length) % sortedNotes.length];
-			if (followingNote?.is_markdown) prefetchNote(followingNote.note_path);
+			const followingIndex = (nextIndex + direction + sortedNotes.length) % sortedNotes.length;
+			const followingNote = sortedNotes[followingIndex];
+			if (followingIndex !== selectedIndex && followingNote?.is_markdown) {
+				prefetchNote(followingNote.note_path);
+			}
 		},
 		[
 			deferredSearchQuery,

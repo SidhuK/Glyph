@@ -17,6 +17,7 @@ export function addRecentFile(path: string, spacePath: string): Promise<void> {
 	return queryClient
 		.getMutationCache()
 		.build(queryClient, {
+			networkMode: "always",
 			mutationFn: (file: { path: string; spacePath: string }) =>
 				addRecentFileToStore(file.path, file.spacePath),
 			onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings", "recent-files"] }),
