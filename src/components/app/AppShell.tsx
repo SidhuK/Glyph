@@ -178,6 +178,10 @@ export function AppShell() {
 	} = useUILayoutContext();
 	const zenModeRef = useRef(zenMode);
 	zenModeRef.current = zenMode;
+	const [settingsEverOpened, setSettingsEverOpened] = useState(settingsOpen);
+	if (settingsOpen && !settingsEverOpened) {
+		setSettingsEverOpened(true);
+	}
 	const communityInviteMounted = Boolean(spacePath) && !zenMode;
 	const communityInviteOpen =
 		useCommunityInviteLaunch({ claim: false }).open && communityInviteMounted;
@@ -1469,7 +1473,7 @@ export function AppShell() {
 					/>
 				</>
 			) : null}
-			{settingsOpen ? (
+			{settingsEverOpened ? (
 				<Suspense fallback={null}>
 					<LazySettingsDialog />
 				</Suspense>
