@@ -985,6 +985,7 @@ interface TauriCommands {
 	diagnostics_export_logs: CommandDef<{ dialog_title: string }, boolean>;
 	menu_take_pending_commands: CommandDef<void, { command_id: string }[]>;
 	set_window_vibrancy_theme: CommandDef<{ theme: string }, void>;
+	trim_idle_memory: CommandDef<void, void>;
 	open_external_markdown_path: CommandDef<{ path: string }, void>;
 	external_markdown_window_path: CommandDef<void, string>;
 	external_markdown_window_rel_path: CommandDef<void, string | null>;

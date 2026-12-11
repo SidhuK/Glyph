@@ -48,8 +48,10 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 core-text = "20"
 window-vibrancy = "0.7"
+objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
 	"std",
 	"NSAlert",
@@ -65,10 +67,20 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 ] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
 	"std",
+	"NSDate",
 	"NSGeometry",
+	"NSSet",
 	"NSString",
 	"NSData",
+	"NSURLCache",
 	"NSUserDefaults",
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+	"WKPreferences",
+	"WKProcessPool",
+	"WKWebView",
+	"WKWebViewConfiguration",
+	"WKWebsiteDataStore",
 ] }
 
 [profile.release]

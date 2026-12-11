@@ -9,6 +9,7 @@ use super::schema::ensure_schema;
 
 const INDEX_DB_VERSION: i32 = 13;
 const WAL_SIZE_LIMIT_BYTES: i64 = 1_048_576;
+const SQLITE_CACHE_SIZE_KIB: i64 = -1024;
 
 fn schema_cache() -> &'static Mutex<HashSet<PathBuf>> {
     static CACHE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
@@ -204,6 +205,10 @@ fn configure_wal(conn: &rusqlite::Connection) -> Result<(), String> {
     // The index is derived and rebuildable; in WAL mode NORMAL stays consistent and skips an fsync per commit.
     conn.pragma_update(None, "synchronous", "NORMAL")
         .map_err(|e| e.to_string())?;
+    conn.pragma_update(None, "cache_size", SQLITE_CACHE_SIZE_KIB)
+        .map_err(|e| e.to_string())?;
+    conn.pragma_update(None, "temp_store", "FILE")
+        .map_err(|e| e.to_string())?;
 
     let db_name = CString::new("main").map_err(|e| e.to_string())?;
     let mut persist_wal = 1i32;
@@ -244,6 +249,12 @@ pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
 pub fn reset_schema_cache() {
     let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
     cache.clear();
+}
+
+pub fn release_sqlite_memory() {
+    unsafe {
+        let _ = rusqlite::ffi::sqlite3_release_memory(i32::MAX);
+    }
 }
 
 pub fn resolve_title_to_id(

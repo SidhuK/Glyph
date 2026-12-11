@@ -142,8 +142,11 @@ pub fn open_external_markdown_window(
     };
 
     #[cfg(target_os = "macos")]
-    if let Err(error) = crate::apply_main_window_vibrancy(&window, None) {
-        tracing::warn!("Failed to apply vibrancy to external markdown window: {error}");
+    {
+        crate::macos_memory::configure_webview(&window);
+        if let Err(error) = crate::apply_main_window_vibrancy(&window, None) {
+            tracing::warn!("Failed to apply vibrancy to external markdown window: {error}");
+        }
     }
 
     window.set_focus().map_err(|error| error.to_string())

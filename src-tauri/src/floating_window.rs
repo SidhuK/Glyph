@@ -101,6 +101,9 @@ fn floating_window(
     // frosted corners with desktop leaking through the rounded clip.
     apply_floating_window_vibrancy(&window)?;
 
+    #[cfg(target_os = "macos")]
+    crate::macos_memory::configure_webview(&window);
+
     Ok(window)
 }
 
@@ -171,6 +174,8 @@ pub(crate) fn hide_floating_window(
 ) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(kind.label()) {
         window.hide().map_err(|error| error.to_string())?;
+        #[cfg(target_os = "macos")]
+        crate::macos_memory::trim_webview_memory(&window);
     }
     Ok(())
 }

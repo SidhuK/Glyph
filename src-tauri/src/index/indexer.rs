@@ -458,6 +458,8 @@ where
     }
 
     tx.commit().map_err(|e| e.to_string())?;
+    drop(conn);
+    super::db::release_sqlite_memory();
     on_progress(count, count);
     Ok(IndexRebuildResult { indexed: count })
 }
@@ -519,6 +521,7 @@ where
         on_progress(note_paths.len() + offset + 1, total);
     }
 
+    super::db::release_sqlite_memory();
     Ok(IndexRebuildResult { indexed })
 }
 

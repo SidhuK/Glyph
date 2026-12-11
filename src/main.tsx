@@ -26,12 +26,12 @@ import {
 	applyUiTypography,
 	applyUiWindowFrame,
 } from "./lib/appearance";
-import { loadMarkdownEditorPane } from "./components/app/prefetchablePanes";
 import { applyCustomThemes } from "./lib/customThemeCss";
 import { type CustomTheme, normalizeCustomThemes } from "./lib/customThemes";
 import { installDiagnosticsForwarding } from "./lib/diagnostics";
 import { isEditorViewMode, setCachedDefaultEditorViewMode } from "./lib/editorMode";
 import { applyEditorHeadingPalette, isHeadingPaletteId } from "./lib/headingPalettes";
+import { installIdleMemoryTrim } from "./lib/idleMemory";
 import { resolveInitialSpace } from "./lib/initialSpace";
 import { queryClient } from "./lib/queryClient";
 import type {
@@ -411,7 +411,7 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 	void syncNativeMenuLabels().catch(() => {});
 	if (windowRoot.settings) applyDocumentAppearance(windowRoot.settings);
 	const root = ReactDOM.createRoot(rootEl);
-	const revealRequestedBeforeFirstRender = revealMainWindow();
+	void revealMainWindow();
 	flushSync(() =>
 		root.render(
 			<React.StrictMode>
@@ -426,10 +426,6 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 			</React.StrictMode>,
 		),
 	);
-	if (windowLabel === MAIN_WINDOW_LABEL) {
-		void revealRequestedBeforeFirstRender
-			.then(() => requestAnimationFrame(() => void loadMarkdownEditorPane()))
-			.catch(() => {});
-	}
+	installIdleMemoryTrim();
 	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

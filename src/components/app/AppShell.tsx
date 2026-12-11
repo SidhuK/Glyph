@@ -71,9 +71,7 @@ import {
 } from "../../utils/path";
 import { onWindowDragMouseDown } from "../../utils/window";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
-import { CommunityInviteDialog } from "../community/CommunityInviteDialog";
 import { useCommunityInviteLaunch } from "../community/useCommunityInvite";
-import { SettingsDialog } from "../settings/SettingsDialog";
 import { CalendarPaletteController, preloadCalendarPalette } from "./CalendarPaletteController";
 import { IndexingNotice } from "./IndexingNotice";
 import { MainContent } from "./MainContent";
@@ -95,6 +93,16 @@ const loadCommandPalette = () =>
 	}));
 
 const LazyCommandPalette = lazy(loadCommandPalette);
+const LazySettingsDialog = lazy(() =>
+	import("../settings/SettingsDialog").then((module) => ({
+		default: module.SettingsDialog,
+	})),
+);
+const LazyCommunityInviteDialog = lazy(() =>
+	import("../community/CommunityInviteDialog").then((module) => ({
+		default: module.CommunityInviteDialog,
+	})),
+);
 
 const SIDEBAR_MIN_WIDTH = 220;
 const SIDEBAR_MAX_WIDTH = 600;
@@ -1461,8 +1469,16 @@ export function AppShell() {
 					/>
 				</>
 			) : null}
-			<SettingsDialog />
-			{communityInviteMounted ? <CommunityInviteDialog /> : null}
+			{settingsOpen ? (
+				<Suspense fallback={null}>
+					<LazySettingsDialog />
+				</Suspense>
+			) : null}
+			{communityInviteMounted ? (
+				<Suspense fallback={null}>
+					<LazyCommunityInviteDialog />
+				</Suspense>
+			) : null}
 		</div>
 	);
 }

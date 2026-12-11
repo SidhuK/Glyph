@@ -14,7 +14,7 @@ import type {
 } from "./tauri";
 import { invoke } from "./tauri";
 
-const NOTE_PREFETCH_GC_TIME_MS = 60 * 1000;
+const NOTE_PREFETCH_GC_TIME_MS = 30 * 1000;
 export const NAVIGATION_STALE_TIME_MS = 5 * 60 * 1000;
 const ALL_DOCS_LIST_LIMIT = 2000;
 const ALL_DOCS_PAGE_SIZE = 48;

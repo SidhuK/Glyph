@@ -24,6 +24,8 @@ mod list_collapse_state;
 #[cfg(target_os = "macos")]
 mod macos_clipboard;
 #[cfg(target_os = "macos")]
+mod macos_memory;
+#[cfg(target_os = "macos")]
 mod macos_webkit_defaults;
 mod menu_manifest;
 mod native_prompt;
@@ -1234,8 +1236,11 @@ fn main_window(app: &tauri::AppHandle) -> Result<(tauri::WebviewWindow, bool), S
     window_geometry::install_host_window_persistence(&window);
 
     #[cfg(target_os = "macos")]
-    if let Err(error) = apply_main_window_vibrancy(&window, None) {
-        warn!("Failed to apply vibrancy to main window: {error}");
+    {
+        macos_memory::configure_webview(&window);
+        if let Err(error) = apply_main_window_vibrancy(&window, None) {
+            warn!("Failed to apply vibrancy to main window: {error}");
+        }
     }
 
     Ok((window, true))
@@ -1701,11 +1706,34 @@ fn set_window_vibrancy_theme(window: tauri::WebviewWindow, theme: String) -> Res
     }
 }
 
+#[tauri::command]
+fn trim_idle_memory(window: tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    macos_memory::trim_webview_memory(&window);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window;
+        index::db::release_sqlite_memory();
+    }
+}
+
 pub fn run() {
     diagnostics::init_tracing();
 
+    let tokio_runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .max_blocking_threads(16)
+        .thread_keep_alive(Duration::from_secs(10))
+        .enable_all()
+        .build()
+        .expect("failed to build tokio runtime");
+    tauri::async_runtime::set(tokio_runtime.handle().clone());
+
     #[cfg(target_os = "macos")]
-    macos_webkit_defaults::configure_continuous_spell_checking();
+    {
+        macos_webkit_defaults::configure_continuous_spell_checking();
+        macos_memory::configure_shared_url_cache();
+    }
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
@@ -1932,6 +1960,7 @@ pub fn run() {
             diagnostics::commands::diagnostics_export_logs,
             menu_take_pending_commands,
             set_window_vibrancy_theme,
+            trim_idle_memory,
             external_markdown::open_external_markdown_path,
             external_markdown::external_markdown_window_path,
             external_markdown::external_markdown_window_rel_path,
