@@ -1,6 +1,6 @@
 import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFileTreeContext, useUILayoutContext } from "../../contexts";
-import { useRecentFiles } from "../../hooks/useRecentFiles";
+import { addRecentFile } from "../../hooks/useRecentFiles";
 import {
 	PRIMARY_EDITOR_PANE_ID,
 	type SplitEditorNode,
@@ -77,7 +77,6 @@ function paneIdForTab(tabs: WorkspaceTab[], tabId: string | null): string {
 
 export function useTabManager(spacePath: string | null) {
 	const { setActiveFilePath } = useFileTreeContext();
-	const { addRecentFile } = useRecentFiles(spacePath, 7);
 	const { setOpenMarkdownTabs, setActiveMarkdownTabPath } = useUILayoutContext();
 
 	const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
@@ -171,7 +170,7 @@ export function useTabManager(spacePath: string | null) {
 				void addRecentFile(nextActiveTab.target, spacePath);
 			}
 		},
-		[addRecentFile, setActiveFilePath, setActiveMarkdownTabPath, setOpenMarkdownTabs, spacePath],
+		[setActiveFilePath, setActiveMarkdownTabPath, setOpenMarkdownTabs, spacePath],
 	);
 
 	const commitTabsChange = useCallback(

@@ -2,7 +2,7 @@ import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { cn } from "@/lib/utils";
 import { Bookmark01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext } from "../../contexts";
 import { nextCollectionName } from "../../lib/database/collection";
@@ -47,6 +47,10 @@ import type { WorkspaceTab } from "./useTabManager";
 export type { Command } from "./commandPaletteHelpers";
 
 const RESULTS_ID = "command-palette-results";
+
+function skipRenderWhileClosed(previous: CommandPaletteProps, next: CommandPaletteProps) {
+	return !previous.open && !next.open;
+}
 
 /** The group whose label names each scope's token. */
 const SCOPE_GROUP: Record<Exclude<PaletteQueryScope, "all">, string> = {
@@ -97,7 +101,7 @@ function flattenFolders(
 	return [...folders].sort((a, b) => a.localeCompare(b));
 }
 
-export function CommandPalette({
+export const CommandPalette = memo(function CommandPalette({
 	open,
 	initialMode = "commands",
 	initialQuery = "",
@@ -802,4 +806,4 @@ export function CommandPalette({
 			</DialogContent>
 		</Dialog>
 	);
-}
+}, skipRenderWhileClosed);

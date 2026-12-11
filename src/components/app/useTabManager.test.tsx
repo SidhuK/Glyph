@@ -20,9 +20,7 @@ vi.mock("../../contexts", () => ({
 }));
 
 vi.mock("../../hooks/useRecentFiles", () => ({
-	useRecentFiles: () => ({
-		addRecentFile: addRecentFileMock,
-	}),
+	addRecentFile: (path: string, spacePath: string) => addRecentFileMock(path, spacePath),
 }));
 
 (

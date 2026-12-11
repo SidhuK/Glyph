@@ -498,6 +498,7 @@ export function AppShell() {
 				await fileTree.openFile(path);
 				return;
 			}
+			if (isMarkdownPath(path)) prefetchNote(path);
 			setActiveDirPath(parentDir(path));
 			openFileTab(path);
 		},

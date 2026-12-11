@@ -1,6 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { AnyExtension, Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
 import { Selection } from "@tiptap/pm/state";
 import {
 	type MouseEvent as ReactMouseEvent,
@@ -88,14 +87,8 @@ function parseAiResponse(
 	markdown: string,
 	unwrapSingleParagraph: boolean,
 ): JSONContent[] {
-	const manager = new MarkdownManager({
-		extensions: editor.extensionManager.extensions,
-		markedOptions: {
-			gfm: true,
-			breaks: false,
-		},
-	});
-	const parsed = manager.parse(preprocessMarkdownForEditor(markdown));
+	if (!editor.markdown) throw new Error("Markdown parser is unavailable.");
+	const parsed = editor.markdown.parse(preprocessMarkdownForEditor(markdown));
 	const content = Array.isArray(parsed.content) ? parsed.content : [];
 	if (unwrapSingleParagraph && content.length === 1 && content[0]?.type === "paragraph") {
 		return Array.isArray(content[0].content) ? content[0].content : [];

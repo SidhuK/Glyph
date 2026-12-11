@@ -1,5 +1,4 @@
 import type { Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
 import { splitYamlFrontmatter } from "../../../lib/notePreview";
 import {
 	BLOCK_MATH_STARTER,
@@ -49,11 +48,8 @@ export function insertMathAndOpen(
 
 function parseTemplateContent(editor: Editor, markdown: string): JSONContent[] {
 	const { body } = splitYamlFrontmatter(markdown);
-	const manager = new MarkdownManager({
-		extensions: editor.extensionManager.extensions,
-		markedOptions: { gfm: true, breaks: false },
-	});
-	const parsed = manager.parse(preprocessMarkdownForEditor(body));
+	if (!editor.markdown) throw new Error("Markdown parser is unavailable.");
+	const parsed = editor.markdown.parse(preprocessMarkdownForEditor(body));
 	const content = Array.isArray(parsed.content) ? parsed.content : [];
 	if (content.length !== 1 || content[0]?.type !== "paragraph") return content;
 	return Array.isArray(content[0].content) ? content[0].content : [];

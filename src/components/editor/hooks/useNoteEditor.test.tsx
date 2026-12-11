@@ -40,9 +40,25 @@ const {
 			};
 		}) => void
 	> = [];
+	const parseMock = vi.fn(() => ({
+		content: [
+			{
+				type: "paragraph",
+				content: [
+					{
+						type: "text",
+						text: "bold",
+						marks: [{ type: "bold" }],
+					},
+				],
+			},
+		],
+	}));
 	const chainCommands = {
 		focus: vi.fn(() => chainCommands),
 		insertContentAt: vi.fn(() => chainCommands),
+		setMeta: vi.fn(() => chainCommands),
+		setContent: vi.fn(() => chainCommands),
 		run: vi.fn(() => true),
 	};
 	const canCommands = {
@@ -53,10 +69,10 @@ const {
 		isActive: vi.fn(() => false),
 		setEditable: vi.fn(),
 		getMarkdown: vi.fn(),
+		markdown: { parse: parseMock },
 		chain: vi.fn(() => chainCommands),
 		can: vi.fn(() => canCommands),
 		commands: {
-			setContent: vi.fn(),
 			setHeadingCollapseEnabled: vi.fn(),
 			setListCollapseEnabled: vi.fn(),
 			setListCollapseKeys: vi.fn(),
@@ -108,20 +124,6 @@ const {
 	};
 	mockEditor.view.state = mockEditor.state;
 	let activeEditor = mockEditor;
-	const parseMock = vi.fn(() => ({
-		content: [
-			{
-				type: "paragraph",
-				content: [
-					{
-						type: "text",
-						text: "bold",
-						marks: [{ type: "bold" }],
-					},
-				],
-			},
-		],
-	}));
 
 	return {
 		canCommands,
@@ -204,12 +206,6 @@ const MARKDOWN_SYNC_DEBOUNCE_MS = 300;
 
 vi.mock("@tauri-apps/plugin-opener", () => ({
 	openUrl: openUrlMock,
-}));
-
-vi.mock("@tiptap/markdown", () => ({
-	MarkdownManager: class {
-		parse = parseMock;
-	},
 }));
 
 vi.mock("@tiptap/react", () => ({
@@ -364,7 +360,6 @@ describe("useNoteEditor", () => {
 		mockEditor.getMarkdown.mockReset();
 		mockEditor.chain.mockClear();
 		mockEditor.can.mockClear();
-		mockEditor.commands.setContent.mockReset();
 		mockEditor.commands.setHeadingCollapseEnabled.mockReset();
 		mockEditor.commands.setListCollapseEnabled.mockReset();
 		mockEditor.commands.setListCollapseKeys.mockReset();
@@ -401,6 +396,8 @@ describe("useNoteEditor", () => {
 		);
 		chainCommands.focus.mockClear();
 		chainCommands.insertContentAt.mockClear();
+		chainCommands.setMeta.mockClear();
+		chainCommands.setContent.mockClear();
 		chainCommands.run.mockReset();
 		chainCommands.run.mockReturnValue(true);
 		canCommands.insertContentAt.mockReset();
@@ -691,7 +688,8 @@ describe("useNoteEditor", () => {
 			root.render(<Harness markdown="changed body" onChange={onChange} />);
 		});
 
-		expect(mockEditor.commands.setContent).toHaveBeenCalledWith("changed body", {
+		expect(chainCommands.setMeta).toHaveBeenCalledWith("addToHistory", false);
+		expect(chainCommands.setContent).toHaveBeenCalledWith("changed body", {
 			contentType: "markdown",
 		});
 		expect(mockEditor.commands.setTextSelection).toHaveBeenCalledWith({
@@ -719,7 +717,8 @@ describe("useNoteEditor", () => {
 			root.render(<Harness markdown="changed body" onChange={onChange} />);
 		});
 
-		expect(mockEditor.commands.setContent).toHaveBeenCalledWith("changed body", {
+		expect(chainCommands.setMeta).toHaveBeenCalledWith("addToHistory", false);
+		expect(chainCommands.setContent).toHaveBeenCalledWith("changed body", {
 			contentType: "markdown",
 		});
 	});

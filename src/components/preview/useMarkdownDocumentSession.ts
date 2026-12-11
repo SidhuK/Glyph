@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { noteDocumentQueryOptions, setPrefetchedNote } from "../../lib/navigationPrefetch";
 import { queryClient } from "../../lib/queryClient";
@@ -114,7 +114,7 @@ export function useMarkdownDocumentSession({
 		};
 	}, []);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		// `initialDoc` is only a seed for a newly opened note. Autosave and file
 		// tree refreshes also produce new cache objects for the *same* note; if
 		// those reset the session while the user kept typing, the text typed
@@ -448,7 +448,7 @@ export function useMarkdownDocumentSession({
 		return () => window.clearTimeout(timer);
 	}, [isDirty, runAutosave]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		return () => {
 			if (textRef.current === savedTextRef.current) return;
 			void runAutosave();

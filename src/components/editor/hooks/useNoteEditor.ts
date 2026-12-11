@@ -1,5 +1,5 @@
 import type { AnyExtension, Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
+import type { MarkdownManager } from "@tiptap/markdown";
 import { useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { i18n } from "../../../i18n";
@@ -347,7 +347,6 @@ export function useNoteEditor({
 	const pendingSelectionRestoreRef = useRef<SelectionSnapshot | null>(null);
 	const editorContentRelPathRef = useRef(relPath);
 	const markdownSyncTimeoutRef = useRef<number | null>(null);
-	const markdownManagerRef = useRef<MarkdownManager | null>(null);
 	const pasteMarkdownBehaviorRef = useRef(pasteMarkdownBehavior);
 	const listCollapseLoadVersionRef = useRef(0);
 	const listCollapseSaveRef = useRef(Promise.resolve());
@@ -387,6 +386,16 @@ export function useNoteEditor({
 		},
 		[attachmentFolderRef, attachmentStorageModeRef],
 	);
+	const onTemplateInsertRequestRef = useRef(onTemplateInsertRequest);
+	onTemplateInsertRequestRef.current = onTemplateInsertRequest;
+	const hasTemplateInsertRequest = onTemplateInsertRequest !== undefined;
+	const requestTemplateInsert = useMemo(
+		() =>
+			hasTemplateInsertRequest
+				? (request: TemplateInsertRequest) => onTemplateInsertRequestRef.current?.(request)
+				: undefined,
+		[hasTemplateInsertRequest],
+	);
 	const extensions = useMemo(
 		() =>
 			createEditorExtensions({
@@ -400,7 +409,7 @@ export function useNoteEditor({
 				onListCollapseToggle: handleListCollapseChange,
 				onMathEditRequest,
 				onPickImages: handlePickImages,
-				onTemplateInsertRequest,
+				onTemplateInsertRequest: requestTemplateInsert,
 				onTaskFieldRequest,
 				placeholder,
 			}),
@@ -413,27 +422,13 @@ export function useNoteEditor({
 			mode,
 			onMathEditRequest,
 			onTaskFieldRequest,
-			onTemplateInsertRequest,
 			peopleMentionsEnabled,
 			placeholder,
+			requestTemplateInsert,
 		],
-	);
-	const markdownManager = useMemo(
-		() =>
-			pasteMarkdownBehavior === "smart-markdown"
-				? new MarkdownManager({
-						extensions,
-						markedOptions: {
-							gfm: true,
-							breaks: false,
-						},
-					})
-				: null,
-		[extensions, pasteMarkdownBehavior],
 	);
 
 	frontmatterRef.current = frontmatter;
-	markdownManagerRef.current = markdownManager;
 	onChangeRef.current = onChange;
 	pasteMarkdownBehaviorRef.current = pasteMarkdownBehavior;
 	relPathRef.current = relPath;
@@ -666,7 +661,7 @@ export function useNoteEditor({
 							from: editorInstance.state.selection.from,
 							to: editorInstance.state.selection.to,
 						};
-						const activeMarkdownManager = markdownManagerRef.current;
+						const activeMarkdownManager = editorInstance.markdown;
 						if (!activeMarkdownManager) return false;
 						const insertableContent = getInsertableMarkdownContent(
 							activeMarkdownManager,
@@ -755,7 +750,7 @@ export function useNoteEditor({
 		editor.commands.setListCollapseEnabled(listCollapseEnabled);
 	}, [editor, listCollapseEnabled]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (!editor || editor.isDestroyed) return;
 		const previousMode = previousModeRef.current;
 		previousModeRef.current = mode;
@@ -768,7 +763,11 @@ export function useNoteEditor({
 		flushMarkdownSync(relPath);
 		suppressUpdateRef.current = true;
 		const snapshot = snapshotFocusedSelection(editor, editorContentRelPathRef.current);
-		editor.commands.setContent(editorBody, { contentType: "markdown" });
+		editor
+			.chain()
+			.setMeta("addToHistory", false)
+			.setContent(editorBody, { contentType: "markdown" })
+			.run();
 		if (snapshot) restoreSelectionSnapshot(editor, snapshot, relPath);
 		editorContentRelPathRef.current = relPath;
 		lastAppliedBodyRef.current = editorBody;
