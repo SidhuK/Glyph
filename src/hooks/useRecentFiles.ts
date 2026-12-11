@@ -13,9 +13,15 @@ interface UseRecentFilesReturn {
 	refreshRecentFiles: () => Promise<void>;
 }
 
-export async function addRecentFile(path: string, spacePath: string): Promise<void> {
-	await addRecentFileToStore(path, spacePath);
-	await queryClient.invalidateQueries({ queryKey: ["settings", "recent-files"] });
+export function addRecentFile(path: string, spacePath: string): Promise<void> {
+	return queryClient
+		.getMutationCache()
+		.build(queryClient, {
+			mutationFn: (file: { path: string; spacePath: string }) =>
+				addRecentFileToStore(file.path, file.spacePath),
+			onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings", "recent-files"] }),
+		})
+		.execute({ path, spacePath });
 }
 
 export function useRecentFiles(currentSpacePath: string | null, limit = 7): UseRecentFilesReturn {
