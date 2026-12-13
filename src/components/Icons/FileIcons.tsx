@@ -7,7 +7,6 @@ import {
 	Csv01Icon,
 	Database as DatabaseIcon,
 	Doc01Icon,
-	Document,
 	DocumentCodeIcon,
 	FileCode as FileCodeIcon,
 	File as FileIcon,
@@ -15,7 +14,6 @@ import {
 	Film as FilmIcon,
 	Hash as HashIcon,
 	HtmlFile01Icon,
-	KanbanIcon,
 	Music as MusicIcon,
 	NoteIcon,
 	Palette as PaletteIcon,
@@ -85,9 +83,6 @@ export const Database = (props: IconProps) => (
 export const Table = (props: IconProps) => (
 	<HugeiconsIcon icon={TableIcon} {...withDefaultIconSize(props)} />
 );
-export const Kanban = (props: IconProps) => (
-	<HugeiconsIcon icon={KanbanIcon} {...withDefaultIconSize(props)} />
-);
 export const Cpu = (props: IconProps) => (
 	<HugeiconsIcon icon={CpuIcon} {...withDefaultIconSize(props)} />
 );
@@ -99,9 +94,6 @@ export const Brush = (props: IconProps) => (
 );
 export const Hash = (props: IconProps) => (
 	<HugeiconsIcon icon={HashIcon} {...withDefaultIconSize(props)} />
-);
-export const Files = (props: IconProps) => (
-	<HugeiconsIcon icon={Document} {...withDefaultIconSize(props)} />
 );
 export const Tags = (props: IconProps) => (
 	<HugeiconsIcon icon={HashIcon} {...withDefaultIconSize(props)} />
