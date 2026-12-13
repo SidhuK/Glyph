@@ -528,6 +528,7 @@ fn is_all_fields(fields: &RowFields) -> bool {
 
 #[derive(Clone, Debug)]
 enum SortKeyValue {
+    Empty,
     Ranked(Option<usize>, String),
     Date(Option<chrono::NaiveDate>),
     DateTime(Option<i64>),
@@ -535,10 +536,39 @@ enum SortKeyValue {
     Text(Option<f64>, String),
 }
 
+impl SortKeyValue {
+    fn fallback_text(&self) -> String {
+        match self {
+            Self::Empty => String::new(),
+            Self::Ranked(_, t) | Self::Text(_, t) => t.clone(),
+            Self::Date(Some(d)) => d.format("%Y-%m-%d").to_string(),
+            Self::Date(None) => String::new(),
+            Self::DateTime(Some(ns)) => ns.to_string(),
+            Self::DateTime(None) => String::new(),
+            Self::Checkbox(Some(true)) => "true".to_string(),
+            Self::Checkbox(Some(false)) => "false".to_string(),
+            Self::Checkbox(None) => String::new(),
+        }
+    }
+
+    fn is_empty_value(&self) -> bool {
+        match self {
+            Self::Empty => true,
+            Self::Ranked(None, t) | Self::Text(None, t) => t.is_empty(),
+            Self::Date(None) | Self::DateTime(None) | Self::Checkbox(None) => true,
+            _ => false,
+        }
+    }
+}
+
 fn build_sort_key(row: &DatabaseRow, column: &DatabaseColumn) -> SortKeyValue {
     let cell = cell_value_from_row(row, column);
     let sort_kind = match column.property_kind.as_deref() {
-        Some(kind @ ("status" | "priority")) if column.column_type == "property" => kind,
+        Some(kind @ ("status" | "priority" | "date" | "datetime" | "checkbox"))
+            if column.column_type == "property" =>
+        {
+            kind
+        }
         _ => cell.kind.as_str(),
     };
     match sort_kind {
@@ -564,7 +594,12 @@ fn build_sort_key(row: &DatabaseRow, column: &DatabaseColumn) -> SortKeyValue {
         "checkbox" => SortKeyValue::Checkbox(cell.value_bool),
         _ => {
             let text = string_cell(&cell);
-            SortKeyValue::Text(parse_sort_number(&text), normalize_text(&text))
+            let normalized = normalize_text(&text);
+            if normalized.is_empty() && cell.value_bool.is_none() && cell.value_list.is_empty() {
+                SortKeyValue::Empty
+            } else {
+                SortKeyValue::Text(parse_sort_number(&text), normalized)
+            }
         }
     }
 }
@@ -576,6 +611,21 @@ fn compare_sort_key(
 ) -> std::cmp::Ordering {
     use std::cmp::Ordering;
     match (left, right) {
+        (SortKeyValue::Empty, SortKeyValue::Empty) => Ordering::Equal,
+        (SortKeyValue::Empty, other) => {
+            if other.is_empty_value() {
+                Ordering::Equal
+            } else {
+                order_for_direction(Ordering::Less, descending)
+            }
+        }
+        (other, SortKeyValue::Empty) => {
+            if other.is_empty_value() {
+                Ordering::Equal
+            } else {
+                order_for_direction(Ordering::Greater, descending)
+            }
+        }
         (SortKeyValue::Ranked(lr, lt), SortKeyValue::Ranked(rr, rt)) => match (lr, rr) {
             (Some(a), Some(b)) => order_for_direction(a.cmp(b).then_with(|| lt.cmp(rt)), descending),
             (Some(_), None) => Ordering::Less,
@@ -616,7 +666,7 @@ fn compare_sort_key(
             (None, Some(_)) => order_for_direction(Ordering::Greater, descending),
             (None, None) => order_for_direction(lt.cmp(rt), descending),
         },
-        _ => Ordering::Equal,
+        (l, r) => order_for_direction(l.fallback_text().cmp(&r.fallback_text()), descending),
     }
 }
 
