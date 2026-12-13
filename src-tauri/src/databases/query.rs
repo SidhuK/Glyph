@@ -528,7 +528,6 @@ fn is_all_fields(fields: &RowFields) -> bool {
 
 #[derive(Clone, Debug)]
 enum SortKeyValue {
-    Empty,
     Ranked(Option<usize>, String),
     Date(Option<chrono::NaiveDate>),
     DateTime(Option<i64>),
@@ -537,26 +536,16 @@ enum SortKeyValue {
 }
 
 impl SortKeyValue {
-    fn fallback_text(&self) -> String {
+    fn bucket_rank(&self) -> u8 {
         match self {
-            Self::Empty => String::new(),
-            Self::Ranked(_, t) | Self::Text(_, t) => t.clone(),
-            Self::Date(Some(d)) => d.format("%Y-%m-%d").to_string(),
-            Self::Date(None) => String::new(),
-            Self::DateTime(Some(ns)) => ns.to_string(),
-            Self::DateTime(None) => String::new(),
-            Self::Checkbox(Some(true)) => "true".to_string(),
-            Self::Checkbox(Some(false)) => "false".to_string(),
-            Self::Checkbox(None) => String::new(),
-        }
-    }
-
-    fn is_empty_value(&self) -> bool {
-        match self {
-            Self::Empty => true,
-            Self::Ranked(None, t) | Self::Text(None, t) => t.is_empty(),
-            Self::Date(None) | Self::DateTime(None) | Self::Checkbox(None) => true,
-            _ => false,
+            Self::Ranked(_, _) => 0,
+            Self::Text(Some(_), _) => 1,
+            Self::Text(None, text) if text.is_empty() => 2,
+            Self::Date(None) | Self::DateTime(None) | Self::Checkbox(None) => 2,
+            Self::Text(None, _) => 3,
+            Self::Date(Some(_)) => 4,
+            Self::DateTime(Some(_)) => 5,
+            Self::Checkbox(Some(_)) => 6,
         }
     }
 }
@@ -594,12 +583,7 @@ fn build_sort_key(row: &DatabaseRow, column: &DatabaseColumn) -> SortKeyValue {
         "checkbox" => SortKeyValue::Checkbox(cell.value_bool),
         _ => {
             let text = string_cell(&cell);
-            let normalized = normalize_text(&text);
-            if normalized.is_empty() && cell.value_bool.is_none() && cell.value_list.is_empty() {
-                SortKeyValue::Empty
-            } else {
-                SortKeyValue::Text(parse_sort_number(&text), normalized)
-            }
+            SortKeyValue::Text(parse_sort_number(&text), normalize_text(&text))
         }
     }
 }
@@ -611,21 +595,6 @@ fn compare_sort_key(
 ) -> std::cmp::Ordering {
     use std::cmp::Ordering;
     match (left, right) {
-        (SortKeyValue::Empty, SortKeyValue::Empty) => Ordering::Equal,
-        (SortKeyValue::Empty, other) => {
-            if other.is_empty_value() {
-                Ordering::Equal
-            } else {
-                order_for_direction(Ordering::Less, descending)
-            }
-        }
-        (other, SortKeyValue::Empty) => {
-            if other.is_empty_value() {
-                Ordering::Equal
-            } else {
-                order_for_direction(Ordering::Greater, descending)
-            }
-        }
         (SortKeyValue::Ranked(lr, lt), SortKeyValue::Ranked(rr, rt)) => match (lr, rr) {
             (Some(a), Some(b)) => order_for_direction(a.cmp(b).then_with(|| lt.cmp(rt)), descending),
             (Some(_), None) => Ordering::Less,
@@ -637,36 +606,24 @@ fn compare_sort_key(
                 (true, true) => Ordering::Equal,
             },
         },
-        (SortKeyValue::Date(l), SortKeyValue::Date(r)) => order_for_direction(
-            match (l, r) {
-                (Some(a), Some(b)) => a.cmp(b),
-                (Some(_), None) => Ordering::Greater,
-                (None, Some(_)) => Ordering::Less,
-                (None, None) => Ordering::Equal,
-            },
-            descending,
-        ),
-        (SortKeyValue::DateTime(l), SortKeyValue::DateTime(r)) => order_for_direction(
-            match (l, r) {
-                (Some(a), Some(b)) => a.cmp(b),
-                (Some(_), None) => Ordering::Greater,
-                (None, Some(_)) => Ordering::Less,
-                (None, None) => Ordering::Equal,
-            },
-            descending,
-        ),
-        (SortKeyValue::Checkbox(l), SortKeyValue::Checkbox(r)) => {
-            order_for_direction(l.cmp(r), descending)
+        (SortKeyValue::Date(Some(a)), SortKeyValue::Date(Some(b))) => {
+            order_for_direction(a.cmp(b), descending)
         }
-        (SortKeyValue::Text(ln, lt), SortKeyValue::Text(rn, rt)) => match (ln, rn) {
-            (Some(a), Some(b)) => {
-                order_for_direction(a.total_cmp(b).then_with(|| lt.cmp(rt)), descending)
-            }
-            (Some(_), None) => order_for_direction(Ordering::Less, descending),
-            (None, Some(_)) => order_for_direction(Ordering::Greater, descending),
-            (None, None) => order_for_direction(lt.cmp(rt), descending),
-        },
-        (l, r) => order_for_direction(l.fallback_text().cmp(&r.fallback_text()), descending),
+        (SortKeyValue::DateTime(Some(a)), SortKeyValue::DateTime(Some(b))) => {
+            order_for_direction(a.cmp(b), descending)
+        }
+        (SortKeyValue::Checkbox(Some(a)), SortKeyValue::Checkbox(Some(b))) => {
+            order_for_direction(a.cmp(b), descending)
+        }
+        (SortKeyValue::Text(Some(a), lt), SortKeyValue::Text(Some(b), rt)) => {
+            order_for_direction(a.total_cmp(b).then_with(|| lt.cmp(rt)), descending)
+        }
+        (SortKeyValue::Text(None, lt), SortKeyValue::Text(None, rt))
+            if !lt.is_empty() && !rt.is_empty() =>
+        {
+            order_for_direction(lt.cmp(rt), descending)
+        }
+        (l, r) => order_for_direction(l.bucket_rank().cmp(&r.bucket_rank()), descending),
     }
 }
 
