@@ -102,7 +102,26 @@ impl SpaceChange {
     }
 }
 
+fn space_path_for_structural_change(change: &SpaceChange) -> Option<&str> {
+    match change {
+        SpaceChange::Content { .. } => None,
+        SpaceChange::Create { space_path, .. }
+        | SpaceChange::Remove { space_path, .. }
+        | SpaceChange::Rename { space_path, .. } => Some(space_path.as_str()),
+        SpaceChange::Batch {
+            space_path,
+            changes,
+        } => changes
+            .iter()
+            .any(|item| !matches!(item, SpaceChange::Content { .. }))
+            .then_some(space_path.as_str()),
+    }
+}
+
 pub fn emit_changed(app: &AppHandle, window_label: &str, change: &SpaceChange) {
+    if let Some(space_path) = space_path_for_structural_change(change) {
+        crate::space_fs::link_ops::invalidate_link_catalog(Path::new(space_path));
+    }
     let _ = app.emit_to(window_label, CHANGED_EVENT, change);
     if shares_main_space_session(window_label) {
         let _ = app.emit_to(MAIN_WINDOW_LABEL, CHANGED_EVENT, change);

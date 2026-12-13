@@ -57,15 +57,79 @@ fn json<T: serde::Serialize>(value: &T) -> Result<String, String> {
     serde_json::to_string(value).map_err(|e| e.to_string())
 }
 
-pub(crate) fn reindex_note_checklist_items(
+pub(crate) struct ParsedChecklistItem {
+    pub start: usize,
+    pub indent: usize,
+    pub status: String,
+    pub status_kind: &'static str,
+    pub text: String,
+    pub title: String,
+    pub heading: Option<String>,
+    pub due: Option<String>,
+    pub priority: Option<u8>,
+    pub completion: Option<String>,
+    pub cancelled: Option<String>,
+    pub tags_json: String,
+    pub invalid_json: String,
+    pub parent_start: Option<usize>,
+}
+
+pub(crate) struct ParsedNoteChecklists {
+    pub items: Vec<ParsedChecklistItem>,
+    pub note_tags_json: String,
+    pub total: u32,
+    pub completed: u32,
+}
+
+pub(crate) fn parse_note_checklist_items(markdown: &str) -> Result<ParsedNoteChecklists, String> {
+    let lines = markdown_lines(markdown);
+    let raw_items = checklist_items_in(&lines);
+    let (total, completed) = summarize_items(&raw_items);
+    if raw_items.is_empty() {
+        return Ok(ParsedNoteChecklists {
+            items: Vec::new(),
+            note_tags_json: "[]".to_string(),
+            total,
+            completed,
+        });
+    }
+    let note_tags_json = json(&note_frontmatter_tags(markdown))?;
+    let mut parsed = Vec::with_capacity(raw_items.len());
+    for item in raw_items.iter().filter(|item| !item.moved) {
+        let details = task_details(markdown, item);
+        parsed.push(ParsedChecklistItem {
+            start: item.start,
+            indent: item.indent,
+            status: item.status.to_string(),
+            status_kind: item.status_kind.as_str(),
+            text: item.text.clone(),
+            title: details.title,
+            heading: item.heading.clone(),
+            due: details.due,
+            priority: details.priority,
+            completion: details.completion,
+            cancelled: details.cancelled,
+            tags_json: json(&details.tags)?,
+            invalid_json: json(&details.invalid)?,
+            parent_start: item.parent.map(|parent| raw_items[parent].start),
+        });
+    }
+    Ok(ParsedNoteChecklists {
+        items: parsed,
+        note_tags_json,
+        total,
+        completed,
+    })
+}
+
+pub(crate) fn insert_parsed_checklist_items(
     conn: &Connection,
     note_id: &str,
-    markdown: &str,
-) -> Result<(u32, u32), String> {
-    let lines = markdown_lines(markdown);
-    let items = checklist_items_in(&lines);
-    conn.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    parsed: &ParsedNoteChecklists,
+) -> Result<(), String> {
+    if parsed.items.is_empty() {
+        return Ok(());
+    }
     let mut stmt = conn
         .prepare_cached(
             "INSERT INTO checklist_items(
@@ -74,28 +138,41 @@ pub(crate) fn reindex_note_checklist_items(
              ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .map_err(|e| e.to_string())?;
-    let note_tags = json(&note_frontmatter_tags(markdown))?;
-    for item in items.iter().filter(|item| !item.moved) {
-        let details = task_details(markdown, item);
+    for item in &parsed.items {
         stmt.execute(rusqlite::params![
             note_id,
             item.start,
             item.indent,
-            item.status.to_string(),
-            item.status_kind.as_str(),
+            item.status,
+            item.status_kind,
             item.text,
-            details.title,
+            item.title,
             item.heading,
-            details.due,
-            details.priority,
-            details.completion,
-            details.cancelled,
-            json(&details.tags)?,
-            note_tags,
-            json(&details.invalid)?,
-            item.parent.map(|parent| items[parent].start),
+            item.due,
+            item.priority,
+            item.completion,
+            item.cancelled,
+            item.tags_json,
+            parsed.note_tags_json,
+            item.invalid_json,
+            item.parent_start,
         ])
         .map_err(|e| e.to_string())?;
     }
-    Ok(summarize_items(&items))
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn reindex_note_checklist_items(
+    conn: &Connection,
+    note_id: &str,
+    markdown: &str,
+) -> Result<(u32, u32), String> {
+    let parsed = parse_note_checklist_items(markdown)?;
+    let mut del = conn
+        .prepare_cached("DELETE FROM checklist_items WHERE note_id = ?")
+        .map_err(|e| e.to_string())?;
+    del.execute([note_id]).map_err(|e| e.to_string())?;
+    insert_parsed_checklist_items(conn, note_id, &parsed)?;
+    Ok((parsed.total, parsed.completed))
 }

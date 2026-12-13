@@ -1,15 +1,313 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{State, WebviewWindow};
 
 use crate::{paths, space::SpaceState, utils};
 
 use super::link_rewrite::percent_decode_utf8;
 
+const LINK_CATALOG_TTL: Duration = Duration::from_secs(2);
+const LINK_CATALOG_LIMIT: usize = 100_000;
+
 #[derive(Clone)]
-struct FileEntry {
+pub(crate) struct FileEntry {
+    pub(crate) rel_path: String,
+    pub(crate) is_markdown: bool,
+}
+
+pub(crate) struct IndexedSuggestEntry {
     rel_path: String,
     is_markdown: bool,
+    is_pdf: bool,
+    is_image: bool,
+    title: String,
+    title_norm: String,
+    path_norm: String,
+    stripped_norm: String,
+}
+
+pub(crate) struct LinkCatalog {
+    created_at: Instant,
+    suggest_entries: Vec<IndexedSuggestEntry>,
+    all_by_path_lower: HashMap<String, String>,
+    standard_by_path_lower: HashMap<String, String>,
+    standard_by_basename_lower: HashMap<String, Option<String>>,
+    md_by_rel_no_ext_lower: HashMap<String, String>,
+    md_by_title_lower: HashMap<String, String>,
+    image_by_path_lower: HashMap<String, String>,
+    image_by_basename_lower: HashMap<String, Option<String>>,
+    image_by_stem_lower: HashMap<String, Option<String>>,
+}
+
+impl LinkCatalog {
+    pub(crate) fn from_entries(entries: Vec<FileEntry>) -> Self {
+        let cap = entries.len();
+        let mut suggest_entries = Vec::with_capacity(cap);
+        let mut all_by_path_lower = HashMap::with_capacity(cap);
+        let mut standard_by_path_lower = HashMap::with_capacity(cap);
+        let mut standard_by_basename_lower: HashMap<String, Option<String>> =
+            HashMap::with_capacity(cap);
+        let mut md_by_rel_no_ext_lower = HashMap::with_capacity(cap);
+        let mut md_by_title_lower = HashMap::with_capacity(cap);
+        let mut image_by_path_lower = HashMap::new();
+        let mut image_by_basename_lower: HashMap<String, Option<String>> = HashMap::new();
+        let mut image_by_stem_lower: HashMap<String, Option<String>> = HashMap::new();
+
+        for entry in entries {
+            let norm_path_lower = normalize_path(&entry.rel_path).to_lowercase();
+            all_by_path_lower
+                .entry(norm_path_lower.clone())
+                .or_insert_with(|| entry.rel_path.clone());
+
+            let is_pdf = is_pdf_rel_path(&entry.rel_path);
+            let is_image = is_image_rel_path(&entry.rel_path);
+            let is_standard = entry.is_markdown || is_pdf || is_image;
+
+            if is_standard {
+                standard_by_path_lower
+                    .entry(norm_path_lower.clone())
+                    .or_insert_with(|| entry.rel_path.clone());
+                let base_lower = basename(&entry.rel_path).to_lowercase();
+                standard_by_basename_lower
+                    .entry(base_lower)
+                    .and_modify(|slot| *slot = None)
+                    .or_insert_with(|| Some(entry.rel_path.clone()));
+            }
+
+            let title = title_from_rel(&entry.rel_path);
+            let title_norm = normalize(&title);
+            let path_norm = normalize(&entry.rel_path);
+            let stripped_norm = if path_norm.ends_with(".md") {
+                path_norm[..path_norm.len().saturating_sub(3)].to_string()
+            } else {
+                path_norm.clone()
+            };
+
+            if entry.is_markdown {
+                let rel_no_ext = normalize(entry.rel_path.trim_end_matches(".md"));
+                md_by_rel_no_ext_lower
+                    .entry(rel_no_ext)
+                    .or_insert_with(|| entry.rel_path.clone());
+                md_by_title_lower
+                    .entry(title_norm.clone())
+                    .or_insert_with(|| entry.rel_path.clone());
+            }
+
+            if is_image {
+                image_by_path_lower
+                    .entry(norm_path_lower)
+                    .or_insert_with(|| entry.rel_path.clone());
+                let base_lower = basename(&entry.rel_path).to_lowercase();
+                image_by_basename_lower
+                    .entry(base_lower)
+                    .and_modify(|slot| *slot = None)
+                    .or_insert_with(|| Some(entry.rel_path.clone()));
+                let stem_lower = basename_without_extension(&entry.rel_path).to_lowercase();
+                image_by_stem_lower
+                    .entry(stem_lower)
+                    .and_modify(|slot| *slot = None)
+                    .or_insert_with(|| Some(entry.rel_path.clone()));
+            }
+
+            suggest_entries.push(IndexedSuggestEntry {
+                rel_path: entry.rel_path,
+                is_markdown: entry.is_markdown,
+                is_pdf,
+                is_image,
+                title,
+                title_norm,
+                path_norm,
+                stripped_norm,
+            });
+        }
+
+        Self {
+            created_at: Instant::now(),
+            suggest_entries,
+            all_by_path_lower,
+            standard_by_path_lower,
+            standard_by_basename_lower,
+            md_by_rel_no_ext_lower,
+            md_by_title_lower,
+            image_by_path_lower,
+            image_by_basename_lower,
+            image_by_stem_lower,
+        }
+    }
+
+    pub(crate) fn resolve_standard_wikilink(&self, target: &str) -> Option<String> {
+        let raw = target
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .split('|')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .replace('\\', "/");
+        if raw.is_empty() {
+            return None;
+        }
+
+        let pre_normalized = raw.trim_start_matches("./");
+        let is_explicit_path = pre_normalized.starts_with('/') || pre_normalized.contains('/');
+        let normalized = normalize_segments(pre_normalized)?;
+        if normalized.is_empty() {
+            return None;
+        }
+
+        if is_explicit_path {
+            let path_query = normalized.trim_start_matches('/').to_lowercase();
+            if let Some(hit) = self.standard_by_path_lower.get(&path_query) {
+                return Some(hit.clone());
+            }
+            if !utils::has_explicit_file_extension(&path_query) {
+                let markdown_query = format!("{path_query}.md");
+                return self.standard_by_path_lower.get(&markdown_query).cloned();
+            }
+            return None;
+        }
+
+        let file_name_query = normalized.trim_start_matches('/');
+        if utils::has_explicit_file_extension(file_name_query) {
+            return self
+                .standard_by_basename_lower
+                .get(&file_name_query.to_lowercase())
+                .and_then(|v| v.clone());
+        }
+
+        let lowered = normalize(file_name_query);
+        if let Some(hit) = self.md_by_rel_no_ext_lower.get(&lowered) {
+            return Some(hit.clone());
+        }
+        if let Some(hit) = self.md_by_title_lower.get(&lowered) {
+            return Some(hit.clone());
+        }
+        let suffix = format!("/{lowered}");
+        self.suggest_entries
+            .iter()
+            .find(|entry| entry.is_markdown && entry.stripped_norm.ends_with(&suffix))
+            .map(|entry| entry.rel_path.clone())
+    }
+
+    pub(crate) fn resolve_image_wikilink(&self, target: &str) -> Option<String> {
+        let encoded_raw = target
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .split('|')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .replace('\\', "/");
+        let raw = percent_decode_utf8(&encoded_raw).unwrap_or(encoded_raw);
+        if raw.is_empty() {
+            return None;
+        }
+
+        let pre_normalized = raw.trim_start_matches("./");
+        let is_explicit_path = pre_normalized.starts_with('/') || pre_normalized.contains('/');
+        let normalized = normalize_segments(pre_normalized)?;
+        if normalized.is_empty() {
+            return None;
+        }
+
+        if is_explicit_path {
+            let path_query = normalized.trim_start_matches('/').to_lowercase();
+            return self.image_by_path_lower.get(&path_query).cloned();
+        }
+
+        let file_name_query = normalized.trim_start_matches('/');
+        let key = file_name_query.to_lowercase();
+        if let Some(slot) = self.image_by_basename_lower.get(&key) {
+            return slot.clone();
+        }
+
+        if utils::has_explicit_file_extension(file_name_query) {
+            return None;
+        }
+
+        self.image_by_stem_lower
+            .get(&key)
+            .and_then(|slot| slot.clone())
+    }
+
+    pub(crate) fn resolve_markdown_link(&self, source_path: &str, href: &str) -> Option<String> {
+        let encoded_raw = href
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .replace('\\', "/");
+        let raw = percent_decode_utf8(&encoded_raw).unwrap_or(encoded_raw);
+        if raw.is_empty() || raw.starts_with("http://") || raw.starts_with("https://") {
+            return None;
+        }
+        let source_dir = parent_dir(source_path);
+        let normalized_raw = raw.trim_start_matches("./");
+        let mut candidates = Vec::<String>::new();
+        if raw.starts_with('/') {
+            candidates.push(normalize_segments(&raw)?);
+        } else {
+            if let Some(candidate) = normalize_segments(&format!("{source_dir}/{normalized_raw}")) {
+                candidates.push(candidate);
+            }
+            if let Some(candidate) = normalize_segments(normalized_raw) {
+                candidates.push(candidate);
+            }
+            if candidates.is_empty() {
+                return None;
+            }
+        }
+        let mut expanded = candidates.clone();
+        for candidate in &candidates {
+            if !candidate.to_lowercase().ends_with(".md") {
+                expanded.push(format!("{candidate}.md"));
+            }
+        }
+        for candidate in expanded {
+            let key = candidate.trim_matches('/').to_lowercase();
+            if let Some(hit) = self.all_by_path_lower.get(&key) {
+                return Some(hit.clone());
+            }
+        }
+        None
+    }
+}
+
+fn link_catalog_cache() -> &'static Mutex<HashMap<PathBuf, Arc<LinkCatalog>>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, Arc<LinkCatalog>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub(crate) fn invalidate_link_catalog(root: &Path) {
+    let mut cache = link_catalog_cache()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    cache.remove(root);
+}
+
+pub(crate) fn cached_link_catalog(root: &Path) -> Result<Arc<LinkCatalog>, String> {
+    {
+        let cache = link_catalog_cache()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if let Some(existing) = cache.get(root) {
+            if existing.created_at.elapsed() < LINK_CATALOG_TTL {
+                return Ok(Arc::clone(existing));
+            }
+        }
+    }
+    let entries = list_files(root, false, LINK_CATALOG_LIMIT)?;
+    let catalog = Arc::new(LinkCatalog::from_entries(entries));
+    let mut cache = link_catalog_cache()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    cache.insert(root.to_path_buf(), Arc::clone(&catalog));
+    Ok(catalog)
 }
 
 #[derive(Serialize)]
@@ -110,7 +408,7 @@ fn relative_path(from_dir: &str, to_path: &str) -> String {
     }
 }
 
-fn list_files(root: &Path, markdown_only: bool, limit: usize) -> Result<Vec<FileEntry>, String> {
+pub(crate) fn list_files(root: &Path, markdown_only: bool, limit: usize) -> Result<Vec<FileEntry>, String> {
     let mut out: Vec<FileEntry> = Vec::new();
     let mut stack: Vec<PathBuf> = vec![PathBuf::new()];
     while let Some(rel_dir) = stack.pop() {
@@ -165,161 +463,14 @@ fn is_pdf_rel_path(path: &str) -> bool {
     utils::is_pdf_path(path)
 }
 
-fn is_standard_wikilink_rel_path(entry: &FileEntry) -> bool {
-    entry.is_markdown || is_pdf_rel_path(&entry.rel_path) || is_image_rel_path(&entry.rel_path)
-}
-
-fn choose_unambiguous_match(matches: Vec<String>) -> Option<String> {
-    match matches.len() {
-        1 => matches.into_iter().next(),
-        _ => None,
-    }
-}
-
+#[cfg(test)]
 fn resolve_image_wikilink_target(entries: &[FileEntry], target: &str) -> Option<String> {
-    let encoded_raw = target
-        .split('#')
-        .next()
-        .unwrap_or("")
-        .split('|')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .replace('\\', "/");
-    let raw = percent_decode_utf8(&encoded_raw).unwrap_or(encoded_raw);
-    if raw.is_empty() {
-        return None;
-    }
-
-    let pre_normalized = raw.trim_start_matches("./");
-    let is_explicit_path = pre_normalized.starts_with('/') || pre_normalized.contains('/');
-    let normalized = normalize_segments(pre_normalized)?;
-    if normalized.is_empty() {
-        return None;
-    }
-
-    let image_entries = entries
-        .iter()
-        .filter(|entry| is_image_rel_path(&entry.rel_path))
-        .collect::<Vec<_>>();
-
-    let explicit_path_query = if is_explicit_path {
-        Some(normalized.trim_start_matches('/').to_string())
-    } else {
-        None
-    };
-
-    if let Some(path_query) = explicit_path_query {
-        if let Some(hit) = image_entries
-            .iter()
-            .find(|entry| normalize_path(&entry.rel_path).eq_ignore_ascii_case(&path_query))
-        {
-            return Some(hit.rel_path.clone());
-        }
-        return None;
-    }
-
-    let file_name_query = normalized.trim_start_matches('/');
-    let exact_name_matches = image_entries
-        .iter()
-        .filter(|entry| basename(&entry.rel_path).eq_ignore_ascii_case(file_name_query))
-        .map(|entry| entry.rel_path.clone())
-        .collect::<Vec<_>>();
-    if !exact_name_matches.is_empty() {
-        return choose_unambiguous_match(exact_name_matches);
-    }
-
-    if utils::has_explicit_file_extension(file_name_query) {
-        return None;
-    }
-
-    let stem_matches = image_entries
-        .iter()
-        .filter(|entry| {
-            basename_without_extension(&entry.rel_path).eq_ignore_ascii_case(file_name_query)
-        })
-        .map(|entry| entry.rel_path.clone())
-        .collect::<Vec<_>>();
-    choose_unambiguous_match(stem_matches)
+    LinkCatalog::from_entries(entries.to_vec()).resolve_image_wikilink(target)
 }
 
+#[cfg(test)]
 fn resolve_standard_wikilink_target(entries: &[FileEntry], target: &str) -> Option<String> {
-    let raw = target
-        .split('#')
-        .next()
-        .unwrap_or("")
-        .split('|')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .replace('\\', "/");
-    if raw.is_empty() {
-        return None;
-    }
-
-    let pre_normalized = raw.trim_start_matches("./");
-    let is_explicit_path = pre_normalized.starts_with('/') || pre_normalized.contains('/');
-    let normalized = normalize_segments(pre_normalized)?;
-    if normalized.is_empty() {
-        return None;
-    }
-
-    let link_entries = entries
-        .iter()
-        .filter(|entry| is_standard_wikilink_rel_path(entry))
-        .collect::<Vec<_>>();
-
-    if is_explicit_path {
-        let path_query = normalized.trim_start_matches('/').to_string();
-        if let Some(hit) = link_entries
-            .iter()
-            .find(|entry| normalize_path(&entry.rel_path).eq_ignore_ascii_case(&path_query))
-        {
-            return Some(hit.rel_path.clone());
-        }
-        if !utils::has_explicit_file_extension(&path_query) {
-            let markdown_query = format!("{path_query}.md");
-            return link_entries
-                .iter()
-                .find(|entry| normalize_path(&entry.rel_path).eq_ignore_ascii_case(&markdown_query))
-                .map(|entry| entry.rel_path.clone());
-        }
-        return None;
-    }
-
-    let file_name_query = normalized.trim_start_matches('/');
-    if utils::has_explicit_file_extension(file_name_query) {
-        let matches = link_entries
-            .iter()
-            .filter(|entry| basename(&entry.rel_path).eq_ignore_ascii_case(file_name_query))
-            .map(|entry| entry.rel_path.clone())
-            .collect::<Vec<_>>();
-        return choose_unambiguous_match(matches);
-    }
-
-    let lowered = normalize(file_name_query);
-    let markdown_entries = link_entries
-        .iter()
-        .filter(|entry| entry.is_markdown)
-        .collect::<Vec<_>>();
-    if let Some(hit) = markdown_entries
-        .iter()
-        .find(|entry| normalize(entry.rel_path.trim_end_matches(".md")) == lowered)
-    {
-        return Some(hit.rel_path.clone());
-    }
-    if let Some(hit) = markdown_entries
-        .iter()
-        .find(|entry| normalize(&title_from_rel(&entry.rel_path)) == lowered)
-    {
-        return Some(hit.rel_path.clone());
-    }
-    if let Some(hit) = markdown_entries.iter().find(|entry| {
-        normalize(entry.rel_path.trim_end_matches(".md")).ends_with(&format!("/{lowered}"))
-    }) {
-        return Some(hit.rel_path.clone());
-    }
-    None
+    LinkCatalog::from_entries(entries.to_vec()).resolve_standard_wikilink(target)
 }
 
 #[derive(Serialize)]
@@ -354,11 +505,12 @@ pub async fn space_read_wiki_embeds_batch(
     let root = state.root_for_window(&window)?;
     let read_root = root.clone();
     let documents = tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&read_root, false, 80_000)?;
+        let catalog = cached_link_catalog(&read_root)?;
         let documents = targets
             .into_iter()
             .map(|target| {
-                let Some(path) = resolve_standard_wikilink_target(&entries, &target)
+                let Some(path) = catalog
+                    .resolve_standard_wikilink(&target)
                     .filter(|path| utils::is_markdown_path(Path::new(path)))
                 else {
                     return WikiEmbedDocument::Missing { target };
@@ -379,7 +531,6 @@ pub async fn space_read_wiki_embeds_batch(
     Ok(documents)
 }
 
-/// The targets among `targets` that resolve to no file, without reading any note contents.
 #[tauri::command]
 pub async fn space_missing_wikilinks_batch(
     window: WebviewWindow,
@@ -389,11 +540,11 @@ pub async fn space_missing_wikilinks_batch(
     let root = state.root_for_window(&window)?;
     let read_root = root.clone();
     let missing = tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&read_root, false, 80_000)?;
+        let catalog = cached_link_catalog(&read_root)?;
         Ok::<_, String>(
             targets
                 .into_iter()
-                .filter(|target| resolve_standard_wikilink_target(&entries, target).is_none())
+                .filter(|target| catalog.resolve_standard_wikilink(target).is_none())
                 .collect::<Vec<_>>(),
         )
     })
@@ -413,8 +564,8 @@ pub async fn space_resolve_wikilink(
 ) -> Result<Option<String>, String> {
     let root = state.root_for_window(&window)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&root, false, 80_000)?;
-        Ok(resolve_standard_wikilink_target(&entries, &target))
+        let catalog = cached_link_catalog(&root)?;
+        Ok(catalog.resolve_standard_wikilink(&target))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -428,8 +579,8 @@ pub async fn space_resolve_image_wikilink(
 ) -> Result<Option<String>, String> {
     let root = state.root_for_window(&window)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&root, false, 80_000)?;
-        Ok(resolve_image_wikilink_target(&entries, &target))
+        let catalog = cached_link_catalog(&root)?;
+        Ok(catalog.resolve_image_wikilink(&target))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -444,59 +595,11 @@ pub async fn space_resolve_markdown_link(
 ) -> Result<Option<String>, String> {
     let root = state.root_for_window(&window)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&root, false, 80_000)?;
-        Ok(resolve_markdown_link_target(&entries, &source_path, &href))
+        let catalog = cached_link_catalog(&root)?;
+        Ok(catalog.resolve_markdown_link(&source_path, &href))
     })
     .await
     .map_err(|e| e.to_string())?
-}
-
-fn resolve_markdown_link_target(
-    entries: &[FileEntry],
-    source_path: &str,
-    href: &str,
-) -> Option<String> {
-    let encoded_raw = href
-        .split('#')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .replace('\\', "/");
-    let raw = percent_decode_utf8(&encoded_raw).unwrap_or(encoded_raw);
-    if raw.is_empty() || raw.starts_with("http://") || raw.starts_with("https://") {
-        return None;
-    }
-    let source_dir = parent_dir(source_path);
-    let normalized_raw = raw.trim_start_matches("./");
-    let mut candidates = Vec::<String>::new();
-    if raw.starts_with('/') {
-        candidates.push(normalize_segments(&raw)?);
-    } else {
-        if let Some(candidate) = normalize_segments(&format!("{source_dir}/{normalized_raw}")) {
-            candidates.push(candidate);
-        }
-        if let Some(candidate) = normalize_segments(normalized_raw) {
-            candidates.push(candidate);
-        }
-        if candidates.is_empty() {
-            return None;
-        }
-    }
-    let mut expanded = candidates.clone();
-    for candidate in &candidates {
-        if !candidate.to_lowercase().ends_with(".md") {
-            expanded.push(format!("{candidate}.md"));
-        }
-    }
-    for candidate in expanded {
-        if let Some(hit) = entries
-            .iter()
-            .find(|entry| normalize_path(&entry.rel_path).eq_ignore_ascii_case(&candidate))
-        {
-            return Some(hit.rel_path.clone());
-        }
-    }
-    None
 }
 
 #[tauri::command]
@@ -512,15 +615,15 @@ pub async fn space_resolve_image_sources_batch(
         return Err("The active space changed during document export.".to_string());
     }
     let resolved = tauri::async_runtime::spawn_blocking(move || {
-        let entries = list_files(&root, false, 80_000)?;
+        let catalog = cached_link_catalog(&root)?;
         Ok::<Vec<Option<String>>, String>(
             sources
                 .iter()
                 .map(|source| {
                     if source.wiki_embed {
-                        resolve_image_wikilink_target(&entries, &source.href)
+                        catalog.resolve_image_wikilink(&source.href)
                     } else {
-                        resolve_markdown_link_target(&entries, &source_path, &source.href)
+                        catalog.resolve_markdown_link(&source_path, &source.href)
                     }
                 })
                 .collect(),
@@ -701,60 +804,83 @@ pub async fn space_suggest_links(
             .as_deref()
             .map(parent_dir)
             .unwrap_or_default();
-        let entries = list_files(
-            &root,
-            markdown_only && !include_pdf && !include_images,
-            100_000,
-        )?;
+        let catalog = cached_link_catalog(&root)?;
         let q = normalize(&request.query);
 
         let mut rows: Vec<(i32, LinkSuggestionItem)> = Vec::new();
-        for entry in entries {
+        for entry in &catalog.suggest_entries {
             if markdown_only
                 && !entry.is_markdown
-                && !(include_pdf && is_pdf_rel_path(&entry.rel_path))
-                && !(include_images && is_image_rel_path(&entry.rel_path))
+                && !(include_pdf && entry.is_pdf)
+                && !(include_images && entry.is_image)
             {
                 continue;
             }
-            let title = title_from_rel(&entry.rel_path);
-            let mut insert_text = if relative {
-                relative_path(&source_dir, &entry.rel_path)
-            } else {
-                entry.rel_path.clone()
-            };
-            if strip_md && insert_text.to_lowercase().ends_with(".md") {
-                let len = insert_text.len().saturating_sub(3);
-                insert_text = insert_text[..len].to_string();
-            }
 
-            let score = if q.is_empty() {
-                1
-            } else {
-                let title_n = normalize(&title);
-                let path_n = normalize(&entry.rel_path);
-                let insert_n = normalize(&insert_text);
-                (if title_n.starts_with(&q) { 20 } else { 0 })
+            let (score, insert_text) = if q.is_empty() {
+                let mut insert_text = if relative {
+                    relative_path(&source_dir, &entry.rel_path)
+                } else {
+                    entry.rel_path.clone()
+                };
+                if strip_md && insert_text.to_lowercase().ends_with(".md") {
+                    let len = insert_text.len().saturating_sub(3);
+                    insert_text.truncate(len);
+                }
+                (1, insert_text)
+            } else if !relative {
+                let insert_n = if strip_md {
+                    entry.stripped_norm.as_str()
+                } else {
+                    entry.path_norm.as_str()
+                };
+                let score = (if entry.title_norm.starts_with(&q) { 20 } else { 0 })
                     + (if insert_n.starts_with(&q) { 16 } else { 0 })
-                    + (if path_n.starts_with(&q) { 12 } else { 0 })
-                    + (if title_n.contains(&q) { 6 } else { 0 })
+                    + (if entry.path_norm.starts_with(&q) { 12 } else { 0 })
+                    + (if entry.title_norm.contains(&q) { 6 } else { 0 })
                     + (if insert_n.contains(&q) { 4 } else { 0 })
-                    + (if path_n.contains(&q) { 2 } else { 0 })
+                    + (if entry.path_norm.contains(&q) { 2 } else { 0 });
+                if score <= 0 {
+                    continue;
+                }
+                let mut insert_text = entry.rel_path.clone();
+                if strip_md && insert_text.to_lowercase().ends_with(".md") {
+                    let len = insert_text.len().saturating_sub(3);
+                    insert_text.truncate(len);
+                }
+                (score, insert_text)
+            } else {
+                let mut insert_text = relative_path(&source_dir, &entry.rel_path);
+                if strip_md && insert_text.to_lowercase().ends_with(".md") {
+                    let len = insert_text.len().saturating_sub(3);
+                    insert_text.truncate(len);
+                }
+                let insert_n = normalize(&insert_text);
+                let score = (if entry.title_norm.starts_with(&q) { 20 } else { 0 })
+                    + (if insert_n.starts_with(&q) { 16 } else { 0 })
+                    + (if entry.path_norm.starts_with(&q) { 12 } else { 0 })
+                    + (if entry.title_norm.contains(&q) { 6 } else { 0 })
+                    + (if insert_n.contains(&q) { 4 } else { 0 })
+                    + (if entry.path_norm.contains(&q) { 2 } else { 0 });
+                if score <= 0 {
+                    continue;
+                }
+                (score, insert_text)
             };
-            if score <= 0 {
-                continue;
-            }
+
             rows.push((
                 score,
                 LinkSuggestionItem {
-                    path: entry.rel_path,
-                    title,
+                    path: entry.rel_path.clone(),
+                    title: entry.title.clone(),
                     insert_text,
                 },
             ));
+            if q.is_empty() && rows.len() >= limit {
+                break;
+            }
         }
 
-        // list_files already orders paths; stable sorting preserves that order for ties.
         rows.sort_by(|a, b| b.0.cmp(&a.0));
         Ok(rows.into_iter().take(limit).map(|r| r.1).collect())
     })

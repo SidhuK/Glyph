@@ -241,7 +241,7 @@ fn mark_day_activity(day: &mut CalendarDayActivity, kind: CalendarNoteKind) {
     }
 }
 
-fn query_calendar_activity(
+pub(crate) fn query_calendar_activity(
     conn: &Connection,
     from_date: &str,
     to_date: &str,

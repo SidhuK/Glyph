@@ -1,7 +1,8 @@
 use crate::glyph_paths;
 use crate::index::paths;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::CString;
+use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -9,10 +10,59 @@ use super::schema::ensure_schema;
 
 const INDEX_DB_VERSION: i32 = 13;
 const WAL_SIZE_LIMIT_BYTES: i64 = 1_048_576;
+const MAX_POOLED_CONNECTIONS_PER_SPACE: usize = 8;
+const SQLITE_CACHE_SIZE_KIB: i64 = -16_000;
+const SQLITE_MMAP_SIZE_BYTES: i64 = 67_108_864;
+const SQLITE_BUSY_TIMEOUT_MS: i64 = 5_000;
 
 fn schema_cache() -> &'static Mutex<HashSet<PathBuf>> {
     static CACHE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn connection_pool() -> &'static Mutex<HashMap<PathBuf, Vec<rusqlite::Connection>>> {
+    static POOL: OnceLock<Mutex<HashMap<PathBuf, Vec<rusqlite::Connection>>>> = OnceLock::new();
+    POOL.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub struct PooledConnection {
+    path: PathBuf,
+    conn: Option<rusqlite::Connection>,
+}
+
+impl Deref for PooledConnection {
+    type Target = rusqlite::Connection;
+
+    fn deref(&self) -> &Self::Target {
+        self.conn.as_ref().expect("pooled connection active")
+    }
+}
+
+impl DerefMut for PooledConnection {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.conn.as_mut().expect("pooled connection active")
+    }
+}
+
+impl Drop for PooledConnection {
+    fn drop(&mut self) {
+        let Some(conn) = self.conn.take() else {
+            return;
+        };
+        if !conn.is_autocommit() {
+            return;
+        }
+        let cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
+        if !cache.contains(&self.path) {
+            return;
+        }
+        drop(cache);
+        let mut pool = connection_pool().lock().unwrap_or_else(|p| p.into_inner());
+        let entry = pool.entry(self.path.clone()).or_default();
+        if entry.len() < MAX_POOLED_CONNECTIONS_PER_SPACE {
+            entry.push(conn);
+        }
+    }
 }
 
 fn migrate_if_needed(conn: &rusqlite::Connection) -> Result<(), String> {
@@ -197,13 +247,19 @@ pub fn db_path(space_root: &Path) -> Result<PathBuf, String> {
 }
 
 fn configure_wal(conn: &rusqlite::Connection) -> Result<(), String> {
+    conn.pragma_update(None, "busy_timeout", SQLITE_BUSY_TIMEOUT_MS)
+        .map_err(|e| e.to_string())?;
     conn.pragma_update(None, "journal_mode", "WAL")
         .map_err(|e| e.to_string())?;
     conn.pragma_update(None, "journal_size_limit", WAL_SIZE_LIMIT_BYTES)
         .map_err(|e| e.to_string())?;
-    // The index is derived and rebuildable; in WAL mode NORMAL stays consistent and skips an fsync per commit.
     conn.pragma_update(None, "synchronous", "NORMAL")
         .map_err(|e| e.to_string())?;
+    conn.pragma_update(None, "cache_size", SQLITE_CACHE_SIZE_KIB)
+        .map_err(|e| e.to_string())?;
+    conn.pragma_update(None, "temp_store", "MEMORY")
+        .map_err(|e| e.to_string())?;
+    let _ = conn.pragma_update(None, "mmap_size", SQLITE_MMAP_SIZE_BYTES);
 
     let db_name = CString::new("main").map_err(|e| e.to_string())?;
     let mut persist_wal = 1i32;
@@ -226,24 +282,49 @@ fn configure_wal(conn: &rusqlite::Connection) -> Result<(), String> {
     Ok(())
 }
 
-pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
+pub fn open_db(space_root: &Path) -> Result<PooledConnection, String> {
     let path = db_path(space_root)?;
+    let schema_ready = {
+        let cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
+        cache.contains(&path)
+    };
+
+    if schema_ready {
+        let pooled = {
+            let mut pool = connection_pool().lock().unwrap_or_else(|p| p.into_inner());
+            pool.get_mut(&path).and_then(Vec::pop)
+        };
+        if let Some(conn) = pooled {
+            return Ok(PooledConnection {
+                path,
+                conn: Some(conn),
+            });
+        }
+    }
+
     let conn = rusqlite::Connection::open(&path).map_err(|e| e.to_string())?;
     configure_wal(&conn)?;
 
-    let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
-    if !cache.contains(&path) {
-        ensure_schema(&conn)?;
-        migrate_if_needed(&conn)?;
-        cache.insert(path);
+    if !schema_ready {
+        let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
+        if !cache.contains(&path) {
+            ensure_schema(&conn)?;
+            migrate_if_needed(&conn)?;
+            cache.insert(path.clone());
+        }
     }
 
-    Ok(conn)
+    Ok(PooledConnection {
+        path,
+        conn: Some(conn),
+    })
 }
 
 pub fn reset_schema_cache() {
     let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
     cache.clear();
+    let mut pool = connection_pool().lock().unwrap_or_else(|p| p.into_inner());
+    pool.clear();
 }
 
 pub fn resolve_title_to_id(
@@ -251,7 +332,7 @@ pub fn resolve_title_to_id(
     title: &str,
 ) -> Result<Option<String>, String> {
     let mut stmt = conn
-        .prepare("SELECT id FROM notes WHERE title = ? COLLATE NOCASE LIMIT 2")
+        .prepare_cached("SELECT id FROM notes WHERE title = ? COLLATE NOCASE LIMIT 2")
         .map_err(|e| e.to_string())?;
     let mut rows = stmt.query([title]).map_err(|e| e.to_string())?;
     let first: Option<String> = match rows.next().map_err(|e| e.to_string())? {

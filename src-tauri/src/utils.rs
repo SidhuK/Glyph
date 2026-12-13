@@ -2,14 +2,15 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn timestamp_strings_from_metadata(metadata: &std::fs::Metadata) -> (String, String) {
-    let fallback = system_time_to_rfc3339(SystemTime::now())
-        .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_string());
+pub(crate) fn timestamp_strings_from_metadata(metadata: &std::fs::Metadata) -> (String, String) {
     let updated = metadata
         .modified()
         .ok()
         .and_then(system_time_to_rfc3339)
-        .unwrap_or_else(|| fallback.clone());
+        .unwrap_or_else(|| {
+            system_time_to_rfc3339(SystemTime::now())
+                .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_string())
+        });
     let created = metadata
         .created()
         .ok()

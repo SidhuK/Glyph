@@ -6,7 +6,7 @@ use tauri::{State, WebviewWindow};
 
 use crate::{paths, space::SpaceState};
 
-use super::super::helpers::{deny_hidden_rel_path, file_mtime_ms};
+use super::super::helpers::deny_hidden_rel_path;
 use super::super::types::{TextFilePreviewDoc, TextFilePreviewDocBatch};
 
 const TEXT_PREVIEW_DEFAULT_MAX_BYTES: u64 = 1_048_576;
@@ -25,20 +25,31 @@ fn read_text_preview(
     let rel = PathBuf::from(path);
     deny_hidden_rel_path(&rel)?;
     let abs = paths::join_under(root, &rel)?;
-    if !abs.exists() {
-        return Err("path does not exist".to_string());
-    }
-    if !abs.is_file() {
+    let file = match std::fs::File::open(&abs) {
+        Ok(file) => file,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Err("path does not exist".to_string());
+        }
+        Err(err) => return Err(err.to_string()),
+    };
+    let metadata = file.metadata().map_err(|e| e.to_string())?;
+    if !metadata.is_file() {
         return Err("path is not a file".to_string());
     }
-    let total_bytes = std::fs::metadata(&abs).map_err(|e| e.to_string())?.len();
+    let total_bytes = metadata.len();
+    let mtime_ms = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
     let requested = max_bytes
         .map(|value| value as u64)
         .unwrap_or(TEXT_PREVIEW_DEFAULT_MAX_BYTES);
     let max = requested.clamp(1, TEXT_PREVIEW_MAX_BYTES_CAP);
 
-    let file = std::fs::File::open(&abs).map_err(|e| e.to_string())?;
-    let mut bytes = Vec::new();
+    let initial_cap = total_bytes.min(max + 1) as usize;
+    let mut bytes = Vec::with_capacity(initial_cap);
     file.take(max + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
@@ -46,13 +57,18 @@ fn read_text_preview(
     if truncated {
         bytes.truncate(max as usize);
     }
+    let bytes_read = bytes.len() as u64;
+    let text = match String::from_utf8(bytes) {
+        Ok(valid) => valid,
+        Err(err) => String::from_utf8_lossy(err.as_bytes()).into_owned(),
+    };
 
     Ok(TextFilePreviewDoc {
         rel_path: rel.to_string_lossy().to_string(),
-        text: String::from_utf8_lossy(&bytes).into_owned(),
-        mtime_ms: file_mtime_ms(&abs),
+        text,
+        mtime_ms,
         truncated,
-        bytes_read: bytes.len() as u64,
+        bytes_read,
         total_bytes,
     })
 }

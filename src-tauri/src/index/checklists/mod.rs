@@ -1,4 +1,4 @@
-mod api;
+pub(crate) mod api;
 pub(crate) mod commands;
 mod create;
 mod details;
@@ -9,7 +9,7 @@ mod filters;
 mod grammar;
 mod lines;
 mod parse;
-mod query;
+pub(crate) mod query;
 mod splice;
 mod store;
 mod types;
@@ -26,5 +26,7 @@ pub(crate) use grammar::{
 pub(crate) use lines::{block_end, markdown_lines, MarkdownLine};
 pub(crate) use parse::{block_items, checklist_items_in, parse_checklist_items};
 pub use store::query_note_checklist_summaries;
-pub(crate) use store::reindex_note_checklist_items;
+pub(crate) use store::{
+    insert_parsed_checklist_items, parse_note_checklist_items, ParsedNoteChecklists,
+};
 pub use types::NoteTaskSummaryItem;

@@ -102,11 +102,12 @@ fn unindex_vanished(conn: &rusqlite::Connection, rel: &str) -> Result<(), String
 }
 
 fn apply_batch(
-    conn: rusqlite::Connection,
+    conn: crate::index::db::PooledConnection,
     root: &Path,
     space_path: &str,
     batch: Batch,
 ) -> Vec<SpaceChange> {
+    crate::space_fs::link_ops::invalidate_link_catalog(root);
     let mut changes = Vec::new();
     let mut needs_sync = batch.rescan;
     for (rel, structural) in batch.paths {

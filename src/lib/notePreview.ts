@@ -12,7 +12,8 @@ export function splitYamlFrontmatter(markdown: string): {
 	frontmatter: string | null;
 	body: string;
 } {
-	const text = (markdown ?? "").replace(/\r\n?/g, "\n");
+	const raw = markdown ?? "";
+	const text = raw.includes("\r") ? raw.replace(/\r\n?/g, "\n") : raw;
 	if (!text.startsWith("---\n")) return { frontmatter: null, body: text };
 	const endIdx = text.indexOf("\n---\n", 4);
 	if (endIdx === -1) return { frontmatter: null, body: text };
@@ -56,18 +57,23 @@ export function markdownPreviewSnippet(
 	const { body } = splitYamlFrontmatter(markdown);
 	const lines: string[] = [];
 	let inFence = false;
+	let pos = 0;
 
-	for (const rawLine of body.replace(/\r\n?/g, "\n").split("\n")) {
+	while (pos <= body.length) {
+		const nl = body.indexOf("\n", pos);
+		const rawLine = nl === -1 ? body.slice(pos) : body.slice(pos, nl);
 		const trimmed = rawLine.trim();
 		if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
 			inFence = !inFence;
-			continue;
+		} else if (!inFence && trimmed) {
+			const line = plainMarkdownLine(trimmed);
+			if (line) {
+				lines.push(line);
+				if (lines.length >= lineLimit) break;
+			}
 		}
-		if (inFence || !trimmed) continue;
-		const line = plainMarkdownLine(trimmed);
-		if (!line) continue;
-		lines.push(line);
-		if (lines.length >= lineLimit) break;
+		if (nl === -1) break;
+		pos = nl + 1;
 	}
 
 	return lines.join(" ");

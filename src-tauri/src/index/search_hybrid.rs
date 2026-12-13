@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use rusqlite::Connection;
 
@@ -15,37 +15,123 @@ fn tokenize_query(query: &str) -> Vec<String> {
         .collect()
 }
 
-fn trigrams(s: &str) -> HashSet<[char; 3]> {
-    let chars: Vec<char> = s.chars().collect();
-    if chars.len() < 3 {
-        return HashSet::new();
+fn ascii_trigrams_sorted(s: &str) -> Vec<u32> {
+    let bytes = s.as_bytes();
+    if bytes.len() < 3 {
+        return Vec::new();
     }
-    let mut out = HashSet::new();
-    for i in 0..(chars.len() - 2) {
-        out.insert([chars[i], chars[i + 1], chars[i + 2]]);
+    let mut out = Vec::with_capacity(bytes.len() - 2);
+    for w in bytes.windows(3) {
+        out.push(((w[0] as u32) << 16) | ((w[1] as u32) << 8) | (w[2] as u32));
     }
+    out.sort_unstable();
+    out.dedup();
     out
 }
 
-fn jaccard_trigram(a: &str, b: &str) -> f64 {
-    let ta = trigrams(a);
-    let tb = trigrams(b);
-    if ta.is_empty() || tb.is_empty() {
-        return 0.0;
+fn trigrams_sorted(s: &str) -> Vec<[char; 3]> {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() < 3 {
+        return Vec::new();
     }
-    let inter = ta.intersection(&tb).count() as f64;
-    let union = ta.union(&tb).count() as f64;
-    if union <= 0.0 {
-        0.0
-    } else {
-        inter / union
+    let mut out = Vec::with_capacity(chars.len() - 2);
+    for w in chars.windows(3) {
+        out.push([w[0], w[1], w[2]]);
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+fn sorted_intersection_count<T: Ord>(a: &[T], b: &[T]) -> usize {
+    let (mut i, mut j, mut inter) = (0usize, 0usize, 0usize);
+    while i < a.len() && j < b.len() {
+        match a[i].cmp(&b[j]) {
+            std::cmp::Ordering::Equal => {
+                inter += 1;
+                i += 1;
+                j += 1;
+            }
+            std::cmp::Ordering::Less => i += 1,
+            std::cmp::Ordering::Greater => j += 1,
+        }
+    }
+    inter
+}
+
+enum QueryTrigrams {
+    Ascii(Vec<u32>),
+    Unicode(Vec<[char; 3]>),
+}
+
+impl QueryTrigrams {
+    fn new(query_lc: &str) -> Self {
+        if query_lc.is_ascii() {
+            Self::Ascii(ascii_trigrams_sorted(query_lc))
+        } else {
+            Self::Unicode(trigrams_sorted(query_lc))
+        }
+    }
+
+    fn jaccard(&self, text_lc: &str) -> f64 {
+        match self {
+            Self::Ascii(qa) if text_lc.is_ascii() => {
+                if qa.is_empty() {
+                    return 0.0;
+                }
+                let tb = ascii_trigrams_sorted(text_lc);
+                if tb.is_empty() {
+                    return 0.0;
+                }
+                let inter = sorted_intersection_count(qa, &tb) as f64;
+                let union = (qa.len() + tb.len()) as f64 - inter;
+                if union <= 0.0 { 0.0 } else { inter / union }
+            }
+            Self::Ascii(qa) => {
+                if qa.is_empty() {
+                    return 0.0;
+                }
+                let qu: Vec<[char; 3]> = qa
+                    .iter()
+                    .map(|&v| [((v >> 16) & 0xff) as u8 as char, ((v >> 8) & 0xff) as u8 as char, (v & 0xff) as u8 as char])
+                    .collect();
+                let tb = trigrams_sorted(text_lc);
+                if tb.is_empty() {
+                    return 0.0;
+                }
+                let inter = sorted_intersection_count(&qu, &tb) as f64;
+                let union = (qu.len() + tb.len()) as f64 - inter;
+                if union <= 0.0 { 0.0 } else { inter / union }
+            }
+            Self::Unicode(qu) => {
+                if qu.is_empty() {
+                    return 0.0;
+                }
+                let tb = trigrams_sorted(text_lc);
+                if tb.is_empty() {
+                    return 0.0;
+                }
+                let inter = sorted_intersection_count(qu, &tb) as f64;
+                let union = (qu.len() + tb.len()) as f64 - inter;
+                if union <= 0.0 { 0.0 } else { inter / union }
+            }
+        }
     }
 }
 
-fn semantic_score(query_lc: &str, terms: &[String], title: &str, preview: &str) -> f64 {
+fn semantic_score(
+    query_lc: &str,
+    query_trigrams: &QueryTrigrams,
+    terms: &[String],
+    title: &str,
+    preview: &str,
+) -> f64 {
     let title_lc = title.to_lowercase();
     let preview_lc = preview.to_lowercase();
-    let text = format!("{title_lc} {preview_lc}");
+    let mut text = String::with_capacity(title_lc.len() + 1 + preview_lc.len());
+    text.push_str(&title_lc);
+    text.push(' ');
+    text.push_str(&preview_lc);
 
     let mut matched = 0usize;
     for t in terms {
@@ -59,7 +145,7 @@ fn semantic_score(query_lc: &str, terms: &[String], title: &str, preview: &str) 
         matched as f64 / terms.len() as f64
     };
 
-    let tri = jaccard_trigram(query_lc, &text);
+    let tri = query_trigrams.jaccard(&text);
     let phrase_bonus = if text.contains(query_lc) { 0.2 } else { 0.0 };
     let title_bonus = if title_lc.contains(query_lc) {
         0.1
@@ -98,7 +184,7 @@ fn keyword_search(
     }
     sql.push_str("ORDER BY score LIMIT ?");
 
-    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
     let mut params: Vec<rusqlite::types::Value> = tags
         .iter()
         .map(|t| rusqlite::types::Value::from(t.clone()))
@@ -153,7 +239,7 @@ fn semantic_candidates(
     }
     sql.push_str("ORDER BY n.updated DESC LIMIT ?");
 
-    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
     let mut params: Vec<rusqlite::types::Value> = tags
         .iter()
         .map(|t| rusqlite::types::Value::from(t.clone()))
@@ -163,6 +249,59 @@ fn semantic_candidates(
         params.push(rusqlite::types::Value::from(like.clone()));
         params.push(rusqlite::types::Value::from(like));
     }
+    params.push(rusqlite::types::Value::from(CANDIDATE_LIMIT));
+
+    let mut rows = stmt
+        .query(rusqlite::params_from_iter(params.iter()))
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+        out.push((
+            row.get(0).map_err(|e| e.to_string())?,
+            row.get(1).map_err(|e| e.to_string())?,
+            row.get(2).map_err(|e| e.to_string())?,
+        ));
+    }
+    Ok(out)
+}
+
+fn fts_prefix_candidates(
+    conn: &Connection,
+    terms: &[String],
+    tags: &[String],
+    include_archived: bool,
+) -> Result<Vec<(String, String, String)>, String> {
+    if terms.is_empty() {
+        return Ok(Vec::new());
+    }
+    let fts_query = terms
+        .iter()
+        .map(|t| format!("{t}*"))
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    let mut sql = String::from(
+        "SELECT n.id, n.title, n.preview
+         FROM notes_fts
+         JOIN notes n ON n.id = notes_fts.id ",
+    );
+    for i in 0..tags.len() {
+        sql.push_str(&format!(
+            "JOIN tags t{idx} ON t{idx}.note_id = n.id AND t{idx}.tag = ? ",
+            idx = i
+        ));
+    }
+    sql.push_str("WHERE notes_fts MATCH ? ");
+    if !include_archived {
+        sql.push_str(&format!("AND {} ", crate::notes::archive::ACTIVE_NOTES));
+    }
+    sql.push_str("ORDER BY bm25(notes_fts) LIMIT ?");
+
+    let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
+    let mut params: Vec<rusqlite::types::Value> = tags
+        .iter()
+        .map(|t| rusqlite::types::Value::from(t.clone()))
+        .collect();
+    params.push(rusqlite::types::Value::from(fts_query));
     params.push(rusqlite::types::Value::from(CANDIDATE_LIMIT));
 
     let mut rows = stmt
@@ -191,40 +330,58 @@ pub fn hybrid_search(
         return Ok(Vec::new());
     }
     let q_lc = q.to_lowercase();
+    let query_trigrams = QueryTrigrams::new(&q_lc);
     let terms = tokenize_query(&q_lc);
 
     let keyword =
         keyword_search(conn, q, tags, include_archived, limit.max(50)).unwrap_or_default();
-    let candidates = semantic_candidates(conn, &terms, tags, include_archived)?;
 
-    let mut ranked: HashMap<String, SearchResult> = HashMap::new();
+    let mut ranked: HashMap<String, SearchResult> = HashMap::with_capacity(keyword.len() + 64);
     let keyword_len = keyword.len().max(1) as f64;
+    let need_extra_candidates = keyword.len() < limit.max(1) as usize;
+
     for (idx, r) in keyword.into_iter().enumerate() {
         let rank_score = 1.0 - (idx as f64 / keyword_len);
+        let sem = semantic_score(&q_lc, &query_trigrams, &terms, &r.title, &r.snippet);
         ranked.insert(
             r.id.clone(),
             SearchResult {
-                score: 0.7 * rank_score,
+                score: 0.7 * rank_score + 0.5 * sem,
                 ..r
             },
         );
     }
 
-    for (id, title, preview) in candidates {
-        let sem = semantic_score(&q_lc, &terms, &title, &preview);
-        if sem <= 0.0 {
-            continue;
+    if need_extra_candidates {
+        let fts_candidates =
+            fts_prefix_candidates(conn, &terms, tags, include_archived).unwrap_or_default();
+        let candidates = if fts_candidates.len() >= limit.min(50) as usize || terms.is_empty() {
+            fts_candidates
+        } else {
+            semantic_candidates(conn, &terms, tags, include_archived)?
+        };
+
+        for (id, title, preview) in candidates {
+            if ranked.contains_key(&id) {
+                continue;
+            }
+            let sem = semantic_score(&q_lc, &query_trigrams, &terms, &title, &preview);
+            if sem <= 0.0 {
+                continue;
+            }
+            ranked.insert(
+                id.clone(),
+                SearchResult {
+                    id,
+                    title,
+                    snippet: preview,
+                    score: 0.5 * sem,
+                    match_index: None,
+                    match_query: None,
+                    line: None,
+                },
+            );
         }
-        let entry = ranked.entry(id.clone()).or_insert_with(|| SearchResult {
-            id,
-            title,
-            snippet: preview,
-            score: 0.0,
-            match_index: None,
-            match_query: None,
-            line: None,
-        });
-        entry.score += 0.5 * sem;
     }
 
     let mut out: Vec<SearchResult> = ranked.into_values().collect();

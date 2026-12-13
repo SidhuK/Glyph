@@ -110,10 +110,32 @@ fn find_matches(haystack: &str, needle_lc: &str) -> Vec<ByteRange> {
         return Vec::new();
     }
 
-    // Lowercased copy plus, for every byte in it, the bounds of the source char
-    // it came from. Case folding can change length (`İ` lowercases to two chars),
-    // so a match can begin or end partway through one source char; mapping to
-    // that char's bounds keeps every range non-empty and on a char boundary.
+    if haystack.is_ascii() && needle_lc.is_ascii() {
+        let hay = haystack.as_bytes();
+        let ndl = needle_lc.as_bytes();
+        if ndl.len() > hay.len() {
+            return Vec::new();
+        }
+        let first = ndl[0];
+        let mut out = Vec::new();
+        let mut i = 0usize;
+        let max_start = hay.len() - ndl.len();
+        while i <= max_start {
+            if hay[i].to_ascii_lowercase() == first
+                && hay[i + 1..i + ndl.len()].eq_ignore_ascii_case(&ndl[1..])
+            {
+                out.push(ByteRange {
+                    start: i,
+                    end: i + ndl.len(),
+                });
+                i += ndl.len();
+            } else {
+                i += 1;
+            }
+        }
+        return out;
+    }
+
     let mut lower = String::with_capacity(haystack.len());
     let mut source_starts: Vec<usize> = Vec::with_capacity(haystack.len());
     let mut source_ends: Vec<usize> = Vec::with_capacity(haystack.len());

@@ -450,7 +450,7 @@ pub async fn all_docs_list(
         sql.push_str(&visible_order);
         params.push(rusqlite::types::Value::from(limit));
         params.push(rusqlite::types::Value::from(offset));
-        let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+        let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
         let mut rows = stmt
             .query(rusqlite::params_from_iter(params.iter()))
             .map_err(|e| e.to_string())?;
@@ -537,7 +537,7 @@ pub async fn tags_list(
     .map_err(|e| e.to_string())?
 }
 
-fn list_tags(
+pub(crate) fn list_tags(
     conn: &rusqlite::Connection,
     limit: i64,
     offset: i64,
@@ -580,7 +580,7 @@ fn list_tags(
     params.push(rusqlite::types::Value::from(limit));
     params.push(rusqlite::types::Value::from(offset));
 
-    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
     let mut rows = stmt
         .query(rusqlite::params_from_iter(params.iter()))
         .map_err(|e| e.to_string())?;
@@ -1115,7 +1115,7 @@ fn local_connections_tag_expansion_for_seed_nodes(
     ))
 }
 
-fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnections, String> {
+pub(crate) fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnections, String> {
     let people_tag_like = format!("{PEOPLE_TAG_NAMESPACE}%");
     let node_query = format!(
         "SELECT n.id, n.title
@@ -1123,7 +1123,7 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
          WHERE {ACTIVE_NOTES}
          ORDER BY n.title COLLATE NOCASE ASC, n.id ASC"
     );
-    let mut node_stmt = conn.prepare(&node_query).map_err(|e| e.to_string())?;
+    let mut node_stmt = conn.prepare_cached(&node_query).map_err(|e| e.to_string())?;
     let mut node_rows = node_stmt.query([]).map_err(|e| e.to_string())?;
     let mut nodes = Vec::new();
     while let Some(row) = node_rows.next().map_err(|e| e.to_string())? {
@@ -1142,90 +1142,123 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
         });
     }
 
-    let edge_query = format!(
-        "SELECT from_id, to_id, kind, SUM(weight) AS weight
-         FROM (
-            SELECT l.from_id, l.to_id, 'link' AS kind, COUNT(*) AS weight
-            FROM links l
-            JOIN notes source ON source.id = l.from_id
-            JOIN notes target ON target.id = l.to_id
-            WHERE l.to_id IS NOT NULL AND l.from_id <> l.to_id
-              AND source.id NOT IN ({archived}) AND target.id NOT IN ({archived})
-            GROUP BY l.from_id, l.to_id
-            UNION ALL
-            SELECT r.from_id, r.to_id, 'relationship' AS kind, COUNT(*) AS weight
-            FROM note_relationships r
-            JOIN notes source ON source.id = r.from_id
-            JOIN notes target ON target.id = r.to_id
-            WHERE r.to_id IS NOT NULL AND r.from_id <> r.to_id
-              AND source.id NOT IN ({archived}) AND target.id NOT IN ({archived})
-            GROUP BY r.from_id, r.to_id
-         )
-         GROUP BY from_id, to_id, kind
-         ORDER BY from_id COLLATE NOCASE ASC, to_id COLLATE NOCASE ASC, kind ASC",
-        archived = crate::notes::archive::ARCHIVED_NOTE_IDS
-    );
-    let mut edge_stmt = conn.prepare(&edge_query).map_err(|e| e.to_string())?;
-    let mut edge_rows = edge_stmt.query([]).map_err(|e| e.to_string())?;
-    let mut edges = Vec::new();
-    while let Some(row) = edge_rows.next().map_err(|e| e.to_string())? {
-        let from_id: String = row.get(0).map_err(|e| e.to_string())?;
-        let to_id: String = row.get(1).map_err(|e| e.to_string())?;
-        let kind = match row.get::<_, String>(2).map_err(|e| e.to_string())?.as_str() {
-            "link" => SpaceConnectionKind::Link,
-            "relationship" => SpaceConnectionKind::Relationship,
-            other => return Err(format!("unsupported connection kind '{other}'")),
-        };
-        edges.push(SpaceConnectionsEdge {
+    let active_ids: HashSet<&str> = nodes.iter().map(|n| n.id.as_str()).collect();
+
+    let mut edge_weights: HashMap<(String, String, u8), u32> = HashMap::new();
+    {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT from_id, to_id FROM links WHERE to_id IS NOT NULL AND from_id <> to_id",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut rows = stmt.query([]).map_err(|e| e.to_string())?;
+        while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+            let from_id: String = row.get(0).map_err(|e| e.to_string())?;
+            let to_id: String = row.get(1).map_err(|e| e.to_string())?;
+            if active_ids.contains(from_id.as_str()) && active_ids.contains(to_id.as_str()) {
+                *edge_weights.entry((from_id, to_id, 0)).or_insert(0) += 1;
+            }
+        }
+    }
+    {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT from_id, to_id FROM note_relationships WHERE to_id IS NOT NULL AND from_id <> to_id",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut rows = stmt.query([]).map_err(|e| e.to_string())?;
+        while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+            let from_id: String = row.get(0).map_err(|e| e.to_string())?;
+            let to_id: String = row.get(1).map_err(|e| e.to_string())?;
+            if active_ids.contains(from_id.as_str()) && active_ids.contains(to_id.as_str()) {
+                *edge_weights.entry((from_id, to_id, 1)).or_insert(0) += 1;
+            }
+        }
+    }
+
+    let mut edges: Vec<SpaceConnectionsEdge> = edge_weights
+        .into_iter()
+        .map(|((from_id, to_id, kind_code), weight)| SpaceConnectionsEdge {
             from_id,
             to_id,
-            kind,
-            weight: row.get::<_, i64>(3).map_err(|e| e.to_string())?.max(1) as u32,
-        });
-    }
+            kind: if kind_code == 0 {
+                SpaceConnectionKind::Link
+            } else {
+                SpaceConnectionKind::Relationship
+            },
+            weight: weight.max(1),
+        })
+        .collect();
+    edges.sort_by(|a, b| {
+        a.from_id
+            .bytes()
+            .map(|x| x.to_ascii_lowercase())
+            .cmp(b.from_id.bytes().map(|x| x.to_ascii_lowercase()))
+            .then_with(|| {
+                a.to_id
+                    .bytes()
+                    .map(|x| x.to_ascii_lowercase())
+                    .cmp(b.to_id.bytes().map(|x| x.to_ascii_lowercase()))
+            })
+            .then_with(|| {
+                let ak = matches!(a.kind, SpaceConnectionKind::Relationship);
+                let bk = matches!(b.kind, SpaceConnectionKind::Relationship);
+                ak.cmp(&bk)
+            })
+    });
 
-    let tag_query = format!(
-        "SELECT t.tag, COUNT(DISTINCT t.note_id) AS note_count
-         FROM tags t
-         JOIN notes n ON n.id = t.note_id
-         WHERE t.is_explicit = 1 AND {ACTIVE_NOTES}
-           AND t.tag NOT LIKE ?1
-         GROUP BY t.tag
-         ORDER BY t.tag COLLATE NOCASE ASC"
-    );
-    let mut tag_stmt = conn.prepare(&tag_query).map_err(|e| e.to_string())?;
-    let mut tag_rows = tag_stmt
-        .query([&people_tag_like])
+    let mut tag_edge_stmt = conn
+        .prepare_cached(
+            "SELECT note_id, tag
+             FROM tags
+             WHERE is_explicit = 1 AND tag NOT LIKE ?1
+             ORDER BY tag COLLATE NOCASE ASC, note_id COLLATE NOCASE ASC",
+        )
         .map_err(|e| e.to_string())?;
-    let mut tags = Vec::new();
-    while let Some(row) = tag_rows.next().map_err(|e| e.to_string())? {
-        let tag: String = row.get(0).map_err(|e| e.to_string())?;
-        tags.push(SpaceConnectionsTagNode {
-            id: local_connections_tag_id(&tag),
-            title: format!("#{tag}"),
-            note_count: row.get::<_, i64>(1).map_err(|e| e.to_string())? as u32,
-        });
-    }
-
-    let tag_edge_query = format!(
-        "SELECT t.note_id, t.tag
-         FROM tags t
-         JOIN notes n ON n.id = t.note_id
-         WHERE t.is_explicit = 1 AND {ACTIVE_NOTES}
-           AND t.tag NOT LIKE ?1
-         ORDER BY t.tag COLLATE NOCASE ASC, t.note_id COLLATE NOCASE ASC"
-    );
-    let mut tag_edge_stmt = conn.prepare(&tag_edge_query).map_err(|e| e.to_string())?;
     let mut tag_edge_rows = tag_edge_stmt
         .query([&people_tag_like])
         .map_err(|e| e.to_string())?;
-    let mut tag_edges = Vec::new();
+    let mut tags: Vec<SpaceConnectionsTagNode> = Vec::new();
+    let mut tag_edges: Vec<SpaceConnectionsTagEdge> = Vec::new();
+    let mut current_tag: Option<(String, String, u32)> = None;
+    let mut last_note_for_tag = String::new();
+
     while let Some(row) = tag_edge_rows.next().map_err(|e| e.to_string())? {
         let note_id: String = row.get(0).map_err(|e| e.to_string())?;
+        if !active_ids.contains(note_id.as_str()) {
+            continue;
+        }
         let tag: String = row.get(1).map_err(|e| e.to_string())?;
-        tag_edges.push(SpaceConnectionsTagEdge {
-            tag_id: local_connections_tag_id(&tag),
-            note_id,
+        let same_tag = current_tag.as_ref().is_some_and(|(t, _, _)| t == &tag);
+        if !same_tag {
+            if let Some((prev_tag, prev_tag_id, count)) = current_tag.take() {
+                tags.push(SpaceConnectionsTagNode {
+                    id: prev_tag_id,
+                    title: format!("#{prev_tag}"),
+                    note_count: count,
+                });
+            }
+            let tag_id = local_connections_tag_id(&tag);
+            current_tag = Some((tag, tag_id, 1));
+            last_note_for_tag.clone_from(&note_id);
+        } else if last_note_for_tag != note_id {
+            if let Some((_, _, count)) = current_tag.as_mut() {
+                *count += 1;
+            }
+            last_note_for_tag.clone_from(&note_id);
+        }
+        if let Some((_, ref tag_id, _)) = current_tag {
+            tag_edges.push(SpaceConnectionsTagEdge {
+                tag_id: tag_id.clone(),
+                note_id,
+            });
+        }
+    }
+    if let Some((prev_tag, prev_tag_id, count)) = current_tag {
+        tags.push(SpaceConnectionsTagNode {
+            id: prev_tag_id,
+            title: format!("#{prev_tag}"),
+            note_count: count,
         });
     }
 

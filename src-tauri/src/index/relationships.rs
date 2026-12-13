@@ -21,6 +21,19 @@ pub struct NoteRelationship {
     pub ordinal: i64,
 }
 
+pub fn parse_relationships_from_mapping(
+    mapping: &serde_yaml::Mapping,
+) -> Vec<FrontmatterRelationship> {
+    let mut out = Vec::new();
+    for (key, value) in mapping {
+        let Some(key) = key.as_str() else {
+            continue;
+        };
+        collect_relationship_values(key, value, &mut out);
+    }
+    out
+}
+
 pub fn parse_frontmatter_relationships(markdown: &str) -> Vec<FrontmatterRelationship> {
     let (yaml, _body) = split_frontmatter(markdown);
     if yaml.trim().is_empty() {
@@ -34,25 +47,18 @@ pub fn parse_frontmatter_relationships(markdown: &str) -> Vec<FrontmatterRelatio
         return Vec::new();
     };
 
-    let mut out = Vec::new();
-    for (key, value) in mapping {
-        let Some(key) = key.as_str() else {
-            continue;
-        };
-        collect_relationship_values(key, value, &mut out);
-    }
-    out
+    parse_relationships_from_mapping(mapping)
 }
 
 pub fn delete_note_relationships(conn: &Connection, note_id: &str) -> Result<(), String> {
-    conn.execute(
-        "DELETE FROM note_relationships WHERE from_id = ?",
-        [note_id],
-    )
-    .map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare_cached("DELETE FROM note_relationships WHERE from_id = ?")
+        .map_err(|e| e.to_string())?;
+    stmt.execute([note_id]).map_err(|e| e.to_string())?;
     Ok(())
 }
 
+#[cfg(test)]
 pub fn reindex_note_relationships(
     conn: &Connection,
     note_id: &str,
@@ -67,12 +73,13 @@ pub fn ensure_note_relationships_indexed(
     note_id: &str,
     markdown: &str,
 ) -> Result<(), String> {
-    let exists: bool = conn
-        .query_row(
+    let mut stmt = conn
+        .prepare_cached(
             "SELECT EXISTS(SELECT 1 FROM note_relationships WHERE from_id = ? LIMIT 1)",
-            [note_id],
-            |row| row.get(0),
         )
+        .map_err(|e| e.to_string())?;
+    let exists: bool = stmt
+        .query_row([note_id], |row| row.get(0))
         .map_err(|e| e.to_string())?;
     if exists {
         return Ok(());
@@ -84,33 +91,52 @@ pub fn ensure_note_relationships_indexed(
     insert_note_relationships(conn, note_id, relationships)
 }
 
+pub fn insert_note_relationships_with_resolver<F>(
+    conn: &Connection,
+    note_id: &str,
+    relationships: Vec<FrontmatterRelationship>,
+    mut resolve: F,
+) -> Result<(), String>
+where
+    F: FnMut(&str) -> Result<Option<String>, String>,
+{
+    if relationships.is_empty() {
+        return Ok(());
+    }
+    let mut stmt = conn
+        .prepare_cached(
+            "INSERT OR REPLACE INTO note_relationships(from_id, field_key, to_id, to_title, target_title, ordinal)
+             VALUES(?, ?, ?, ?, ?, ?)",
+        )
+        .map_err(|e| e.to_string())?;
+    for relationship in relationships {
+        let to_id = resolve(&relationship.target_title)?;
+        let to_title = if to_id.is_some() {
+            None
+        } else {
+            Some(relationship.target_title.as_str())
+        };
+        stmt.execute(rusqlite::params![
+            note_id,
+            relationship.field_key,
+            to_id,
+            to_title,
+            relationship.target_title,
+            relationship.ordinal,
+        ])
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 pub fn insert_note_relationships(
     conn: &Connection,
     note_id: &str,
     relationships: Vec<FrontmatterRelationship>,
 ) -> Result<(), String> {
-    for relationship in relationships {
-        let to_id = resolve_title_to_id(conn, &relationship.target_title)?;
-        let to_title = if to_id.is_some() {
-            None
-        } else {
-            Some(relationship.target_title.clone())
-        };
-        conn.execute(
-            "INSERT OR REPLACE INTO note_relationships(from_id, field_key, to_id, to_title, target_title, ordinal)
-             VALUES(?, ?, ?, ?, ?, ?)",
-            rusqlite::params![
-                note_id,
-                relationship.field_key,
-                to_id,
-                to_title,
-                relationship.target_title,
-                relationship.ordinal,
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    insert_note_relationships_with_resolver(conn, note_id, relationships, |title| {
+        resolve_title_to_id(conn, title)
+    })
 }
 
 pub fn query_note_relationships(

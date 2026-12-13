@@ -315,125 +315,6 @@ fn order_for_direction(ordering: std::cmp::Ordering, descending: bool) -> std::c
     }
 }
 
-fn compare_text_cells(left: &str, right: &str, descending: bool) -> std::cmp::Ordering {
-    let left_number = parse_sort_number(left);
-    let right_number = parse_sort_number(right);
-    match (left_number, right_number) {
-        (Some(left_number), Some(right_number)) => order_for_direction(
-            left_number
-                .total_cmp(&right_number)
-                .then_with(|| normalize_text(left).cmp(&normalize_text(right))),
-            descending,
-        ),
-        (Some(_), None) => order_for_direction(std::cmp::Ordering::Less, descending),
-        (None, Some(_)) => order_for_direction(std::cmp::Ordering::Greater, descending),
-        (None, None) => {
-            order_for_direction(normalize_text(left).cmp(&normalize_text(right)), descending)
-        }
-    }
-}
-
-/// Orders by workflow rank (status or priority). Custom values follow every known one and
-/// blanks come last, in either direction; equal ranks fall back to the text.
-fn compare_ranked_cells(
-    left: &str,
-    right: &str,
-    rank: fn(&str) -> Option<usize>,
-    descending: bool,
-) -> std::cmp::Ordering {
-    use std::cmp::Ordering;
-    let text_order = || normalize_text(left).cmp(&normalize_text(right));
-    match (rank(left), rank(right)) {
-        (Some(left_rank), Some(right_rank)) => {
-            order_for_direction(left_rank.cmp(&right_rank).then_with(text_order), descending)
-        }
-        (Some(_), None) => Ordering::Less,
-        (None, Some(_)) => Ordering::Greater,
-        (None, None) => match (left.trim().is_empty(), right.trim().is_empty()) {
-            (false, false) => order_for_direction(text_order(), descending),
-            (false, true) => Ordering::Less,
-            (true, false) => Ordering::Greater,
-            (true, true) => Ordering::Equal,
-        },
-    }
-}
-
-fn compare_rows(
-    left: &DatabaseRow,
-    right: &DatabaseRow,
-    column: &DatabaseColumn,
-    descending: bool,
-) -> std::cmp::Ordering {
-    let left_cell = cell_value_from_row(left, column);
-    let right_cell = cell_value_from_row(right, column);
-    let sort_kind = match column.property_kind.as_deref() {
-        Some(kind @ ("status" | "priority")) if column.column_type == "property" => kind,
-        _ => left_cell.kind.as_str(),
-    };
-    match sort_kind {
-        "status" => compare_ranked_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            status_rank,
-            descending,
-        ),
-        "priority" => compare_ranked_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            priority_rank,
-            descending,
-        ),
-        "date" => {
-            let left_date = left_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok());
-            let right_date = right_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok());
-            order_for_direction(
-                match (left_date, right_date) {
-                    (Some(left_date), Some(right_date)) => left_date.cmp(&right_date),
-                    (Some(_), None) => std::cmp::Ordering::Greater,
-                    (None, Some(_)) => std::cmp::Ordering::Less,
-                    (None, None) => std::cmp::Ordering::Equal,
-                },
-                descending,
-            )
-        }
-        "datetime" => {
-            let left_date = left_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-                .map(|value| value.with_timezone(&chrono::Local));
-            let right_date = right_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-                .map(|value| value.with_timezone(&chrono::Local));
-            order_for_direction(
-                match (left_date, right_date) {
-                    (Some(left_date), Some(right_date)) => left_date.cmp(&right_date),
-                    (Some(_), None) => std::cmp::Ordering::Greater,
-                    (None, Some(_)) => std::cmp::Ordering::Less,
-                    (None, None) => std::cmp::Ordering::Equal,
-                },
-                descending,
-            )
-        }
-        "checkbox" => {
-            order_for_direction(left_cell.value_bool.cmp(&right_cell.value_bool), descending)
-        }
-        _ => compare_text_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            descending,
-        ),
-    }
-}
-
 fn property_value_from_index(
     value_type: &str,
     value_text: String,
@@ -469,13 +350,13 @@ pub(super) fn hydrate_rows(
     if note_paths.is_empty() {
         return Ok(Vec::new());
     }
-    let mut row_map = HashMap::<String, DatabaseRow>::new();
+    let mut row_map = HashMap::<String, DatabaseRow>::with_capacity(note_paths.len());
     for chunk in note_paths.chunks(SQLITE_BATCH_SIZE) {
         let placeholders = std::iter::repeat_n("?", chunk.len())
             .collect::<Vec<_>>()
             .join(", ");
         let mut stmt = conn
-            .prepare(&format!(
+            .prepare_cached(&format!(
                 "SELECT id, title, created, updated, preview FROM notes WHERE id IN ({placeholders})"
             ))
             .map_err(|e| e.to_string())?;
@@ -502,7 +383,7 @@ pub(super) fn hydrate_rows(
 
         if fields.tags {
             let mut tag_stmt = conn
-                .prepare(&format!(
+                .prepare_cached(&format!(
                     "SELECT note_id, tag
                  FROM tags
                  WHERE note_id IN ({placeholders}) AND is_explicit = 1
@@ -523,7 +404,7 @@ pub(super) fn hydrate_rows(
 
         if fields.links {
             let mut link_stmt = conn
-                .prepare(&format!(
+                .prepare_cached(&format!(
                     "SELECT from_id, to_id, to_title FROM links
                  WHERE from_id IN ({placeholders}) AND (to_id IS NOT NULL OR to_title IS NOT NULL)"
                 ))
@@ -569,7 +450,7 @@ pub(super) fn hydrate_rows(
             )
         };
         let mut prop_stmt = conn
-            .prepare(&format!(
+            .prepare_cached(&format!(
                 "SELECT note_id, key, value_type, value_text, value_json
                  FROM note_properties
                  WHERE note_id IN ({placeholders}){key_clause}
@@ -641,8 +522,174 @@ fn evaluation_fields(
     Some(fields)
 }
 
-/// Filters, searches, and sorts the complete source set while loading only the
-/// columns the view references, so pagination never sees a partial candidate set.
+fn is_all_fields(fields: &RowFields) -> bool {
+    fields.tags && fields.links && matches!(fields.properties, PropertyFields::All)
+}
+
+#[derive(Clone, Debug)]
+enum SortKeyValue {
+    Ranked(Option<usize>, String),
+    Date(Option<chrono::NaiveDate>),
+    DateTime(Option<i64>),
+    Checkbox(Option<bool>),
+    Text(Option<f64>, String),
+}
+
+fn build_sort_key(row: &DatabaseRow, column: &DatabaseColumn) -> SortKeyValue {
+    let cell = cell_value_from_row(row, column);
+    let sort_kind = match column.property_kind.as_deref() {
+        Some(kind @ ("status" | "priority")) if column.column_type == "property" => kind,
+        _ => cell.kind.as_str(),
+    };
+    match sort_kind {
+        "status" => {
+            let text = string_cell(&cell);
+            SortKeyValue::Ranked(status_rank(&text), normalize_text(&text))
+        }
+        "priority" => {
+            let text = string_cell(&cell);
+            SortKeyValue::Ranked(priority_rank(&text), normalize_text(&text))
+        }
+        "date" => SortKeyValue::Date(
+            cell.value_text
+                .as_deref()
+                .and_then(|value| chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()),
+        ),
+        "datetime" => SortKeyValue::DateTime(
+            cell.value_text
+                .as_deref()
+                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+                .and_then(|dt| dt.timestamp_nanos_opt()),
+        ),
+        "checkbox" => SortKeyValue::Checkbox(cell.value_bool),
+        _ => {
+            let text = string_cell(&cell);
+            SortKeyValue::Text(parse_sort_number(&text), normalize_text(&text))
+        }
+    }
+}
+
+fn compare_sort_key(
+    left: &SortKeyValue,
+    right: &SortKeyValue,
+    descending: bool,
+) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (left, right) {
+        (SortKeyValue::Ranked(lr, lt), SortKeyValue::Ranked(rr, rt)) => match (lr, rr) {
+            (Some(a), Some(b)) => order_for_direction(a.cmp(b).then_with(|| lt.cmp(rt)), descending),
+            (Some(_), None) => Ordering::Less,
+            (None, Some(_)) => Ordering::Greater,
+            (None, None) => match (lt.is_empty(), rt.is_empty()) {
+                (false, false) => order_for_direction(lt.cmp(rt), descending),
+                (false, true) => Ordering::Less,
+                (true, false) => Ordering::Greater,
+                (true, true) => Ordering::Equal,
+            },
+        },
+        (SortKeyValue::Date(l), SortKeyValue::Date(r)) => order_for_direction(
+            match (l, r) {
+                (Some(a), Some(b)) => a.cmp(b),
+                (Some(_), None) => Ordering::Greater,
+                (None, Some(_)) => Ordering::Less,
+                (None, None) => Ordering::Equal,
+            },
+            descending,
+        ),
+        (SortKeyValue::DateTime(l), SortKeyValue::DateTime(r)) => order_for_direction(
+            match (l, r) {
+                (Some(a), Some(b)) => a.cmp(b),
+                (Some(_), None) => Ordering::Greater,
+                (None, Some(_)) => Ordering::Less,
+                (None, None) => Ordering::Equal,
+            },
+            descending,
+        ),
+        (SortKeyValue::Checkbox(l), SortKeyValue::Checkbox(r)) => {
+            order_for_direction(l.cmp(r), descending)
+        }
+        (SortKeyValue::Text(ln, lt), SortKeyValue::Text(rn, rt)) => match (ln, rn) {
+            (Some(a), Some(b)) => {
+                order_for_direction(a.total_cmp(b).then_with(|| lt.cmp(rt)), descending)
+            }
+            (Some(_), None) => order_for_direction(Ordering::Less, descending),
+            (None, Some(_)) => order_for_direction(Ordering::Greater, descending),
+            (None, None) => order_for_direction(lt.cmp(rt), descending),
+        },
+        _ => Ordering::Equal,
+    }
+}
+
+#[cfg(test)]
+fn compare_rows(
+    left: &DatabaseRow,
+    right: &DatabaseRow,
+    column: &DatabaseColumn,
+    descending: bool,
+) -> std::cmp::Ordering {
+    compare_sort_key(
+        &build_sort_key(left, column),
+        &build_sort_key(right, column),
+        descending,
+    )
+}
+
+fn matching_rows(
+    conn: &Connection,
+    source: Vec<String>,
+    catalog: &[DatabaseColumn],
+    view: &DatabaseViewDefinition,
+    fields: &RowFields,
+) -> Result<Vec<DatabaseRow>, String> {
+    let search_trimmed = view.search.trim().to_lowercase();
+    let mut rows = Vec::new();
+    for chunk in source.chunks(EVALUATION_BATCH_SIZE) {
+        let mut batch = hydrate_rows(conn, chunk, fields)?;
+        batch.retain(|row| {
+            row_matches_filters(row, catalog, &view.filters)
+                && (search_trimmed.is_empty() || row_matches_search(row, &search_trimmed))
+        });
+        rows.append(&mut batch);
+    }
+    if !view.sorts.is_empty() {
+        let active_sorts: Vec<(&DatabaseColumn, bool)> = view
+            .sorts
+            .iter()
+            .filter_map(|sort| {
+                catalog
+                    .iter()
+                    .find(|entry| entry.id == sort.column_id)
+                    .map(|col| (col, sort.direction == "desc"))
+            })
+            .collect();
+        if !active_sorts.is_empty() {
+            let mut keyed: Vec<(Vec<SortKeyValue>, DatabaseRow)> = rows
+                .into_iter()
+                .map(|row| {
+                    let keys = active_sorts
+                        .iter()
+                        .map(|(col, _)| build_sort_key(&row, col))
+                        .collect();
+                    (keys, row)
+                })
+                .collect();
+            keyed.sort_by(|(lk, lr), (rk, rr)| {
+                for (idx, (_, desc)) in active_sorts.iter().enumerate() {
+                    let ord = compare_sort_key(&lk[idx], &rk[idx], *desc);
+                    if ord != std::cmp::Ordering::Equal {
+                        return ord;
+                    }
+                }
+                lr.note_path.cmp(&rr.note_path)
+            });
+            rows = keyed.into_iter().map(|(_, row)| row).collect();
+        } else {
+            rows.sort_by(|left, right| left.note_path.cmp(&right.note_path));
+        }
+    }
+    Ok(rows)
+}
+
 fn matching_ids(
     conn: &Connection,
     source: Vec<String>,
@@ -652,25 +699,7 @@ fn matching_ids(
     let Some(fields) = evaluation_fields(catalog, view) else {
         return Ok(source);
     };
-    let mut rows = Vec::new();
-    for chunk in source.chunks(EVALUATION_BATCH_SIZE) {
-        let mut batch = hydrate_rows(conn, chunk, &fields)?;
-        batch.retain(|row| {
-            row_matches_filters(row, catalog, &view.filters)
-                && row_matches_search(row, &view.search)
-        });
-        rows.append(&mut batch);
-    }
-    if !view.sorts.is_empty() {
-        rows.sort_by(|left, right| left.note_path.cmp(&right.note_path));
-        for sort in view.sorts.iter().rev() {
-            if let Some(column) = catalog.iter().find(|entry| entry.id == sort.column_id) {
-                rows.sort_by(|left, right| {
-                    compare_rows(left, right, column, sort.direction == "desc")
-                });
-            }
-        }
-    }
+    let rows = matching_rows(conn, source, catalog, view, &fields)?;
     Ok(rows.into_iter().map(|row| row.note_path).collect())
 }
 
@@ -758,17 +787,40 @@ pub fn query_database_rows(
     limit: usize,
 ) -> Result<DatabaseQueryResult, String> {
     let conn = open_db(root)?;
-    // A read transaction keeps the count and the page on one index snapshot.
     let snapshot = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    let matches = view_matching_ids(&snapshot, database, view)?;
-    let total = matches.ids.len();
+    let source = source_ids(&snapshot, database)?;
+    let catalog = field_catalog(database, view);
+
+    if let Some(fields) = evaluation_fields(&catalog, view) {
+        let mut matched = matching_rows(&snapshot, source.ids, &catalog, view, &fields)?;
+        let total = matched.len();
+        let start = offset.min(total);
+        let end = offset.saturating_add(limit).min(total);
+        let rows = if is_all_fields(&fields) {
+            matched.drain(start..end).collect()
+        } else {
+            let page_ids = matched[start..end]
+                .iter()
+                .map(|row| row.note_path.clone())
+                .collect::<Vec<_>>();
+            hydrate_rows(&snapshot, &page_ids, &RowFields::all())?
+        };
+        return Ok(DatabaseQueryResult {
+            total_count: total as u32,
+            next_offset: (end < total).then_some(end as u32),
+            truncated: source.truncated,
+            rows,
+        });
+    }
+
+    let total = source.ids.len();
     let start = offset.min(total);
     let end = offset.saturating_add(limit).min(total);
-    let rows = hydrate_rows(&snapshot, &matches.ids[start..end], &RowFields::all())?;
+    let rows = hydrate_rows(&snapshot, &source.ids[start..end], &RowFields::all())?;
     Ok(DatabaseQueryResult {
         total_count: total as u32,
         next_offset: (end < total).then_some(end as u32),
-        truncated: matches.truncated,
+        truncated: source.truncated,
         rows,
     })
 }

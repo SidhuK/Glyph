@@ -17,22 +17,63 @@ pub fn handle<R: Runtime>(
     let app = ctx.app_handle().clone();
     let webview_label = ctx.webview_label().to_string();
     let uri = request.uri().clone();
+    let if_none_match = request
+        .headers()
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_string);
     tauri::async_runtime::spawn_blocking(move || {
-        responder.respond(response_for_request(&app, &webview_label, &uri));
+        responder.respond(response_for_request(
+            &app,
+            &webview_label,
+            &uri,
+            if_none_match.as_deref(),
+        ));
     });
+}
+
+enum LoadedImage {
+    Modified {
+        mime: &'static str,
+        etag: String,
+        bytes: Vec<u8>,
+    },
+    NotModified {
+        etag: String,
+    },
+}
+
+fn etag_from_metadata(metadata: &std::fs::Metadata) -> String {
+    let modified_ns = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("\"{modified_ns:x}-{:x}\"", metadata.len())
 }
 
 fn response_for_request<R: Runtime>(
     app: &tauri::AppHandle<R>,
     webview_label: &str,
     uri: &tauri::http::Uri,
+    if_none_match: Option<&str>,
 ) -> tauri::http::Response<Vec<u8>> {
-    match load_image(app, webview_label, uri) {
-        Ok((mime, bytes)) => http_response(
+    match load_image(app, webview_label, uri, if_none_match) {
+        Ok(LoadedImage::NotModified { etag }) => http_response(
+            StatusCode::NOT_MODIFIED,
+            &[
+                (header::ETAG, etag.as_str()),
+                (header::CACHE_CONTROL, "private, no-cache"),
+            ],
+            Vec::new(),
+        ),
+        Ok(LoadedImage::Modified { mime, etag, bytes }) => http_response(
             StatusCode::OK,
             &[
                 (header::CONTENT_TYPE, mime),
-                (header::CACHE_CONTROL, "no-store"),
+                (header::ETAG, etag.as_str()),
+                (header::CACHE_CONTROL, "private, no-cache"),
             ],
             bytes,
         ),
@@ -53,7 +94,8 @@ fn load_image<R: Runtime>(
     app: &tauri::AppHandle<R>,
     webview_label: &str,
     uri: &tauri::http::Uri,
-) -> Result<(&'static str, Vec<u8>), StatusCode> {
+    if_none_match: Option<&str>,
+) -> Result<LoadedImage, StatusCode> {
     let host = uri.host().unwrap_or("localhost");
     if host != "localhost" {
         return Err(StatusCode::NOT_FOUND);
@@ -65,7 +107,8 @@ fn load_image<R: Runtime>(
     let root = space_state
         .root_for_webview_label(webview_label)
         .map_err(|_| StatusCode::NOT_FOUND)?;
-    read_space_image_limited(&root, &rel, max_bytes).ok_or(StatusCode::NOT_FOUND)
+    read_space_image_conditional(&root, &rel, max_bytes, if_none_match)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 fn max_bytes_from_query(query: Option<&str>) -> Option<u64> {
@@ -76,14 +119,18 @@ fn max_bytes_from_query(query: Option<&str>) -> Option<u64> {
 }
 
 pub(crate) fn read_space_image(root: &Path, rel: &Path) -> Option<(&'static str, Vec<u8>)> {
-    read_space_image_limited(root, rel, None)
+    match read_space_image_conditional(root, rel, None, None)? {
+        LoadedImage::Modified { mime, bytes, .. } => Some((mime, bytes)),
+        LoadedImage::NotModified { .. } => None,
+    }
 }
 
-fn read_space_image_limited(
+fn read_space_image_conditional(
     root: &Path,
     rel: &Path,
     max_bytes: Option<u64>,
-) -> Option<(&'static str, Vec<u8>)> {
+    if_none_match: Option<&str>,
+) -> Option<LoadedImage> {
     deny_hidden_rel_path(rel).ok()?;
     let ext = rel.extension()?.to_str()?.to_ascii_lowercase();
     let mime = mime_for_extension(&ext)?;
@@ -96,7 +143,15 @@ fn read_space_image_limited(
     if !metadata.is_file() || max_bytes.is_some_and(|max| metadata.len() > max) {
         return None;
     }
-    Some((mime, std::fs::read(canonical_path).ok()?))
+    let etag = etag_from_metadata(&metadata);
+    if if_none_match.is_some_and(|candidate| candidate.trim() == etag) {
+        return Some(LoadedImage::NotModified { etag });
+    }
+    Some(LoadedImage::Modified {
+        mime,
+        etag,
+        bytes: std::fs::read(canonical_path).ok()?,
+    })
 }
 
 fn decode_rel_path(uri_path: &str) -> Option<PathBuf> {
@@ -149,7 +204,7 @@ fn hex_value(byte: u8) -> Option<u8> {
 
 fn http_response(
     status: StatusCode,
-    headers: &[(header::HeaderName, &'static str)],
+    headers: &[(header::HeaderName, &str)],
     body: Vec<u8>,
 ) -> tauri::http::Response<Vec<u8>> {
     let mut builder = tauri::http::Response::builder().status(status);

@@ -3,8 +3,6 @@ use serde_yaml::Value;
 
 use crate::notes::properties::{is_priority_key, is_status_key};
 
-use super::frontmatter::split_frontmatter;
-
 fn property_summary(value: &Value) -> String {
     match value {
         Value::Null => String::new(),
@@ -61,24 +59,18 @@ fn infer_string_kind(value: &str) -> &'static str {
     "text"
 }
 
-pub fn reindex_note_properties(
-    tx: &rusqlite::Transaction<'_>,
-    note_id: &str,
-    markdown: &str,
-) -> Result<(), String> {
-    tx.execute("DELETE FROM note_properties WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+pub struct ParsedProperty {
+    pub key: String,
+    pub value_type: &'static str,
+    pub value_text: String,
+    pub value_json: String,
+    pub ordinal: i64,
+}
 
-    let (yaml, _body) = split_frontmatter(markdown);
-    if yaml.is_empty() {
-        return Ok(());
-    }
-
-    let value = serde_yaml::from_str::<Value>(yaml).map_err(|e| e.to_string())?;
-    let Some(mapping) = value.as_mapping() else {
-        return Ok(());
-    };
-
+pub fn parse_properties_from_mapping(
+    mapping: &serde_yaml::Mapping,
+) -> Result<Vec<ParsedProperty>, String> {
+    let mut out = Vec::with_capacity(mapping.len());
     for (ordinal, (key, value)) in mapping.iter().enumerate() {
         let Some(key) = key.as_str() else {
             continue;
@@ -90,26 +82,49 @@ pub fn reindex_note_properties(
             property_summary(value)
         };
         let value_json = serde_json::to_string(value).map_err(|e| e.to_string())?;
-        tx.execute(
+        out.push(ParsedProperty {
+            key: key.to_string(),
+            value_type,
+            value_text,
+            value_json,
+            ordinal: ordinal as i64,
+        });
+    }
+    Ok(out)
+}
+
+pub fn insert_parsed_properties(
+    tx: &rusqlite::Transaction<'_>,
+    note_id: &str,
+    properties: &[ParsedProperty],
+) -> Result<(), String> {
+    if properties.is_empty() {
+        return Ok(());
+    }
+    let mut stmt = tx
+        .prepare_cached(
             "INSERT OR REPLACE INTO note_properties(note_id, key, value_type, value_text, value_json, ordinal) VALUES(?, ?, ?, ?, ?, ?)",
-            rusqlite::params![
-                note_id,
-                key,
-                value_type,
-                value_text,
-                value_json,
-                ordinal as i64
-            ],
         )
         .map_err(|e| e.to_string())?;
+    for prop in properties {
+        stmt.execute(rusqlite::params![
+            note_id,
+            prop.key,
+            prop.value_type,
+            prop.value_text,
+            prop.value_json,
+            prop.ordinal
+        ])
+        .map_err(|e| e.to_string())?;
     }
-
     Ok(())
 }
 
 pub fn delete_note_properties(tx: &rusqlite::Transaction<'_>, note_id: &str) -> Result<(), String> {
-    tx.execute("DELETE FROM note_properties WHERE note_id = ?", [note_id])
+    let mut stmt = tx
+        .prepare_cached("DELETE FROM note_properties WHERE note_id = ?")
         .map_err(|e| e.to_string())?;
+    stmt.execute([note_id]).map_err(|e| e.to_string())?;
     Ok(())
 }
 

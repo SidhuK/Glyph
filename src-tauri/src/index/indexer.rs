@@ -6,20 +6,29 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use crate::utils::{self, file_timestamp_strings_if_exists};
+use serde_yaml::Value;
 
-use super::checklists::reindex_note_checklist_items;
+use crate::utils::{
+    self, file_timestamp_strings_if_exists, timestamp_strings_from_metadata,
+};
+
+use super::checklists::{
+    insert_parsed_checklist_items, parse_note_checklist_items, ParsedNoteChecklists,
+};
 use super::db::{open_db, resolve_title_to_id};
 use super::frontmatter::{preview_from_markdown, split_frontmatter};
 use super::helpers::{path_to_slash_string, sha256_hex, should_skip_entry};
 use super::links::parse_outgoing_links;
-use super::properties::{delete_note_properties, reindex_note_properties};
+use super::properties::{
+    delete_note_properties, insert_parsed_properties, parse_properties_from_mapping, ParsedProperty,
+};
 use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
-    parse_frontmatter_relationships, reindex_note_relationships,
+    insert_note_relationships_with_resolver, parse_relationships_from_mapping,
+    FrontmatterRelationship,
 };
 use super::tags::{
-    expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
+    expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people, IndexedTag,
 };
 use super::types::IndexRebuildResult;
 
@@ -39,19 +48,48 @@ pub fn people_mentions_as_tags_enabled() -> bool {
     PEOPLE_MENTIONS_AS_TAGS_ENABLED.load(Ordering::Relaxed)
 }
 
-fn fts_body_with_frontmatter(markdown: &str) -> String {
-    let (yaml, body) = split_frontmatter(markdown);
+fn fts_body_with_frontmatter(yaml: &str, body: &str) -> String {
     if yaml.is_empty() {
         body.to_string()
     } else if body.is_empty() {
         yaml.to_string()
     } else {
-        format!("{yaml}\n{body}")
+        let mut out = String::with_capacity(yaml.len() + 1 + body.len());
+        out.push_str(yaml);
+        out.push('\n');
+        out.push_str(body);
+        out
     }
 }
 
-fn collect_markdown_files(space_root: &Path) -> Result<Vec<(String, PathBuf)>, String> {
-    let mut out: Vec<(String, PathBuf)> = Vec::new();
+fn fingerprint_from_metadata(metadata: &std::fs::Metadata) -> (i64, i64) {
+    let modified_ns = metadata
+        .modified()
+        .ok()
+        .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_nanos().min(i64::MAX as u128) as i64)
+        .unwrap_or_default();
+    let size = metadata.len().min(i64::MAX as u64) as i64;
+    (modified_ns, size)
+}
+
+fn file_fingerprint(path: &Path) -> Result<(i64, i64), String> {
+    let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    Ok(fingerprint_from_metadata(&metadata))
+}
+
+struct DiscoveredMarkdownFile {
+    rel: String,
+    path: PathBuf,
+    metadata: std::fs::Metadata,
+    fingerprint: (i64, i64),
+}
+
+fn collect_markdown_files_with_meta(
+    space_root: &Path,
+    sorted: bool,
+) -> Result<Vec<DiscoveredMarkdownFile>, String> {
+    let mut out: Vec<DiscoveredMarkdownFile> = Vec::new();
     let mut stack: Vec<PathBuf> = vec![space_root.to_path_buf()];
 
     while let Some(dir) = stack.pop() {
@@ -91,24 +129,198 @@ fn collect_markdown_files(space_root: &Path) -> Result<Vec<(String, PathBuf)>, S
             if rel_s.is_empty() {
                 continue;
             }
-            out.push((rel_s, path));
+            let fingerprint = fingerprint_from_metadata(&meta);
+            out.push(DiscoveredMarkdownFile {
+                rel: rel_s,
+                path,
+                metadata: meta,
+                fingerprint,
+            });
         }
     }
 
-    out.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    if sorted {
+        out.sort_by_cached_key(|entry| entry.rel.to_lowercase());
+    }
     Ok(out)
 }
 
-fn file_fingerprint(path: &Path) -> Result<(i64, i64), String> {
-    let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    let modified_ns = metadata
-        .modified()
-        .ok()
-        .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|duration| duration.as_nanos().min(i64::MAX as u128) as i64)
-        .unwrap_or_default();
-    let size = metadata.len().min(i64::MAX as u64) as i64;
-    Ok((modified_ns, size))
+struct ParsedIndexNote {
+    rel: String,
+    title: String,
+    created: String,
+    updated: String,
+    etag: String,
+    preview: String,
+    fts_body: String,
+    tags: Vec<IndexedTag>,
+    properties: Result<Vec<ParsedProperty>, String>,
+    relationships: Vec<FrontmatterRelationship>,
+    to_ids: HashSet<String>,
+    to_titles: HashSet<String>,
+    checklists: ParsedNoteChecklists,
+    fingerprint: (i64, i64),
+}
+
+fn parse_note_for_index(
+    rel: &str,
+    markdown: &str,
+    created: String,
+    updated: String,
+    fingerprint: (i64, i64),
+    people_tags_enabled: bool,
+) -> Result<ParsedIndexNote, String> {
+    let title = utils::note_title_from_path(rel);
+    let etag = sha256_hex(markdown.as_bytes());
+    let (yaml, body) = split_frontmatter(markdown);
+    let preview = preview_from_markdown(markdown);
+    let fts_body = fts_body_with_frontmatter(yaml, body);
+    let checklists = parse_note_checklist_items(markdown)?;
+
+    let mut tags = expand_indexed_tags(&parse_all_tags(markdown));
+    if people_tags_enabled {
+        tags.extend(expand_indexed_people(&parse_inline_people(markdown)));
+    }
+
+    let (properties, relationships) = if yaml.trim().is_empty() {
+        (Ok(Vec::new()), Vec::new())
+    } else {
+        match serde_yaml::from_str::<Value>(yaml) {
+            Ok(value) => match value.as_mapping() {
+                Some(mapping) => (
+                    parse_properties_from_mapping(mapping),
+                    parse_relationships_from_mapping(mapping),
+                ),
+                None => (Ok(Vec::new()), Vec::new()),
+            },
+            Err(error) => (Err(error.to_string()), Vec::new()),
+        }
+    };
+
+    let (to_ids, to_titles) = parse_outgoing_links(rel, markdown);
+
+    Ok(ParsedIndexNote {
+        rel: rel.to_string(),
+        title,
+        created,
+        updated,
+        etag,
+        preview,
+        fts_body,
+        tags,
+        properties,
+        relationships,
+        to_ids,
+        to_titles,
+        checklists,
+        fingerprint,
+    })
+}
+
+fn parse_files_parallel(
+    files: &[DiscoveredMarkdownFile],
+    people_tags_enabled: bool,
+) -> Result<Vec<ParsedIndexNote>, String> {
+    if files.is_empty() {
+        return Ok(Vec::new());
+    }
+    let worker_count = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .min(files.len());
+    if worker_count <= 1 || files.len() < 16 {
+        let mut out = Vec::with_capacity(files.len());
+        for file in files {
+            let markdown = std::fs::read_to_string(&file.path).map_err(|e| e.to_string())?;
+            let (created, updated) = timestamp_strings_from_metadata(&file.metadata);
+            out.push(parse_note_for_index(
+                &file.rel,
+                &markdown,
+                created,
+                updated,
+                file.fingerprint,
+                people_tags_enabled,
+            )?);
+        }
+        return Ok(out);
+    }
+
+    let chunk_size = files.len().div_ceil(worker_count);
+    let mut results: Vec<Result<Vec<ParsedIndexNote>, String>> = Vec::with_capacity(worker_count);
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(worker_count);
+        for chunk in files.chunks(chunk_size) {
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::with_capacity(chunk.len());
+                for file in chunk {
+                    let markdown =
+                        std::fs::read_to_string(&file.path).map_err(|e| e.to_string())?;
+                    let (created, updated) = timestamp_strings_from_metadata(&file.metadata);
+                    local.push(parse_note_for_index(
+                        &file.rel,
+                        &markdown,
+                        created,
+                        updated,
+                        file.fingerprint,
+                        people_tags_enabled,
+                    )?);
+                }
+                Ok::<Vec<ParsedIndexNote>, String>(local)
+            }));
+        }
+        for handle in handles {
+            results.push(
+                handle
+                    .join()
+                    .map_err(|_| "indexer worker thread panicked".to_string())?,
+            );
+        }
+        Ok::<(), String>(())
+    })?;
+
+    let mut out = Vec::with_capacity(files.len());
+    for chunk_res in results {
+        out.extend(chunk_res?);
+    }
+    Ok(out)
+}
+
+fn delete_fts_row(
+    tx: &rusqlite::Transaction<'_>,
+    note_id: &str,
+    existing_rowid: Option<i64>,
+) -> Result<(), String> {
+    if let Some(rowid) = existing_rowid {
+        let mut stmt = tx
+            .prepare_cached("DELETE FROM notes_fts WHERE rowid = ? AND id = ?")
+            .map_err(|e| e.to_string())?;
+        let changed = stmt
+            .execute(rusqlite::params![rowid, note_id])
+            .map_err(|e| e.to_string())?;
+        if changed > 0 {
+            return Ok(());
+        }
+    }
+    let mut fallback = tx
+        .prepare_cached("DELETE FROM notes_fts WHERE id = ?")
+        .map_err(|e| e.to_string())?;
+    fallback.execute([note_id]).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn record_file_fingerprint_values(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    fingerprint: (i64, i64),
+) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare_cached(
+            "INSERT OR REPLACE INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
+        )
+        .map_err(|e| e.to_string())?;
+    stmt.execute(rusqlite::params![note_id, fingerprint.0, fingerprint.1])
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 fn record_file_fingerprint(
@@ -116,13 +328,8 @@ fn record_file_fingerprint(
     note_id: &str,
     file_path: &Path,
 ) -> Result<(), String> {
-    let (modified_ns, size) = file_fingerprint(file_path)?;
-    conn.execute(
-        "INSERT OR REPLACE INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
-        rusqlite::params![note_id, modified_ns, size],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
+    let fingerprint = file_fingerprint(file_path)?;
+    record_file_fingerprint_values(conn, note_id, fingerprint)
 }
 
 fn link_kind_for_id(to_id: &str) -> &'static str {
@@ -131,6 +338,202 @@ fn link_kind_for_id(to_id: &str) -> &'static str {
     } else {
         "file"
     }
+}
+
+fn upsert_parsed_note_in_tx(
+    tx: &rusqlite::Transaction<'_>,
+    parsed: &ParsedIndexNote,
+) -> Result<(), String> {
+    let existing_rowid: Option<i64> = {
+        let mut stmt = tx
+            .prepare_cached("SELECT rowid FROM notes WHERE id = ? LIMIT 1")
+            .map_err(|e| e.to_string())?;
+        stmt.query_row([&parsed.rel], |row| row.get(0)).ok()
+    };
+
+    {
+        let mut del = tx
+            .prepare_cached("DELETE FROM checklist_items WHERE note_id = ?")
+            .map_err(|e| e.to_string())?;
+        del.execute([&parsed.rel]).map_err(|e| e.to_string())?;
+    }
+    insert_parsed_checklist_items(tx, &parsed.rel, &parsed.checklists)?;
+
+    {
+        let mut stmt = tx
+            .prepare_cached(
+                "INSERT INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed)
+                 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT(id) DO UPDATE SET
+                   title = excluded.title,
+                   created = excluded.created,
+                   updated = excluded.updated,
+                   path = excluded.path,
+                   etag = excluded.etag,
+                   preview = excluded.preview,
+                   checklist_total = excluded.checklist_total,
+                   checklist_completed = excluded.checklist_completed",
+            )
+            .map_err(|e| e.to_string())?;
+        stmt.execute(rusqlite::params![
+            parsed.rel,
+            parsed.title,
+            parsed.created,
+            parsed.updated,
+            parsed.rel,
+            parsed.etag,
+            parsed.preview,
+            parsed.checklists.total,
+            parsed.checklists.completed
+        ])
+        .map_err(|e| e.to_string())?;
+    }
+
+    let note_rowid = match existing_rowid {
+        Some(rowid) => {
+            delete_fts_row(tx, &parsed.rel, Some(rowid))?;
+            rowid
+        }
+        None => tx.last_insert_rowid(),
+    };
+
+    {
+        let mut stmt = tx
+            .prepare_cached("INSERT INTO notes_fts(rowid, id, title, body) VALUES(?, ?, ?, ?)")
+            .map_err(|e| e.to_string())?;
+        stmt.execute(rusqlite::params![
+            note_rowid,
+            parsed.rel,
+            parsed.title,
+            parsed.fts_body
+        ])
+        .map_err(|e| e.to_string())?;
+    }
+
+    {
+        let mut stmt = tx
+            .prepare_cached("DELETE FROM links WHERE from_id = ?")
+            .map_err(|e| e.to_string())?;
+        stmt.execute([&parsed.rel]).map_err(|e| e.to_string())?;
+    }
+
+    {
+        let mut stmt = tx
+            .prepare_cached("DELETE FROM tags WHERE note_id = ?")
+            .map_err(|e| e.to_string())?;
+        stmt.execute([&parsed.rel]).map_err(|e| e.to_string())?;
+    }
+
+    if !parsed.tags.is_empty() {
+        let mut stmt = tx
+            .prepare_cached(
+                "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
+            )
+            .map_err(|e| e.to_string())?;
+        for tag in &parsed.tags {
+            stmt.execute(rusqlite::params![
+                parsed.rel,
+                tag.tag,
+                if tag.is_explicit { 1 } else { 0 }
+            ])
+            .map_err(|e| e.to_string())?;
+        }
+    }
+
+    delete_note_properties(tx, &parsed.rel)?;
+    match &parsed.properties {
+        Ok(props) => insert_parsed_properties(tx, &parsed.rel, props)?,
+        Err(error) => {
+            tracing::warn!(
+                note_id = parsed.rel,
+                rel_path = parsed.rel,
+                error = %error,
+                "Skipping note property indexing after frontmatter parse error"
+            );
+        }
+    }
+
+    delete_note_relationships(tx, &parsed.rel)?;
+    if !parsed.relationships.is_empty() {
+        insert_note_relationships(tx, &parsed.rel, parsed.relationships.clone())?;
+    }
+
+    let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
+    for to_id in &parsed.to_ids {
+        let kind = link_kind_for_id(to_id);
+        inserted.insert((Some(to_id.clone()), None, kind));
+    }
+    for to_title in &parsed.to_titles {
+        if let Some(to_id) = resolve_title_to_id(tx, to_title)? {
+            inserted.insert((Some(to_id), None, "note"));
+        } else {
+            inserted.insert((None, Some(to_title.clone()), "wikilink"));
+        }
+    }
+    if !inserted.is_empty() {
+        let mut stmt = tx
+            .prepare_cached(
+                "INSERT OR IGNORE INTO links(from_id, to_id, to_title, kind) VALUES(?, ?, ?, ?)",
+            )
+            .map_err(|e| e.to_string())?;
+        for (to_id, to_title, kind) in inserted {
+            stmt.execute(rusqlite::params![parsed.rel, to_id, to_title, kind])
+                .map_err(|e| e.to_string())?;
+        }
+    }
+
+    record_file_fingerprint_values(tx, &parsed.rel, parsed.fingerprint)?;
+    Ok(())
+}
+
+fn remove_note_in_tx(tx: &rusqlite::Transaction<'_>, note_id: &str) -> Result<(), String> {
+    let existing_rowid: Option<i64> = {
+        let mut stmt = tx
+            .prepare_cached("SELECT rowid FROM notes WHERE id = ? LIMIT 1")
+            .map_err(|e| e.to_string())?;
+        stmt.query_row([note_id], |row| row.get(0)).ok()
+    };
+
+    tx.prepare_cached("DELETE FROM notes WHERE id = ?")
+        .map_err(|e| e.to_string())?
+        .execute([note_id])
+        .map_err(|e| e.to_string())?;
+
+    delete_fts_row(tx, note_id, existing_rowid)?;
+
+    tx.prepare_cached("DELETE FROM links WHERE from_id = ? OR to_id = ?")
+        .map_err(|e| e.to_string())?
+        .execute(rusqlite::params![note_id, note_id])
+        .map_err(|e| e.to_string())?;
+
+    tx.prepare_cached("DELETE FROM tags WHERE note_id = ?")
+        .map_err(|e| e.to_string())?
+        .execute([note_id])
+        .map_err(|e| e.to_string())?;
+
+    tx.prepare_cached("DELETE FROM checklist_items WHERE note_id = ?")
+        .map_err(|e| e.to_string())?
+        .execute([note_id])
+        .map_err(|e| e.to_string())?;
+
+    delete_note_properties(tx, note_id)?;
+    delete_note_relationships(tx, note_id)?;
+
+    tx.prepare_cached(
+        "UPDATE note_relationships
+         SET to_id = NULL, to_title = target_title
+         WHERE to_id = ?",
+    )
+    .map_err(|e| e.to_string())?
+    .execute([note_id])
+    .map_err(|e| e.to_string())?;
+
+    tx.prepare_cached("DELETE FROM indexed_files WHERE path = ?")
+        .map_err(|e| e.to_string())?
+        .execute([note_id])
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
 }
 
 pub fn index_note(space_root: &Path, note_id: &str, markdown: &str) -> Result<(), String> {
@@ -147,11 +550,9 @@ pub(crate) fn index_note_with_conn(
 ) -> Result<(), String> {
     let etag = sha256_hex(markdown.as_bytes());
     let existing_etag: Option<String> = conn
-        .query_row(
-            "SELECT etag FROM notes WHERE id = ? LIMIT 1",
-            [note_id],
-            |row| row.get(0),
-        )
+        .prepare_cached("SELECT etag FROM notes WHERE id = ? LIMIT 1")
+        .map_err(|e| e.to_string())?
+        .query_row([note_id], |row| row.get(0))
         .ok();
     if existing_etag.as_deref() == Some(etag.as_str()) {
         ensure_note_relationships_indexed(conn, note_id, markdown)?;
@@ -160,96 +561,30 @@ pub(crate) fn index_note_with_conn(
         return Ok(());
     }
 
+    let metadata = std::fs::metadata(file_path).ok();
+    let (created, updated) = metadata
+        .as_ref()
+        .map(timestamp_strings_from_metadata)
+        .unwrap_or_else(|| utils::file_timestamp_strings(file_path));
+    let fingerprint = metadata
+        .as_ref()
+        .map(fingerprint_from_metadata)
+        .unwrap_or((0, 0));
+
+    let parsed = parse_note_for_index(
+        note_id,
+        markdown,
+        created,
+        updated,
+        fingerprint,
+        people_mentions_as_tags_enabled(),
+    )?;
+
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-
-    let title = utils::note_title_from_path(note_id);
-    let (created, updated) = utils::file_timestamp_strings(file_path);
-    let preview = preview_from_markdown(markdown);
-    let rel_path = note_id.to_string();
-    let (checklist_total, checklist_completed) =
-        reindex_note_checklist_items(&tx, note_id, markdown)?;
-
-    tx.execute(
-        "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        rusqlite::params![
-            note_id,
-            title,
-            created,
-            updated,
-            rel_path,
-            etag,
-            preview,
-            checklist_total,
-            checklist_completed
-        ],
-    )
-    .map_err(|e| e.to_string())?;
-
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    let body = fts_body_with_frontmatter(markdown);
-    tx.execute(
-        "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
-        rusqlite::params![note_id, title, body],
-    )
-    .map_err(|e| e.to_string())?;
-
-    tx.execute("DELETE FROM links WHERE from_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-
-    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-
-    let people_tags = if people_mentions_as_tags_enabled() {
-        expand_indexed_people(&parse_inline_people(markdown))
-    } else {
-        Vec::new()
-    };
-    for tag in expand_indexed_tags(&parse_all_tags(markdown))
-        .into_iter()
-        .chain(people_tags.into_iter())
-    {
-        tx.execute(
-            "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
-            rusqlite::params![note_id, tag.tag, if tag.is_explicit { 1 } else { 0 }],
-        )
-        .map_err(|e| e.to_string())?;
+    upsert_parsed_note_in_tx(&tx, &parsed)?;
+    if metadata.is_none() {
+        record_file_fingerprint(&tx, note_id, file_path)?;
     }
-    if let Err(error) = reindex_note_properties(&tx, note_id, markdown) {
-        tracing::warn!(
-            note_id = note_id,
-            rel_path = rel_path,
-            error = %error,
-            "Skipping note property indexing after frontmatter parse error"
-        );
-    }
-    reindex_note_relationships(&tx, note_id, markdown)?;
-
-    let (to_ids, to_titles) = parse_outgoing_links(note_id, markdown);
-    let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
-
-    for to_id in to_ids {
-        let kind = link_kind_for_id(&to_id);
-        inserted.insert((Some(to_id), None, kind));
-    }
-
-    for to_title in to_titles {
-        if let Some(to_id) = resolve_title_to_id(&tx, &to_title)? {
-            inserted.insert((Some(to_id), None, "note"));
-        } else {
-            inserted.insert((None, Some(to_title), "wikilink"));
-        }
-    }
-
-    for (to_id, to_title, kind) in inserted {
-        tx.execute(
-            "INSERT OR IGNORE INTO links(from_id, to_id, to_title, kind) VALUES(?, ?, ?, ?)",
-            rusqlite::params![note_id, to_id, to_title, kind],
-        )
-        .map_err(|e| e.to_string())?;
-    }
-
-    record_file_fingerprint(&tx, note_id, file_path)?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -264,11 +599,9 @@ fn refresh_indexed_timestamps_if_needed(
     };
 
     let existing: Option<(String, String)> = conn
-        .query_row(
-            "SELECT created, updated FROM notes WHERE id = ? LIMIT 1",
-            [note_id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
+        .prepare_cached("SELECT created, updated FROM notes WHERE id = ? LIMIT 1")
+        .map_err(|e| e.to_string())?
+        .query_row([note_id], |row| Ok((row.get(0)?, row.get(1)?)))
         .ok();
 
     let Some((existing_created, existing_updated)) = existing else {
@@ -280,11 +613,10 @@ fn refresh_indexed_timestamps_if_needed(
     }
 
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute(
-        "UPDATE notes SET created = ?, updated = ? WHERE id = ?",
-        rusqlite::params![created, updated, note_id],
-    )
-    .map_err(|e| e.to_string())?;
+    tx.prepare_cached("UPDATE notes SET created = ?, updated = ? WHERE id = ?")
+        .map_err(|e| e.to_string())?
+        .execute(rusqlite::params![created, updated, note_id])
+        .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -299,30 +631,7 @@ pub(crate) fn remove_note_with_conn(
     note_id: &str,
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute(
-        "DELETE FROM links WHERE from_id = ? OR to_id = ?",
-        rusqlite::params![note_id, note_id],
-    )
-    .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    delete_note_properties(&tx, note_id)?;
-    delete_note_relationships(&tx, note_id)?;
-    tx.execute(
-        "UPDATE note_relationships
-         SET to_id = NULL, to_title = target_title
-         WHERE to_id = ?",
-        [note_id],
-    )
-    .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    remove_note_in_tx(&tx, note_id)?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -334,130 +643,160 @@ pub fn rebuild_with_progress<F>(
 where
     F: FnMut(usize, usize),
 {
-    let mut conn = open_db(space_root)?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    let people_tags_enabled = people_mentions_as_tags_enabled();
-
-    tx.execute("DELETE FROM notes", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM links", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM tags", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM note_properties", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM note_relationships", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM indexed_files", [])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM checklist_items", [])
-        .map_err(|e| e.to_string())?;
-
-    let note_paths = collect_markdown_files(space_root)?;
-    let mut link_data: Vec<(String, HashSet<String>, HashSet<String>)> =
-        Vec::with_capacity(note_paths.len());
-    let mut relationship_data = Vec::with_capacity(note_paths.len());
-    let count = note_paths.len();
+    let note_files = collect_markdown_files_with_meta(space_root, true)?;
+    let count = note_files.len();
     on_progress(0, count);
 
-    for (index, (rel, path)) in note_paths.iter().enumerate() {
-        let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let people_tags_enabled = people_mentions_as_tags_enabled();
+    let parsed_notes = parse_files_parallel(&note_files, people_tags_enabled)?;
 
-        let title = utils::note_title_from_path(rel);
-        let (created, updated) = utils::file_timestamp_strings(path);
-        let etag = sha256_hex(markdown.as_bytes());
-        let preview = preview_from_markdown(&markdown);
-        let (checklist_total, checklist_completed) =
-            reindex_note_checklist_items(&tx, rel, &markdown)?;
-
-        tx.execute(
-            "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            rusqlite::params![
-                rel,
-                title,
-                created,
-                updated,
-                rel,
-                etag,
-                preview,
-                checklist_total,
-                checklist_completed
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-
-        let body = fts_body_with_frontmatter(&markdown);
-        tx.execute(
-            "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
-            rusqlite::params![rel, title, body],
-        )
-        .map_err(|e| e.to_string())?;
-
-        let people_tags = if people_tags_enabled {
-            expand_indexed_people(&parse_inline_people(&markdown))
-        } else {
-            Vec::new()
-        };
-        for tag in expand_indexed_tags(&parse_all_tags(&markdown))
-            .into_iter()
-            .chain(people_tags.into_iter())
-        {
-            tx.execute(
-                "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
-                rusqlite::params![rel, tag.tag, if tag.is_explicit { 1 } else { 0 }],
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        if let Err(error) = reindex_note_properties(&tx, rel, &markdown) {
-            tracing::warn!(
-                note_id = rel,
-                rel_path = rel,
-                error = %error,
-                "Skipping note property indexing during rebuild after frontmatter parse error"
-            );
-        }
-        let (to_ids, to_titles) = parse_outgoing_links(rel, &markdown);
-        link_data.push((rel.clone(), to_ids, to_titles));
-        relationship_data.push((rel.clone(), parse_frontmatter_relationships(&markdown)));
-        let (modified_ns, size) = file_fingerprint(path)?;
-        tx.execute(
-            "INSERT INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
-            rusqlite::params![rel, modified_ns, size],
-        )
-        .map_err(|e| e.to_string())?;
-        if index + 1 < count {
-            on_progress(index + 1, count);
-        }
+    let mut title_map: HashMap<String, Option<String>> = HashMap::with_capacity(count);
+    for note in &parsed_notes {
+        let key = note.title.to_lowercase();
+        title_map
+            .entry(key)
+            .and_modify(|existing| *existing = None)
+            .or_insert_with(|| Some(note.rel.clone()));
     }
 
-    for (rel, to_ids, to_titles) in &link_data {
-        let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
-        for to_id in to_ids {
-            inserted.insert((Some(to_id.clone()), None, link_kind_for_id(to_id)));
-        }
-        for to_title in to_titles {
-            if let Some(to_id) = resolve_title_to_id(&tx, to_title)? {
-                inserted.insert((Some(to_id), None, "note"));
-            } else {
-                inserted.insert((None, Some(to_title.clone()), "wikilink"));
+    let mut conn = open_db(space_root)?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    tx.execute_batch(
+        "DELETE FROM notes;
+         DELETE FROM notes_fts;
+         DELETE FROM links;
+         DELETE FROM tags;
+         DELETE FROM note_properties;
+         DELETE FROM note_relationships;
+         DELETE FROM indexed_files;
+         DELETE FROM checklist_items;",
+    )
+    .map_err(|e| e.to_string())?;
+
+    {
+        let mut insert_note = tx
+            .prepare_cached(
+                "INSERT INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed)
+                 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut insert_fts = tx
+            .prepare_cached("INSERT INTO notes_fts(rowid, id, title, body) VALUES(?, ?, ?, ?)")
+            .map_err(|e| e.to_string())?;
+        let mut insert_tag = tx
+            .prepare_cached(
+                "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut insert_fingerprint = tx
+            .prepare_cached(
+                "INSERT INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
+            )
+            .map_err(|e| e.to_string())?;
+
+        for (index, note) in parsed_notes.iter().enumerate() {
+            insert_note
+                .execute(rusqlite::params![
+                    note.rel,
+                    note.title,
+                    note.created,
+                    note.updated,
+                    note.rel,
+                    note.etag,
+                    note.preview,
+                    note.checklists.total,
+                    note.checklists.completed
+                ])
+                .map_err(|e| e.to_string())?;
+            let rowid = tx.last_insert_rowid();
+
+            insert_fts
+                .execute(rusqlite::params![rowid, note.rel, note.title, note.fts_body])
+                .map_err(|e| e.to_string())?;
+
+            for tag in &note.tags {
+                insert_tag
+                    .execute(rusqlite::params![
+                        note.rel,
+                        tag.tag,
+                        if tag.is_explicit { 1 } else { 0 }
+                    ])
+                    .map_err(|e| e.to_string())?;
+            }
+
+            match &note.properties {
+                Ok(props) => insert_parsed_properties(&tx, &note.rel, props)?,
+                Err(error) => {
+                    tracing::warn!(
+                        note_id = note.rel,
+                        rel_path = note.rel,
+                        error = %error,
+                        "Skipping note property indexing during rebuild after frontmatter parse error"
+                    );
+                }
+            }
+
+            insert_parsed_checklist_items(&tx, &note.rel, &note.checklists)?;
+
+            insert_fingerprint
+                .execute(rusqlite::params![
+                    note.rel,
+                    note.fingerprint.0,
+                    note.fingerprint.1
+                ])
+                .map_err(|e| e.to_string())?;
+
+            if index + 1 < count {
+                on_progress(index + 1, count);
             }
         }
-        for (to_id, to_title, kind) in inserted {
-            tx.execute(
+    }
+
+    {
+        let mut insert_link = tx
+            .prepare_cached(
                 "INSERT OR IGNORE INTO links(from_id, to_id, to_title, kind) VALUES(?, ?, ?, ?)",
-                rusqlite::params![rel, to_id, to_title, kind],
             )
             .map_err(|e| e.to_string())?;
+        let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
+        for note in &parsed_notes {
+            inserted.clear();
+            for to_id in &note.to_ids {
+                inserted.insert((Some(to_id.clone()), None, link_kind_for_id(to_id)));
+            }
+            for to_title in &note.to_titles {
+                let resolved = title_map
+                    .get(&to_title.to_lowercase())
+                    .and_then(|v| v.as_ref())
+                    .cloned();
+                if let Some(to_id) = resolved {
+                    inserted.insert((Some(to_id), None, "note"));
+                } else {
+                    inserted.insert((None, Some(to_title.clone()), "wikilink"));
+                }
+            }
+            for (to_id, to_title, kind) in inserted.drain() {
+                insert_link
+                    .execute(rusqlite::params![note.rel, to_id, to_title, kind])
+                    .map_err(|e| e.to_string())?;
+            }
         }
     }
 
-    for (rel, relationships) in relationship_data {
-        insert_note_relationships(&tx, &rel, relationships)?;
+    for note in parsed_notes {
+        if !note.relationships.is_empty() {
+            insert_note_relationships_with_resolver(&tx, &note.rel, note.relationships, |title| {
+                Ok(title_map
+                    .get(&title.to_lowercase())
+                    .and_then(|v| v.as_ref())
+                    .cloned())
+            })?;
+        }
     }
 
     tx.commit().map_err(|e| e.to_string())?;
+    let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
     on_progress(count, count);
     Ok(IndexRebuildResult { indexed: count })
 }
@@ -469,7 +808,7 @@ where
     let conn = open_db(space_root)?;
     let tracked = {
         let mut statement = conn
-            .prepare("SELECT path, modified_ns, size FROM indexed_files")
+            .prepare_cached("SELECT path, modified_ns, size FROM indexed_files")
             .map_err(|e| e.to_string())?;
         let rows = statement
             .query_map([], |row| {
@@ -488,37 +827,73 @@ where
         return rebuild_with_progress(space_root, on_progress);
     }
 
-    let note_paths = collect_markdown_files(space_root)?;
-    let disk_paths = note_paths
+    let note_files = collect_markdown_files_with_meta(space_root, false)?;
+    let disk_paths = note_files
         .iter()
-        .map(|(path, _)| path.as_str())
+        .map(|entry| entry.rel.as_str())
         .collect::<HashSet<_>>();
     let removed = tracked
         .keys()
         .filter(|path| !disk_paths.contains(path.as_str()))
         .cloned()
         .collect::<Vec<_>>();
-    let total = note_paths.len() + removed.len();
-    let mut indexed = 0;
+
+    let disk_count = disk_paths.len();
+    drop(disk_paths);
+
+    let changed_files = note_files
+        .into_iter()
+        .filter(|entry| tracked.get(&entry.rel) != Some(&entry.fingerprint))
+        .collect::<Vec<_>>();
+
+    let total = disk_count + removed.len();
     on_progress(0, total);
 
-    for (position, (note_id, path)) in note_paths.iter().enumerate() {
-        let fingerprint = file_fingerprint(path)?;
-        if tracked.get(note_id) != Some(&fingerprint) {
-            let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-            index_note_with_conn(&conn, note_id, &markdown, path)?;
-            indexed += 1;
+    if changed_files.is_empty() && removed.is_empty() {
+        on_progress(total, total);
+        return Ok(IndexRebuildResult { indexed: 0 });
+    }
+
+    let people_tags_enabled = people_mentions_as_tags_enabled();
+    let parsed_changed = parse_files_parallel(&changed_files, people_tags_enabled)?;
+
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    let mut indexed = 0usize;
+
+    for (idx, parsed) in parsed_changed.iter().enumerate() {
+        let existing_etag: Option<String> = tx
+            .prepare_cached("SELECT etag FROM notes WHERE id = ? LIMIT 1")
+            .map_err(|e| e.to_string())?
+            .query_row([&parsed.rel], |row| row.get(0))
+            .ok();
+        if existing_etag.as_deref() == Some(parsed.etag.as_str()) {
+            let existing_ts: Option<(String, String)> = tx
+                .prepare_cached("SELECT created, updated FROM notes WHERE id = ? LIMIT 1")
+                .map_err(|e| e.to_string())?
+                .query_row([&parsed.rel], |row| Ok((row.get(0)?, row.get(1)?)))
+                .ok();
+            if existing_ts.as_ref() != Some(&(parsed.created.clone(), parsed.updated.clone())) {
+                tx.prepare_cached("UPDATE notes SET created = ?, updated = ? WHERE id = ?")
+                    .map_err(|e| e.to_string())?
+                    .execute(rusqlite::params![parsed.created, parsed.updated, parsed.rel])
+                    .map_err(|e| e.to_string())?;
+            }
+            record_file_fingerprint_values(&tx, &parsed.rel, parsed.fingerprint)?;
+        } else {
+            upsert_parsed_note_in_tx(&tx, parsed)?;
         }
-        on_progress(position + 1, total);
-    }
-
-    drop(conn);
-    for (offset, note_id) in removed.iter().enumerate() {
-        remove_note(space_root, note_id)?;
         indexed += 1;
-        on_progress(note_paths.len() + offset + 1, total);
+        on_progress(idx + 1, total);
     }
 
+    for (offset, note_id) in removed.iter().enumerate() {
+        remove_note_in_tx(&tx, note_id)?;
+        indexed += 1;
+        on_progress(parsed_changed.len() + offset + 1, total);
+    }
+
+    tx.commit().map_err(|e| e.to_string())?;
+    on_progress(total, total);
     Ok(IndexRebuildResult { indexed })
 }
 
