@@ -655,12 +655,22 @@ where
     let parsed_notes = parse_files_parallel(&note_files, people_tags_enabled)?;
 
     let mut title_map: HashMap<String, Option<String>> = HashMap::with_capacity(count);
+    let mut newest_title_map: HashMap<String, (String, String)> = HashMap::with_capacity(count);
     for note in &parsed_notes {
         let key = note.title.to_lowercase();
         title_map
-            .entry(key)
+            .entry(key.clone())
             .and_modify(|existing| *existing = None)
             .or_insert_with(|| Some(note.rel.clone()));
+        newest_title_map
+            .entry(key)
+            .and_modify(|(best_updated, best_rel)| {
+                if note.updated > *best_updated {
+                    *best_updated = note.updated.clone();
+                    *best_rel = note.rel.clone();
+                }
+            })
+            .or_insert_with(|| (note.updated.clone(), note.rel.clone()));
     }
 
     {
@@ -776,10 +786,9 @@ where
     for note in parsed_notes {
         if !note.relationships.is_empty() {
             insert_note_relationships_with_resolver(&tx, &note.rel, note.relationships, |title| {
-                Ok(title_map
+                Ok(newest_title_map
                     .get(&title.to_lowercase())
-                    .and_then(|v| v.as_ref())
-                    .cloned())
+                    .map(|(_, rel)| rel.clone()))
             })?;
         }
     }
