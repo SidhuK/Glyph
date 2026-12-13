@@ -131,10 +131,20 @@ impl SpaceState {
     }
 
     pub(crate) fn remove_window_session(&self, window_label: &str) -> Result<(), String> {
-        self.sessions
-            .lock()
-            .map_err(|_| "space sessions state poisoned".to_string())?
-            .remove(window_label);
+        let removed_root = {
+            let mut sessions = self
+                .sessions
+                .lock()
+                .map_err(|_| "space sessions state poisoned".to_string())?;
+            let removed = sessions.remove(window_label);
+            removed.and_then(|session| {
+                let still_open = sessions.values().any(|other| other.root == session.root);
+                (!still_open).then_some(session.root)
+            })
+        };
+        if let Some(root) = removed_root {
+            crate::space_fs::link_ops::invalidate_link_catalog(&root);
+        }
         Ok(())
     }
 

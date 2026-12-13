@@ -290,6 +290,8 @@ pub(crate) fn invalidate_link_catalog(root: &Path) {
     cache.remove(root);
 }
 
+const MAX_CACHED_LINK_CATALOGS: usize = 4;
+
 pub(crate) fn cached_link_catalog(root: &Path) -> Result<Arc<LinkCatalog>, String> {
     {
         let cache = link_catalog_cache()
@@ -306,6 +308,16 @@ pub(crate) fn cached_link_catalog(root: &Path) -> Result<Arc<LinkCatalog>, Strin
     let mut cache = link_catalog_cache()
         .lock()
         .unwrap_or_else(|p| p.into_inner());
+    cache.retain(|_, existing| existing.created_at.elapsed() < LINK_CATALOG_TTL);
+    if !cache.contains_key(root) && cache.len() >= MAX_CACHED_LINK_CATALOGS {
+        if let Some(oldest_key) = cache
+            .iter()
+            .min_by_key(|(_, existing)| existing.created_at)
+            .map(|(key, _)| key.clone())
+        {
+            cache.remove(&oldest_key);
+        }
+    }
     cache.insert(root.to_path_buf(), Arc::clone(&catalog));
     Ok(catalog)
 }
