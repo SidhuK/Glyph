@@ -353,34 +353,56 @@ pub fn hybrid_search(
     }
 
     if need_extra_candidates {
-        let fts_candidates =
-            fts_prefix_candidates(conn, &terms, tags, include_archived).unwrap_or_default();
-        let candidates = if fts_candidates.len() >= limit.min(50) as usize || terms.is_empty() {
-            fts_candidates
-        } else {
-            semantic_candidates(conn, &terms, tags, include_archived)?
-        };
+        let target_count = limit.max(1) as usize;
+        if !terms.is_empty() {
+            let fts_candidates =
+                fts_prefix_candidates(conn, &terms, tags, include_archived).unwrap_or_default();
+            for (id, title, preview) in fts_candidates {
+                if ranked.contains_key(&id) {
+                    continue;
+                }
+                let sem = semantic_score(&q_lc, &query_trigrams, &terms, &title, &preview);
+                if sem <= 0.0 {
+                    continue;
+                }
+                ranked.insert(
+                    id.clone(),
+                    SearchResult {
+                        id,
+                        title,
+                        snippet: preview,
+                        score: 0.5 * sem,
+                        match_index: None,
+                        match_query: None,
+                        line: None,
+                    },
+                );
+            }
+        }
 
-        for (id, title, preview) in candidates {
-            if ranked.contains_key(&id) {
-                continue;
+        if ranked.len() < target_count {
+            let candidates = semantic_candidates(conn, &terms, tags, include_archived)?;
+            for (id, title, preview) in candidates {
+                if ranked.contains_key(&id) {
+                    continue;
+                }
+                let sem = semantic_score(&q_lc, &query_trigrams, &terms, &title, &preview);
+                if sem <= 0.0 {
+                    continue;
+                }
+                ranked.insert(
+                    id.clone(),
+                    SearchResult {
+                        id,
+                        title,
+                        snippet: preview,
+                        score: 0.5 * sem,
+                        match_index: None,
+                        match_query: None,
+                        line: None,
+                    },
+                );
             }
-            let sem = semantic_score(&q_lc, &query_trigrams, &terms, &title, &preview);
-            if sem <= 0.0 {
-                continue;
-            }
-            ranked.insert(
-                id.clone(),
-                SearchResult {
-                    id,
-                    title,
-                    snippet: preview,
-                    score: 0.5 * sem,
-                    match_index: None,
-                    match_query: None,
-                    line: None,
-                },
-            );
         }
     }
 
