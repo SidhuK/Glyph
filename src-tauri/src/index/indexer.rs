@@ -632,6 +632,21 @@ pub fn rebuild_with_progress<F>(
 where
     F: FnMut(usize, usize),
 {
+    let mut conn = open_db(space_root)?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    tx.execute_batch(
+        "DELETE FROM notes;
+         DELETE FROM notes_fts;
+         DELETE FROM links;
+         DELETE FROM tags;
+         DELETE FROM note_properties;
+         DELETE FROM note_relationships;
+         DELETE FROM indexed_files;
+         DELETE FROM checklist_items;",
+    )
+    .map_err(|e| e.to_string())?;
+
     let note_files = collect_markdown_files_with_meta(space_root, true)?;
     let count = note_files.len();
     on_progress(0, count);
@@ -647,21 +662,6 @@ where
             .and_modify(|existing| *existing = None)
             .or_insert_with(|| Some(note.rel.clone()));
     }
-
-    let mut conn = open_db(space_root)?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-
-    tx.execute_batch(
-        "DELETE FROM notes;
-         DELETE FROM notes_fts;
-         DELETE FROM links;
-         DELETE FROM tags;
-         DELETE FROM note_properties;
-         DELETE FROM note_relationships;
-         DELETE FROM indexed_files;
-         DELETE FROM checklist_items;",
-    )
-    .map_err(|e| e.to_string())?;
 
     {
         let mut insert_note = tx
