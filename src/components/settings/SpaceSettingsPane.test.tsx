@@ -203,6 +203,25 @@ describe("SpaceSettingsPane", () => {
 		return heading.parentElement;
 	}
 
+	async function renderPane(attachmentStorageMode?: AttachmentStorageMode, attachmentFolder = "") {
+		if (attachmentStorageMode) {
+			loadSettingsMock.mockResolvedValueOnce({
+				currentSpacePath: "/spaces/test",
+				dailyNotes: { folder: null },
+				editor: { attachmentStorageMode, attachmentFolder, enablePeopleMentionsAsTags: false },
+				quickNotes: { folder: "Quick Notes" },
+			});
+		}
+		await act(async () => {
+			root.render(
+				<QueryClientProvider client={queryClient}>
+					<SpaceSettingsPane />
+				</QueryClientProvider>,
+			);
+			await Promise.resolve();
+		});
+	}
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		queryClient = new QueryClient({
@@ -224,14 +243,7 @@ describe("SpaceSettingsPane", () => {
 	});
 
 	it("shows the subfolder text input for note-subfolder mode", async () => {
-		await act(async () => {
-			root.render(
-				<QueryClientProvider client={queryClient}>
-					<SpaceSettingsPane />
-				</QueryClientProvider>,
-			);
-			await Promise.resolve();
-		});
+		await renderPane();
 
 		await chooseAttachmentLocation("note-subfolder");
 
@@ -244,25 +256,7 @@ describe("SpaceSettingsPane", () => {
 	});
 
 	it("resets the attachment folder when switching between folder modes", async () => {
-		loadSettingsMock.mockResolvedValueOnce({
-			currentSpacePath: "/spaces/test",
-			dailyNotes: { folder: null },
-			editor: {
-				attachmentStorageMode: "specific-folder",
-				attachmentFolder: "Projects/Media",
-				enablePeopleMentionsAsTags: false,
-			},
-			quickNotes: { folder: "Quick Notes" },
-		});
-
-		await act(async () => {
-			root.render(
-				<QueryClientProvider client={queryClient}>
-					<SpaceSettingsPane />
-				</QueryClientProvider>,
-			);
-			await Promise.resolve();
-		});
+		await renderPane("specific-folder", "Projects/Media");
 
 		await chooseAttachmentLocation("note-subfolder");
 
@@ -270,25 +264,7 @@ describe("SpaceSettingsPane", () => {
 	});
 
 	it("preserves the attachment folder when switching back to specific-folder", async () => {
-		loadSettingsMock.mockResolvedValueOnce({
-			currentSpacePath: "/spaces/test",
-			dailyNotes: { folder: null },
-			editor: {
-				attachmentStorageMode: "specific-folder",
-				attachmentFolder: "Projects/Media",
-				enablePeopleMentionsAsTags: false,
-			},
-			quickNotes: { folder: "Quick Notes" },
-		});
-
-		await act(async () => {
-			root.render(
-				<QueryClientProvider client={queryClient}>
-					<SpaceSettingsPane />
-				</QueryClientProvider>,
-			);
-			await Promise.resolve();
-		});
+		await renderPane("specific-folder", "Projects/Media");
 
 		await chooseAttachmentLocation("note-folder");
 
@@ -301,25 +277,7 @@ describe("SpaceSettingsPane", () => {
 	});
 
 	it("does not reset the attachment folder when entering note-subfolder from note-folder", async () => {
-		loadSettingsMock.mockResolvedValueOnce({
-			currentSpacePath: "/spaces/test",
-			dailyNotes: { folder: null },
-			editor: {
-				attachmentStorageMode: "note-folder",
-				attachmentFolder: "Projects/Media",
-				enablePeopleMentionsAsTags: false,
-			},
-			quickNotes: { folder: "Quick Notes" },
-		});
-
-		await act(async () => {
-			root.render(
-				<QueryClientProvider client={queryClient}>
-					<SpaceSettingsPane />
-				</QueryClientProvider>,
-			);
-			await Promise.resolve();
-		});
+		await renderPane("note-folder", "Projects/Media");
 
 		await chooseAttachmentLocation("note-subfolder");
 
@@ -331,25 +289,7 @@ describe("SpaceSettingsPane", () => {
 	});
 
 	it("shows validation errors for invalid subfolder paths on blur", async () => {
-		loadSettingsMock.mockResolvedValueOnce({
-			currentSpacePath: "/spaces/test",
-			dailyNotes: { folder: null },
-			editor: {
-				attachmentStorageMode: "note-subfolder",
-				attachmentFolder: "../secret",
-				enablePeopleMentionsAsTags: false,
-			},
-			quickNotes: { folder: "Quick Notes" },
-		});
-
-		await act(async () => {
-			root.render(
-				<QueryClientProvider client={queryClient}>
-					<SpaceSettingsPane />
-				</QueryClientProvider>,
-			);
-			await Promise.resolve();
-		});
+		await renderPane("note-subfolder", "../secret");
 
 		const input = container.querySelector(
 			'input[aria-label="Attachment subfolder name"]',

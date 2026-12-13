@@ -475,6 +475,14 @@ describe("useNoteEditor", () => {
 		}
 	});
 
+	async function renderSmartPaste() {
+		await act(async () => {
+			root.render(<Harness onChange={vi.fn()} pasteMarkdownBehavior="smart-markdown" />);
+		});
+		const options = getEditorOptions() as EditorOptionsWithPaste;
+		return options?.editorProps?.handleDOMEvents?.paste;
+	}
+
 	it("emits the first doc change so single-step deletions are not dropped", async () => {
 		const onChange = vi.fn();
 		mockEditor.getMarkdown.mockReturnValue("keep this line");
@@ -854,14 +862,7 @@ describe("useNoteEditor", () => {
 	});
 
 	it("intercepts Markdown text paste when smart paste is enabled", async () => {
-		const onChange = vi.fn();
-
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const event = createClipboardEvent({ text: "**bold**" });
 
 		expect(paste?.({}, event)).toBe(true);
@@ -957,14 +958,7 @@ describe("useNoteEditor", () => {
 	});
 
 	it("keeps HTML clipboard pastes on the default rich-text path", async () => {
-		const onChange = vi.fn();
-
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const event = createClipboardEvent({
 			html: "<p><strong>bold</strong></p>",
 			text: "**bold**",
@@ -976,14 +970,7 @@ describe("useNoteEditor", () => {
 	});
 
 	it("intercepts markdown text when clipboard html mirrors the raw markdown", async () => {
-		const onChange = vi.fn();
-
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const text = "# Smart Markdown Paste\n\n- item";
 		const event = createClipboardEvent({
 			html: "<pre># Smart Markdown Paste\n\n- item</pre>",
@@ -997,15 +984,9 @@ describe("useNoteEditor", () => {
 	});
 
 	it("does not convert Markdown when the selection is inside a code block", async () => {
-		const onChange = vi.fn();
 		mockEditor.isActive.mockReturnValue(true);
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const event = createClipboardEvent({ text: "**bold**" });
 
 		expect(paste?.({}, event)).toBe(false);
@@ -1014,15 +995,9 @@ describe("useNoteEditor", () => {
 	});
 
 	it("lets the default paste behavior continue when parsed Markdown cannot be inserted", async () => {
-		const onChange = vi.fn();
 		canCommands.insertContentAt.mockReturnValue(false);
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const event = createClipboardEvent({ text: "**bold**" });
 
 		expect(paste?.({}, event)).toBe(false);
@@ -1032,15 +1007,9 @@ describe("useNoteEditor", () => {
 	});
 
 	it("lets the default paste behavior continue when smart Markdown insertion fails to run", async () => {
-		const onChange = vi.fn();
 		chainCommands.run.mockReturnValue(false);
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const event = createClipboardEvent({ text: "**bold**" });
 
 		expect(paste?.({}, event)).toBe(false);
@@ -1049,14 +1018,7 @@ describe("useNoteEditor", () => {
 	});
 
 	it("keeps image paste handling ahead of smart Markdown conversion", async () => {
-		const onChange = vi.fn();
-
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const file = new File(["image-bytes"], "paste.png", { type: "image/png" });
 		const event = createClipboardEvent({
 			text: "**bold**",
@@ -1194,15 +1156,9 @@ describe("useNoteEditor", () => {
 	});
 
 	it("does not start image uploads when image placeholders cannot be inserted", async () => {
-		const onChange = vi.fn();
 		canCommands.insertContentAt.mockReturnValue(false);
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const file = new File(["image-bytes"], "paste.png", { type: "image/png" });
 		const event = createClipboardEvent({
 			items: [
@@ -1220,15 +1176,9 @@ describe("useNoteEditor", () => {
 	});
 
 	it("does not start image uploads when placeholder insertion fails to run", async () => {
-		const onChange = vi.fn();
 		chainCommands.run.mockReturnValue(false);
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const file = new File(["image-bytes"], "paste.png", { type: "image/png" });
 		const event = createClipboardEvent({
 			items: [
@@ -1246,18 +1196,12 @@ describe("useNoteEditor", () => {
 	});
 
 	it("continues processing later pasted images when one upload fails", async () => {
-		const onChange = vi.fn();
 		invokeMock.mockRejectedValueOnce(new Error("first upload failed")).mockResolvedValueOnce({
 			asset_rel_path: "assets/image-2.png",
 			href: "../assets/image-2.png",
 		});
 
-		await act(async () => {
-			root.render(<Harness onChange={onChange} pasteMarkdownBehavior="smart-markdown" />);
-		});
-
-		const options = getEditorOptions() as EditorOptionsWithPaste;
-		const paste = options?.editorProps?.handleDOMEvents?.paste;
+		const paste = await renderSmartPaste();
 		const first = new File(["first"], "first.png", { type: "image/png" });
 		const second = new File(["second"], "second.png", { type: "image/png" });
 		const event = createClipboardEvent({
