@@ -36,14 +36,6 @@ const PASTE_FAILURE_PREFIX = "Image paste failed";
 const MARKDOWN_SYNC_DEBOUNCE_MS = 300;
 const EMPTY_ADDITIONAL_EXTENSIONS: AnyExtension[] = [];
 
-function getClipboardHtml(event: ClipboardEvent): string {
-	return event.clipboardData?.getData("text/html") ?? "";
-}
-
-function getClipboardPlainText(event: ClipboardEvent): string {
-	return event.clipboardData?.getData("text/plain") ?? "";
-}
-
 function normalizeClipboardMarkdownText(text: string): string {
 	return normalizeBody(text).replace(/\r\n?/g, "\n");
 }
@@ -657,8 +649,10 @@ export function useNoteEditor({
 							return false;
 						}
 						if (editorInstance.isActive("codeBlock")) return false;
-						const clipboardHtml = getClipboardHtml(event);
-						const clipboardText = normalizeClipboardMarkdownText(getClipboardPlainText(event));
+						const clipboardHtml = event.clipboardData?.getData("text/html") ?? "";
+						const clipboardText = normalizeClipboardMarkdownText(
+							event.clipboardData?.getData("text/plain") ?? "",
+						);
 						if (!shouldHandleSmartMarkdownPaste(clipboardText, clipboardHtml)) {
 							return false;
 						}

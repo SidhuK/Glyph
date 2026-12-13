@@ -5,7 +5,6 @@ import { latex } from "codemirror-lang-latex";
 import { useLayoutEffect, useRef } from "react";
 
 interface LatexSourceEditorProps {
-	autoFocus?: boolean;
 	multiline: boolean;
 	onApply: () => void;
 	onCancel: () => void;
@@ -14,7 +13,6 @@ interface LatexSourceEditorProps {
 }
 
 export function LatexSourceEditor({
-	autoFocus = true,
 	multiline,
 	onApply,
 	onCancel,
@@ -86,12 +84,12 @@ export function LatexSourceEditor({
 				],
 			}),
 		});
-		const focusFrame = autoFocus ? window.requestAnimationFrame(() => view.focus()) : null;
+		const focusFrame = window.requestAnimationFrame(() => view.focus());
 		return () => {
 			if (focusFrame !== null) window.cancelAnimationFrame(focusFrame);
 			view.destroy();
 		};
-	}, [autoFocus]);
+	}, []);
 
 	return (
 		<div ref={hostRef} className="latexSourceEditor" data-multiline={multiline || undefined} />

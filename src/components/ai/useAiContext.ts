@@ -47,14 +47,6 @@ export function clearAiContextCache() {
 	queryClient.removeQueries({ queryKey: aiContextIndexQueryKey });
 }
 
-function folderLabel(path: string): string {
-	return path || "Space";
-}
-
-function fileLabel(path: string): string {
-	return path;
-}
-
 function contextKey(kind: ContextEntryKind, path: string): string {
 	return `${kind}:${path}`;
 }
@@ -90,7 +82,7 @@ export function useAiContext(contextSearch = "") {
 	const addContext = useCallback((kind: ContextEntryKind, rawPath: string) => {
 		const path = normalizeRelPath(rawPath);
 		if (kind === "file" && !path) return;
-		const label = kind === "folder" ? folderLabel(path) : fileLabel(path);
+		const label = kind === "folder" ? path || "Space" : path;
 		const key = contextKey(kind, path);
 		if (attachedContextRef.current.some((entry) => contextKey(entry.kind, entry.path) === key)) {
 			return;

@@ -116,7 +116,6 @@ export function formatDatabaseDateTime(
 export function formatCompactDatabaseDate(
 	value: string | null | undefined,
 	locale: string,
-	now: Date = new Date(),
 ): string {
 	if (!value) return "";
 	const date = parseDisplayDateInput(value);
@@ -124,6 +123,6 @@ export function formatCompactDatabaseDate(
 	return date.toLocaleDateString(locale, {
 		month: "short",
 		day: "numeric",
-		...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+		...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
 	});
 }

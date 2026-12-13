@@ -4,10 +4,6 @@ import { buildNoteDeeplink } from "./deeplink";
 import type { NativeContextMenuItem } from "./nativeContextMenu";
 import { toast } from "./toast";
 
-function relativePathLabel(relPath: string): string {
-	return relPath || "/";
-}
-
 async function absoluteSpacePath(spacePath: string | null, relPath: string): Promise<string> {
 	if (!spacePath) {
 		throw new Error("No space is open.");
@@ -33,7 +29,7 @@ export async function copyPathToClipboard(
 }
 
 export async function copyRelativePath(relPath: string): Promise<void> {
-	await copyPathToClipboard(relativePathLabel(relPath), "Copied relative path.");
+	await copyPathToClipboard(relPath || "/", "Copied relative path.");
 }
 
 export async function copyAbsolutePath(spacePath: string | null, relPath: string): Promise<void> {

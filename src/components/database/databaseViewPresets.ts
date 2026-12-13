@@ -94,18 +94,6 @@ function dueDateColumn(context: PresetColumnContext): DatabaseColumn | null {
 	return findPropertyColumn(context, DUE_DATE_PROPERTY_NAMES, ["date", "datetime", "text"]);
 }
 
-function priorityColumn(context: PresetColumnContext): DatabaseColumn | null {
-	return findPropertyColumn(context, PRIORITY_PROPERTY_NAMES);
-}
-
-function ownerColumn(context: PresetColumnContext): DatabaseColumn | null {
-	return findPropertyColumn(context, OWNER_PROPERTY_NAMES);
-}
-
-function blockedTasksColumn(context: PresetColumnContext): DatabaseColumn | null {
-	return findPropertyColumn(context, BLOCKED_PROPERTY_NAMES);
-}
-
 function projectStatusColumn(context: PresetColumnContext): DatabaseColumn | null {
 	return (
 		findPropertyColumn(context, PROJECT_STATUS_PROPERTY_NAMES, ["status", "text"]) ??
@@ -133,10 +121,6 @@ function dateShortcutFilter(column: DatabaseColumn, value: string): DatabaseFilt
 		value_text: value,
 		value_list: [],
 	};
-}
-
-function highPriorityValue(column: DatabaseColumn): string {
-	return column.property_kind === "number" ? "1" : "High";
 }
 
 function ownerOperator(column: DatabaseColumn): DatabaseFilter["operator"] {
@@ -205,21 +189,21 @@ export function databaseFilterPresets(
 		filterPreset(
 			"priority-high",
 			"Priority is High",
-			priorityColumn(context),
-			(column) => textFilter(column, "equals", highPriorityValue(column)),
+			findPropertyColumn(context, PRIORITY_PROPERTY_NAMES),
+			(column) => textFilter(column, "equals", column.property_kind === "number" ? "1" : "High"),
 			"Add a Priority property to use this preset.",
 		),
 		filterPreset(
 			"owner-me",
 			'Owner is "me"',
-			ownerColumn(context),
+			findPropertyColumn(context, OWNER_PROPERTY_NAMES),
 			(column) => textFilter(column, ownerOperator(column), "me"),
 			"Add an Owner property to use this preset.",
 		),
 		filterPreset(
 			"has-blocked-tasks",
 			"Has blocked tasks",
-			blockedTasksColumn(context),
+			findPropertyColumn(context, BLOCKED_PROPERTY_NAMES),
 			blockedTasksFilter,
 			"Add a Blocked tasks property to use this preset.",
 		),

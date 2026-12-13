@@ -13,10 +13,7 @@ import {
 import { taskSlashArgumentItem, taskSlashMenuItems } from "./slash/taskSlashCommands";
 import type { TaskFieldRequest } from "./taskFields/taskFieldRequest";
 import { isInTaskItem } from "./taskFields/taskItemLine";
-import {
-	createTipTapSuggestionMenu,
-	exitTipTapSuggestion,
-} from "./suggestions/tiptapSuggestionMenu";
+import { createTipTapSuggestionMenu } from "./suggestions/tiptapSuggestionMenu";
 
 const slashSuggestion = {
 	char: "/",
@@ -30,7 +27,6 @@ const slashSuggestion = {
 	render: () =>
 		createTipTapSuggestionMenu<SlashMenuItem>({
 			menuClassName: "slashCommandMenu",
-			onEscape: exitTipTapSuggestion,
 			getSubmenuItems: (item) => ("children" in item ? item.children : undefined),
 			renderItem: renderSlashMenuItem,
 		}),

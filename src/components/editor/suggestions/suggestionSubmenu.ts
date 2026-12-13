@@ -11,7 +11,6 @@ export interface SuggestionMenuBand {
 
 interface SuggestionSubmenuOptions<T> {
 	className: string;
-	itemActiveClassName: string;
 	renderItem: (options: {
 		item: T;
 		index: number;
@@ -22,14 +21,10 @@ interface SuggestionSubmenuOptions<T> {
 	onPointerEnter: () => void;
 }
 
-export function highlightSuggestionItem(
-	menu: HTMLElement,
-	selectedIndex: number,
-	activeClassName: string,
-): void {
+export function highlightSuggestionItem(menu: HTMLElement, selectedIndex: number): void {
 	const children = Array.from(menu.children);
 	children.forEach((child, index) => {
-		child.classList.toggle(activeClassName, index === selectedIndex);
+		child.classList.toggle("active", index === selectedIndex);
 	});
 	const activeItem = children[selectedIndex];
 	if (!(activeItem instanceof HTMLElement)) return;
@@ -84,7 +79,6 @@ function placeSubmenu(
  */
 export function createSuggestionSubmenu<T>({
 	className,
-	itemActiveClassName,
 	renderItem,
 	onSelect,
 	onPointerEnter,
@@ -97,7 +91,7 @@ export function createSuggestionSubmenu<T>({
 	const highlight = (index: number) => {
 		if (!submenu) return;
 		selectedIndex = index;
-		highlightSuggestionItem(submenu, selectedIndex, itemActiveClassName);
+		highlightSuggestionItem(submenu, selectedIndex);
 	};
 
 	const focus = () => {
@@ -109,7 +103,7 @@ export function createSuggestionSubmenu<T>({
 	const blur = () => {
 		if (!submenu || !focused) return;
 		focused = false;
-		highlightSuggestionItem(submenu, -1, itemActiveClassName);
+		highlightSuggestionItem(submenu, -1);
 	};
 
 	const close = () => {

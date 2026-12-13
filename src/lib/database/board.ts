@@ -307,14 +307,9 @@ export function createBoardLanes(
 	];
 }
 
-function groupLabel(column: DatabaseColumn, laneId: string): string {
-	return boardLaneLabel(column, laneId);
-}
-
 export function createDatabaseRowGroups(
 	rows: DatabaseRow[],
 	column: DatabaseColumn | null,
-	ascending = true,
 ): DatabaseRowGroup[] {
 	if (!column) return [];
 
@@ -329,7 +324,7 @@ export function createDatabaseRowGroups(
 		}
 		groups.set(laneId, {
 			id: laneId,
-			label: groupLabel(column, laneId),
+			label: boardLaneLabel(column, laneId),
 			rowCount: 1,
 			rows: [row],
 		});
@@ -345,7 +340,6 @@ export function createDatabaseRowGroups(
 				boardCollator.compare(left.label, right.label)
 			: boardCollator.compare(left.label, right.label),
 	);
-	if (!ascending) filledGroups.reverse();
 	return emptyGroup ? [...filledGroups, emptyGroup] : filledGroups;
 }
 

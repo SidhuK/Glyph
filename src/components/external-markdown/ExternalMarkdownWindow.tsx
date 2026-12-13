@@ -77,8 +77,8 @@ export function ExternalMarkdownWindow() {
 			? folderLabelFromAbs(absPath)
 			: "";
 	const isDirty = text !== savedText;
-	const visibleSaveStatus = resolveLabel({ isDirty, idleLabel: null });
-	const saveStatusState = resolveState({ isDirty });
+	const visibleSaveStatus = resolveLabel(isDirty);
+	const saveStatusState = resolveState(isDirty);
 	const wordCount = countWords(text);
 
 	const saveNow = useCallback(async (): Promise<boolean> => {

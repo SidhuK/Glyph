@@ -18,10 +18,8 @@ function normalizeFrontmatter(fm: string | null): string | null {
 
 interface NotePropertiesPanelProps {
 	frontmatter: string | null;
-	readOnly?: boolean;
 	sourcePath?: string | null;
 	onChange: (frontmatter: string | null) => void;
-	onErrorChange?: (message: string) => void;
 }
 
 interface NotePropertiesEditorState {
@@ -32,10 +30,8 @@ interface NotePropertiesEditorState {
 
 export function NotePropertiesPanel({
 	frontmatter,
-	readOnly = false,
 	sourcePath,
 	onChange,
-	onErrorChange,
 }: NotePropertiesPanelProps) {
 	const { t } = useTranslation("editor");
 	const [mode, setMode] = useState<"properties" | "raw">("properties");
@@ -95,21 +91,18 @@ export function NotePropertiesPanel({
 				});
 				setTagDrafts({});
 				lastCommittedFrontmatterRef.current = normalizeFrontmatter(frontmatter);
-				onErrorChange?.("");
 			})
-			.catch((error) => {
+			.catch(() => {
 				if (requestId !== parseRequestIdRef.current) return;
-				onErrorChange?.(error instanceof Error ? error.message : String(error));
 				setMode("raw");
 			});
-	}, [frontmatter, mode, onErrorChange]);
+	}, [frontmatter, mode]);
 
 	useEffect(() => {
-		if (readOnly) return;
 		void invoke("tags_list", { limit: 40 })
 			.then((tags) => setAvailableTags(tags))
 			.catch(() => setAvailableTags([]));
-	}, [readOnly]);
+	}, []);
 
 	const canShowProperties = useMemo(
 		() => properties.length > 0 || !rawDraft.trim(),
@@ -137,13 +130,9 @@ export function NotePropertiesPanel({
 					rawDraft: nextFrontmatter ?? "",
 				}));
 				lastCommittedFrontmatterRef.current = normalizeFrontmatter(nextFrontmatter);
-				onErrorChange?.("");
 				onChange(nextFrontmatter);
 			})
-			.catch((error) => {
-				if (requestId !== renderRequestIdRef.current) return;
-				onErrorChange?.(error instanceof Error ? error.message : String(error));
-			});
+			.catch(() => {});
 	};
 
 	const updateProperty = (index: number, patch: Partial<NoteProperty>) => {
@@ -164,7 +153,6 @@ export function NotePropertiesPanel({
 			{mode === "raw" ? (
 				<RawFrontmatterEditor
 					value={rawDraft}
-					readOnly={readOnly}
 					onChange={(nextValue, nextRawDraft) => {
 						setEditorState((current) => ({
 							...current,
@@ -183,7 +171,6 @@ export function NotePropertiesPanel({
 								rowId={rowId}
 								index={index}
 								property={property}
-								readOnly={readOnly}
 								sourcePath={sourcePath}
 								availableTags={availableTags}
 								tagDraft={tagDrafts[rowId] ?? ""}
@@ -239,27 +226,25 @@ export function NotePropertiesPanel({
 							/>
 						);
 					})}
-					{!readOnly ? (
-						<div className="notePropertyAddWrap">
-							<Button
-								type="button"
-								variant="ghost"
-								size="xs"
-								className="notePropertyAddButton"
-								onClick={() =>
-									commitProperties(
-										[...properties, emptyProperty()],
-										[...propertyRowIds, `property-row-${propertyRowIdCounterRef.current++}`],
-									)
-								}
-							>
-								<span className="notePropertyAddIcon" aria-hidden="true">
-									<Plus size="var(--icon-sm)" />
-								</span>
-								{t("properties.add")}
-							</Button>
-						</div>
-					) : null}
+					<div className="notePropertyAddWrap">
+						<Button
+							type="button"
+							variant="ghost"
+							size="xs"
+							className="notePropertyAddButton"
+							onClick={() =>
+								commitProperties(
+									[...properties, emptyProperty()],
+									[...propertyRowIds, `property-row-${propertyRowIdCounterRef.current++}`],
+								)
+							}
+						>
+							<span className="notePropertyAddIcon" aria-hidden="true">
+								<Plus size="var(--icon-sm)" />
+							</span>
+							{t("properties.add")}
+						</Button>
+					</div>
 				</div>
 			)}
 		</div>

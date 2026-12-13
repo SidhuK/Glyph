@@ -74,12 +74,6 @@
 	color: var(--text-primary);
 }
 
-.uiToggleHint {
-	font-size: var(--text-xs);
-	line-height: 1.45;
-	color: var(--text-secondary);
-}
-
 /* macOS-style switch. On = the theme's accent at full strength (the Glyph themes' blue, or a
    hued theme's own accent) with a white thumb (light) or a dark thumb (dark). Off = a neutral
    tint with a white (light) or mid-grey (dark) thumb, so "on" is never mistaken for disabled.

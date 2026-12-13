@@ -10,7 +10,6 @@ import {
 interface UseRecentFilesReturn {
 	recentFiles: RecentFile[];
 	addRecentFile: (path: string, spacePath: string) => Promise<void>;
-	refreshRecentFiles: () => Promise<void>;
 }
 
 export function useRecentFiles(currentSpacePath: string | null, limit = 7): UseRecentFilesReturn {
@@ -36,10 +35,6 @@ export function useRecentFiles(currentSpacePath: string | null, limit = 7): UseR
 		},
 	});
 
-	const refreshRecentFiles = useCallback(async () => {
-		await recentFilesQuery.refetch();
-	}, [recentFilesQuery]);
-
 	const addRecentFile = useCallback(
 		async (path: string, spacePath: string) => {
 			await addRecentFileMutation.mutateAsync({ path, spacePath });
@@ -52,6 +47,5 @@ export function useRecentFiles(currentSpacePath: string | null, limit = 7): UseR
 			.filter((file) => !currentSpacePath || !archivedPaths.data?.has(file.path))
 			.slice(0, limit),
 		addRecentFile,
-		refreshRecentFiles,
 	};
 }

@@ -12,7 +12,6 @@ interface NotePropertyRowProps {
 	rowId: string;
 	index: number;
 	property: NoteProperty;
-	readOnly: boolean;
 	sourcePath?: string | null;
 	availableTags: TagCount[];
 	tagDraft: string;
@@ -29,7 +28,6 @@ export function NotePropertyRow({
 	rowId,
 	index,
 	property,
-	readOnly,
 	sourcePath,
 	availableTags,
 	tagDraft,
@@ -60,11 +58,10 @@ export function NotePropertyRow({
 				<PropertyKindBadge
 					kind={property.kind}
 					propertyKey={property.key}
-					interactive={!readOnly}
 					onSelect={(kind) => onUpdate(index, { kind })}
 				/>
 				<div className="notePropertyKeyWrap">
-					{editingKey && !readOnly ? (
+					{editingKey ? (
 						<Input
 							value={keyDraft}
 							className="plainTextInput notePropertyKeyInput"
@@ -83,10 +80,7 @@ export function NotePropertyRow({
 						<button
 							type="button"
 							className="notePropertyKeyLabel"
-							onClick={() => {
-								if (!readOnly) setEditingKey(true);
-							}}
-							disabled={readOnly}
+							onClick={() => setEditingKey(true)}
 						>
 							{humanizePropertyKey(property.key) || (
 								<span className="notePropertyKeyPlaceholder">Property</span>
@@ -100,7 +94,6 @@ export function NotePropertyRow({
 					rowId={rowId}
 					index={index}
 					property={property}
-					readOnly={readOnly}
 					sourcePath={sourcePath}
 					availableTags={availableTags}
 					tagDraft={tagDraft}
@@ -112,18 +105,16 @@ export function NotePropertyRow({
 					onStatusColorChange={onStatusColorChange}
 				/>
 			</div>
-			{!readOnly ? (
-				<Button
-					type="button"
-					size="icon-sm"
-					variant="ghost"
-					className="notePropertyRemoveButton"
-					onClick={() => onRemove(index)}
-					aria-label={`Remove ${property.key || "property"}`}
-				>
-					<X size="var(--icon-xs)" />
-				</Button>
-			) : null}
+			<Button
+				type="button"
+				size="icon-sm"
+				variant="ghost"
+				className="notePropertyRemoveButton"
+				onClick={() => onRemove(index)}
+				aria-label={`Remove ${property.key || "property"}`}
+			>
+				<X size="var(--icon-xs)" />
+			</Button>
 		</div>
 	);
 }
