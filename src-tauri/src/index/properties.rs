@@ -81,7 +81,9 @@ pub fn parse_properties_from_mapping(
         } else {
             property_summary(value)
         };
-        let value_json = serde_json::to_string(value).map_err(|e| e.to_string())?;
+        let Ok(value_json) = serde_json::to_string(value) else {
+            continue;
+        };
         out.push(ParsedProperty {
             key: key.to_string(),
             value_type,
