@@ -389,25 +389,14 @@ fn upsert_parsed_note_in_tx(
         .map_err(|e| e.to_string())?;
     }
 
-    let note_rowid = match existing_rowid {
-        Some(rowid) => {
-            delete_fts_row(tx, &parsed.rel, Some(rowid))?;
-            rowid
-        }
-        None => tx.last_insert_rowid(),
-    };
+    delete_fts_row(tx, &parsed.rel, existing_rowid)?;
 
     {
         let mut stmt = tx
-            .prepare_cached("INSERT INTO notes_fts(rowid, id, title, body) VALUES(?, ?, ?, ?)")
+            .prepare_cached("INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)")
             .map_err(|e| e.to_string())?;
-        stmt.execute(rusqlite::params![
-            note_rowid,
-            parsed.rel,
-            parsed.title,
-            parsed.fts_body
-        ])
-        .map_err(|e| e.to_string())?;
+        stmt.execute(rusqlite::params![parsed.rel, parsed.title, parsed.fts_body])
+            .map_err(|e| e.to_string())?;
     }
 
     {
