@@ -968,6 +968,7 @@ interface TauriCommands {
 	fit_quick_search_window: CommandDef<{ height: number }, void>;
 	quick_search_open_in_main: CommandDef<{ target: QuickSearchTarget }, void>;
 	show_main_window: CommandDef<void, void>;
+	reveal_main_window_after_startup: CommandDef<void, void>;
 	read_clipboard_plain_text: CommandDef<void, string | null>;
 	set_quick_note_global_shortcut: CommandDef<{ accelerator?: string | null }, void>;
 	set_quick_search_global_shortcut: CommandDef<{ accelerator?: string | null }, void>;

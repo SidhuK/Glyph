@@ -427,7 +427,7 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 		),
 	);
 	if (windowLabel === MAIN_WINDOW_LABEL) {
-		revealWhenStartupSettles(() => void invoke("show_main_window").catch(() => {}));
+		revealWhenStartupSettles(() => void invoke("reveal_main_window_after_startup").catch(() => {}));
 	}
 	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

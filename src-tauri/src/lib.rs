@@ -1292,6 +1292,15 @@ fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn reveal_main_window_after_startup(window: tauri::WebviewWindow) -> Result<(), String> {
+    if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    window.show().map_err(|error| error.to_string())?;
+    window.set_focus().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn read_clipboard_plain_text() -> Option<String> {
     #[cfg(target_os = "macos")]
     {
@@ -1936,6 +1945,7 @@ pub fn run() {
             floating_window::fit_quick_search_window,
             quick_search::quick_search_open_in_main,
             show_main_window,
+            reveal_main_window_after_startup,
             read_clipboard_plain_text,
             floating_window::set_quick_note_global_shortcut,
             floating_window::set_quick_search_global_shortcut,
