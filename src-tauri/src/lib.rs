@@ -1296,7 +1296,10 @@ fn reveal_main_window_after_startup(window: tauri::WebviewWindow) -> Result<(), 
     if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
-    window.show().map_err(|error| error.to_string())?;
+    if let Err(error) = window.show() {
+        MAIN_WINDOW_REVEALED.store(false, Ordering::SeqCst);
+        return Err(error.to_string());
+    }
     window.set_focus().map_err(|error| error.to_string())
 }
 
