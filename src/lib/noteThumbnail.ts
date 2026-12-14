@@ -31,7 +31,12 @@ interface PendingNoteScan {
 
 let pendingNoteScans: PendingNoteScan[] = [];
 
-async function readNoteScanBatch(scans: PendingNoteScan[]): Promise<void> {
+async function readNoteScanBatch(queuedScans: PendingNoteScan[]): Promise<void> {
+	const scans = queuedScans.filter((scan) => {
+		if (scan.signal.aborted) scan.reject(scan.signal.reason);
+		return !scan.signal.aborted;
+	});
+	if (scans.length === 0) return;
 	try {
 		const docs = await invoke("space_read_text_previews_batch", {
 			paths: scans.map((scan) => scan.path),
@@ -48,10 +53,7 @@ async function readNoteScanBatch(scans: PendingNoteScan[]): Promise<void> {
 }
 
 function flushNoteScans(): void {
-	const scans = pendingNoteScans.filter((scan) => {
-		if (scan.signal.aborted) scan.reject(scan.signal.reason);
-		return !scan.signal.aborted;
-	});
+	const scans = pendingNoteScans;
 	pendingNoteScans = [];
 	for (let start = 0; start < scans.length; start += NOTE_SCAN_BATCH_SIZE) {
 		const batch = scans.slice(start, start + NOTE_SCAN_BATCH_SIZE);
