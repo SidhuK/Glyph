@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { extractErrorMessage } from "../lib/errorUtils";
+import type { InitialFileTree } from "../lib/initialSpace";
 import {
 	type FileTreeSortMode,
 	isFileTreeSortMode,
@@ -137,16 +138,24 @@ function isTagsFresh(
 	);
 }
 
-export function FileTreeProvider({ children }: { children: ReactNode }) {
+export function FileTreeProvider({
+	children,
+	initialFileTree,
+}: {
+	children: ReactNode;
+	initialFileTree: InitialFileTree | null;
+}) {
 	const { spacePath, startIndexSync } = useSpace();
 
-	const [rootEntries, setRootEntries] = useState<FsEntry[]>([]);
+	const [rootEntries, setRootEntries] = useState<FsEntry[]>(initialFileTree?.rootEntries ?? []);
 	const [childrenByDir, setChildrenByDir] = useState<Record<string, FsEntry[] | undefined>>({});
 	const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set());
 	const [activeDirPath, setActiveDirPath] = useState<string | null>(null);
 	const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
-	const [pinnedFiles, setPinnedFiles] = useState<string[]>([]);
-	const [itemAppearance, setItemAppearanceState] = useState<Record<string, FileTreeAppearance>>({});
+	const [pinnedFiles, setPinnedFiles] = useState<string[]>(initialFileTree?.pinnedFiles ?? []);
+	const [itemAppearance, setItemAppearanceState] = useState<Record<string, FileTreeAppearance>>(
+		initialFileTree?.itemAppearance ?? {},
+	);
 	const [tags, setTags] = useState<TagCount[]>([]);
 	const [people, setPeople] = useState<PersonCount[]>([]);
 	const [beautifulTags, setBeautifulTags] = useState(false);
@@ -169,6 +178,7 @@ export function FileTreeProvider({ children }: { children: ReactNode }) {
 	const currentSpacePathRef = useRef<string | null>(spacePath);
 	currentSpacePathRef.current = spacePath;
 	const loadedSpacePathRef = useRef<string | null>(spacePath);
+	const unconsumedInitialFileTreeRef = useRef(initialFileTree);
 	const applySidebarFolderTabs = useCallback((next: string[]) => {
 		sidebarFolderTabsRef.current = next;
 		setSidebarFolderTabs(next);
@@ -358,16 +368,20 @@ export function FileTreeProvider({ children }: { children: ReactNode }) {
 		let cancelled = false;
 		const indexSync = startIndexSync();
 		const keepEmptyDefault = () => null;
-		void Promise.all([
-			invoke("space_list_dir", {}).catch(keepEmptyDefault),
-			invoke("file_tree_appearance_list").catch(keepEmptyDefault),
-			invoke("pinned_files_list").catch(keepEmptyDefault),
-		]).then(([entries, appearance, files]) => {
-			if (cancelled) return;
-			if (entries) setRootEntries(entries);
-			if (appearance) setItemAppearanceState(appearance);
-			if (files) setPinnedFiles(files);
-		});
+		const seededFromBoot = unconsumedInitialFileTreeRef.current !== null;
+		unconsumedInitialFileTreeRef.current = null;
+		if (!seededFromBoot) {
+			void Promise.all([
+				invoke("space_list_dir", {}).catch(keepEmptyDefault),
+				invoke("file_tree_appearance_list").catch(keepEmptyDefault),
+				invoke("pinned_files_list").catch(keepEmptyDefault),
+			]).then(([entries, appearance, files]) => {
+				if (cancelled) return;
+				if (entries) setRootEntries(entries);
+				if (appearance) setItemAppearanceState(appearance);
+				if (files) setPinnedFiles(files);
+			});
+		}
 		void indexSync.then(() => {
 			if (!cancelled) void refreshTags();
 		});

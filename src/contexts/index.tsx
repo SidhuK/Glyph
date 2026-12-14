@@ -59,7 +59,7 @@ export function AppProviders({
 		<ProvidersErrorBoundary>
 			<QueryClientProvider client={queryClient}>
 				<SpaceProvider initialSpace={initialSpace}>
-					<FileTreeProvider>
+					<FileTreeProvider initialFileTree={initialSpace.fileTree}>
 						<UIProvider initialSettings={initialSpace.settings}>
 							<EditorProvider>
 								<GitSyncProvider>{children}</GitSyncProvider>

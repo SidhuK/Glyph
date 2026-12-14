@@ -104,7 +104,7 @@ describe("FileTreeProvider pinned files", () => {
 	it("loads pinned files per space and updates after toggling", async () => {
 		await act(async () => {
 			root.render(
-				<FileTreeProvider>
+				<FileTreeProvider initialFileTree={null}>
 					<Consumer />
 				</FileTreeProvider>,
 			);
@@ -123,7 +123,7 @@ describe("FileTreeProvider pinned files", () => {
 		currentSpacePath = "/space-b";
 		await act(async () => {
 			root.render(
-				<FileTreeProvider>
+				<FileTreeProvider initialFileTree={null}>
 					<Consumer />
 				</FileTreeProvider>,
 			);

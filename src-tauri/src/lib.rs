@@ -1238,7 +1238,26 @@ fn main_window(app: &tauri::AppHandle) -> Result<(tauri::WebviewWindow, bool), S
         warn!("Failed to apply vibrancy to main window: {error}");
     }
 
+    #[cfg(target_os = "macos")]
+    if let Err(error) = disable_window_open_animation(&window) {
+        warn!("Failed to disable the main window open animation: {error}");
+    }
+
     Ok((window, true))
+}
+
+#[cfg(target_os = "macos")]
+fn disable_window_open_animation(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || match target.ns_window() {
+            Ok(ns_window) => {
+                let ns_window = unsafe { &*ns_window.cast::<objc2_app_kit::NSWindow>() };
+                ns_window.setAnimationBehavior(objc2_app_kit::NSWindowAnimationBehavior::None);
+            }
+            Err(error) => warn!("Failed to read the main NSWindow: {error}"),
+        })
+        .map_err(|error| error.to_string())
 }
 
 const MAIN_WINDOW_FIRST_PAINT_TIMEOUT: Duration = Duration::from_millis(1500);
