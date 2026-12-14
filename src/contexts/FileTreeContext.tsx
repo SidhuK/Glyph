@@ -178,7 +178,6 @@ export function FileTreeProvider({
 	const currentSpacePathRef = useRef<string | null>(spacePath);
 	currentSpacePathRef.current = spacePath;
 	const loadedSpacePathRef = useRef<string | null>(spacePath);
-	const unconsumedInitialFileTreeRef = useRef(initialFileTree);
 	const applySidebarFolderTabs = useCallback((next: string[]) => {
 		sidebarFolderTabsRef.current = next;
 		setSidebarFolderTabs(next);
@@ -368,20 +367,16 @@ export function FileTreeProvider({
 		let cancelled = false;
 		const indexSync = startIndexSync();
 		const keepEmptyDefault = () => null;
-		const seededFromBoot = unconsumedInitialFileTreeRef.current !== null;
-		unconsumedInitialFileTreeRef.current = null;
-		if (!seededFromBoot) {
-			void Promise.all([
-				invoke("space_list_dir", {}).catch(keepEmptyDefault),
-				invoke("file_tree_appearance_list").catch(keepEmptyDefault),
-				invoke("pinned_files_list").catch(keepEmptyDefault),
-			]).then(([entries, appearance, files]) => {
-				if (cancelled) return;
-				if (entries) setRootEntries(entries);
-				if (appearance) setItemAppearanceState(appearance);
-				if (files) setPinnedFiles(files);
-			});
-		}
+		void Promise.all([
+			invoke("space_list_dir", {}).catch(keepEmptyDefault),
+			invoke("file_tree_appearance_list").catch(keepEmptyDefault),
+			invoke("pinned_files_list").catch(keepEmptyDefault),
+		]).then(([entries, appearance, files]) => {
+			if (cancelled) return;
+			if (entries) setRootEntries(entries);
+			if (appearance) setItemAppearanceState(appearance);
+			if (files) setPinnedFiles(files);
+		});
 		void indexSync.then(() => {
 			if (!cancelled) void refreshTags();
 		});

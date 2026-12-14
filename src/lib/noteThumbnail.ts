@@ -54,7 +54,8 @@ function flushNoteScans(): void {
 	});
 	pendingNoteScans = [];
 	for (let start = 0; start < scans.length; start += NOTE_SCAN_BATCH_SIZE) {
-		void readNoteScanBatch(scans.slice(start, start + NOTE_SCAN_BATCH_SIZE));
+		const batch = scans.slice(start, start + NOTE_SCAN_BATCH_SIZE);
+		void runLimitedNoteRead(() => readNoteScanBatch(batch));
 	}
 }
 
@@ -73,10 +74,10 @@ function drainNoteReads(): void {
 	}
 }
 
-function runLimitedNoteRead<T>(read: () => Promise<T>, signal: AbortSignal): Promise<T> {
+function runLimitedNoteRead<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 	return new Promise<T>((resolve, reject) => {
 		queuedNoteReads.push(() => {
-			if (signal.aborted) {
+			if (signal?.aborted) {
 				reject(signal.reason);
 				return;
 			}

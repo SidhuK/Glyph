@@ -63,14 +63,17 @@ import { parseWikiLink } from "./markdown/wikiLinkCodec";
 import { preprocessMarkdownForEditor } from "./markdown/editorMarkdownBridge";
 import type { SelectedCodeBlockState } from "./noteEditorOverlayTypes";
 import type { RawMarkdownEditorHandle } from "./raw/types";
+import { holdStartupReveal } from "../../lib/startupReveal";
 import type { NoteInlineEditorProps } from "./types";
 
 const EMPTY_ADDITIONAL_EXTENSIONS: AnyExtension[] = [];
 
 const RawMarkdownEditor = lazy(() =>
-	import("./raw/RawMarkdownEditor").then((module) => ({
-		default: module.RawMarkdownEditor,
-	})),
+	holdStartupReveal(
+		import("./raw/RawMarkdownEditor").then((module) => ({
+			default: module.RawMarkdownEditor,
+		})),
+	),
 );
 
 const MathNodeEditor = lazy(() =>
