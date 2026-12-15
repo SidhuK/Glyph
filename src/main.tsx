@@ -33,6 +33,7 @@ import { installDiagnosticsForwarding } from "./lib/diagnostics";
 import { isEditorViewMode, setCachedDefaultEditorViewMode } from "./lib/editorMode";
 import { applyEditorHeadingPalette, isHeadingPaletteId } from "./lib/headingPalettes";
 import { resolveInitialSpace } from "./lib/initialSpace";
+import { armStartupReveal, revealWhenStartupSettles } from "./lib/startupReveal";
 import { queryClient } from "./lib/queryClient";
 import type {
 	AppSettings,
@@ -353,11 +354,6 @@ const isQuickNoteWindow = windowLabel === QUICK_NOTE_WINDOW_LABEL;
 const isQuickSearchWindow = windowLabel === QUICK_SEARCH_WINDOW_LABEL;
 const isExternalMarkdownWindow = windowLabel.startsWith(EXTERNAL_MARKDOWN_WINDOW_PREFIX);
 
-function revealMainWindow(): Promise<void> {
-	if (windowLabel !== MAIN_WINDOW_LABEL) return Promise.resolve();
-	return invoke("show_main_window");
-}
-
 interface WindowRoot {
 	node: React.ReactNode;
 	settings: AppSettings | null;
@@ -407,11 +403,15 @@ async function loadWindowRoot(): Promise<WindowRoot> {
 	return { node: <App initialSpace={initialSpace} />, settings: initialSpace.settings };
 }
 
+if (windowLabel === MAIN_WINDOW_LABEL) {
+	armStartupReveal();
+	void loadMarkdownEditorPane();
+}
+
 void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([, windowRoot]) => {
 	void syncNativeMenuLabels().catch(() => {});
 	if (windowRoot.settings) applyDocumentAppearance(windowRoot.settings);
 	const root = ReactDOM.createRoot(rootEl);
-	const revealRequestedBeforeFirstRender = revealMainWindow();
 	flushSync(() =>
 		root.render(
 			<React.StrictMode>
@@ -427,9 +427,7 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 		),
 	);
 	if (windowLabel === MAIN_WINDOW_LABEL) {
-		void revealRequestedBeforeFirstRender
-			.then(() => requestAnimationFrame(() => void loadMarkdownEditorPane()))
-			.catch(() => {});
+		revealWhenStartupSettles(() => void invoke("reveal_main_window_after_startup").catch(() => {}));
 	}
 	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import { isWorkspaceDocumentPath, normalizeRelPath } from "../utils/path";
+import { isMarkdownPath, isWorkspaceDocumentPath, normalizeRelPath } from "../utils/path";
 import { ACTIVITY_TIMELINE_TAB_ID } from "./activityTimeline";
+import { noteDocumentQueryOptions } from "./navigationPrefetch";
 import { queryClient } from "./queryClient";
 import { getSettingsStore, saveSettingsStore } from "./settingsStore";
 import { invoke } from "./tauri";
@@ -222,11 +223,37 @@ function restorableWorkspaceSessionQuery(spacePath: string, resumeLastSession: b
 	});
 }
 
-export function prefetchRestorableWorkspaceSession(
+function visibleSessionNotePaths(session: RestorableWorkspaceSession): string[] {
+	const restoredFiles = new Set(
+		session.tabs.filter((tab) => tab.kind === "file").map((tab) => tab.target),
+	);
+	const visibleTargets = [
+		session.snapshot.activeTabTarget,
+		...Object.values(session.snapshot.activeTabTargetByPane),
+	];
+	return [
+		...new Set(
+			visibleTargets.filter(
+				(target): target is string =>
+					target !== null && restoredFiles.has(target) && isMarkdownPath(target),
+			),
+		),
+	];
+}
+
+export async function prefetchRestorableWorkspaceSession(
 	spacePath: string,
 	resumeLastSession: boolean,
 ): Promise<void> {
-	return queryClient.prefetchQuery(restorableWorkspaceSessionQuery(spacePath, resumeLastSession));
+	const session = await queryClient
+		.fetchQuery(restorableWorkspaceSessionQuery(spacePath, resumeLastSession))
+		.catch(() => null);
+	if (!session) return;
+	await Promise.all(
+		visibleSessionNotePaths(session).map((path) =>
+			queryClient.prefetchQuery(noteDocumentQueryOptions(path)),
+		),
+	);
 }
 
 export async function takeRestorableWorkspaceSession(

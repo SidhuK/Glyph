@@ -21,6 +21,7 @@ import {
 	prefetchNote,
 } from "../../lib/navigationPrefetch";
 import { SPACE_CONNECTIONS_TAB_ID } from "../../lib/spaceConnections";
+import { holdStartupReveal } from "../../lib/startupReveal";
 import { TASKS_TAB_ID } from "../../lib/tasks";
 import type { FsEntry, GitCommitDiff } from "../../lib/tauri";
 import { isExcalidrawPath, isMarkdownPath, isPdfPath } from "../../utils/path";
@@ -41,25 +42,33 @@ const DatabasesPane = lazy(loadDatabasesPane);
 const ActivityTimelinePane = lazy(loadActivityTimelinePane);
 const TasksPane = lazy(loadTasksPane);
 const AIPanel = lazy(() =>
-	import("../ai/AIPanel").then((module) => ({
-		default: module.AIPanel,
-	})),
+	holdStartupReveal(
+		import("../ai/AIPanel").then((module) => ({
+			default: module.AIPanel,
+		})),
+	),
 );
 const SpaceConnectionsView = lazy(() =>
-	import("../connections/SpaceConnectionsView").then((module) => ({
-		default: module.SpaceConnectionsView,
-	})),
+	holdStartupReveal(
+		import("../connections/SpaceConnectionsView").then((module) => ({
+			default: module.SpaceConnectionsView,
+		})),
+	),
 );
 const ExcalidrawCanvasPane = lazy(() =>
-	import("../excalidraw/ExcalidrawCanvasPane").then((module) => ({
-		default: module.ExcalidrawCanvasPane,
-	})),
+	holdStartupReveal(
+		import("../excalidraw/ExcalidrawCanvasPane").then((module) => ({
+			default: module.ExcalidrawCanvasPane,
+		})),
+	),
 );
 
 const PdfReaderPane = lazy(() =>
-	import("../pdf/PdfReaderPane").then((module) => ({
-		default: module.PdfReaderPane,
-	})),
+	holdStartupReveal(
+		import("../pdf/PdfReaderPane").then((module) => ({
+			default: module.PdfReaderPane,
+		})),
+	),
 );
 
 interface EditorPaneCanvasProps {
