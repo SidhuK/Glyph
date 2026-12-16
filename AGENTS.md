@@ -14,9 +14,9 @@ cd src-tauri && cargo check    # Typecheck Rust
 cd src-tauri && cargo clippy   # Lint Rust
 ```
 
-On the user's Mac, never run `vp dev` or `vp run tauri dev`, and don't drive the app with computer-use, browser or simulator tools. The user runs dev there.
+On the user's Mac, never run `vp dev` or `vp run tauri dev`, and don't drive the app with computer-use, browser or simulator tools.
 
-In Amp orbs, verify UI changes in the real app on a virtual Linux display: `amp orb services ensure` starts `.agents/visual-service`, and the orb notes describe the capture and input scripts. Check behaviour through files on disk, logs or tests where you can, and use screenshots for visual judgement. Take one final screenshot per affected state, and record video only when motion or interaction is under review. After two failed clicks or captures, stop guessing coordinates and diagnose the problem instead.
+In Amp orbs, verify UI changes in the real app on a virtual Linux display: `amp orb services ensure` starts `.agents/visual-service`, and the orb notes describe the capture and input scripts. Take one final screenshot per affected state, and record video only when motion or interaction is under review. After two failed clicks or captures, stop guessing coordinates and diagnose the problem instead.
 
 Before pushing to main, and only when the user asks you to push:
 
@@ -28,7 +28,7 @@ PR screenshots and recordings go on the `pr-assets` branch, never in `main` or a
 
 ## Ask first
 
-- **Sub-agents:** don't spawn any until the user approves. Propose which agents to spawn, list the models the Agent tool currently offers, and wait for the user to pick.
+- **Sub-agents:** ask the user which model to use before spawning any.
 - **Persisted-format cutovers:** ask before a hard cutover that changes settings, durable documents or the index schema. Otherwise cut over hard with no backward-compatibility shims, and don't suggest compatibility layers unless core functionality is broken.
 - **Suppressions:** `oxlint-disable`, `@ts-ignore` and `@ts-expect-error` need explicit human approval.
 - **New test files:** only when asked. Updating existing tests that your change breaks is fine.
@@ -48,13 +48,13 @@ PR screenshots and recordings go on the `pr-assets` branch, never in `main` or a
 
 ## Cross-cutting rules
 
-- Never call `invoke()` in a loop over paths or notes. Use a batch command (`space_read_text_previews_batch`, `space_read_wiki_embeds_batch`, `space_resolve_image_sources_batch`, `document_read_images_batch`, `task_summaries_for_paths`) or add one.
+- Never call `invoke()` in a loop over paths or notes. Use a batch command or add one.
 - A new setting needs a default value, load-time normalization of legacy or invalid values, a `settings:updated` emit, Rust runtime sync when native code reads it, and a `settingsSearch.ts` entry.
 - All user-facing strings go through i18next. Add new keys to every locale in `src/i18n/locales/`, except where the text matches English (it falls back). Native menu labels go through `set_menu_labels`.
 
 ## Frontend rules
 
-- No new `useEffect`. Existing ones can stay. Use derived values during render, event handlers for user actions, `key` for resets, and React Query for async state. See https://react.dev/learn/you-might-not-need-an-effect.
+- No new `useEffect`. Existing ones can stay. Use derived values during render, event handlers for user actions, and `key` for resets. See https://react.dev/learn/you-might-not-need-an-effect.
 - IPC, filesystem and other async work goes in React Query queries and mutations, not hand-rolled `isSaving`-style booleans. Shared UI state goes in Context, not prop drilling.
 - Large lists, tables, boards and timelines use the existing TanStack Virtual patterns.
 - Don't use `setTimeout` to sequence state, wait for rendering or paper over races. Debounce, retry, focus or transient-UI timers need cleanup and a named delay constant. No raw `setInterval` in components; use React Query polling.
