@@ -6,7 +6,6 @@
 		"file": "Operaciones de archivo",
 		"tabs": "Pestañas",
 		"ai": "IA",
-		"editor": "Editor",
 		"settings": "Ajustes"
 	},
 	"commands": {
@@ -464,13 +463,9 @@
 			"description": "Abrir los términos de servicio de Glyph."
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Abrir el Discord de la comunidad de Glyph."
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "Abrir el repositorio de Glyph en GitHub."
 		},
 		"open-glyph-x": {

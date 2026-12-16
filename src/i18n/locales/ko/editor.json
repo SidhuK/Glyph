@@ -1,7 +1,6 @@
 {
 	"mode": {
 		"label": "편집기 모드",
-		"raw": "Raw",
 		"rich": "리치",
 		"preview": "미리보기"
 	},
@@ -83,19 +82,7 @@
 			"open": "집중 보기 열기"
 		},
 		"languages": {
-			"plaintext": "일반 텍스트",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "일반 텍스트"
 		}
 	},
 	"listCollapse": {
@@ -280,7 +267,6 @@
 		"title": "속성 유형: {{label}}",
 		"kinds": {
 			"text": "텍스트",
-			"url": "URL",
 			"date": "날짜",
 			"checkbox": "체크박스",
 			"tags": "태그",

@@ -5,7 +5,6 @@
 		"search": "검색",
 		"file": "파일 작업",
 		"tabs": "탭",
-		"ai": "AI",
 		"editor": "편집기",
 		"settings": "설정"
 	},
@@ -464,13 +463,9 @@
 			"description": "Glyph 서비스 약관을 엽니다."
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Glyph 커뮤니티 Discord를 엽니다."
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "GitHub에서 Glyph 저장소를 엽니다."
 		},
 		"open-glyph-x": {

@@ -23,7 +23,6 @@
 		"heading1": "Título 1",
 		"heading2": "Título 2",
 		"heading3": "Título 3",
-		"link": "Link",
 		"linkUrl": "URL do link",
 		"linkOpenInNewTab": "Abrir em nova aba",
 		"linkRemove": "Remover",
@@ -83,19 +82,7 @@
 			"open": "Abrir visualização focada"
 		},
 		"languages": {
-			"plaintext": "Texto simples",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "Texto simples"
 		}
 	},
 	"listCollapse": {
@@ -240,9 +227,6 @@
 		},
 		"taskPriority": {
 			"title": "Prioridade"
-		},
-		"taskStatus": {
-			"title": "Status"
 		}
 	},
 	"tableControls": {
@@ -280,11 +264,8 @@
 		"title": "Tipo de propriedade: {{label}}",
 		"kinds": {
 			"text": "Texto",
-			"url": "URL",
 			"date": "Data",
 			"checkbox": "Caixa de seleção",
-			"tags": "Tags",
-			"status": "Status",
 			"priority": "Prioridade"
 		}
 	},

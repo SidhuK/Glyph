@@ -1,9 +1,6 @@
 {
 	"nav": {
 		"groupApplication": "Anwendung",
-		"groupWorkspace": "Workspace",
-		"groupSpace": "Space · {{name}}",
-		"groupLabs": "Labs",
 		"searchPlaceholder": "Einstellungen durchsuchen",
 		"searchAriaLabel": "Einstellungen durchsuchen",
 		"clearSearchAriaLabel": "Einstellungssuche löschen",
@@ -18,9 +15,7 @@
 		"developer": {
 			"madeBy": "Entwickelt von",
 			"eyebrow": "Lerne den Entwickler kennen",
-			"bio": "Tagsüber arbeitet Karat als Biomediziner und Forschungswissenschaftler. Seine Forschung hat ihn an Einrichtungen wie die Texas A&M University und die University of Vermont geführt. Er entwickelt Software, weil es ihm Spaß macht, seine eigenen Probleme zu lösen. Glyph ist eines dieser Werkzeuge.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Tagsüber arbeitet Karat als Biomediziner und Forschungswissenschaftler. Seine Forschung hat ihn an Einrichtungen wie die Texas A&M University und die University of Vermont geführt. Er entwickelt Software, weil es ihm Spaß macht, seine eigenen Probleme zu lösen. Glyph ist eines dieser Werkzeuge."
 		},
 		"tagline": {
 			"first": "Notizen, die die App überdauern,",
@@ -28,7 +23,6 @@
 		},
 		"links": {
 			"ariaLabel": "Links zu Glyph",
-			"website": "Website",
 			"terms": "Nutzungsbedingungen",
 			"privacy": "Datenschutz"
 		},
@@ -38,7 +32,6 @@
 			"saveChannelFailed": "Release-Kanal konnte nicht gespeichert werden."
 		},
 		"updates": {
-			"sectionTitle": "Updates",
 			"descriptionLoading": "Es wird geprüft, ob dieser Build automatische Updates nutzen kann.",
 			"descriptionUnknown": "Glyph konnte nicht feststellen, ob dieser Build automatische Updates nutzen kann.",
 			"descriptionAuto": "Nach neuen Versionen suchen und sie installieren, ohne Glyph zu verlassen.",
@@ -67,7 +60,6 @@
 				"description": "Du verwendest die Community- und Open-Source-Version von Glyph. Kaufe eine offizielle Lizenz, um die Entwicklung von Glyph zu unterstützen und Updates automatisch zu erhalten."
 			},
 			"status": {
-				"label": "Status",
 				"description": "Letzte Updater-Aktivität aus diesem Fenster."
 			},
 			"changelog": {
@@ -76,12 +68,10 @@
 				"view": "Änderungsprotokoll anzeigen"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "Version kopieren",
 		"versionCopied": "Version kopiert",
 		"copyVersionFailed": "Version konnte nicht kopiert werden",
 		"community": {
-			"sectionTitle": "Community",
 			"description": "Glyph ist Open Source. Jeder Stern und jede Stimme auf Discord hilft beim Wachsen.",
 			"invite": {
 				"label": "Community-Einladung",
@@ -129,8 +119,7 @@
 			"ariaLabel": "Standard-Editormodus",
 			"options": {
 				"rich": "Rich (Bearbeiten)",
-				"preview": "Vorschau (nur lesen)",
-				"plain": "Raw Markdown"
+				"preview": "Vorschau (nur lesen)"
 			}
 		},
 		"focusMode": {
@@ -396,7 +385,6 @@
 			"trashed_other": "{{count}} Anhänge in den Papierkorb gelegt.",
 			"skipped_one": "1 Datei behalten:",
 			"skipped_other": "{{count}} Dateien behalten:",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "nicht mehr in diesem Space",
 			"referenced": "jetzt mit einer Notiz verlinkt"
 		}

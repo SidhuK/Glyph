@@ -1,6 +1,5 @@
 {
 	"theme": {
-		"sectionTitle": "Mode",
 		"appearance": {
 			"label": "Mode de couleur",
 			"description": "Suivre le système ou forcer Glyph en mode clair ou sombre.",
@@ -97,7 +96,6 @@
 					"description": "Barre latérale et éditeur"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "Barre latérale, liste des notes et éditeur"
 				}
 			}

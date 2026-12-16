@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Réduire la barre latérale",
 		"expand": "Développer la barre latérale",
-		"devBadge": "DEV",
 		"newNote": "Nouvelle note",
 		"newCanvas": "Nouveau canevas",
 		"moreCreateOptions": "Plus d’options de création",
@@ -17,9 +16,7 @@
 		"newNoteInRoot": "Créer une note à la racine de l’espace",
 		"pinned": "Épinglées",
 		"allNotes": "Toutes les notes",
-		"collections": "Collections",
 		"connections": "Connexions",
-		"agent": "Agent",
 		"calendar": "Calendrier",
 		"search": "Recherche",
 		"searchPlaceholder": "Rechercher",
@@ -150,7 +147,6 @@
 			"showAll": "Tout afficher",
 			"groupedBy": "Regroupé selon ce champ",
 			"cardFieldLabels": {
-				"date": "Date",
 				"task_progress": "Progression des tâches",
 				"status": "Statut",
 				"priority": "Priorité",
@@ -177,10 +173,6 @@
 				"boolean": {
 					"asc": "Non cochés d’abord",
 					"desc": "Cochés d’abord"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -228,7 +220,6 @@
 			}
 		},
 		"source": {
-			"title": "Source",
 			"hint": "Choisissez les notes affichées dans cette vue. Les modifications sont enregistrées automatiquement.",
 			"showFrom": "Afficher les notes de",
 			"kinds": {
@@ -240,7 +231,6 @@
 			"folder": "Dossier",
 			"chooseFolder": "Choisir un dossier",
 			"includeSubfolders": "Inclure les sous-dossiers",
-			"tag": "Tag",
 			"tagDescription": "Seules les notes avec ce tag apparaîtront.",
 			"chooseTag": "Choisir un tag",
 			"searchQuery": "Recherche",
@@ -281,7 +271,6 @@
 			"search": "Rechercher des tags"
 		},
 		"status": {
-			"backlog": "Backlog",
 			"todo": "À faire",
 			"in_progress": "En cours",
 			"in_review": "En revue",
@@ -444,7 +433,6 @@
 		"settingUpdated": "Réglage mis à jour",
 		"settingUpdateFailed": "Impossible de mettre à jour le réglage",
 		"invalidSettingValue": "La valeur du réglage est invalide",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "Effacer la valeur",
 		"searchFolders": "Rechercher des dossiers…",
 		"spaceRoot": "Racine de l’espace",
@@ -464,7 +452,6 @@
 			"open": "Ouvrir",
 			"close": "Fermer",
 			"change": "Modifier",
-			"options": "Options",
 			"toggle": "Basculer",
 			"switchTab": "Aller à l’onglet",
 			"run": "Exécuter",
@@ -486,19 +473,15 @@
 			"command": "Commandes",
 			"setting": "Réglages",
 			"open-tab": "Onglets ouverts",
-			"note": "Notes",
 			"content": "Correspondances de contenu",
 			"folder": "Dossiers",
-			"tag": "Tags",
 			"person": "Personnes",
 			"database": "Collections et bases de données",
 			"template": "Modèles",
 			"recent": "Récents",
 			"suggested": "Suggestions",
-			"create": "Créer",
-			"action": "Actions"
+			"create": "Créer"
 		},
-		"lineNumber": "L{{line}}",
 		"openTab": "Onglet ouvert",
 		"previewEdited": "Modifiée {{when}}",
 		"previewMatches_one": "{{count}} occurrence",
@@ -556,7 +539,6 @@
 	},
 	"tabs": {
 		"allNotes": "Toutes les notes",
-		"collections": "Collections",
 		"pinTab": "Épingler l’onglet actif",
 		"unpinTab": "Désépingler l’onglet actif",
 		"unpinNamed": "Désépingler {{label}}",
@@ -605,13 +587,11 @@
 			"retryResponse": "Régénérer la réponse",
 			"copyResponse": "Copier la réponse",
 			"saveResponse": "Enregistrer la réponse dans un fichier",
-			"citations": "Citations",
 			"footnotes": "Renvois en note",
 			"citedNotes": "Notes citées"
 		},
 		"composer": {
 			"placeholder": "Interrogez vos notes · @ pour ajouter du contexte",
-			"message": "Message",
 			"mention": "Ajouter une note avec @",
 			"send": "Envoyer",
 			"stop": "Arrêter",
@@ -801,7 +781,6 @@
 			"placeholder": "Nom de la tâche — essayez « tomorrow », « !! » ou « #étiquette »",
 			"description": "Ajouter une description",
 			"descriptionLabel": "Description de la tâche",
-			"date": "Date",
 			"add": "Ajouter",
 			"cancel": "Annuler",
 			"addTo": "Ajouter à {{note}}",
@@ -829,12 +808,10 @@
 			"clear": "Effacer les filtres",
 			"editFilter": "Modifier le filtre {{name}}",
 			"removeFilter": "Retirer le filtre {{name}}",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "Rechercher des notes…",
 			"searchFolders": "Rechercher des dossiers…",
 			"noFolders": "Aucun dossier trouvé",
 			"kinds": {
-				"note": "Note",
 				"folder": "Dossier",
 				"tag": "Étiquette",
 				"status": "Statut",
@@ -857,7 +834,6 @@
 			},
 			"groupBy": "Grouper par",
 			"groups": {
-				"note": "Note",
 				"status": "Statut",
 				"due": "Échéance",
 				"priority": "Priorité",
@@ -912,8 +888,7 @@
 		"emojiLoadFailed": "Impossible de charger les emoji.",
 		"modeLabel": "Type d’icône",
 		"modes": {
-			"icons": "Icônes",
-			"emoji": "Emoji"
+			"icons": "Icônes"
 		},
 		"useIcon": "Utiliser l’icône {{label}}",
 		"categories": {
@@ -926,8 +901,7 @@
 			"talk": "Discuter",
 			"time": "Temps",
 			"do": "Faire",
-			"fun": "Loisirs",
-			"science": "Science"
+			"fun": "Loisirs"
 		},
 		"emojiGroups": {
 			"smileys_emotion": "Smileys et émotions",
@@ -1019,8 +993,7 @@
 		"manualCommitMessages": "Messages de commit manuels",
 		"manualCommitMessagesDescription": "Demander un message avant chaque synchronisation manuelle. Sinon, Glyph utilise « Glyph sync ».",
 		"resumeAutoSync": "Reprendre la synchronisation automatique",
-		"remote": "Dépôt distant",
-		"actions": "Actions"
+		"remote": "Dépôt distant"
 	},
 	"activity": {
 		"recentActivity": "Activité récente des notes",
@@ -1091,7 +1064,6 @@
 		"saving": "Enregistrement…",
 		"savedTo": "Enregistré dans {{name}}",
 		"kindLabel": "Quoi capturer",
-		"kindNote": "Note",
 		"kindTask": "Tâche",
 		"addsTaskTo": "Ajoute à {{path}}",
 		"addTask": "Ajouter la tâche",
@@ -1129,11 +1101,6 @@
 			"saveFailed": "Impossible d'enregistrer votre choix."
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "Un clic. C'est fait.",
 			"thatsYou": "C'est vous !",
 			"invitedTo": "Vous avez été invité à rejoindre",

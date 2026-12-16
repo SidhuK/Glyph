@@ -21,14 +21,12 @@
 				"providerDescription": "Wybierz lokalne środowisko modeli, z którym ma się połączyć Glyph."
 			},
 			"api": {
-				"label": "API",
 				"description": "Połącz się bezpośrednio za pomocą klucza API dostawcy.",
 				"providerDescription": "Wybierz dostawcę, którego interfejsu API i modeli ma używać Glyph."
 			}
 		}
 	},
 	"model": {
-		"label": "Model",
 		"description": "Glyph pobiera dostępne modele wybranego dostawcy, gdy pozwalają na to dane logowania.",
 		"placeholder": "Wybierz model...",
 		"connecting": "Łączenie...",

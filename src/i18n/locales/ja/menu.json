@@ -6,10 +6,8 @@
 	"submenus": {
 		"file": "ファイル",
 		"edit": "編集",
-		"markdown": "Markdown",
 		"textColor": "文字色",
 		"textHighlight": "テキストハイライト",
-		"ai": "AI",
 		"space": "スペース",
 		"recentSpaces": "スペース",
 		"window": "ウィンドウ",

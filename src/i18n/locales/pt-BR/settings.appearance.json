@@ -86,7 +86,6 @@
 		}
 	},
 	"layout": {
-		"sectionTitle": "Layout",
 		"folioMode": {
 			"label": "Layout do espaço de trabalho",
 			"description": "Escolha como a navegação, a lista de notas e o editor são organizados.",
@@ -97,7 +96,6 @@
 					"description": "Barra lateral e editor"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "Barra lateral, lista de notas e editor"
 				}
 			}

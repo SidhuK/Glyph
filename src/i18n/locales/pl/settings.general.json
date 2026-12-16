@@ -3,7 +3,6 @@
 		"groupApplication": "Aplikacja",
 		"groupWorkspace": "Przestrzeń robocza",
 		"groupSpace": "Przestrzeń · {{name}}",
-		"groupLabs": "Labs",
 		"searchPlaceholder": "Szukaj w ustawieniach",
 		"searchAriaLabel": "Szukaj w ustawieniach",
 		"clearSearchAriaLabel": "Wyczyść wyszukiwanie ustawień",
@@ -20,9 +19,7 @@
 		"developer": {
 			"madeBy": "Autor",
 			"eyebrow": "Poznaj twórcę",
-			"bio": "Na co dzień Karat jest naukowcem biomedycznym i badaczem. Jego praca badawcza zaprowadziła go do miejsc takich jak Texas A&M University i University of Vermont. Tworzy oprogramowanie dla przyjemności rozwiązywania własnych problemów, a Glyph jest jednym z takich narzędzi.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Na co dzień Karat jest naukowcem biomedycznym i badaczem. Jego praca badawcza zaprowadziła go do miejsc takich jak Texas A&M University i University of Vermont. Tworzy oprogramowanie dla przyjemności rozwiązywania własnych problemów, a Glyph jest jednym z takich narzędzi."
 		},
 		"tagline": {
 			"first": "Notatki, które przetrwają",
@@ -78,7 +75,6 @@
 				"view": "Pokaż listę zmian"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "Kopiuj wersję",
 		"versionCopied": "Skopiowano wersję",
 		"copyVersionFailed": "Nie udało się skopiować wersji",
@@ -422,7 +418,6 @@
 			"skipped_few": "Zachowano {{count}} pliki:",
 			"skipped_many": "Zachowano {{count}} plików:",
 			"skipped_other": "Zachowano {{count}} pliku:",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "nie ma go już w tej przestrzeni",
 			"referenced": "teraz linkowany z notatki"
 		}

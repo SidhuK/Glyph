@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "사이드바 접기",
 		"expand": "사이드바 펼치기",
-		"devBadge": "DEV",
 		"newNote": "새 노트",
 		"newCanvas": "새 캔버스",
 		"moreCreateOptions": "추가 만들기 옵션",
@@ -176,10 +175,6 @@
 				"boolean": {
 					"asc": "체크 안 된 항목 먼저",
 					"desc": "체크된 항목 먼저"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -441,7 +436,6 @@
 		"settingUpdated": "설정이 업데이트되었습니다",
 		"settingUpdateFailed": "설정을 업데이트할 수 없습니다",
 		"invalidSettingValue": "설정 값이 올바르지 않습니다",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "값 지우기",
 		"searchFolders": "폴더 검색…",
 		"spaceRoot": "스페이스 루트",
@@ -817,7 +811,6 @@
 			"clear": "필터 지우기",
 			"editFilter": "{{name}} 필터 편집",
 			"removeFilter": "{{name}} 필터 제거",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "노트 검색…",
 			"searchFolders": "폴더 검색…",
 			"noFolders": "폴더를 찾을 수 없음",
@@ -1103,11 +1096,6 @@
 			"saveFailed": "선택을 저장할 수 없습니다."
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "클릭 한 번이면 끝.",
 			"thatsYou": "바로 당신!",
 			"invitedTo": "참여 초대를 받았어요",

@@ -6,7 +6,6 @@
 	"submenus": {
 		"file": "Arquivo",
 		"edit": "Editar",
-		"markdown": "Markdown",
 		"textColor": "Cor do texto",
 		"textHighlight": "Destaque do texto",
 		"ai": "IA",

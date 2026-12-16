@@ -1,5 +1,4 @@
 {
-	"sectionTitle": "Navigation",
 	"sectionDescription": "Wähle sichtbare Navigationseinträge und ihre Reihenfolge.",
 	"resetToDefaults": "Standardlayout der Seitenleiste wiederherstellen",
 	"reset": "Zurücksetzen",
@@ -7,9 +6,6 @@
 	"reorder": "{{label}} neu anordnen",
 	"showItem": "{{label}} in der Seitenleiste anzeigen",
 	"items": {
-		"agent": {
-			"label": "Agent"
-		},
 		"newNoteAndCanvas": {
 			"label": "Neue Notiz"
 		},
@@ -43,7 +39,6 @@
 	},
 	"calendarOptions": {
 		"layout": {
-			"label": "Layout",
 			"description": "Ganzer Monat oder eine platzsparende Wochenleiste.",
 			"month": "Monat",
 			"week": "Woche"

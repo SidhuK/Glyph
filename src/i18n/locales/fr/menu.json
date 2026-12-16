@@ -6,7 +6,6 @@
 	"submenus": {
 		"file": "Fichier",
 		"edit": "Édition",
-		"markdown": "Markdown",
 		"textColor": "Couleur du texte",
 		"textHighlight": "Surlignage du texte",
 		"ai": "IA",

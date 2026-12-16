@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Recolher barra lateral",
 		"expand": "Expandir barra lateral",
-		"devBadge": "DEV",
 		"newNote": "Nova nota",
 		"newCanvas": "Nova tela",
 		"moreCreateOptions": "Mais opções de criação",
@@ -116,8 +115,6 @@
 			"openNote": "Abrir nota",
 			"moveTo": "Mover para {{lane}}",
 			"openHint": "Clique duas vezes para abrir a nota",
-			"tagTooltip": "Tag: {{value}}",
-			"statusTooltip": "Status: {{value}}",
 			"priorityTooltip": "Prioridade: {{value}}"
 		},
 		"switch": "Trocar coleção",
@@ -152,9 +149,7 @@
 			"cardFieldLabels": {
 				"date": "Data",
 				"task_progress": "Progresso das tarefas",
-				"status": "Status",
-				"priority": "Prioridade",
-				"tags": "Tags"
+				"priority": "Prioridade"
 			}
 		},
 		"groupBy": {
@@ -177,10 +172,6 @@
 				"boolean": {
 					"asc": "Desmarcados primeiro",
 					"desc": "Marcados primeiro"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -240,7 +231,6 @@
 			"folder": "Pasta",
 			"chooseFolder": "Escolha uma pasta",
 			"includeSubfolders": "Incluir subpastas",
-			"tag": "Tag",
 			"tagDescription": "Somente notas com esta tag aparecerão.",
 			"chooseTag": "Escolha uma tag",
 			"searchQuery": "Busca",
@@ -260,7 +250,6 @@
 			"newNote": "Nova nota"
 		},
 		"changeStatus": "Alterar status",
-		"statusLabel": "Status",
 		"cell": {
 			"addOrChooseTag": "Adicione ou escolha uma tag",
 			"addOrChooseValue": "Adicione ou escolha um valor",
@@ -281,7 +270,6 @@
 			"search": "Buscar tags"
 		},
 		"status": {
-			"backlog": "Backlog",
 			"todo": "A fazer",
 			"in_progress": "Em andamento",
 			"in_review": "Em revisão",
@@ -320,7 +308,6 @@
 		}
 	},
 	"tags": {
-		"header": "Tags",
 		"people": "Pessoas",
 		"refactor": {
 			"renameMenu": "Renomear tag…",
@@ -387,7 +374,6 @@
 			"title": "Escolher aparência do arquivo",
 			"updateFailed": "Não foi possível atualizar a aparência do arquivo"
 		},
-		"status": "Status",
 		"statusUpdateFailed": "Não foi possível atualizar o status",
 		"addFolderTab": "Adicionar às pastas rápidas",
 		"removeFolderTab": "Remover das pastas rápidas",
@@ -444,7 +430,6 @@
 		"settingUpdated": "Configuração atualizada",
 		"settingUpdateFailed": "Não foi possível atualizar a configuração",
 		"invalidSettingValue": "O valor da configuração é inválido",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "Limpar valor",
 		"searchFolders": "Pesquisar pastas…",
 		"spaceRoot": "Raiz do espaço",
@@ -489,7 +474,6 @@
 			"note": "Notas",
 			"content": "Correspondências de conteúdo",
 			"folder": "Pastas",
-			"tag": "Tags",
 			"person": "Pessoas",
 			"database": "Coleções e bancos de dados",
 			"template": "Modelos",
@@ -498,7 +482,6 @@
 			"create": "Criar",
 			"action": "Ações"
 		},
-		"lineNumber": "L{{line}}",
 		"openTab": "Aba aberta",
 		"previewEdited": "Editada {{when}}",
 		"previewMatches_one": "{{count}} correspondência",
@@ -775,12 +758,10 @@
 		"properties": {
 			"label": "Propriedades da tarefa",
 			"title": "Título da tarefa",
-			"statusLabel": "Status: {{value}}",
 			"due": "Data de vencimento",
 			"dueLabel": "Data de vencimento: {{value}}",
 			"priority": "Prioridade",
 			"priorityLabel": "Prioridade: {{value}}",
-			"tag": "Tag",
 			"tagSearch": "Adicionar uma tag",
 			"tagPlaceholder": "Buscar tags…",
 			"noTags": "Nenhuma tag encontrada",
@@ -829,15 +810,12 @@
 			"clear": "Limpar filtros",
 			"editFilter": "Editar o filtro {{name}}",
 			"removeFilter": "Remover o filtro {{name}}",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "Buscar notas…",
 			"searchFolders": "Buscar pastas…",
 			"noFolders": "Nenhuma pasta encontrada",
 			"kinds": {
 				"note": "Nota",
 				"folder": "Pasta",
-				"tag": "Tag",
-				"status": "Status",
 				"priority": "Prioridade",
 				"dueBefore": "Vence antes de",
 				"dueAfter": "Vence depois de",
@@ -850,7 +828,6 @@
 		},
 		"display": {
 			"label": "Exibição",
-			"layout": "Layout",
 			"layouts": {
 				"list": "Lista",
 				"board": "Quadro"
@@ -858,10 +835,8 @@
 			"groupBy": "Agrupar por",
 			"groups": {
 				"note": "Nota",
-				"status": "Status",
 				"due": "Data de vencimento",
 				"priority": "Prioridade",
-				"tag": "Tag",
 				"none": "Nenhum"
 			},
 			"orderBy": "Ordenar por",
@@ -912,8 +887,7 @@
 		"emojiLoadFailed": "Não foi possível carregar os emoji.",
 		"modeLabel": "Tipo de ícone",
 		"modes": {
-			"icons": "Ícones",
-			"emoji": "Emoji"
+			"icons": "Ícones"
 		},
 		"useIcon": "Usar ícone {{label}}",
 		"categories": {
@@ -1129,11 +1103,6 @@
 			"saveFailed": "Não foi possível salvar sua escolha."
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "Um clique. Pronto.",
 			"thatsYou": "É você!",
 			"invitedTo": "Você foi convidado para entrar em",

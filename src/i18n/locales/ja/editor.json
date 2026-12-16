@@ -1,7 +1,6 @@
 {
 	"mode": {
 		"label": "エディタモード",
-		"raw": "Raw",
 		"rich": "リッチ",
 		"preview": "プレビュー"
 	},
@@ -83,19 +82,7 @@
 			"open": "フォーカスビューを開く"
 		},
 		"languages": {
-			"plaintext": "プレーンテキスト",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "プレーンテキスト"
 		}
 	},
 	"listCollapse": {
@@ -280,7 +267,6 @@
 		"title": "プロパティの種類: {{label}}",
 		"kinds": {
 			"text": "テキスト",
-			"url": "URL",
 			"date": "日付",
 			"checkbox": "チェックボックス",
 			"tags": "タグ",

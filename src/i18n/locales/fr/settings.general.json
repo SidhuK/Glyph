@@ -1,9 +1,7 @@
 {
 	"nav": {
-		"groupApplication": "Application",
 		"groupWorkspace": "Espace de travail",
 		"groupSpace": "Espace · {{name}}",
-		"groupLabs": "Labs",
 		"searchPlaceholder": "Rechercher dans les réglages",
 		"searchAriaLabel": "Rechercher dans les réglages",
 		"clearSearchAriaLabel": "Effacer la recherche des réglages",
@@ -19,9 +17,7 @@
 		"developer": {
 			"madeBy": "Créé par",
 			"eyebrow": "Rencontrez le développeur",
-			"bio": "Dans la vie, Karat est scientifique biomédical et chercheur. Ses recherches l'ont mené dans des établissements comme Texas A&M University et University of Vermont. Il développe des logiciels pour le plaisir de résoudre ses propres problèmes, et Glyph est l'un de ces outils.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Dans la vie, Karat est scientifique biomédical et chercheur. Ses recherches l'ont mené dans des établissements comme Texas A&M University et University of Vermont. Il développe des logiciels pour le plaisir de résoudre ses propres problèmes, et Glyph est l'un de ces outils."
 		},
 		"tagline": {
 			"first": "Des notes qui survivent à l'app",
@@ -77,7 +73,6 @@
 				"view": "Voir le journal des modifications"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "Copier la version",
 		"versionCopied": "Version copiée",
 		"copyVersionFailed": "Impossible de copier la version",
@@ -402,7 +397,6 @@
 			"trashed_other": "{{count}} pièces jointes placées dans la Corbeille.",
 			"skipped_one": "1 fichier conservé :",
 			"skipped_other": "{{count}} fichiers conservés :",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "n'est plus dans cet espace",
 			"referenced": "désormais lié depuis une note"
 		}
