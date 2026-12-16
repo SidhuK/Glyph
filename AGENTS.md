@@ -50,7 +50,7 @@ PR screenshots and recordings go on the `pr-assets` branch, never in `main` or a
 
 - Never call `invoke()` in a loop over paths or notes. Use a batch command (`space_read_text_previews_batch`, `space_read_wiki_embeds_batch`, `space_resolve_image_sources_batch`, `document_read_images_batch`, `task_summaries_for_paths`) or add one.
 - A new setting needs a default value, load-time normalization of legacy or invalid values, a `settings:updated` emit, Rust runtime sync when native code reads it, and a `settingsSearch.ts` entry.
-- All user-facing strings go through i18next. Add new keys to every locale in `src/i18n/locales/`. Native menu labels go through `set_menu_labels`.
+- All user-facing strings go through i18next. Add new keys to every locale in `src/i18n/locales/`, except where the text matches English (it falls back). Native menu labels go through `set_menu_labels`.
 
 ## Frontend rules
 
