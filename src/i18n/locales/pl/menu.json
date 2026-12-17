@@ -6,10 +6,8 @@
 	"submenus": {
 		"file": "Plik",
 		"edit": "Edycja",
-		"markdown": "Markdown",
 		"textColor": "Kolor tekstu",
 		"textHighlight": "Wyróżnienie tekstu",
-		"ai": "AI",
 		"space": "Przestrzeń",
 		"recentSpaces": "Przestrzenie",
 		"window": "Okno",

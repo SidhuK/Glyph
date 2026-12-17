@@ -355,7 +355,7 @@ describe("settings workspace session restore", () => {
 		const { loadWorkspaceSessionSnapshot, saveWorkspaceSessionSnapshot } =
 			await import("./workspaceSession");
 
-		await saveWorkspaceSessionSnapshot("/tmp/space", {
+		const snapshot: Parameters<typeof saveWorkspaceSessionSnapshot>[1] = {
 			version: 1,
 			savedAt: 123.5,
 			tabs: [
@@ -381,35 +381,10 @@ describe("settings workspace session restore", () => {
 				type: "pane",
 				paneId: "editor-pane-primary",
 			},
-		});
+		};
+		await saveWorkspaceSessionSnapshot("/tmp/space", snapshot);
 
-		expect(await loadWorkspaceSessionSnapshot("/tmp/space")).toEqual({
-			version: 1,
-			savedAt: 123,
-			tabs: [
-				{
-					kind: "file",
-					target: "Notes/A.md",
-					paneId: "editor-pane-primary",
-					isPinned: true,
-				},
-				{
-					kind: "special",
-					target: "all-docs",
-					paneId: "editor-pane-primary",
-					isPinned: false,
-				},
-			],
-			activeTabTarget: "all-docs",
-			activeTabTargetByPane: {
-				"editor-pane-primary": "all-docs",
-			},
-			focusedPaneId: "editor-pane-primary",
-			splitLayout: {
-				type: "pane",
-				paneId: "editor-pane-primary",
-			},
-		});
+		expect(await loadWorkspaceSessionSnapshot("/tmp/space")).toEqual({ ...snapshot, savedAt: 123 });
 	});
 
 	it("normalizes malformed persisted workspace session snapshots", async () => {

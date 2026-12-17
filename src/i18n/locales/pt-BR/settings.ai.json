@@ -16,12 +16,10 @@
 				"providerDescription": "Escolha o agente que o Glyph deve usar. Cada agente mantém sua configuração salva."
 			},
 			"local": {
-				"label": "Local",
 				"description": "Execute modelos com privacidade neste Mac.",
 				"providerDescription": "Escolha o ambiente de modelos local ao qual o Glyph deve se conectar."
 			},
 			"api": {
-				"label": "API",
 				"description": "Conecte diretamente usando uma chave de API.",
 				"providerDescription": "Escolha o provedor cuja API e modelos o Glyph deve usar."
 			}

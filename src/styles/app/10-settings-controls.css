@@ -35,10 +35,6 @@
 	--settings-pill-dot: var(--color-red-500);
 }
 
-.settingsPillInfo {
-	--settings-pill-dot: var(--color-blue-500);
-}
-
 .settingsSection {
 	display: flex;
 	flex-direction: column;

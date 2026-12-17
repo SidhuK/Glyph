@@ -8,7 +8,6 @@
 		},
 		"modes": {
 			"system": {
-				"label": "System",
 				"description": "Der hellen oder dunklen Darstellung deines Geräts folgen."
 			},
 			"light": {
@@ -86,7 +85,6 @@
 		}
 	},
 	"layout": {
-		"sectionTitle": "Layout",
 		"folioMode": {
 			"label": "Arbeitsbereichslayout",
 			"description": "Wähle, wie Navigation, Notizenliste und Editor angeordnet sind.",
@@ -97,7 +95,6 @@
 					"description": "Seitenleiste und Editor"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "Seitenleiste, Notizenliste und Editor"
 				}
 			}

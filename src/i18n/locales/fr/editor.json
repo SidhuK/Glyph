@@ -34,7 +34,6 @@
 		"highlight": "Surligner",
 		"more": "Plus",
 		"inlineCode": "Code en ligne",
-		"imageFilter": "Images",
 		"imageFailed": "Impossible d'insérer l'image",
 		"imageNeedsNote": "Les images ne peuvent être ajoutées qu'aux notes d'un espace."
 	},
@@ -54,7 +53,6 @@
 	"colors": {
 		"gray": "Gris",
 		"brown": "Brun",
-		"orange": "Orange",
 		"yellow": "Jaune",
 		"green": "Vert",
 		"blue": "Bleu",
@@ -83,19 +81,7 @@
 			"open": "Ouvrir la vue ciblée"
 		},
 		"languages": {
-			"plaintext": "Texte brut",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "Texte brut"
 		}
 	},
 	"listCollapse": {
@@ -154,9 +140,6 @@
 		"table": {
 			"title": "Tableau"
 		},
-		"insertImage": {
-			"title": "Image"
-		},
 		"tableOfContents": {
 			"title": "Table des matières"
 		},
@@ -198,9 +181,6 @@
 		},
 		"colorBrown": {
 			"title": "Brun"
-		},
-		"colorOrange": {
-			"title": "Orange"
 		},
 		"colorYellow": {
 			"title": "Jaune"
@@ -280,8 +260,6 @@
 		"title": "Type de propriété : {{label}}",
 		"kinds": {
 			"text": "Texte",
-			"url": "URL",
-			"date": "Date",
 			"checkbox": "Case à cocher",
 			"tags": "Étiquettes",
 			"status": "Statut",

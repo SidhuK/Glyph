@@ -97,7 +97,6 @@
 					"description": "Pasek boczny i edytor"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "Pasek boczny, lista notatek i edytor"
 				}
 			}

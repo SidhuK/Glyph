@@ -1,5 +1,4 @@
 :root {
-	--database-radius-sm: var(--radius-sm);
 	--database-radius-md: var(--radius-md);
 	--database-radius-lg: var(--radius-lg);
 	/* Collection pickers and menus share the app's floating surface, so they lift in dark mode. */
@@ -9,7 +8,6 @@
 	--database-dropdown-background: var(--floating-surface-bg);
 	--database-dropdown-hover: var(--bg-hover);
 	--database-dropdown-shadow: var(--floating-surface-shadow);
-	--database-control-height: 30px;
 	--database-control-radius: calc(var(--radius-md) + 1px);
 	--database-control-border: color-mix(in srgb, var(--border-default) 78%, transparent);
 	--database-control-background: color-mix(in srgb, var(--bg-primary) 92%, var(--bg-secondary));

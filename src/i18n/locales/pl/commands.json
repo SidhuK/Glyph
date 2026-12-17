@@ -5,7 +5,6 @@
 		"search": "Szukaj",
 		"file": "Operacje na plikach",
 		"tabs": "Zakładki",
-		"ai": "AI",
 		"editor": "Edytor",
 		"settings": "Ustawienia"
 	},
@@ -474,13 +473,9 @@
 			"description": "Otwórz regulamin usługi programu Glyph."
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Otwórz społecznościowy serwer Discord programu Glyph."
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "Otwórz repozytorium programu Glyph w serwisie GitHub."
 		},
 		"open-glyph-x": {

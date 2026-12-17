@@ -21,7 +21,6 @@
 				"providerDescription": "Wähle die lokale Modelllaufzeit, mit der sich Glyph verbinden soll."
 			},
 			"api": {
-				"label": "API",
 				"description": "Stelle mit einem API-Schlüssel eine direkte Verbindung her.",
 				"providerDescription": "Wähle den Anbieter, dessen API und Modelle Glyph verwenden soll."
 			}
@@ -43,7 +42,6 @@
 		"manualHint": "Dieses Modell nennt keine Aufwandsstufen; gib den Aufwand manuell ein.",
 		"levels": {
 			"none": "Keiner",
-			"minimal": "Minimal",
 			"low": "Niedrig",
 			"medium": "Mittel",
 			"high": "Hoch",

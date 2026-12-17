@@ -6,12 +6,9 @@
 	"submenus": {
 		"file": "Ablage",
 		"edit": "Bearbeiten",
-		"markdown": "Markdown",
 		"textColor": "Textfarbe",
 		"textHighlight": "Texthervorhebung",
 		"ai": "KI",
-		"space": "Space",
-		"recentSpaces": "Spaces",
 		"window": "Fenster",
 		"help": "Hilfe"
 	},

@@ -97,7 +97,6 @@
 					"description": "サイドバーとエディタ"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "サイドバー、ノート一覧、エディタ"
 				}
 			}

@@ -11,7 +11,6 @@ interface SettingsSectionProps {
 	description?: ReactNode;
 	children: ReactNode;
 	className?: string;
-	id?: string;
 	aside?: ReactNode;
 	searchId?: string;
 }
@@ -41,13 +40,11 @@ export function SettingsSection({
 	description,
 	children,
 	className,
-	id,
 	aside,
 	searchId,
 }: SettingsSectionProps) {
 	return (
 		<section
-			id={id}
 			className={cn("settingsSection", className)}
 			data-settings-section-title={title}
 			data-settings-search-id={searchId}

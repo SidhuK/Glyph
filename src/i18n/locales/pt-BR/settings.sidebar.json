@@ -43,7 +43,6 @@
 	},
 	"calendarOptions": {
 		"layout": {
-			"label": "Layout",
 			"description": "O mês inteiro ou uma faixa de uma semana que economiza espaço.",
 			"month": "Mês",
 			"week": "Semana"

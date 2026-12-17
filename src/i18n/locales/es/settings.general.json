@@ -3,7 +3,6 @@
 		"groupApplication": "Aplicación",
 		"groupWorkspace": "Espacio de trabajo",
 		"groupSpace": "Espacio · {{name}}",
-		"groupLabs": "Labs",
 		"searchPlaceholder": "Buscar ajustes",
 		"searchAriaLabel": "Buscar ajustes",
 		"clearSearchAriaLabel": "Borrar búsqueda de ajustes",
@@ -19,9 +18,7 @@
 		"developer": {
 			"madeBy": "Creado por",
 			"eyebrow": "Conoce al desarrollador",
-			"bio": "De día, Karat es científico biomédico e investigador. Su labor de investigación lo ha llevado a lugares como Texas A&M University y University of Vermont. Escribe software por el placer de resolver sus propios problemas, y Glyph es una de esas herramientas.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "De día, Karat es científico biomédico e investigador. Su labor de investigación lo ha llevado a lugares como Texas A&M University y University of Vermont. Escribe software por el placer de resolver sus propios problemas, y Glyph es una de esas herramientas."
 		},
 		"tagline": {
 			"first": "Notas que sobreviven a la app",
@@ -77,7 +74,6 @@
 				"view": "Ver registro de cambios"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "Copiar versión",
 		"versionCopied": "Versión copiada",
 		"copyVersionFailed": "No se pudo copiar la versión",
@@ -397,7 +393,6 @@
 			"trashed_other": "Se movieron {{count}} adjuntos a la Papelera.",
 			"skipped_one": "Se conservó 1 archivo:",
 			"skipped_other": "Se conservaron {{count}} archivos:",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "ya no está en este espacio",
 			"referenced": "ahora está enlazado desde una nota"
 		}

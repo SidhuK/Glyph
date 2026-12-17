@@ -91,18 +91,6 @@ const EMPTY_TASK_SUMMARY: NoteTaskSummary = {
 	open_count: 0,
 };
 
-function isStatusBoardColumn(column: DatabaseColumn | null): boolean {
-	return column?.property_kind === "status";
-}
-
-function isPriorityBoardColumn(column: DatabaseColumn | null): boolean {
-	return column?.property_kind === "priority";
-}
-
-function isTagBoardColumn(column: DatabaseColumn | null): boolean {
-	return column?.type === "tags" || column?.property_kind === "tags";
-}
-
 function fileTitleFromPath(notePath: string): string {
 	const base = notePath.split("/").pop() ?? notePath;
 	return base.replace(/\.md$/i, "");
@@ -223,9 +211,9 @@ export function DatabaseBoard({
 		const column = columns.find((entry) => entry.id === activeSort?.column_id) ?? null;
 		return isDateColumn(column) ? column : null;
 	}, [activeSort, columns]);
-	const isStatusGroup = isStatusBoardColumn(groupColumn);
-	const isPriorityGroup = isPriorityBoardColumn(groupColumn);
-	const isTagGroup = isTagBoardColumn(groupColumn);
+	const isStatusGroup = groupColumn?.property_kind === "status";
+	const isPriorityGroup = groupColumn?.property_kind === "priority";
+	const isTagGroup = groupColumn?.type === "tags" || groupColumn?.property_kind === "tags";
 	const canManageLanes = canManageBoardLanes(groupColumn);
 	const handleLaneColorChange = useCallback(
 		(laneId: string, color: EditorTextColor | null) => {

@@ -15,18 +15,17 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 interface TooltipProps {
 	label: string;
 	shortcut?: Shortcut | null;
-	side?: TooltipPrimitive.Positioner.Props["side"];
 	children: ReactElement;
 }
 
-export function Tooltip({ label, shortcut, side = "bottom", children }: TooltipProps) {
+export function Tooltip({ label, shortcut, children }: TooltipProps) {
 	return (
 		<TooltipPrimitive.Root>
 			<TooltipPrimitive.Trigger render={children} />
 			<TooltipPrimitive.Portal>
 				<TooltipPrimitive.Positioner
 					className="glyphTooltipPositioner"
-					side={side}
+					side="bottom"
 					sideOffset={TOOLTIP_SIDE_OFFSET_PX}
 				>
 					<TooltipPrimitive.Popup className="glyphTooltip">

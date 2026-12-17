@@ -17,9 +17,7 @@
 		"developer": {
 			"madeBy": "만든 사람",
 			"eyebrow": "개발자 만나기",
-			"bio": "Karat의 본업은 생의학자이자 연구 과학자입니다. 연구를 통해 Texas A&M University와 University of Vermont 같은 곳들과 인연을 맺었습니다. 자신의 문제를 해결하는 재미로 소프트웨어를 만들며, Glyph도 그렇게 만든 도구 중 하나입니다.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Karat의 본업은 생의학자이자 연구 과학자입니다. 연구를 통해 Texas A&M University와 University of Vermont 같은 곳들과 인연을 맺었습니다. 자신의 문제를 해결하는 재미로 소프트웨어를 만들며, Glyph도 그렇게 만든 도구 중 하나입니다."
 		},
 		"tagline": {
 			"first": "작성한 앱보다",
@@ -75,7 +73,6 @@
 				"view": "변경 사항 보기"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "버전 복사",
 		"versionCopied": "버전을 복사했습니다",
 		"copyVersionFailed": "버전을 복사할 수 없습니다",
@@ -128,8 +125,7 @@
 			"ariaLabel": "기본 편집기 모드",
 			"options": {
 				"rich": "리치(편집)",
-				"preview": "미리보기(읽기 전용)",
-				"plain": "Raw Markdown"
+				"preview": "미리보기(읽기 전용)"
 			}
 		},
 		"focusMode": {
@@ -388,7 +384,6 @@
 		"result": {
 			"trashed_other": "첨부 파일 {{count}}개를 휴지통으로 이동했습니다.",
 			"skipped_other": "파일 {{count}}개를 유지했습니다:",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "더 이상 이 스페이스에 없음",
 			"referenced": "이제 노트에서 링크됨"
 		}

@@ -4,7 +4,6 @@ import { DatabaseColumnIcon } from "./database/DatabaseColumnIcon";
 interface AppearanceIconProps {
 	iconName: string;
 	size?: string | number;
-	strokeWidth?: number;
 	className?: string;
 }
 
@@ -12,7 +11,6 @@ interface AppearanceIconProps {
 export function AppearanceIcon({
 	iconName,
 	size = "var(--icon-md)",
-	strokeWidth,
 	className,
 }: AppearanceIconProps) {
 	if (isAppearanceEmoji(iconName)) {
@@ -26,12 +24,5 @@ export function AppearanceIcon({
 			</span>
 		);
 	}
-	return (
-		<DatabaseColumnIcon
-			iconName={iconName}
-			size={size}
-			strokeWidth={strokeWidth}
-			className={className}
-		/>
-	);
+	return <DatabaseColumnIcon iconName={iconName} size={size} className={className} />;
 }

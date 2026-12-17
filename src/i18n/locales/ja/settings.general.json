@@ -17,9 +17,7 @@
 		"developer": {
 			"madeBy": "開発者",
 			"eyebrow": "開発者について",
-			"bio": "Karat の本職は生物医学者兼研究者です。研究を通じて、Texas A&M University や University of Vermont などに携わってきました。自分自身の課題を解く楽しさからソフトウェアを作っており、Glyph もその一つです。",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Karat の本職は生物医学者兼研究者です。研究を通じて、Texas A&M University や University of Vermont などに携わってきました。自分自身の課題を解く楽しさからソフトウェアを作っており、Glyph もその一つです。"
 		},
 		"tagline": {
 			"first": "書いたアプリよりも、",
@@ -75,7 +73,6 @@
 				"view": "変更履歴を表示"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "バージョンをコピー",
 		"versionCopied": "バージョンをコピーしました",
 		"copyVersionFailed": "バージョンをコピーできませんでした",
@@ -128,8 +125,7 @@
 			"ariaLabel": "デフォルトのエディタモード",
 			"options": {
 				"rich": "リッチ（編集）",
-				"preview": "プレビュー（読み取り専用）",
-				"plain": "Raw Markdown"
+				"preview": "プレビュー（読み取り専用）"
 			}
 		},
 		"focusMode": {
@@ -388,7 +384,6 @@
 		"result": {
 			"trashed_other": "{{count}} 件の添付ファイルをゴミ箱に入れました。",
 			"skipped_other": "{{count}} 件のファイルを残しました：",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "このスペースにもうありません",
 			"referenced": "現在ノートからリンクされています"
 		}

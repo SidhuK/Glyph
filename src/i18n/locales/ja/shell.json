@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "サイドバーを折りたたむ",
 		"expand": "サイドバーを展開",
-		"devBadge": "DEV",
 		"newNote": "新規ノート",
 		"newCanvas": "新しいキャンバス",
 		"moreCreateOptions": "その他の作成オプション",
@@ -176,10 +175,6 @@
 				"boolean": {
 					"asc": "未チェックを先に",
 					"desc": "チェック済みを先に"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -441,7 +436,6 @@
 		"settingUpdated": "設定を更新しました",
 		"settingUpdateFailed": "設定を更新できませんでした",
 		"invalidSettingValue": "設定値が無効です",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "値をクリア",
 		"searchFolders": "フォルダーを検索…",
 		"spaceRoot": "スペースのルート",
@@ -817,7 +811,6 @@
 			"clear": "フィルタをクリア",
 			"editFilter": "{{name}} フィルタを編集",
 			"removeFilter": "{{name}} フィルタを削除",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "ノートを検索…",
 			"searchFolders": "フォルダを検索…",
 			"noFolders": "フォルダが見つかりません",
@@ -1103,11 +1096,6 @@
 			"saveFailed": "選択を保存できませんでした。"
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "ワンクリックで完了。",
 			"thatsYou": "あなたです！",
 			"invitedTo": "参加の招待が届いています",

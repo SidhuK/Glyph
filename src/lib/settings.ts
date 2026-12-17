@@ -1,6 +1,5 @@
 import { normalizeRelPath } from "../utils/path";
 import { setCachedDefaultEditorViewMode } from "./editorMode";
-export { DEFAULT_ATTACHMENT_FOLDER } from "./attachmentStorage";
 import { type CustomTheme, customThemeId, isCustomThemeId } from "./customThemes";
 import {
 	DURABLE_SETTINGS,
@@ -43,13 +42,10 @@ import { GLYPH_DEFAULT_DARK_THEME_ID, GLYPH_DEFAULT_LIGHT_THEME_ID } from "./uiT
 export {
 	DEFAULT_QUICK_NOTES_FOLDER,
 	DEFAULT_UI_CORNER_RADIUS_STYLE,
-	DEFAULT_UI_TRANSLUCENT_APP,
 	DURABLE_SETTINGS,
 	MAX_EDITOR_FONT_SIZE,
-	MAX_FOLIO_NOTES_WIDTH,
 	MAX_UI_FONT_SIZE,
 	MIN_EDITOR_FONT_SIZE,
-	MIN_FOLIO_NOTES_WIDTH,
 	MIN_UI_FONT_SIZE,
 	SPACE_SETTINGS,
 	isAttachmentStorageMode,
@@ -62,16 +58,12 @@ export {
 export type {
 	AppSettings,
 	AttachmentStorageMode,
-	AutoUpdateCheckInterval,
 	EditorWidthMode,
 	EffectiveShortcutBindings,
 	FileTreeSortMode,
 	FocusMode,
 	RecentFile,
 	ReleaseChannel,
-	SettingsUpdatedPayload,
-	SidebarOrder,
-	SidebarVisibility,
 	ShortcutBindings,
 	ShortcutSettings,
 	ThemeMode,
@@ -86,10 +78,8 @@ export {
 	DATE_DISPLAY_FORMAT_OPTIONS,
 	DEFAULT_DATE_DISPLAY_FORMAT,
 	isDateDisplayFormat,
-	normalizeDateDisplayFormat,
 } from "./dateDisplayFormat";
 export type { UiDarkThemeId, UiLightThemeId } from "./uiThemes";
-export type { AppLanguage } from "../i18n/locales";
 
 const DEFAULT_SHORTCUT_SETTINGS: ShortcutSettings = {
 	version: 1,

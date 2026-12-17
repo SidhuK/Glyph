@@ -640,14 +640,12 @@
 	color: currentcolor;
 }
 
-.databaseBoardTagLabel,
 .databaseCellPillLabel {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-.databaseBoardTag.is-count,
 .databaseCellPill.is-count {
 	flex: 0 0 auto;
 	font-variant-numeric: tabular-nums;

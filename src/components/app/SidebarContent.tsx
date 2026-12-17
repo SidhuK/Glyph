@@ -140,7 +140,6 @@ function SidebarActionButton({
 	icon,
 	label,
 	onClick,
-	disabled,
 	active,
 	"data-sidebar-key": sidebarKey,
 	badge,
@@ -148,7 +147,6 @@ function SidebarActionButton({
 	icon: ComponentProps<typeof HugeiconsIcon>["icon"];
 	label: string;
 	onClick: () => void;
-	disabled?: boolean;
 	active?: boolean;
 	"data-sidebar-key"?: SidebarVisibilityKey;
 	badge?: ReactNode;
@@ -163,7 +161,6 @@ function SidebarActionButton({
 			aria-pressed={active}
 			aria-current={active ? "page" : undefined}
 			onClick={onClick}
-			disabled={disabled}
 			title={label}
 		>
 			<HugeiconsIcon icon={icon} size="var(--icon-lg)" />
