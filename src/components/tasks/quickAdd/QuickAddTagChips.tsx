@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Tag01Icon } from "@hugeicons/core-free-icons";
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, type HTMLMotionProps, m, useIsPresent } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatTagLabel } from "@/components/editor/noteProperties/utils";
@@ -16,6 +16,29 @@ interface QuickAddTagChipsProps {
 	tags: readonly QuickAddToken[];
 	onAdd: (tag: string) => void;
 	onRemove: (token: QuickAddToken) => void;
+}
+
+function QuickAddTagChip({
+	token,
+	motion,
+	onRemove,
+}: {
+	token: QuickAddToken;
+	motion: HTMLMotionProps<"span">;
+	onRemove: (token: QuickAddToken) => void;
+}) {
+	const isPresent = useIsPresent();
+	return (
+		<m.span
+			className="tasksQuickAddChip"
+			data-kind="tag"
+			inert={!isPresent || undefined}
+			{...motion}
+		>
+			<span className="tasksQuickAddChipLabel">{formatTagLabel(token.value)}</span>
+			<QuickAddChipRemove label={token.value} onRemove={() => onRemove(token)} />
+		</m.span>
+	);
 }
 
 export function QuickAddTagChips({ spaceTags, tags, onAdd, onRemove }: QuickAddTagChipsProps) {
@@ -55,10 +78,12 @@ export function QuickAddTagChips({ spaceTags, tags, onAdd, onRemove }: QuickAddT
 			</span>
 			<AnimatePresence initial={false} mode="popLayout">
 				{tags.map((token) => (
-					<m.span key={token.start} className="tasksQuickAddChip" data-kind="tag" {...chipMotion}>
-						<span className="tasksQuickAddChipLabel">{formatTagLabel(token.value)}</span>
-						<QuickAddChipRemove label={token.value} onRemove={() => onRemove(token)} />
-					</m.span>
+					<QuickAddTagChip
+						key={token.start}
+						token={token}
+						motion={chipMotion}
+						onRemove={onRemove}
+					/>
 				))}
 			</AnimatePresence>
 		</>

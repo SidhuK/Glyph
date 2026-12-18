@@ -1,7 +1,13 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
+import {
+	AnimatePresence,
+	type HTMLMotionProps,
+	m,
+	useIsPresent,
+	useReducedMotion,
+} from "motion/react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UNDO_NOTICE_MS } from "./data/useUndoNotice";
 import { useTasks } from "./TasksContext";
@@ -15,6 +21,11 @@ const INSTANT = { duration: 0 } as const;
 const STACK_STYLE: CSSProperties & { "--tasks-undo-ms": string } = {
 	"--tasks-undo-ms": `${UNDO_NOTICE_MS}ms`,
 };
+
+function UndoBarItem(props: HTMLMotionProps<"div"> & { children: ReactNode }) {
+	const isPresent = useIsPresent();
+	return <m.div {...props} inert={!isPresent || undefined} />;
+}
 
 export function TaskUndoBar() {
 	const { t } = useTranslation("shell");
@@ -32,7 +43,7 @@ export function TaskUndoBar() {
 				{undoNotices.map((notice, index) => {
 					const depth = Math.min(index, VISIBLE_STACK_DEPTH - 1);
 					return (
-						<m.div
+						<UndoBarItem
 							key={notice.id}
 							className="tasksUndoBar"
 							role="status"
@@ -70,7 +81,7 @@ export function TaskUndoBar() {
 								{t("tasks.undo")}
 							</button>
 							<span className="tasksUndoBarHairline" aria-hidden="true" />
-						</m.div>
+						</UndoBarItem>
 					);
 				})}
 			</AnimatePresence>
