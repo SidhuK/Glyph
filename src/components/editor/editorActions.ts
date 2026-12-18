@@ -82,14 +82,14 @@ export function createCalloutContent(type: string): JSONContent {
 	};
 }
 
-export function createDetailsBlockContent(summary = "Toggle title") {
+export function createDetailsBlockContent() {
 	return {
 		type: "details",
 		attrs: { open: true },
 		content: [
 			{
 				type: "detailsSummary",
-				content: summary ? [{ type: "text", text: summary }] : undefined,
+				content: [{ type: "text", text: "Toggle title" }],
 			},
 			{
 				type: "detailsContent",

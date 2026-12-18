@@ -7,9 +7,6 @@
 	"reorder": "Zmień kolejność: {{label}}",
 	"showItem": "Pokaż {{label}} na pasku bocznym",
 	"items": {
-		"agent": {
-			"label": "Agent"
-		},
 		"newNoteAndCanvas": {
 			"label": "Nowa notatka"
 		},

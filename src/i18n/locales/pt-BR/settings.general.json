@@ -3,7 +3,6 @@
 		"groupApplication": "Aplicativo",
 		"groupWorkspace": "Espaço de trabalho",
 		"groupSpace": "Espaço · {{name}}",
-		"groupLabs": "Labs",
 		"searchPlaceholder": "Buscar configurações",
 		"searchAriaLabel": "Buscar configurações",
 		"clearSearchAriaLabel": "Limpar busca de configurações",
@@ -19,9 +18,7 @@
 		"developer": {
 			"madeBy": "Criado por",
 			"eyebrow": "Conheça o desenvolvedor",
-			"bio": "Durante o dia, Karat é cientista biomédico e pesquisador. Sua pesquisa o levou a lugares como a Texas A&M University e a University of Vermont. Cria software pelo prazer de resolver os próprios problemas, e o Glyph é uma dessas ferramentas.",
-			"github": "GitHub",
-			"twitter": "X / Twitter"
+			"bio": "Durante o dia, Karat é cientista biomédico e pesquisador. Sua pesquisa o levou a lugares como a Texas A&M University e a University of Vermont. Cria software pelo prazer de resolver os próprios problemas, e o Glyph é uma dessas ferramentas."
 		},
 		"tagline": {
 			"first": "Notas que sobrevivem ao app",
@@ -68,7 +65,6 @@
 				"description": "Você está usando a versão da comunidade e de código aberto do Glyph. Compre uma licença oficial para apoiar o desenvolvimento do Glyph e receber as atualizações automaticamente."
 			},
 			"status": {
-				"label": "Status",
 				"description": "Atividade mais recente do atualizador nesta janela."
 			},
 			"changelog": {
@@ -77,7 +73,6 @@
 				"view": "Ver registro de alterações"
 			}
 		},
-		"devBadge": "DEV",
 		"copyVersion": "Copiar versão",
 		"versionCopied": "Versão copiada",
 		"copyVersionFailed": "Não foi possível copiar a versão",
@@ -397,7 +392,6 @@
 			"trashed_other": "{{count}} anexos movidos para o Lixo.",
 			"skipped_one": "1 arquivo mantido:",
 			"skipped_other": "{{count}} arquivos mantidos:",
-			"skippedItem": "{{path}} · {{reason}}",
 			"missing": "não está mais neste espaço",
 			"referenced": "agora tem link em uma nota"
 		}

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 interface RawFrontmatterEditorProps {
 	value: string;
-	readOnly: boolean;
 	/**
 	 * Provides both the normalized frontmatter value and the raw editor text.
 	 * `value` is trimmed and becomes `null` when the editor is empty, while
@@ -11,7 +10,7 @@ interface RawFrontmatterEditorProps {
 	onChange: (value: string | null, rawText: string) => void;
 }
 
-export function RawFrontmatterEditor({ value, readOnly, onChange }: RawFrontmatterEditorProps) {
+export function RawFrontmatterEditor({ value, onChange }: RawFrontmatterEditorProps) {
 	const [draft, setDraft] = useState(value);
 
 	useEffect(() => {
@@ -19,7 +18,7 @@ export function RawFrontmatterEditor({ value, readOnly, onChange }: RawFrontmatt
 	}, [value]);
 
 	const commitDraft = () => {
-		if (readOnly || draft === value) return;
+		if (draft === value) return;
 		onChange(draft.trim().length ? draft : null, draft);
 	};
 
@@ -40,7 +39,6 @@ export function RawFrontmatterEditor({ value, readOnly, onChange }: RawFrontmatt
 			placeholder="---\ntitle: Untitled\n---"
 			aria-label="Raw frontmatter"
 			spellCheck={false}
-			readOnly={readOnly}
 		/>
 	);
 }

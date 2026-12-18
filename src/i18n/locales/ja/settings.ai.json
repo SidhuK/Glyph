@@ -21,7 +21,6 @@
 				"providerDescription": "Glyph が接続するローカルモデルのランタイムを選びます。"
 			},
 			"api": {
-				"label": "API",
 				"description": "プロバイダーの API キーで直接接続します。",
 				"providerDescription": "Glyph が使用する API とモデルのプロバイダーを選びます。"
 			}

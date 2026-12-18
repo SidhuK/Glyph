@@ -78,15 +78,7 @@
 	height: 100%;
 }
 
-/* Ink palette: everything is text-on-background; only --interactive-accent adds colour. */
 .localNoteConnectionsViewport {
-	--local-connections-note-bg: color-mix(in srgb, var(--text-primary) 82%, var(--bg-primary));
-	--local-connections-tag-node: color-mix(in srgb, var(--text-primary) 46%, var(--bg-primary));
-	--local-connections-edge: color-mix(in srgb, var(--text-primary) 72%, var(--bg-primary));
-	--local-connections-edge-muted: color-mix(in srgb, var(--text-primary) 42%, var(--bg-primary));
-	--local-connections-node-faded: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
-	--local-connections-label-bg: color-mix(in srgb, var(--bg-primary) 88%, var(--bg-secondary));
-	--local-connections-label-border: color-mix(in srgb, var(--border-strong) 48%, transparent);
 	width: 100%;
 	height: 100%;
 	cursor: grab;

@@ -6,10 +6,8 @@
 	"submenus": {
 		"file": "파일",
 		"edit": "편집",
-		"markdown": "Markdown",
 		"textColor": "텍스트 색상",
 		"textHighlight": "텍스트 강조",
-		"ai": "AI",
 		"space": "스페이스",
 		"recentSpaces": "스페이스",
 		"window": "창",

@@ -1,13 +1,10 @@
 {
 	"mode": {
 		"label": "Editormodus",
-		"raw": "Raw",
-		"rich": "Rich",
 		"preview": "Vorschau"
 	},
 	"toolbar": {
-		"aiPanel": "KI-Bereich",
-		"info": "Info"
+		"aiPanel": "KI-Bereich"
 	},
 	"ribbon": {
 		"toolbarLabel": "Formatierung",
@@ -23,7 +20,6 @@
 		"heading1": "Überschrift 1",
 		"heading2": "Überschrift 2",
 		"heading3": "Überschrift 3",
-		"link": "Link",
 		"linkUrl": "Link-URL",
 		"linkOpenInNewTab": "In neuem Tab öffnen",
 		"linkRemove": "Entfernen",
@@ -54,7 +50,6 @@
 	"colors": {
 		"gray": "Grau",
 		"brown": "Braun",
-		"orange": "Orange",
 		"yellow": "Gelb",
 		"green": "Grün",
 		"blue": "Blau",
@@ -83,19 +78,7 @@
 			"open": "Fokussierte Ansicht öffnen"
 		},
 		"languages": {
-			"plaintext": "Klartext",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "Klartext"
 		}
 	},
 	"listCollapse": {
@@ -199,9 +182,6 @@
 		"colorBrown": {
 			"title": "Braun"
 		},
-		"colorOrange": {
-			"title": "Orange"
-		},
 		"colorYellow": {
 			"title": "Gelb"
 		},
@@ -240,9 +220,6 @@
 		},
 		"taskPriority": {
 			"title": "Priorität"
-		},
-		"taskStatus": {
-			"title": "Status"
 		}
 	},
 	"tableControls": {
@@ -279,12 +256,8 @@
 	"propertyKind": {
 		"title": "Eigenschaftstyp: {{label}}",
 		"kinds": {
-			"text": "Text",
-			"url": "URL",
 			"date": "Datum",
 			"checkbox": "Kontrollkästchen",
-			"tags": "Tags",
-			"status": "Status",
 			"priority": "Priorität"
 		}
 	},
@@ -297,7 +270,6 @@
 	"infoSidebar": {
 		"panelLabel": "Notiz-Infobereich",
 		"sidebarTabsLabel": "Notiz-Seitenleiste",
-		"infoTab": "Info",
 		"historyTab": "Versionsverlauf",
 		"close": "Infobereich schließen",
 		"stats": {

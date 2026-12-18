@@ -11,43 +11,28 @@ import { AppearancePicker, AppearancePickerIconTrigger } from "./AppearancePicke
 
 interface TagIconPickerProps {
 	tag: string;
-	value?: string | null;
 	overrides?: TagIconOverrides | null;
 	beautifulTagsEnabled?: boolean;
-	options?: readonly TagIconOption[];
-	disabled?: boolean;
 	className?: string;
-	open?: boolean;
-	onOpenChange?: (open: boolean) => void;
 	onChange: (iconName: string | null, option: TagIconOption | null) => void;
 }
 
 export function TagIconPicker({
 	tag,
-	value,
 	overrides,
 	beautifulTagsEnabled = true,
-	options = TAG_ICON_OPTIONS,
-	disabled,
 	className,
-	open,
-	onOpenChange,
 	onChange,
 }: TagIconPickerProps) {
-	const selectedIconName =
-		value?.trim() || resolveTagIconName(tag, overrides, beautifulTagsEnabled);
+	const selectedIconName = resolveTagIconName(tag, overrides, beautifulTagsEnabled);
 	const displayIconName = isTagIconName(selectedIconName)
 		? selectedIconName
 		: DEFAULT_TAG_ICON_NAME;
-	const overrideIconName = value === undefined ? resolveOverrideIconName(tag, overrides) : value;
-
 	return (
 		<AppearancePicker
 			title="Choose tag icon"
-			open={open}
-			onOpenChange={onOpenChange}
-			iconValue={overrideIconName}
-			iconOptions={options}
+			iconValue={resolveOverrideIconName(tag, overrides)}
+			iconOptions={TAG_ICON_OPTIONS}
 			showDefaultIcon
 			onIconChange={(iconName, option) => {
 				if (iconName === null && option === null) {
@@ -61,7 +46,6 @@ export function TagIconPicker({
 				<AppearancePickerIconTrigger
 					iconName={displayIconName}
 					className={className}
-					disabled={disabled}
 					label={`Choose icon for ${tag}`}
 					onClick={openPicker}
 				/>

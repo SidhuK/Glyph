@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Contraer barra lateral",
 		"expand": "Expandir barra lateral",
-		"devBadge": "DEV",
 		"newNote": "Nueva nota",
 		"newCanvas": "Nuevo lienzo",
 		"moreCreateOptions": "Más opciones de creación",
@@ -177,10 +176,6 @@
 				"boolean": {
 					"asc": "Sin marcar primero",
 					"desc": "Marcados primero"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -432,7 +427,6 @@
 	"commandPalette": {
 		"title": "Paleta de comandos",
 		"notePreview": "Vista previa de la nota",
-		"sectionGeneral": "General",
 		"saveSearch": "Guardar y fijar búsqueda",
 		"searchSaved": "Búsqueda guardada en Fijadas",
 		"saveSearchFailed": "No se pudo guardar la búsqueda",
@@ -445,7 +439,6 @@
 		"settingUpdated": "Ajuste actualizado",
 		"settingUpdateFailed": "No se pudo actualizar el ajuste",
 		"invalidSettingValue": "El valor del ajuste no es válido",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "Borrar valor",
 		"searchFolders": "Buscar carpetas…",
 		"spaceRoot": "Raíz del espacio",
@@ -499,7 +492,6 @@
 			"create": "Crear",
 			"action": "Acciones"
 		},
-		"lineNumber": "L{{line}}",
 		"openTab": "Pestaña abierta",
 		"previewEdited": "Editada {{when}}",
 		"previewMatches_one": "{{count}} coincidencia",
@@ -830,7 +822,6 @@
 			"clear": "Borrar filtros",
 			"editFilter": "Editar el filtro {{name}}",
 			"removeFilter": "Quitar el filtro {{name}}",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "Buscar notas…",
 			"searchFolders": "Buscar carpetas…",
 			"noFolders": "No se encontraron carpetas",
@@ -904,7 +895,6 @@
 	"appearancePicker": {
 		"searchPlaceholder": "Buscar iconos",
 		"searchEmojiPlaceholder": "Buscar emoji",
-		"color": "Color",
 		"defaultColor": "Color predeterminado",
 		"reset": "Restablecer",
 		"recent": "Recientes",
@@ -913,8 +903,7 @@
 		"emojiLoadFailed": "No se pudieron cargar los emoji.",
 		"modeLabel": "Tipo de icono",
 		"modes": {
-			"icons": "Iconos",
-			"emoji": "Emoji"
+			"icons": "Iconos"
 		},
 		"useIcon": "Usar icono {{label}}",
 		"categories": {
@@ -1130,11 +1119,6 @@
 			"saveFailed": "No se pudo guardar tu elección."
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "Un clic. Listo.",
 			"thatsYou": "¡Ese eres tú!",
 			"invitedTo": "Te han invitado a unirte a",

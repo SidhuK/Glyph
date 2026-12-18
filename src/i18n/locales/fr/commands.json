@@ -1,7 +1,6 @@
 {
 	"categories": {
 		"workspace": "Espace de travail",
-		"navigation": "Navigation",
 		"search": "Recherche",
 		"file": "Opérations sur les fichiers",
 		"tabs": "Onglets",
@@ -464,13 +463,9 @@
 			"description": "Ouvrir les conditions d’utilisation de Glyph."
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Ouvrir le Discord de la communauté Glyph."
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "Ouvrir le dépôt Glyph sur GitHub."
 		},
 		"open-glyph-x": {

@@ -5,7 +5,6 @@
 		"search": "検索",
 		"file": "ファイル操作",
 		"tabs": "タブ",
-		"ai": "AI",
 		"editor": "エディタ",
 		"settings": "設定"
 	},
@@ -464,13 +463,9 @@
 			"description": "Glyph の利用規約を開きます。"
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Glyph コミュニティの Discord を開きます。"
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "GitHub 上の Glyph リポジトリを開きます。"
 		},
 		"open-glyph-x": {

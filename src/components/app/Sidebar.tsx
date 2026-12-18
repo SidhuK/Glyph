@@ -31,7 +31,7 @@ export const Sidebar = memo(function Sidebar({ sidebarCollapsed, ...contentProps
 					: { type: "spring", stiffness: 400, damping: 30 }
 			}
 		>
-			<AnimatePresence>
+			<AnimatePresence initial={false}>
 				{!sidebarCollapsed && (
 					<m.div
 						key="sidebar-content"

@@ -3,10 +3,7 @@ import {
 	Archive04Icon,
 	ArrowDown,
 	ArrowRight,
-	ArrowUp,
 	ArrowUpRight01Icon,
-	Calendar03Icon,
-	CommandIcon,
 	Search as SearchIcon,
 	Settings01Icon,
 } from "@hugeicons/core-free-icons";
@@ -21,17 +18,11 @@ export function withDefaultIconSize({ size = "var(--icon-md)", ...props }: IconP
 export const Search = (props: IconProps) => (
 	<HugeiconsIcon icon={SearchIcon} {...withDefaultIconSize(props)} />
 );
-export const Command = (props: IconProps) => (
-	<HugeiconsIcon icon={CommandIcon} {...withDefaultIconSize(props)} />
-);
 export const ArrowUpRight = (props: IconProps) => (
 	<HugeiconsIcon icon={ArrowUpRight01Icon} {...withDefaultIconSize(props)} />
 );
 export const ChevronRight = (props: IconProps) => (
 	<HugeiconsIcon icon={ArrowRight} {...withDefaultIconSize(props)} />
-);
-export const ChevronUp = (props: IconProps) => (
-	<HugeiconsIcon icon={ArrowUp} {...withDefaultIconSize(props)} />
 );
 export const ChevronDown = (props: IconProps) => (
 	<HugeiconsIcon icon={ArrowDown} {...withDefaultIconSize(props)} />
@@ -41,7 +32,4 @@ export const FolderOpen = (props: IconProps) => (
 );
 export const Settings = (props: IconProps) => (
 	<HugeiconsIcon icon={Settings01Icon} {...withDefaultIconSize(props)} />
-);
-export const Calendar = (props: IconProps) => (
-	<HugeiconsIcon icon={Calendar03Icon} {...withDefaultIconSize(props)} />
 );

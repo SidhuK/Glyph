@@ -975,6 +975,43 @@ export const FileTreePane = memo(function FileTreePane({
 		};
 	}, []);
 
+	const sharedTreeProps = {
+		parentDepth: -1,
+		childrenByDir,
+		expandedDirs,
+		activeFilePath,
+		activeDirPath,
+		renamingPath,
+		onToggleDir,
+		onEnterDir: handleEnterDir,
+		onSelectDir,
+		onOpenFile,
+		onPrefetchFile,
+		onNewFileInDir,
+		onCreateFromTemplateInDir,
+		onImportFilesInDir,
+		onImportFolderInDir,
+		onRequestCreateFolder: handleRequestCreateFolder,
+		onDuplicateFile: handleDuplicateFile,
+		onDeletePath: handleDeletePath,
+		onStartRename,
+		onCommitDirRename,
+		onCommitFileRename,
+		onCancelRename,
+		itemAppearance,
+		folderFileCounts,
+		showNonMarkdownFiles: showNonMarkdownFilesSetting,
+		externalDropTargetPath,
+		onOpenAppearancePicker: handleOpenAppearancePicker,
+		pinnedFiles,
+		onTogglePinnedFile,
+		onMoveClickSuppressRef: moveClickSuppressRef,
+		sidebarFolderTabs,
+		onToggleSidebarFolderTab,
+		taskSummariesByPath,
+		sortMode,
+	};
+
 	return (
 		<m.aside
 			ref={paneRef}
@@ -1025,43 +1062,10 @@ export const FileTreePane = memo(function FileTreePane({
 					{hasVisibleFocusedEntries === null ? null : hasVisibleFocusedEntries ? (
 						<TreeEntries
 							entries={focusedEntries ?? []}
-							parentDepth={-1}
-							childrenByDir={childrenByDir}
-							expandedDirs={expandedDirs}
-							activeFilePath={activeFilePath}
-							activeDirPath={activeDirPath}
-							renamingPath={renamingPath}
-							onToggleDir={onToggleDir}
-							onEnterDir={handleEnterDir}
-							onSelectDir={onSelectDir}
-							onOpenFile={onOpenFile}
-							onPrefetchFile={onPrefetchFile}
-							onNewFileInDir={onNewFileInDir}
-							onCreateFromTemplateInDir={onCreateFromTemplateInDir}
-							onImportFilesInDir={onImportFilesInDir}
-							onImportFolderInDir={onImportFolderInDir}
-							onRequestCreateFolder={handleRequestCreateFolder}
-							onDuplicateFile={handleDuplicateFile}
-							onDeletePath={handleDeletePath}
-							onStartRename={onStartRename}
-							onCommitDirRename={onCommitDirRename}
-							onCommitFileRename={onCommitFileRename}
-							onCancelRename={onCancelRename}
-							itemAppearance={itemAppearance}
-							folderFileCounts={folderFileCounts}
-							showNonMarkdownFiles={showNonMarkdownFilesSetting}
-							externalDropTargetPath={externalDropTargetPath}
-							onOpenAppearancePicker={handleOpenAppearancePicker}
-							pinnedFiles={pinnedFiles}
-							onTogglePinnedFile={onTogglePinnedFile}
-							onMoveClickSuppressRef={moveClickSuppressRef}
-							sidebarFolderTabs={sidebarFolderTabs}
-							onToggleSidebarFolderTab={onToggleSidebarFolderTab}
-							taskSummariesByPath={taskSummariesByPath}
+							{...sharedTreeProps}
 							showFilePreviews
 							filePreviewsByPath={filePreviewsByPath}
 							onVisiblePreviewPathsChange={handleVisiblePreviewPathsChange}
-							sortMode={sortMode}
 						/>
 					) : (
 						<m.div className="fileTreeEmpty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -1071,43 +1075,7 @@ export const FileTreePane = memo(function FileTreePane({
 				</FileTreeRootDrop>
 			) : hasVisibleRootEntries ? (
 				<FileTreeRootDrop isExternalDropTarget={externalDropTargetPath === ""}>
-					<TreeEntries
-						entries={rootEntries}
-						parentDepth={-1}
-						childrenByDir={childrenByDir}
-						expandedDirs={expandedDirs}
-						activeFilePath={activeFilePath}
-						activeDirPath={activeDirPath}
-						renamingPath={renamingPath}
-						onToggleDir={onToggleDir}
-						onEnterDir={handleEnterDir}
-						onSelectDir={onSelectDir}
-						onOpenFile={onOpenFile}
-						onPrefetchFile={onPrefetchFile}
-						onNewFileInDir={onNewFileInDir}
-						onCreateFromTemplateInDir={onCreateFromTemplateInDir}
-						onImportFilesInDir={onImportFilesInDir}
-						onImportFolderInDir={onImportFolderInDir}
-						onRequestCreateFolder={handleRequestCreateFolder}
-						onDuplicateFile={handleDuplicateFile}
-						onDeletePath={handleDeletePath}
-						onStartRename={onStartRename}
-						onCommitDirRename={onCommitDirRename}
-						onCommitFileRename={onCommitFileRename}
-						onCancelRename={onCancelRename}
-						itemAppearance={itemAppearance}
-						folderFileCounts={folderFileCounts}
-						showNonMarkdownFiles={showNonMarkdownFilesSetting}
-						externalDropTargetPath={externalDropTargetPath}
-						onOpenAppearancePicker={handleOpenAppearancePicker}
-						pinnedFiles={pinnedFiles}
-						onTogglePinnedFile={onTogglePinnedFile}
-						onMoveClickSuppressRef={moveClickSuppressRef}
-						sidebarFolderTabs={sidebarFolderTabs}
-						onToggleSidebarFolderTab={onToggleSidebarFolderTab}
-						taskSummariesByPath={taskSummariesByPath}
-						sortMode={sortMode}
-					/>
+					<TreeEntries entries={rootEntries} {...sharedTreeProps} />
 				</FileTreeRootDrop>
 			) : (
 				<m.div

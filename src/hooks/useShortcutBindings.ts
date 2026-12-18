@@ -71,6 +71,5 @@ export function useShortcutBindings() {
 		bindings,
 		getBinding,
 		actionsWithBindings,
-		refresh,
 	};
 }

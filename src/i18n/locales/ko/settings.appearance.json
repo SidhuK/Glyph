@@ -97,7 +97,6 @@
 					"description": "사이드바 및 편집기"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "사이드바, 노트 목록 및 편집기"
 				}
 			}

@@ -19,7 +19,6 @@ export interface Command {
 	action: () => void | Promise<void>;
 	enabled?: boolean;
 	allowInEditable?: boolean;
-	hideWhenQueryEmpty?: boolean;
 }
 
 /** "move" lists folders for the note in `moveSourcePath`. */

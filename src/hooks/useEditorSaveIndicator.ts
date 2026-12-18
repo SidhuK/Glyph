@@ -37,49 +37,27 @@ export function useEditorSaveIndicator() {
 	useEffect(() => () => clearPulseTimer(), [clearPulseTimer]);
 
 	const resolveLabel = useCallback(
-		(options: {
-			isDirty: boolean;
-			saving?: boolean;
-			autosaveBusy?: boolean;
-			idleLabel?: string | null;
-			hasSavedBefore?: boolean;
-		}): string | null => {
+		(isDirty: boolean): string | null => {
 			if (loading) return "Opening";
-			if (saving || options.saving || options.autosaveBusy) return "Saving";
-			if (options.isDirty) return "Edited";
+			if (saving) return "Saving";
+			if (isDirty) return "Edited";
 			if (pulse === "reloaded") return "Fresh";
 			if (pulse === "saved") return "Saved";
-			if (options.idleLabel === null) return null;
-			if (options.idleLabel !== undefined) return options.idleLabel;
-			return options.hasSavedBefore ? "Saved" : "Ready";
+			return null;
 		},
 		[loading, pulse, saving],
 	);
 
 	const resolveState = useCallback(
-		(options: {
-			isDirty: boolean;
-			saving?: boolean;
-			autosaveBusy?: boolean;
-		}): "loading" | "saving" | "edited" | "saved" | undefined => {
+		(isDirty: boolean): "loading" | "saving" | "edited" | "saved" | undefined => {
 			if (loading) return "loading";
-			if (saving || options.saving || options.autosaveBusy) return "saving";
-			if (options.isDirty) return "edited";
+			if (saving) return "saving";
+			if (isDirty) return "edited";
 			if (pulse === "saved") return "saved";
 			return undefined;
 		},
 		[loading, pulse, saving],
 	);
 
-	return {
-		saving,
-		setSaving,
-		loading,
-		setLoading,
-		pulse,
-		flashPulse,
-		clearPulse,
-		resolveLabel,
-		resolveState,
-	};
+	return { setSaving, setLoading, flashPulse, clearPulse, resolveLabel, resolveState };
 }

@@ -1,5 +1,6 @@
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import type { AppSettings, AttachmentStorageMode, FileTreeSortMode } from "./settings";
+import { holdStartupReveal } from "./startupReveal";
 
 export interface AppInfo {
 	name: string;
@@ -967,6 +968,7 @@ interface TauriCommands {
 	fit_quick_search_window: CommandDef<{ height: number }, void>;
 	quick_search_open_in_main: CommandDef<{ target: QuickSearchTarget }, void>;
 	show_main_window: CommandDef<void, void>;
+	reveal_main_window_after_startup: CommandDef<void, void>;
 	read_clipboard_plain_text: CommandDef<void, string | null>;
 	set_quick_note_global_shortcut: CommandDef<{ accelerator?: string | null }, void>;
 	set_quick_search_global_shortcut: CommandDef<{ accelerator?: string | null }, void>;
@@ -1437,13 +1439,22 @@ export function spaceAssetUrl(relPath: string): string {
 	return `glyphasset://localhost/${encoded}`;
 }
 
+const STARTUP_UNTRACKED_COMMANDS: ReadonlySet<keyof TauriCommands> = new Set([
+	"index_sync",
+	"index_rebuild",
+	"updater_check_release_channel",
+]);
+
 export async function invoke<K extends keyof TauriCommands>(
 	command: K,
 	...args: ArgsTuple<K>
 ): Promise<TauriCommands[K]["result"]> {
 	try {
 		const payload = args.length > 0 ? asInvokePayload(args[0]) : {};
-		return (await tauriInvoke(command, payload)) as TauriCommands[K]["result"];
+		const pending = tauriInvoke(command, payload);
+		return (await (STARTUP_UNTRACKED_COMMANDS.has(command)
+			? pending
+			: holdStartupReveal(pending))) as TauriCommands[K]["result"];
 	} catch (raw) {
 		throw new TauriInvokeError(errorMessage(raw), raw);
 	}

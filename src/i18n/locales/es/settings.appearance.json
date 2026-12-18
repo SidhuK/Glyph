@@ -97,7 +97,6 @@
 					"description": "Barra lateral y editor"
 				},
 				"folio": {
-					"label": "Folio",
 					"description": "Barra lateral, lista de notas y editor"
 				}
 			}

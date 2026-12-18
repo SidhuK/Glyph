@@ -431,16 +431,6 @@ input.notePropertyFieldInput[type="date"]::-webkit-datetime-edit-text {
 	outline-offset: 1px;
 }
 
-/* The first chip line is centred in the row's 28px first line (see .notePropertyRow). */
-.notePropertyPills {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	align-items: center;
-	min-height: 28px;
-	padding-block: calc((28px - var(--chip-height)) / 2);
-}
-
 /* Tag chips: the shared chip shape, toned by the tag's palette slot ([data-chip-tone],
    13-tags.css), so a tag looks the same in the note list, the editor and here. */
 .notePropertyPill {
@@ -572,10 +562,6 @@ button.notePropertyTagAdd {
 
 .propertyValueText > span {
 	white-space: nowrap;
-}
-
-.notePropertyStatusStatic {
-	max-width: none;
 }
 
 .notePropertyStatusTrigger {

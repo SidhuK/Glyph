@@ -118,10 +118,6 @@ export function invalidatePrefetchedNote(path?: string | null) {
 	queryClient.removeQueries({ queryKey: navigationQueryKeys.note(path) });
 }
 
-function prefetchDatabaseSummaries() {
-	return queryClient.fetchQuery(databaseSummariesQueryOptions());
-}
-
 export function databaseSummariesQueryOptions() {
 	return {
 		queryKey: navigationQueryKeys.databaseSummaries(),
@@ -200,7 +196,7 @@ export function invalidateDatabasePrefetch(databaseId?: string | null) {
 export async function prefetchDatabasesLanding(initialDatabaseId?: string | null) {
 	const storedId = readStoredSelectedDatabaseId();
 	const candidateId = initialDatabaseId ?? storedId;
-	const summariesPromise = prefetchDatabaseSummaries();
+	const summariesPromise = queryClient.fetchQuery(databaseSummariesQueryOptions());
 	const candidateDocumentPromise = candidateId
 		? prefetchDatabaseDocument(candidateId).catch(() => null)
 		: null;
@@ -259,11 +255,11 @@ async function loadAllDocsPage(
 	};
 }
 
-export async function loadAllDocs(folderPrefix?: string | null) {
+async function loadAllDocs() {
 	return invoke("all_docs_list", {
 		limit: ALL_DOCS_LIST_LIMIT,
 		offset: 0,
-		folder_prefix: folderPrefix?.trim() ? folderPrefix : null,
+		folder_prefix: null,
 	});
 }
 
@@ -286,10 +282,10 @@ export function allDocsPagesQueryOptions(
 	};
 }
 
-export function allDocsListQueryOptions(folderPrefix?: string | null) {
+export function allDocsListQueryOptions() {
 	return {
-		queryKey: navigationQueryKeys.allDocsList(folderPrefix),
-		queryFn: () => loadAllDocs(folderPrefix),
+		queryKey: navigationQueryKeys.allDocsList(),
+		queryFn: () => loadAllDocs(),
 		staleTime: NAVIGATION_STALE_TIME_MS,
 	};
 }
@@ -511,16 +507,7 @@ export function optimisticallyRemoveAllDocsPath(path: string, recursive = false)
 	}
 }
 
-export function invalidateAllDocsPrefetch(folderPrefix?: string | null) {
-	if (typeof folderPrefix === "string" || folderPrefix === null) {
-		void queryClient.invalidateQueries({
-			queryKey: navigationQueryKeys.allDocsList(folderPrefix),
-		});
-		void queryClient.invalidateQueries({
-			queryKey: [...navigationQueryKeys.allDocs(), "pages", normalizeAllDocsFolder(folderPrefix)],
-		});
-		return;
-	}
+export function invalidateAllDocsPrefetch() {
 	void queryClient.invalidateQueries({
 		queryKey: navigationQueryKeys.allDocs(),
 	});

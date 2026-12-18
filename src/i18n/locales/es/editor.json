@@ -83,19 +83,7 @@
 			"open": "Abrir vista enfocada"
 		},
 		"languages": {
-			"plaintext": "Texto sin formato",
-			"bash": "Bash",
-			"javascript": "JavaScript",
-			"typescript": "TypeScript",
-			"json": "JSON",
-			"markdown": "Markdown",
-			"mermaid": "Mermaid",
-			"python": "Python",
-			"rust": "Rust",
-			"html": "HTML",
-			"svg": "SVG",
-			"xml": "XML",
-			"yaml": "YAML"
+			"plaintext": "Texto sin formato"
 		}
 	},
 	"listCollapse": {
@@ -280,7 +268,6 @@
 		"title": "Tipo de propiedad: {{label}}",
 		"kinds": {
 			"text": "Texto",
-			"url": "URL",
 			"date": "Fecha",
 			"checkbox": "Casilla",
 			"tags": "Etiquetas",

@@ -1,12 +1,9 @@
 {
 	"categories": {
 		"workspace": "Arbeitsbereich",
-		"navigation": "Navigation",
 		"search": "Suche",
 		"file": "Dateioperationen",
-		"tabs": "Tabs",
 		"ai": "KI",
-		"editor": "Editor",
 		"settings": "Einstellungen"
 	},
 	"commands": {
@@ -464,13 +461,9 @@
 			"description": "Die Glyph-Nutzungsbedingungen öffnen."
 		},
 		"open-glyph-discord": {
-			"label": "Discord",
-			"menuLabel": "Discord",
 			"description": "Den Glyph-Community-Discord öffnen."
 		},
 		"open-glyph-github": {
-			"label": "GitHub",
-			"menuLabel": "GitHub",
 			"description": "Das Glyph-Repository auf GitHub öffnen."
 		},
 		"open-glyph-x": {

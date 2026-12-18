@@ -2,20 +2,41 @@ import { extractErrorMessage } from "./errorUtils";
 import { queryClient } from "./queryClient";
 import { type AppSettings, loadSettings } from "./settings";
 import { SETTINGS_QUERY_KEY } from "./settingsStore";
-import { invoke } from "./tauri";
+import { type FileTreeAppearance, type FsEntry, invoke } from "./tauri";
 import { prefetchRestorableWorkspaceSession } from "./workspaceSession";
+
+export interface InitialFileTree {
+	rootEntries: FsEntry[];
+	itemAppearance: Record<string, FileTreeAppearance>;
+	pinnedFiles: string[];
+}
 
 export interface InitialSpace {
 	spacePath: string | null;
+	fileTree: InitialFileTree | null;
 	welcomeNotePath: string | null;
 	recentSpaces: string[];
 	settings: AppSettings | null;
 	error: string;
 }
 
+async function loadInitialFileTree(): Promise<InitialFileTree | null> {
+	try {
+		const [rootEntries, itemAppearance, pinnedFiles] = await Promise.all([
+			invoke("space_list_dir", {}),
+			invoke("file_tree_appearance_list"),
+			invoke("pinned_files_list"),
+		]);
+		return { rootEntries, itemAppearance, pinnedFiles };
+	} catch {
+		return null;
+	}
+}
+
 export async function resolveInitialSpace(): Promise<InitialSpace> {
 	const initial: InitialSpace = {
 		spacePath: null,
+		fileTree: null,
 		welcomeNotePath: null,
 		recentSpaces: [],
 		settings: null,
@@ -45,8 +66,12 @@ export async function resolveInitialSpace(): Promise<InitialSpace> {
 		if (space) {
 			initial.spacePath = space.root;
 			initial.welcomeNotePath = space.welcome_note_path ?? null;
-			const spaceSettings = await loadSettings({ spacePath: space.root });
+			const [spaceSettings, fileTree] = await Promise.all([
+				loadSettings({ spacePath: space.root }),
+				loadInitialFileTree(),
+			]);
 			initial.settings = spaceSettings;
+			initial.fileTree = fileTree;
 			queryClient.setQueryData(SETTINGS_QUERY_KEY, spaceSettings);
 			if (!initial.welcomeNotePath) {
 				await prefetchRestorableWorkspaceSession(space.root, spaceSettings.ui.resumeLastSession);

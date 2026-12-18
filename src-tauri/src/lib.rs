@@ -1238,7 +1238,26 @@ fn main_window(app: &tauri::AppHandle) -> Result<(tauri::WebviewWindow, bool), S
         warn!("Failed to apply vibrancy to main window: {error}");
     }
 
+    #[cfg(target_os = "macos")]
+    if let Err(error) = disable_window_open_animation(&window) {
+        warn!("Failed to disable the main window open animation: {error}");
+    }
+
     Ok((window, true))
+}
+
+#[cfg(target_os = "macos")]
+fn disable_window_open_animation(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let target = window.clone();
+    window
+        .run_on_main_thread(move || match target.ns_window() {
+            Ok(ns_window) => {
+                let ns_window = unsafe { &*ns_window.cast::<objc2_app_kit::NSWindow>() };
+                ns_window.setAnimationBehavior(objc2_app_kit::NSWindowAnimationBehavior::None);
+            }
+            Err(error) => warn!("Failed to read the main NSWindow: {error}"),
+        })
+        .map_err(|error| error.to_string())
 }
 
 const MAIN_WINDOW_FIRST_PAINT_TIMEOUT: Duration = Duration::from_millis(1500);
@@ -1270,6 +1289,18 @@ pub(crate) fn show_main_window_for_app(app: &tauri::AppHandle) -> Result<(), Str
 #[tauri::command]
 fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
     show_main_window_for_app(&app)
+}
+
+#[tauri::command]
+fn reveal_main_window_after_startup(window: tauri::WebviewWindow) -> Result<(), String> {
+    if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    if let Err(error) = window.show() {
+        MAIN_WINDOW_REVEALED.store(false, Ordering::SeqCst);
+        return Err(error.to_string());
+    }
+    window.set_focus().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -1917,6 +1948,7 @@ pub fn run() {
             floating_window::fit_quick_search_window,
             quick_search::quick_search_open_in_main,
             show_main_window,
+            reveal_main_window_after_startup,
             read_clipboard_plain_text,
             floating_window::set_quick_note_global_shortcut,
             floating_window::set_quick_search_global_shortcut,

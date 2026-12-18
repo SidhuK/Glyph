@@ -16,10 +16,57 @@ interface NoteImageCandidate {
 const NOTE_THUMBNAIL_MAX_BYTES = 4 * 1024 * 1024;
 const NOTE_SCAN_MAX_BYTES = 2 * 1024 * 1024;
 const NOTE_READ_CONCURRENCY = 4;
+const NOTE_SCAN_BATCH_SIZE = 16;
 const DIRECT_IMAGE_SRC_RE = /^(?:https?:|data:|blob:)/i;
 const URL_RE = /https?:\/\/[^\s<>"'`\]}]+/i;
 let activeNoteReads = 0;
 const queuedNoteReads: Array<() => void> = [];
+
+interface PendingNoteScan {
+	path: string;
+	signal: AbortSignal;
+	resolve: (text: string) => void;
+	reject: (reason: unknown) => void;
+}
+
+let pendingNoteScans: PendingNoteScan[] = [];
+
+async function readNoteScanBatch(queuedScans: PendingNoteScan[]): Promise<void> {
+	const scans = queuedScans.filter((scan) => {
+		if (scan.signal.aborted) scan.reject(scan.signal.reason);
+		return !scan.signal.aborted;
+	});
+	if (scans.length === 0) return;
+	try {
+		const docs = await invoke("space_read_text_previews_batch", {
+			paths: scans.map((scan) => scan.path),
+			max_bytes: NOTE_SCAN_MAX_BYTES,
+		});
+		scans.forEach((scan, index) => {
+			const doc = docs[index];
+			if (typeof doc?.text === "string") scan.resolve(doc.text);
+			else scan.reject(new Error(doc?.error ?? `Could not read ${scan.path}`));
+		});
+	} catch (cause) {
+		for (const scan of scans) scan.reject(cause);
+	}
+}
+
+function flushNoteScans(): void {
+	const scans = pendingNoteScans;
+	pendingNoteScans = [];
+	for (let start = 0; start < scans.length; start += NOTE_SCAN_BATCH_SIZE) {
+		const batch = scans.slice(start, start + NOTE_SCAN_BATCH_SIZE);
+		void runLimitedNoteRead(() => readNoteScanBatch(batch));
+	}
+}
+
+function readNoteForScan(path: string, signal: AbortSignal): Promise<string> {
+	return new Promise((resolve, reject) => {
+		if (pendingNoteScans.length === 0) queueMicrotask(flushNoteScans);
+		pendingNoteScans.push({ path, signal, resolve, reject });
+	});
+}
 
 function drainNoteReads(): void {
 	while (activeNoteReads < NOTE_READ_CONCURRENCY) {
@@ -29,10 +76,10 @@ function drainNoteReads(): void {
 	}
 }
 
-function runLimitedNoteRead<T>(read: () => Promise<T>, signal: AbortSignal): Promise<T> {
+function runLimitedNoteRead<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 	return new Promise<T>((resolve, reject) => {
 		queuedNoteReads.push(() => {
-			if (signal.aborted) {
+			if (signal?.aborted) {
 				reject(signal.reason);
 				return;
 			}
@@ -118,15 +165,8 @@ export function noteScanQueryOptions(notePath: string) {
 	return queryOptions({
 		queryKey: navigationQueryKeys.noteScan(notePath),
 		queryFn: async ({ signal }) => {
-			const doc = await runLimitedNoteRead(
-				() =>
-					invoke("space_read_text_preview", {
-						path: notePath,
-						max_bytes: NOTE_SCAN_MAX_BYTES,
-					}),
-				signal,
-			);
-			return { imageRef: extractFirstImageRef(doc.text), firstUrl: extractFirstUrl(doc.text) };
+			const text = await readNoteForScan(notePath, signal);
+			return { imageRef: extractFirstImageRef(text), firstUrl: extractFirstUrl(text) };
 		},
 		staleTime: NAVIGATION_STALE_TIME_MS,
 		retry: false,

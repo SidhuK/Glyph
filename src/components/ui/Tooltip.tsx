@@ -19,7 +19,6 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 interface TooltipProps {
 	label: string;
 	shortcut?: Shortcut | null;
-	side?: TooltipPrimitive.Positioner.Props["side"];
 	children: ReactElement;
 }
 
@@ -35,7 +34,7 @@ function TooltipKeys({ shortcut }: { shortcut: Shortcut }) {
 	);
 }
 
-export function Tooltip({ label, shortcut, side = "bottom", children }: TooltipProps) {
+export function Tooltip({ label, shortcut, children }: TooltipProps) {
 	const [open, setOpen] = useState(false);
 	const showKeycaps = useCommandKeyHeld(Boolean(shortcut?.meta));
 	const keycapsOnly = showKeycaps && !open;
@@ -45,7 +44,7 @@ export function Tooltip({ label, shortcut, side = "bottom", children }: TooltipP
 			<TooltipPrimitive.Portal>
 				<TooltipPrimitive.Positioner
 					className="glyphTooltipPositioner"
-					side={side}
+					side="bottom"
 					sideOffset={TOOLTIP_SIDE_OFFSET_PX}
 				>
 					<TooltipPrimitive.Popup

@@ -1,5 +1,4 @@
 import type { Editor } from "@tiptap/core";
-import type { EditorView } from "@tiptap/pm/view";
 import {
 	type SuggestionKeyDownProps,
 	type SuggestionProps,
@@ -35,11 +34,9 @@ interface RenderTipTapSuggestionItemOptions<T> {
 
 interface TipTapSuggestionMenuOptions<T> {
 	menuClassName: string;
-	itemActiveClassName?: string;
 	renderItem: (options: RenderTipTapSuggestionItemOptions<T>) => HTMLElement;
 	lockEditorScroll?: boolean;
 	resetSelectionOnUpdate?: boolean;
-	onEscape?: (view: EditorView) => void;
 	onTab?: (item: T, props: SuggestionProps<T>) => void;
 	onEmptyEnter?: (props: SuggestionProps<T>) => boolean;
 	/** Items returned here open in a flyout submenu instead of running the command. */
@@ -89,11 +86,9 @@ function easeMenuHeight(menu: HTMLElement, previousHeight: number): void {
 
 export function createTipTapSuggestionMenu<T>({
 	menuClassName,
-	itemActiveClassName = "active",
 	renderItem,
 	lockEditorScroll = true,
 	resetSelectionOnUpdate = false,
-	onEscape,
 	onTab,
 	onEmptyEnter,
 	getSubmenuItems,
@@ -115,7 +110,6 @@ export function createTipTapSuggestionMenu<T>({
 
 	const submenu = createSuggestionSubmenu<T>({
 		className: menuClassName,
-		itemActiveClassName,
 		renderItem,
 		onSelect: (item) => activeProps?.command(item),
 		onPointerEnter: () => {
@@ -130,7 +124,7 @@ export function createTipTapSuggestionMenu<T>({
 	const updateSelection = (items: T[]) => {
 		if (!menu) return;
 		selectedIndex = clampSuggestionIndex(selectedIndex, items.length);
-		highlightSuggestionItem(menu, selectedIndex, itemActiveClassName);
+		highlightSuggestionItem(menu, selectedIndex);
 	};
 
 	const openSubmenu = (index: number, focus: boolean): boolean => {
@@ -250,8 +244,6 @@ export function createTipTapSuggestionMenu<T>({
 				event.preventDefault();
 				if (submenu.isOpen()) {
 					closeSubmenu();
-				} else if (onEscape) {
-					onEscape(view);
 				} else {
 					exitSuggestion(view);
 				}
@@ -324,8 +316,4 @@ export function createTipTapTextSuggestionMenu<T>({
 		renderItem: ({ item, isActive, select, query = "" }) =>
 			renderMenuRow(itemContent(item, query), { isActive, onSelect: () => select(item) }),
 	});
-}
-
-export function exitTipTapSuggestion(view: EditorView): void {
-	exitSuggestion(view);
 }

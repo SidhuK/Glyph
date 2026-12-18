@@ -178,7 +178,7 @@ export function buildPaletteResults({
 			label: command.label ?? command.id,
 			category: command.category ?? t("commandPalette.sectionGeneral"),
 			keywords: [command.id, ...(command.searchTerms ?? [])],
-			defaultVisible: !command.hideWhenQueryEmpty && index < BROAD_GROUP_LIMIT,
+			defaultVisible: index < BROAD_GROUP_LIMIT,
 			rankBoost: mode === "commands" ? 20 : 0,
 			group: emptyQuery ? t("commandPalette.groups.suggested") : undefined,
 			command,

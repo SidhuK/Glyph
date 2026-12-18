@@ -25,11 +25,6 @@ interface DatabaseTagPickerProps {
 	label: string;
 	description: string;
 	placeholder?: string;
-	emptyLabel?: string;
-}
-
-function normalizedSelection(value: string): string | null {
-	return normalizeTagToken(value);
 }
 
 export function buildDatabaseTagPickerOptions(
@@ -68,14 +63,13 @@ export function DatabaseTagPicker({
 	label,
 	description,
 	placeholder,
-	emptyLabel,
 }: DatabaseTagPickerProps) {
 	const { t } = useTranslation("shell");
 	const { tags } = useFileTreeContext();
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 
-	const selectedTag = normalizedSelection(value);
+	const selectedTag = normalizeTagToken(value);
 
 	const options = useMemo(() => buildDatabaseTagPickerOptions(tags, query), [query, tags]);
 	const explicitTags = useMemo(() => buildDatabaseTagPickerExplicitTags(tags), [tags]);
@@ -162,9 +156,7 @@ export function DatabaseTagPicker({
 							</button>
 						) : null}
 						{options.length === 0 && !manualTag ? (
-							<div className="databasePickerEmpty">
-								{emptyLabel ?? t("collections.tagPicker.empty")}
-							</div>
+							<div className="databasePickerEmpty">{t("collections.tagPicker.empty")}</div>
 						) : null}
 					</div>
 				</ScrollArea>

@@ -150,6 +150,13 @@ body:has(.indexingNotice) [data-sileo-viewport][data-position="top-center"] {
 	background: var(--glyph-toast-fill);
 	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
 	pointer-events: none;
+	animation: indexing-notice-enter 160ms ease-out 1s both;
+}
+
+@keyframes indexing-notice-enter {
+	from {
+		opacity: 0;
+	}
 }
 
 .indexingNoticeCopy {
@@ -205,6 +212,10 @@ body:has(.indexingNotice) [data-sileo-viewport][data-position="top-center"] {
 	.indexingNoticeBar.is-pending {
 		transition: none;
 		animation: none;
+	}
+
+	.indexingNotice {
+		animation-duration: 0s;
 	}
 }
 

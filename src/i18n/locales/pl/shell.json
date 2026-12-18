@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Zwiń pasek boczny",
 		"expand": "Rozwiń pasek boczny",
-		"devBadge": "DEV",
 		"newNote": "Nowa notatka",
 		"newCanvas": "Nowe płótno",
 		"moreCreateOptions": "Więcej opcji tworzenia",
@@ -19,7 +18,6 @@
 		"allNotes": "Wszystkie",
 		"collections": "Kolekcje",
 		"connections": "Graf",
-		"agent": "Agent",
 		"calendar": "Kalendarz",
 		"search": "Szukaj",
 		"searchPlaceholder": "Szukaj",
@@ -120,8 +118,6 @@
 			"openNote": "Otwórz notatkę",
 			"moveTo": "Przenieś do {{lane}}",
 			"openHint": "Kliknij dwukrotnie, aby otworzyć notatkę",
-			"tagTooltip": "Tag: {{value}}",
-			"statusTooltip": "Status: {{value}}",
 			"priorityTooltip": "Priorytet: {{value}}"
 		},
 		"switch": "Przełącz kolekcję",
@@ -156,7 +152,6 @@
 			"cardFieldLabels": {
 				"date": "Data",
 				"task_progress": "Postęp zadań",
-				"status": "Status",
 				"priority": "Priorytet",
 				"tags": "Tagi"
 			}
@@ -181,10 +176,6 @@
 				"boolean": {
 					"asc": "Niezaznaczone najpierw",
 					"desc": "Zaznaczone najpierw"
-				},
-				"text": {
-					"asc": "A - Z",
-					"desc": "Z - A"
 				}
 			}
 		},
@@ -241,10 +232,8 @@
 				"tag": "Tag",
 				"search": "Zapytanie wyszukiwania"
 			},
-			"folder": "Folder",
 			"chooseFolder": "Wybierz folder",
 			"includeSubfolders": "Uwzględnij podfoldery",
-			"tag": "Tag",
 			"tagDescription": "Pojawią się tylko notatki z tym tagiem.",
 			"chooseTag": "Wybierz tag",
 			"searchQuery": "Zapytanie wyszukiwania",
@@ -264,7 +253,6 @@
 			"newNote": "Nowa notatka"
 		},
 		"changeStatus": "Zmień status",
-		"statusLabel": "Status",
 		"cell": {
 			"addOrChooseTag": "Dodaj lub wybierz tag",
 			"addOrChooseValue": "Dodaj lub wybierz wartość",
@@ -312,7 +300,6 @@
 			"description": "Kolekcja pokazuje notatki z jednego folderu wraz z ich tagami, zadaniami i właściwościami. Twoje pliki zostają tam, gdzie są.",
 			"boardHint": "Grupuj według tagu lub statusu",
 			"tableHint": "Sortowalne kolumny",
-			"folder": "Folder",
 			"foldersIn": "Foldery w {{space}}",
 			"createBoard": "Utwórz tablicę",
 			"createTable": "Utwórz tabelę",
@@ -401,7 +388,6 @@
 			"title": "Wybierz wygląd pliku",
 			"updateFailed": "Nie udało się zmienić wyglądu pliku"
 		},
-		"status": "Status",
 		"statusUpdateFailed": "Nie udało się zaktualizować statusu",
 		"addFolderTab": "Dodaj do szybkich folderów",
 		"removeFolderTab": "Usuń z szybkich folderów",
@@ -466,7 +452,6 @@
 		"settingUpdated": "Zaktualizowano ustawienie",
 		"settingUpdateFailed": "Nie udało się zaktualizować ustawienia",
 		"invalidSettingValue": "Wartość ustawienia jest nieprawidłowa",
-		"settingsBreadcrumb": "{{pane}} › {{title}}",
 		"clearValue": "Wyczyść wartość",
 		"searchFolders": "Szukaj w folderach…",
 		"spaceRoot": "Katalog główny przestrzeni",
@@ -619,7 +604,6 @@
 			"canvas": "Utwórz lub edytuj kanwę Excalidraw"
 		},
 		"modelSelector": {
-			"label": "Model",
 			"select": "Wybierz model",
 			"provider": "Dostawca modelu",
 			"loading": "Wczytywanie modeli…",
@@ -827,12 +811,10 @@
 		"properties": {
 			"label": "Właściwości zadania",
 			"title": "Tytuł zadania",
-			"statusLabel": "Status: {{value}}",
 			"due": "Termin",
 			"dueLabel": "Termin: {{value}}",
 			"priority": "Priorytet",
 			"priorityLabel": "Priorytet: {{value}}",
-			"tag": "Tag",
 			"tagSearch": "Dodaj tag",
 			"tagPlaceholder": "Szukaj tagów…",
 			"noTags": "Nie znaleziono tagów",
@@ -883,15 +865,11 @@
 			"clear": "Wyczyść filtry",
 			"editFilter": "Edytuj filtr {{name}}",
 			"removeFilter": "Usuń filtr {{name}}",
-			"andMore": "{{first}} +{{count}}",
 			"searchNotes": "Szukaj notatek…",
 			"searchFolders": "Szukaj folderów…",
 			"noFolders": "Nie znaleziono folderów",
 			"kinds": {
 				"note": "Notatka",
-				"folder": "Folder",
-				"tag": "Tag",
-				"status": "Status",
 				"priority": "Priorytet",
 				"dueBefore": "Termin przed",
 				"dueAfter": "Termin po",
@@ -912,10 +890,8 @@
 			"groupBy": "Grupuj według",
 			"groups": {
 				"note": "Notatka",
-				"status": "Status",
 				"due": "Termin",
 				"priority": "Priorytet",
-				"tag": "Tag",
 				"none": "Brak"
 			},
 			"orderBy": "Sortuj według",
@@ -968,13 +944,11 @@
 		"emojiLoadFailed": "Nie udało się załadować emoji.",
 		"modeLabel": "Typ ikony",
 		"modes": {
-			"icons": "Ikony",
-			"emoji": "Emoji"
+			"icons": "Ikony"
 		},
 		"useIcon": "Użyj ikony {{label}}",
 		"categories": {
 			"write": "Pisanie",
-			"media": "Media",
 			"food": "Jedzenie",
 			"weather": "Pogoda",
 			"sort": "Porządek",
@@ -1197,11 +1171,6 @@
 			"saveFailed": "Nie udało się zapisać wyboru."
 		},
 		"howTo": {
-			"star": "Star",
-			"starred": "Starred",
-			"watch": "Watch",
-			"fork": "Fork",
-			"public": "Public",
 			"oneClick": "Jedno kliknięcie. Gotowe.",
 			"thatsYou": "To Ty!",
 			"invitedTo": "Zaproszono Cię do dołączenia do",

@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { extractErrorMessage } from "../lib/errorUtils";
+import type { InitialFileTree } from "../lib/initialSpace";
 import {
 	type FileTreeSortMode,
 	isFileTreeSortMode,
@@ -137,16 +138,24 @@ function isTagsFresh(
 	);
 }
 
-export function FileTreeProvider({ children }: { children: ReactNode }) {
+export function FileTreeProvider({
+	children,
+	initialFileTree,
+}: {
+	children: ReactNode;
+	initialFileTree: InitialFileTree | null;
+}) {
 	const { spacePath, startIndexSync } = useSpace();
 
-	const [rootEntries, setRootEntries] = useState<FsEntry[]>([]);
+	const [rootEntries, setRootEntries] = useState<FsEntry[]>(initialFileTree?.rootEntries ?? []);
 	const [childrenByDir, setChildrenByDir] = useState<Record<string, FsEntry[] | undefined>>({});
 	const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set());
 	const [activeDirPath, setActiveDirPath] = useState<string | null>(null);
 	const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
-	const [pinnedFiles, setPinnedFiles] = useState<string[]>([]);
-	const [itemAppearance, setItemAppearanceState] = useState<Record<string, FileTreeAppearance>>({});
+	const [pinnedFiles, setPinnedFiles] = useState<string[]>(initialFileTree?.pinnedFiles ?? []);
+	const [itemAppearance, setItemAppearanceState] = useState<Record<string, FileTreeAppearance>>(
+		initialFileTree?.itemAppearance ?? {},
+	);
 	const [tags, setTags] = useState<TagCount[]>([]);
 	const [people, setPeople] = useState<PersonCount[]>([]);
 	const [beautifulTags, setBeautifulTags] = useState(false);
