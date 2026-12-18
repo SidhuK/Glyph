@@ -126,8 +126,13 @@
 		0 1px 2px rgb(0 0 0 / 18%);
 	transform: translateX(0);
 	transition:
-		transform 160ms ease,
+		transform var(--duration-spring-snappy) var(--ease-spring-smooth),
+		width var(--duration-spring-snappy) var(--ease-spring-smooth),
 		background-color 160ms ease;
+}
+
+.uiToggle:not([aria-disabled]):active .uiToggleThumb {
+	width: calc(var(--ui-toggle-thumb-size) + 4px);
 }
 
 .uiToggleInput:focus-visible ~ .uiToggleControl {
@@ -145,9 +150,21 @@
 	background: var(--ui-toggle-thumb-on);
 }
 
+.uiToggle:not([aria-disabled]):active .uiToggleInput:checked ~ .uiToggleControl .uiToggleThumb {
+	transform: translateX(calc(var(--ui-toggle-thumb-translate) - 4px));
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.uiToggleControl,
 	.uiToggleThumb {
 		transition: none;
+	}
+
+	.uiToggle:not([aria-disabled]):active .uiToggleThumb {
+		width: var(--ui-toggle-thumb-size);
+	}
+
+	.uiToggle:not([aria-disabled]):active .uiToggleInput:checked ~ .uiToggleControl .uiToggleThumb {
+		transform: translateX(var(--ui-toggle-thumb-translate));
 	}
 }

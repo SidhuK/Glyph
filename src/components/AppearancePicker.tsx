@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isAppearanceEmoji } from "../lib/appearanceEmoji";
+import { landIconPick } from "../lib/flight";
 import { rememberRecentIconId } from "../lib/appearancePickerRecents";
 import {
 	DATABASE_COLUMN_ICON_OPTIONS,
@@ -235,7 +236,9 @@ export function AppearancePickerIconTrigger({
 				onClick(event.currentTarget);
 			}}
 		>
-			<DatabaseColumnIcon iconName={iconName} size="var(--icon-md)" />
+			<span key={iconName} ref={landIconPick} className="appearancePickerTriggerIcon">
+				<DatabaseColumnIcon iconName={iconName} size="var(--icon-md)" />
+			</span>
 		</Button>
 	);
 }

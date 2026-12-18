@@ -22,6 +22,7 @@ import {
 	readListStyle,
 } from "./markdownFidelity/listStyle";
 import { MARKED_NATIVE_LIST_TOKENIZER } from "./markdownFidelity/lists";
+import { taskInkPlugin } from "./taskInk";
 
 function statusFromAttrs(attrs: Record<string, unknown> | undefined): string {
 	const status = isTaskStatusChar(attrs?.status) ? attrs.status : TASK_STATUS_CHAR.todo;
@@ -122,6 +123,6 @@ export const GlyphTaskItem = TaskItem.extend({
 	renderMarkdown: (node, h, ctx) =>
 		renderListItemMarkdown(node, h, listItemMarker(ctx), `[${statusFromAttrs(node.attrs)}] `),
 	addProseMirrorPlugins() {
-		return [...(this.parent?.() ?? []), taskStatusSyncPlugin(this.type)];
+		return [...(this.parent?.() ?? []), taskStatusSyncPlugin(this.type), taskInkPlugin(this.type)];
 	},
 }).configure({ nested: true });

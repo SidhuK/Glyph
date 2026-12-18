@@ -1,3 +1,4 @@
+import { AnimatePresence, m } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { DatabasePriorityBars } from "@/components/status/DatabasePriorityBars";
 import {
@@ -11,6 +12,7 @@ import type { TaskPriority } from "@/lib/tauri";
 import { PRIORITY_MENU_VALUES, priorityLabelKey, priorityLevel } from "../model/taskPriority";
 import { TaskPriorityIcon } from "../row/TaskPriorityIcon";
 import { QuickAddChipRemove } from "./QuickAddChipRemove";
+import { useQuickAddChipMotion } from "./useQuickAddChipMotion";
 
 export function QuickAddPriorityChip({
 	priority,
@@ -22,8 +24,14 @@ export function QuickAddPriorityChip({
 	const { t } = useTranslation("shell");
 	const level = priorityLevel(priority);
 	const label = t(priorityLabelKey(priority));
+	const chipMotion = useQuickAddChipMotion();
 	return (
-		<span className="tasksQuickAddChip" data-icon-only={level ? undefined : "true"}>
+		<m.span
+			layout="position"
+			transition={chipMotion.transition}
+			className="tasksQuickAddChip"
+			data-icon-only={level ? undefined : "true"}
+		>
 			<DropdownMenu>
 				<DropdownMenuTrigger
 					render={
@@ -38,7 +46,11 @@ export function QuickAddPriorityChip({
 					{level ? (
 						<>
 							<TaskPriorityIcon priority={priority} />
-							<span>{label}</span>
+							<AnimatePresence initial={false} mode="popLayout">
+								<m.span key={label} {...chipMotion} layout={false}>
+									{label}
+								</m.span>
+							</AnimatePresence>
 						</>
 					) : (
 						<span className="tasksPriorityIcon">
@@ -57,6 +69,6 @@ export function QuickAddPriorityChip({
 				</DropdownMenuContent>
 			</DropdownMenu>
 			{level ? <QuickAddChipRemove label={label} onRemove={() => onChange(null)} /> : null}
-		</span>
+		</m.span>
 	);
 }

@@ -49,3 +49,48 @@
 	outline: 2px solid color-mix(in srgb, var(--interactive-accent) 42%, transparent);
 	outline-offset: 1px;
 }
+
+.taskDatePickerCalendar .calendarGrid {
+	overflow: hidden;
+}
+
+.taskDatePickerWeeks[data-slide="next"] {
+	animation: task-date-picker-slide-next 180ms var(--ease-out-quint);
+}
+
+.taskDatePickerWeeks[data-slide="previous"] {
+	animation: task-date-picker-slide-previous 180ms var(--ease-out-quint);
+}
+
+@keyframes task-date-picker-slide-next {
+	from {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+}
+
+@keyframes task-date-picker-slide-previous {
+	from {
+		opacity: 0;
+		transform: translateX(-24px);
+	}
+}
+
+.taskDatePicker .calendarDay:active {
+	scale: 1.12;
+	transition: scale 60ms ease-out;
+}
+
+.tasksDateChipLabel {
+	display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.taskDatePickerWeeks[data-slide] {
+		animation: none;
+	}
+
+	.taskDatePicker .calendarDay:active {
+		scale: 1;
+	}
+}

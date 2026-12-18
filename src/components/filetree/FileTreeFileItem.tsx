@@ -17,7 +17,12 @@ import { InlineRenameInput } from "../InlineRenameInput";
 import { TaskProgressIndicator } from "../checklists/TaskProgressIndicator";
 import { AppearanceIcon } from "../AppearanceIcon";
 import { isEditorTextColor } from "../editor/textColors";
-import { FILE_TREE_ENTRY_SENSORS, FILE_TREE_ENTRY_TYPE, fileTreeEntryDragId } from "./fileTreeDnd";
+import {
+	FILE_TREE_ENTRY_SENSORS,
+	FILE_TREE_ENTRY_TYPE,
+	fileTreeEntryDragId,
+	takeDroppedPath,
+} from "./fileTreeDnd";
 import {
 	buildRowStyle,
 	rowVariants,
@@ -129,8 +134,9 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 		(element: HTMLButtonElement | null) => {
 			draggableRef(element);
 			handleRef(element);
+			if (element && takeDroppedPath(entry.rel_path)) element.dataset.dropFlash = "true";
 		},
-		[draggableRef, handleRef],
+		[draggableRef, handleRef, entry.rel_path],
 	);
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -249,6 +255,11 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 							onOpenFile(entry.rel_path);
 						}}
 						onContextMenu={handleContextMenu}
+						onAnimationEnd={(event) => {
+							if (event.animationName === "file-tree-drop-flash") {
+								delete event.currentTarget.dataset.dropFlash;
+							}
+						}}
 						{...hoverPrefetchProps}
 						onFocus={() => onPrefetchFile?.(entry.rel_path)}
 						onKeyDown={handleKeyDown}

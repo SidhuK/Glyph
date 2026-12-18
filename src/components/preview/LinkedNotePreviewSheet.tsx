@@ -1,9 +1,9 @@
+import { m, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PreviewCard, PreviewCardContent } from "../ui/shadcn/preview-card";
 import { LinkedNotePreviewCard } from "./LinkedNotePreviewCard";
 import {
-	NOTE_PREVIEW_OPEN_DELAY_MS,
 	type NotePreviewData,
 	loadNotePreviewFromWikiTarget,
 	wikiTargetFromLink,
@@ -12,6 +12,14 @@ import { useNotePreview } from "./useNotePreview";
 
 /** Grace period for crossing between a link and its card before the card closes. */
 const CLOSE_DELAY_MS = 300;
+const PEEK_OPEN_DELAY_MS = 350;
+const PEEK_SURFACE_ENTER = { duration: 0 } as const;
+const PEEK_SURFACE_EXIT = {
+	duration: 0.12,
+	ease: "easeOut",
+	scale: { delay: 0.12, duration: 0 },
+} as const;
+const PEEK_GROW = { type: "spring", stiffness: 260, damping: 26 } as const;
 const CARD_GAP_PX = 10;
 const VIEWPORT_PADDING_PX = 12;
 // Stay beside the link; when neither side fits, shift rather than drop below it.
@@ -45,11 +53,14 @@ function crossedWikiLink(event: PointerEvent): HTMLElement | null {
 /** Hover card previewing the note behind a wiki link in the editor. */
 export function LinkedNotePreviewSheet() {
 	const { t } = useTranslation("editor");
+	const reduceMotion = useReducedMotion();
 	const [hovered, setHovered] = useState<HoveredLink | null>(null);
+	const [browsing, setBrowsing] = useState(false);
 	const previewData = useNotePreview(hovered?.target ?? null, {
-		delayMs: NOTE_PREVIEW_OPEN_DELAY_MS,
+		delayMs: browsing ? 0 : PEEK_OPEN_DELAY_MS,
 		load: loadNotePreviewFromWikiTarget,
 	});
+	if (hovered && previewData && !browsing) setBrowsing(true);
 	// The card keeps its last anchor and content while it animates out.
 	const [card, setCard] = useState<ShownCard | null>(null);
 	if (hovered && previewData && (card?.anchor !== hovered.anchor || card.data !== previewData)) {
@@ -71,6 +82,7 @@ export function LinkedNotePreviewSheet() {
 	const closePreview = useCallback(() => {
 		clearCloseTimer();
 		setHovered(null);
+		setBrowsing(false);
 	}, [clearCloseTimer]);
 
 	const scheduleClose = useCallback(() => {
@@ -120,7 +132,7 @@ export function LinkedNotePreviewSheet() {
 
 	return (
 		<PreviewCard
-			open={hovered !== null && previewData !== null}
+			open={hovered !== null && (previewData !== null || browsing)}
 			onOpenChange={(open) => {
 				if (!open) closePreview();
 			}}
@@ -138,8 +150,17 @@ export function LinkedNotePreviewSheet() {
 				aria-label={t("linkPreview.label")}
 				onPointerEnter={clearCloseTimer}
 				onPointerLeave={scheduleClose}
+				transition={PEEK_SURFACE_ENTER}
+				exitTransition={PEEK_SURFACE_EXIT}
 			>
-				{card ? <LinkedNotePreviewCard data={card.data} /> : null}
+				<m.div
+					className="linkedNotePreviewGrow"
+					initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+					animate={{ opacity: 1, scale: 1 }}
+					transition={PEEK_GROW}
+				>
+					{card ? <LinkedNotePreviewCard data={card.data} /> : null}
+				</m.div>
 			</PreviewCardContent>
 		</PreviewCard>
 	);

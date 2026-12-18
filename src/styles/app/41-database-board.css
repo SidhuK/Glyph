@@ -430,6 +430,10 @@
 .databaseBoardCard[data-dnd-dragging]:not([data-dnd-placeholder]) {
 	overflow: visible;
 	cursor: grabbing;
+	scale: 1.03;
+	transition:
+		scale 150ms ease-out,
+		box-shadow 150ms ease-out;
 	box-shadow:
 		0 0 0 0.5px var(--border-default),
 		0 2px 6px rgb(0 0 0 / 6%),
@@ -777,4 +781,11 @@
    column into one compact cluster against the trailing edge. */
 .databaseTable.is-virtualized [data-column-placement="title"] {
 	flex: 1 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.databaseBoardCard[data-dragging="true"]:not([data-dnd-placeholder]),
+	.databaseBoardCard[data-dnd-dragging]:not([data-dnd-placeholder]) {
+		scale: 1;
+	}
 }

@@ -168,7 +168,9 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 		changeWithHold,
 		clearAllTimers,
 		flushHolds,
-		undoNotice: undoNotice.notice,
+		undoNotices: undoNotice.notices,
 		dismissUndo: undoNotice.dismiss,
+		pauseUndo: undoNotice.pause,
+		resumeUndo: undoNotice.resume,
 	};
 }

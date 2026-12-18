@@ -1,5 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { recordFlight } from "../../lib/flight";
+import { isPointerActivation } from "../../lib/motionPreferences";
 import { AppearanceIcon } from "../AppearanceIcon";
 import type { AppearancePickerGroup, AppearancePickerOption } from "./useAppearancePickerGroups";
 
@@ -42,7 +44,12 @@ export function AppearancePickerGrid({
 									aria-pressed={selected}
 									className="appearancePickerOption"
 									style={selected ? selectedStyle : undefined}
-									onClick={() => onSelect(option)}
+									onClick={(event) => {
+										if (isPointerActivation(event)) {
+											recordFlight("iconPick", event.currentTarget.firstElementChild);
+										}
+										onSelect(option);
+									}}
 								>
 									<AppearanceIcon iconName={option.id} size="var(--icon-lg)" />
 								</button>

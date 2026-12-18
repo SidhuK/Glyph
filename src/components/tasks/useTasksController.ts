@@ -39,8 +39,10 @@ export function useTasksController(onOpenFile: (relPath: string) => Promise<void
 		locale: i18n.language,
 		dateFormat,
 		held: completion.held,
-		undoNotice: completion.undoNotice,
+		undoNotices: completion.undoNotices,
 		dismissUndo: completion.dismissUndo,
+		pauseUndo: completion.pauseUndo,
+		resumeUndo: completion.resumeUndo,
 		expandedId,
 		toggleExpanded: (id) => setExpandedId((current) => (current === id ? null : id)),
 		collapse: (options) => {

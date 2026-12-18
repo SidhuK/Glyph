@@ -1,4 +1,4 @@
-import { useDroppable } from "@dnd-kit/react";
+import { useDragOperation, useDroppable } from "@dnd-kit/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,9 @@ export function TaskBoardLane({ lane, paneElement }: TaskBoardLaneProps) {
 		accept: TASK_BOARD_CARD_TYPE,
 		data: { laneId: lane.id },
 	});
+	const { source } = useDragOperation();
+	const opensSlot =
+		isDropTarget && !lane.records.some((record) => taskKey(record) === source?.data.taskKey);
 	const virtualizer = useVirtualizer<HTMLElement, HTMLDivElement>({
 		count: lane.records.length,
 		estimateSize: () => CARD_ESTIMATE,
@@ -70,7 +73,10 @@ export function TaskBoardLane({ lane, paneElement }: TaskBoardLaneProps) {
 					);
 				})}
 			</div>
-			{lane.records.length === 0 ? (
+			<div className="tasksBoardDropSlot" data-open={opensSlot ? "true" : undefined}>
+				<div className="tasksBoardDropSlotFill" />
+			</div>
+			{lane.records.length === 0 && !opensSlot ? (
 				<p className="tasksBoardEmpty">{t("tasks.board.empty")}</p>
 			) : null}
 		</section>

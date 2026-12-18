@@ -485,3 +485,57 @@
 		gap: 8px;
 	}
 }
+
+.activityHeatmapGrid {
+	position: relative;
+}
+
+.activityHeatmapCursor {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--activity-heatmap-cell);
+	height: var(--activity-heatmap-cell);
+	border-radius: 3px;
+	box-shadow: 0 0 0 1.5px var(--text-primary);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		translate 60ms var(--ease-out-quint),
+		opacity 120ms ease;
+}
+
+.activityHeatmapCursor[data-active="true"] {
+	opacity: 1;
+}
+
+.activityHeatmapPreview > * {
+	animation: activity-preview-bloom 200ms var(--ease-out-quint);
+}
+
+@keyframes activity-preview-bloom {
+	from {
+		opacity: 0;
+		filter: blur(8px);
+	}
+}
+
+.activityDayHeaderRow .activityDayHeader {
+	border-radius: var(--radius-md);
+	transition: background-color 120ms ease;
+}
+
+.activityDayHeaderRow[data-scrubbed="true"] .activityDayHeader {
+	background: var(--state-on);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.activityHeatmapCursor,
+	.activityDayHeaderRow .activityDayHeader {
+		transition: none;
+	}
+
+	.activityHeatmapPreview > * {
+		animation: none;
+	}
+}

@@ -400,7 +400,8 @@
 		"deleteFolder": "Ordner löschen",
 		"copyDeeplink": "Deeplink kopieren",
 		"deeplinkCopied": "Deeplink kopiert.",
-		"deeplinkCopyFailed": "Deeplink konnte nicht kopiert werden"
+		"deeplinkCopyFailed": "Deeplink konnte nicht kopiert werden",
+		"invalidName": "Ein Name darf kein „/“ enthalten."
 	},
 	"deeplink": {
 		"openFailed": "Link konnte nicht geöffnet werden",

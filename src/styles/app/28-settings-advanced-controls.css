@@ -58,8 +58,29 @@
 	background: var(--bg-hover);
 }
 
-.settingsSegmentedOption[aria-pressed="true"] {
+.settingsSegmentedPill {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
 	background: var(--bg-active);
+	pointer-events: none;
+}
+
+.settingsSegmentedOption > :not(.settingsSegmentedPill) {
+	position: relative;
+	z-index: 1;
+}
+
+.settingsSegmentedOption:has(.settingsAppearancePreview, .aiConnectionPreview)
+	> .settingsSegmentedPill {
+	inset: 4px auto auto calc(50% - 34px);
+	width: 68px;
+	height: 46px;
+	z-index: 2;
+	border-radius: var(--settings-corner-radius-preview, var(--radius-md));
+	background: transparent;
+	box-shadow: var(--state-selected-ring);
 }
 
 /* Image tiles read like ChatGPT's Mode tiles: no fill behind the option; the chosen
@@ -81,11 +102,6 @@
 		.aiConnectionPreview
 	)[aria-pressed="true"] {
 	background: transparent;
-}
-
-.settingsSegmentedOption[aria-pressed="true"]
-	:is(.settingsAppearancePreview, .aiConnectionPreview) {
-	box-shadow: var(--state-selected-ring);
 }
 
 .settingsSegmentedOption:hover:not([aria-pressed="true"])

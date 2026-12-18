@@ -88,12 +88,12 @@
 }
 
 .tasksStatusGlyph.is-filling .tasksStatusGlyphDisc {
-	animation: tasksCircleFill var(--tasks-complete-fill) ease-out;
+	animation: tasksCircleFill 120ms linear;
 }
 
 .tasksStatusGlyph.is-filling .tasksStatusGlyphMark {
 	stroke-dasharray: 12;
-	animation: tasksCircleMark var(--tasks-complete-fill) ease-out;
+	animation: tasksCircleMark 180ms ease-out 40ms backwards;
 }
 
 @keyframes tasksCircleFill {

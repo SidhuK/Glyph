@@ -148,3 +148,62 @@
 	color: var(--text-quaternary);
 	font-size: var(--text-sm);
 }
+
+.tasksBoardDropSlot {
+	display: grid;
+	grid-template-rows: 0fr;
+	transition: grid-template-rows var(--duration-spring-smooth) var(--ease-spring-smooth);
+}
+
+.tasksBoardDropSlot[data-open="true"] {
+	grid-template-rows: 1fr;
+}
+
+.tasksBoardDropSlotFill {
+	min-height: 0;
+	overflow: hidden;
+	border-radius: var(--card-radius);
+	background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+	box-shadow: inset 0 0 0 1px var(--border-light);
+}
+
+.tasksBoardDropSlot[data-open="true"] .tasksBoardDropSlotFill {
+	height: 62px;
+}
+
+.tasksBoardCardSlot[data-dnd-dragging]:not([data-dnd-placeholder]) {
+	cursor: grabbing;
+}
+
+.tasksBoardCardSlot[data-dnd-dragging]:not([data-dnd-placeholder]) .tasksBoardCard {
+	border-color: var(--border-default);
+	box-shadow:
+		0 12px 26px rgb(0 0 0 / 13%),
+		0 3px 8px rgb(0 0 0 / 8%);
+	scale: 1.03;
+	transition:
+		scale 150ms ease-out,
+		box-shadow 150ms ease-out;
+}
+
+.tasksBoardCardSlot[data-dnd-dragging]:not([data-dnd-placeholder]) {
+	opacity: 1;
+}
+
+@starting-style {
+	.tasksBoardCardSlot[data-dnd-dragging]:not([data-dnd-placeholder]) .tasksBoardCard {
+		scale: 1;
+		box-shadow: var(--shadow-sm);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tasksBoardDropSlot {
+		transition: none;
+	}
+
+	.tasksBoardCardSlot[data-dnd-dragging]:not([data-dnd-placeholder]) .tasksBoardCard {
+		scale: 1;
+		transition: none;
+	}
+}

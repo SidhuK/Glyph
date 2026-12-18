@@ -34,9 +34,11 @@ export function DatabaseOptionCell({
 }: DatabaseOptionCellProps) {
 	const { t } = useTranslation("shell");
 	const [saveError, setSaveError] = useState("");
-	const handleChange = (next: string) => {
+	const [savedCount, setSavedCount] = useState(0);
+	const handleChange = async (next: string) => {
 		setSaveError("");
-		return onChange(next);
+		await onChange(next);
+		setSavedCount((count) => count + 1);
 	};
 	const handleError = (error: unknown) => setSaveError(extractErrorMessage(error));
 	const isSet = value.trim().length > 0;
@@ -84,6 +86,9 @@ export function DatabaseOptionCell({
 	return (
 		<div className="databaseTagEditor">
 			{picker}
+			{savedCount > 0 ? (
+				<span key={savedCount} className="databaseCellReceipt" aria-hidden="true" />
+			) : null}
 			{saveError ? <div className="databaseCellError">{saveError}</div> : null}
 		</div>
 	);

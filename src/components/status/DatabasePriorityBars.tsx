@@ -1,3 +1,5 @@
+import { m, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
 	priorityOptionFromValue,
@@ -11,6 +13,14 @@ const BARS = [
 	{ x: 10, height: 11 },
 ] as const;
 
+const BAR_FILL_S = 0.09;
+const BAR_STAGGER_S = 0.03;
+
+function fillDelay(index: number, from: number, to: number): number {
+	const step = to > from ? index - from : from - 1 - index;
+	return Math.max(step, 0) * BAR_STAGGER_S;
+}
+
 export function DatabasePriorityBars({
 	value,
 	className,
@@ -18,8 +28,11 @@ export function DatabasePriorityBars({
 	value: string | null | undefined;
 	className?: string;
 }) {
+	const reduceMotion = useReducedMotion() ?? false;
 	const isUrgent = priorityOptionFromValue(value)?.id === "urgent";
 	const level = Math.max(priorityRank(value), 0);
+	const [levels, setLevels] = useState({ from: level, to: level });
+	if (levels.to !== level) setLevels({ from: levels.to, to: level });
 	return (
 		<svg
 			className={cn("databasePriorityBars", className)}
@@ -36,16 +49,37 @@ export function DatabasePriorityBars({
 				</>
 			) : (
 				BARS.map((bar, index) => (
-					<rect
-						key={bar.x}
-						className="databasePriorityBar"
-						data-active={index < level ? "true" : undefined}
-						x={bar.x}
-						y={12.5 - bar.height}
-						width={2.5}
-						height={bar.height}
-						rx={0.75}
-					/>
+					<g key={bar.x}>
+						<rect
+							className="databasePriorityBar"
+							x={bar.x}
+							y={12.5 - bar.height}
+							width={2.5}
+							height={bar.height}
+							rx={0.75}
+						/>
+						<m.rect
+							className="databasePriorityBar"
+							data-active="true"
+							x={bar.x}
+							y={12.5 - bar.height}
+							width={2.5}
+							height={bar.height}
+							rx={0.75}
+							style={{ originY: 1, transformBox: "fill-box" }}
+							initial={false}
+							animate={{ scaleY: index < level ? 1 : 0 }}
+							transition={
+								reduceMotion
+									? { duration: 0 }
+									: {
+											duration: BAR_FILL_S,
+											ease: "easeOut",
+											delay: fillDelay(index, levels.from, levels.to),
+										}
+							}
+						/>
+					</g>
 				))
 			)}
 		</svg>

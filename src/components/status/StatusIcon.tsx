@@ -11,6 +11,7 @@ import {
 	ViewIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import { useState } from "react";
 import { statusOptionFromValue } from "../../lib/statusProperties";
 
 const STATUS_ICON_STROKE_WIDTH = 1.8;
@@ -35,8 +36,16 @@ interface StatusIconProps {
 export function StatusIcon({ value, className }: StatusIconProps) {
 	const statusId = statusOptionFromValue(value)?.id;
 	const icon = (statusId ? STATUS_ICONS.get(statusId) : undefined) ?? DashedLineCircleIcon;
+	const [shownStatus, setShownStatus] = useState(statusId);
+	const [changed, setChanged] = useState(false);
+	if (shownStatus !== statusId) {
+		setShownStatus(statusId);
+		setChanged(true);
+	}
 	return (
 		<HugeiconsIcon
+			key={statusId ?? "none"}
+			data-status-changed={changed ? "true" : undefined}
 			icon={icon}
 			size="var(--icon-sm)"
 			strokeWidth={STATUS_ICON_STROKE_WIDTH}

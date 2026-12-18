@@ -44,7 +44,11 @@ import { EDITOR_TEXT_COLORS, isEditorTextColor } from "../editor/textColors";
 import { springPresets } from "../ui/animations";
 import { FileTreeDirItem } from "./FileTreeDirItem";
 import { FileTreeFileItem } from "./FileTreeFileItem";
-import { FILE_TREE_ENTRY_TYPE, FILE_TREE_ROOT_DROP_COLLISION_PRIORITY } from "./fileTreeDnd";
+import {
+	FILE_TREE_ENTRY_TYPE,
+	FILE_TREE_ROOT_DROP_COLLISION_PRIORITY,
+	markDroppedPath,
+} from "./fileTreeDnd";
 import { useFileTreeCreateFolderScroll } from "./useFileTreeCreateFolderScroll";
 import { useVisibleFilePreviews } from "./useVisibleFilePreviews";
 
@@ -893,6 +897,7 @@ export const FileTreePane = memo(function FileTreePane({
 					typeof target?.data.targetDirPath === "string" ? target.data.targetDirPath : null;
 				if (targetDirPath == null) return;
 
+				markDroppedPath(sourcePath, targetDirPath);
 				void onMovePath(sourcePath, targetDirPath, sourceKind);
 			},
 		}),

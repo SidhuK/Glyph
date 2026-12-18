@@ -2,20 +2,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { basename, splitEditableFileName } from "../../utils/path";
+import { MorphText } from "../ui/MorphText";
 
 interface ActiveFileTitleProps {
 	path: string | null;
+	renamedFrom?: string;
 	onRenameFile: (path: string, nextName: string) => Promise<string | null>;
 	onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
-export function ActiveFileTitle({ path, onRenameFile, onContextMenu }: ActiveFileTitleProps) {
+export function ActiveFileTitle({
+	path,
+	renamedFrom,
+	onRenameFile,
+	onContextMenu,
+}: ActiveFileTitleProps) {
 	const { t } = useTranslation("shell");
 	const fileName = path ? basename(path) : "";
 	const editableName = splitEditableFileName(fileName);
 	const activeTitleKey = path ?? "";
 	const [isRenaming, setIsRenaming] = useState(false);
 	const [draftName, setDraftName] = useState(editableName.stem);
+	const [committedFromName, setCommittedFromName] = useState<string | null>(null);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const submittedRef = useRef(false);
 
@@ -41,6 +49,7 @@ export function ActiveFileTitle({ path, onRenameFile, onContextMenu }: ActiveFil
 			setIsRenaming(false);
 			return;
 		}
+		setCommittedFromName(editableName.stem);
 		try {
 			await onRenameFile(path, nextName);
 		} finally {
@@ -92,12 +101,19 @@ export function ActiveFileTitle({ path, onRenameFile, onContextMenu }: ActiveFil
 			aria-label={t("tabs.renameNamed", { name: fileName })}
 			onClick={() => {
 				submittedRef.current = false;
+				setCommittedFromName(null);
 				setDraftName(editableName.stem);
 				setIsRenaming(true);
 			}}
 			onContextMenu={onContextMenu}
 		>
-			<span className="mainTabActiveTitleText">{editableName.stem}</span>
+			<MorphText
+				className="mainTabActiveTitleText"
+				text={editableName.stem}
+				sourceKey={path}
+				morphFromKey={renamedFrom}
+				mountFromText={committedFromName}
+			/>
 		</button>
 	);
 }
