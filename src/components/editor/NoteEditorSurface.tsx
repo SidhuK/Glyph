@@ -136,10 +136,14 @@ export const NoteEditorSurface = memo(function NoteEditorSurface({
 						title={codeBlock.copied ? t("codeBlock.copied") : t("codeBlock.copy")}
 						aria-label={codeBlock.copied ? t("codeBlock.copied") : t("codeBlock.copy")}
 					>
-						<HugeiconsIcon
-							icon={codeBlock.copied ? Tick02Icon : Copy01Icon}
-							size="var(--icon-sm)"
-						/>
+						<span className="iconSwap" data-state={codeBlock.copied ? "copied" : "idle"}>
+							<span className="iconSwapIcon" data-icon="idle">
+								<HugeiconsIcon icon={Copy01Icon} size="var(--icon-sm)" />
+							</span>
+							<span className="iconSwapIcon" data-icon="copied">
+								<HugeiconsIcon icon={Tick02Icon} size="var(--icon-sm)" />
+							</span>
+						</span>
 					</button>
 				</div>
 			) : null}

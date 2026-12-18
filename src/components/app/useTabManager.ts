@@ -17,6 +17,7 @@ export interface WorkspaceTab {
 	kind: "blank" | "file" | "special";
 	target: string | null;
 	isPinned: boolean;
+	renamedFrom?: string;
 }
 
 export interface WorkspaceEditorPane {
@@ -722,13 +723,14 @@ export function useTabManager(spacePath: string | null) {
 				if (tab.kind !== "file" || !tab.target) return tab;
 				if (tab.target === fromPath) {
 					changed = true;
-					return { ...tab, target: toPath };
+					return { ...tab, target: toPath, renamedFrom: fromPath };
 				}
 				if (recursive && tab.target.startsWith(`${fromPath}/`)) {
 					changed = true;
 					return {
 						...tab,
 						target: `${toPath}${tab.target.slice(fromPath.length)}`,
+						renamedFrom: tab.target,
 					};
 				}
 				return tab;

@@ -15,8 +15,10 @@ interface CodeBlockCopyPluginState {
 	editable: boolean;
 }
 
-function iconMarkup(copied: boolean): string {
-	return hugeiconMarkup(copied ? Tick02Icon : Copy01Icon, "var(--icon-sm)");
+function iconSwapMarkup(): string {
+	const copy = hugeiconMarkup(Copy01Icon, "var(--icon-sm)");
+	const tick = hugeiconMarkup(Tick02Icon, "var(--icon-sm)");
+	return `<span class="iconSwap" data-state="idle"><span class="iconSwapIcon" data-icon="idle">${copy}</span><span class="iconSwapIcon" data-icon="copied">${tick}</span></span>`;
 }
 
 function codeBlockTextAtWidget(view: EditorView, getPos: () => number | undefined): string {
@@ -31,6 +33,8 @@ function copyButton(view: EditorView, getPos: () => number | undefined): HTMLBut
 	const btn = document.createElement("button");
 	btn.type = "button";
 	btn.className = "codeBlockActionBtn codeBlockInlineCopy";
+	btn.innerHTML = iconSwapMarkup();
+	const swap = btn.firstElementChild;
 	let timer: number | null = null;
 
 	const paint = (kind: "idle" | "copied" | "failed") => {
@@ -43,7 +47,7 @@ function copyButton(view: EditorView, getPos: () => number | undefined): HTMLBut
 		);
 		btn.title = label;
 		btn.setAttribute("aria-label", label);
-		btn.innerHTML = iconMarkup(kind === "copied");
+		if (swap instanceof HTMLElement) swap.dataset.state = kind === "copied" ? "copied" : "idle";
 		btn.toggleAttribute("data-copied", kind === "copied");
 		btn.toggleAttribute("data-failed", kind === "failed");
 	};

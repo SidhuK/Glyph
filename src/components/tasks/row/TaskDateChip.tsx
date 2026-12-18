@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Alert02Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
 import { useDateDisplayFormat } from "@/contexts";
+import { landDatePick } from "@/lib/flight";
 import { compactAbsoluteDate, dueTone, fullDisplayDate, weekdayName } from "../model/taskDates";
 import { useTasks } from "../TasksContext";
 
@@ -45,7 +46,9 @@ export function TaskDateChip({ due }: { due: string }) {
 			title={fullDisplayDate(due, dateFormat)}
 		>
 			<HugeiconsIcon icon={Calendar03Icon} size="var(--icon-xs)" aria-hidden="true" />
-			<span>{label}</span>
+			<span key={due} ref={landDatePick} className="tasksDateChipLabel">
+				{label}
+			</span>
 		</span>
 	);
 }

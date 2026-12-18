@@ -400,7 +400,8 @@
 		"deleteFolder": "Delete folder",
 		"copyDeeplink": "Copy deeplink",
 		"deeplinkCopied": "Copied deeplink.",
-		"deeplinkCopyFailed": "Could not copy deeplink"
+		"deeplinkCopyFailed": "Could not copy deeplink",
+		"invalidName": "A name can’t contain “/”."
 	},
 	"deeplink": {
 		"openFailed": "Could not open link",

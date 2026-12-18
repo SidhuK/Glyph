@@ -950,3 +950,57 @@
 	color: var(--text-tertiary);
 	text-align: center;
 }
+
+.databaseBodyCell:has(.databaseCellInput:focus) {
+	z-index: 4;
+}
+
+.databaseTagEditor > .databaseCellInput {
+	min-width: 100%;
+	max-width: min(480px, 60vw);
+	box-shadow:
+		inset 0 0 0 2px var(--interactive-accent),
+		var(--floating-surface-shadow);
+	transition: width 160ms var(--ease-out-quint);
+	animation: database-cell-lift 120ms ease-out;
+}
+
+@keyframes database-cell-lift {
+	from {
+		box-shadow:
+			inset 0 0 0 5px transparent,
+			0 0 0 0 transparent;
+	}
+}
+
+.databaseCellButton:has(> .databaseCellReceipt),
+.databaseTagEditor:has(> .databaseCellReceipt) {
+	position: relative;
+}
+
+.databaseCellReceipt {
+	position: absolute;
+	inset: 2px -4px;
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	animation: database-cell-receipt 600ms var(--ease-out-quint);
+}
+
+@keyframes database-cell-receipt {
+	from {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.databaseTagEditor > .databaseCellInput {
+		transition: none;
+		animation: none;
+	}
+
+	.databaseCellReceipt {
+		animation-duration: 1ms;
+	}
+}

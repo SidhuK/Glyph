@@ -394,7 +394,8 @@
 		"deleteFolder": "フォルダを削除",
 		"copyDeeplink": "ディープリンクをコピー",
 		"deeplinkCopied": "ディープリンクをコピーしました。",
-		"deeplinkCopyFailed": "ディープリンクをコピーできませんでした"
+		"deeplinkCopyFailed": "ディープリンクをコピーできませんでした",
+		"invalidName": "名前に「/」は使えません。"
 	},
 	"deeplink": {
 		"openFailed": "リンクを開けませんでした",

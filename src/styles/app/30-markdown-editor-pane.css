@@ -825,11 +825,18 @@
 	max-height: min(320px, calc(100vh - 24px));
 	display: flex;
 	flex-direction: column;
-	border: 0;
+	color: var(--text-primary);
+}
+
+.linkedNotePreviewGrow {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	max-height: inherit;
 	border-radius: var(--floating-surface-radius);
 	background: var(--floating-surface-bg);
 	box-shadow: var(--floating-surface-shadow);
-	color: var(--text-primary);
+	transform-origin: var(--transform-origin);
 }
 
 .linkedNotePreviewHeader {
@@ -876,14 +883,14 @@
 
 /* The bottom padding doubles as the fade, so short notes stay fully visible and
    long ones dissolve rather than cut off. */
-.linkedNotePreviewSheet > .linkedNotePreviewBody {
+.linkedNotePreviewGrow > .linkedNotePreviewBody {
 	padding: 8px 16px 20px;
 	overscroll-behavior: contain;
 	-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 	mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 }
 
-.linkedNotePreviewSheet > .linkedNotePreviewBody:only-child {
+.linkedNotePreviewGrow > .linkedNotePreviewBody:only-child {
 	padding-top: 14px;
 }
 

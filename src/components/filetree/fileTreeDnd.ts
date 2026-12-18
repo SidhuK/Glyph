@@ -42,3 +42,18 @@ export function useFileTreeDirDropTargets({ relPath }: { relPath: string }) {
 		isRowDropTarget,
 	};
 }
+
+const DROP_FLASH_WINDOW_MS = 2000;
+let droppedPath: { path: string; at: number } | null = null;
+
+export function markDroppedPath(fromPath: string, targetDirPath: string) {
+	const name = fromPath.split("/").pop() ?? fromPath;
+	droppedPath = { path: targetDirPath ? `${targetDirPath}/${name}` : name, at: performance.now() };
+}
+
+export function takeDroppedPath(path: string): boolean {
+	if (!droppedPath || droppedPath.path !== path) return false;
+	const fresh = performance.now() - droppedPath.at < DROP_FLASH_WINDOW_MS;
+	droppedPath = null;
+	return fresh;
+}

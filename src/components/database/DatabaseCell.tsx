@@ -100,7 +100,7 @@ function uniqueValues(values: string[]): string[] {
 }
 
 interface DatabaseCellEditorProps extends DatabaseCellProps {
-	onClose: () => void;
+	onClose: (saved?: boolean) => void;
 }
 
 function DatabaseCellEditor({
@@ -304,8 +304,7 @@ function DatabaseCellEditor({
 		try {
 			if (column.type === "title" && onRenameTitle) {
 				const renamed = await onRenameTitle(row.note_path, draft.trim());
-				onClose();
-				if (!renamed) return;
+				onClose(renamed);
 				return;
 			}
 			if (isStatusColumn || isPriorityColumn) {
@@ -315,7 +314,7 @@ function DatabaseCellEditor({
 					value_bool: null,
 					value_list: [],
 				});
-				onClose();
+				onClose(true);
 				return;
 			}
 			if (column.type === "tags" || column.property_kind === "tags") {
@@ -326,7 +325,7 @@ function DatabaseCellEditor({
 						.map((value) => value.trim())
 						.filter(Boolean),
 				});
-				onClose();
+				onClose(true);
 				return;
 			}
 			if (isListLike) {
@@ -339,7 +338,7 @@ function DatabaseCellEditor({
 						)
 						.filter(Boolean),
 				});
-				onClose();
+				onClose(true);
 				return;
 			}
 			await onSave(row.note_path, column, {
@@ -348,7 +347,7 @@ function DatabaseCellEditor({
 				value_bool: cellValue.value_bool ?? null,
 				value_list: cellValue.value_list,
 			});
-			onClose();
+			onClose(true);
 		} catch (error) {
 			setSaveError(extractErrorMessage(error));
 		}
@@ -663,6 +662,7 @@ function DatabaseCellEditor({
 			<Input
 				ref={focusTextInput}
 				className="databaseCellInput"
+				style={{ width: `calc(${draft.length + 2}ch + 20px)` }}
 				type={
 					column.property_kind === "date" ? "date" : column.property_kind === "url" ? "url" : "text"
 				}
@@ -757,6 +757,11 @@ export function DatabaseCell({
 	const noteAppearance = itemAppearance[row.note_path] ?? null;
 	const noteAppearanceStyle = databaseNoteAppearanceStyle(row.note_path, noteAppearance);
 	const [editing, setEditing] = useState(false);
+	const [savedCount, setSavedCount] = useState(0);
+	const receipt =
+		savedCount > 0 ? (
+			<span key={savedCount} className="databaseCellReceipt" aria-hidden="true" />
+		) : null;
 	const isDateValue = cellValue.kind === "datetime" || cellValue.kind === "date";
 	const fullDateText =
 		cellValue.kind === "datetime"
@@ -897,6 +902,7 @@ export function DatabaseCell({
 							/>
 						) : null}
 						{displayText.trim() ? <span className="databaseCellText">{displayText}</span> : null}
+						{receipt}
 					</button>
 					<button
 						type="button"
@@ -928,6 +934,7 @@ export function DatabaseCell({
 				title={fullDateText || (editable ? t("collections.cell.editHint") : undefined)}
 			>
 				{displayText.trim() ? <span className="databaseCellText">{displayText}</span> : null}
+				{receipt}
 			</button>
 		);
 	}
@@ -945,7 +952,10 @@ export function DatabaseCell({
 			onStatusColorChange={onStatusColorChange}
 			onRenameTitle={onRenameTitle}
 			onSave={onSave}
-			onClose={() => setEditing(false)}
+			onClose={(saved) => {
+				setEditing(false);
+				if (saved) setSavedCount((count) => count + 1);
+			}}
 		/>
 	);
 }

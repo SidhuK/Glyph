@@ -1,14 +1,18 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { formatShortcutPartsForPlatform } from "@/lib/shortcuts/platform";
 import type { Shortcut } from "@/lib/shortcuts/types";
+import { useCommandKeyHeld } from "./commandKeyHold";
 
-const TOOLTIP_OPEN_DELAY_MS = 500;
+const TOOLTIP_OPEN_DELAY_MS = 400;
+const TOOLTIP_WARM_WINDOW_MS = 600;
 const TOOLTIP_SIDE_OFFSET_PX = 6;
 
 export function TooltipProvider({ children }: { children: ReactNode }) {
 	return (
-		<TooltipPrimitive.Provider delay={TOOLTIP_OPEN_DELAY_MS}>{children}</TooltipPrimitive.Provider>
+		<TooltipPrimitive.Provider delay={TOOLTIP_OPEN_DELAY_MS} timeout={TOOLTIP_WARM_WINDOW_MS}>
+			{children}
+		</TooltipPrimitive.Provider>
 	);
 }
 
@@ -18,9 +22,24 @@ interface TooltipProps {
 	children: ReactElement;
 }
 
-export function Tooltip({ label, shortcut, children }: TooltipProps) {
+function TooltipKeys({ shortcut }: { shortcut: Shortcut }) {
 	return (
-		<TooltipPrimitive.Root>
+		<span className="glyphTooltipKeys" aria-hidden="true">
+			{formatShortcutPartsForPlatform(shortcut).map((key) => (
+				<kbd key={key} className="glyphTooltipKey">
+					{key}
+				</kbd>
+			))}
+		</span>
+	);
+}
+
+export function Tooltip({ label, shortcut, children }: TooltipProps) {
+	const [open, setOpen] = useState(false);
+	const showKeycaps = useCommandKeyHeld(Boolean(shortcut?.meta));
+	const keycapsOnly = showKeycaps && !open;
+	return (
+		<TooltipPrimitive.Root open={open || showKeycaps} onOpenChange={setOpen}>
 			<TooltipPrimitive.Trigger render={children} />
 			<TooltipPrimitive.Portal>
 				<TooltipPrimitive.Positioner
@@ -28,17 +47,12 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
 					side="bottom"
 					sideOffset={TOOLTIP_SIDE_OFFSET_PX}
 				>
-					<TooltipPrimitive.Popup className="glyphTooltip">
-						<span className="glyphTooltipLabel">{label}</span>
-						{shortcut ? (
-							<span className="glyphTooltipKeys" aria-hidden="true">
-								{formatShortcutPartsForPlatform(shortcut).map((key) => (
-									<kbd key={key} className="glyphTooltipKey">
-										{key}
-									</kbd>
-								))}
-							</span>
-						) : null}
+					<TooltipPrimitive.Popup
+						className="glyphTooltip"
+						data-keycaps={keycapsOnly ? "true" : undefined}
+					>
+						{keycapsOnly ? null : <span className="glyphTooltipLabel">{label}</span>}
+						{shortcut ? <TooltipKeys shortcut={shortcut} /> : null}
 					</TooltipPrimitive.Popup>
 				</TooltipPrimitive.Positioner>
 			</TooltipPrimitive.Portal>

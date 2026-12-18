@@ -2,7 +2,7 @@ import { createContext, use } from "react";
 import type { DateDisplayFormat } from "@/lib/dateDisplayFormat";
 import type { TaskFieldEdits, TaskRecord } from "@/lib/tauri";
 import type { HeldTasks } from "./data/heldTasks";
-import type { UndoNotice } from "./data/useUndoNotice";
+import type { ShownUndoNotice } from "./data/useUndoNotice";
 import type { QuickAddTarget } from "./data/useTaskCreate";
 
 export interface QuickAddAnchor {
@@ -15,8 +15,10 @@ export interface TasksContextValue {
 	locale: string;
 	dateFormat: DateDisplayFormat;
 	held: HeldTasks;
-	undoNotice: UndoNotice | null;
-	dismissUndo: () => void;
+	undoNotices: readonly ShownUndoNotice[];
+	dismissUndo: (id: number) => void;
+	pauseUndo: () => void;
+	resumeUndo: () => void;
 	expandedId: string | null;
 	toggleExpanded: (id: string) => void;
 	collapse: (options?: { restoreFocus: boolean }) => void;

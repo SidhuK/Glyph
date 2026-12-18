@@ -100,11 +100,20 @@
 	flex-direction: column;
 }
 
+.tasksUndoStack {
+	position: absolute;
+	right: 0;
+	bottom: 20px;
+	left: 0;
+	z-index: 5;
+	height: 32px;
+	pointer-events: none;
+}
+
 .tasksUndoBar {
 	position: absolute;
-	bottom: 20px;
+	bottom: 0;
 	left: 50%;
-	z-index: 5;
 	display: inline-flex;
 	height: 32px;
 	align-items: center;
@@ -116,8 +125,34 @@
 	color: var(--glyph-toast-text);
 	font-size: var(--text-sm);
 	white-space: nowrap;
-	transform: translateX(-50%);
-	animation: tasks-undo-bar-in 160ms ease-out;
+	overflow: hidden;
+	pointer-events: auto;
+}
+
+.tasksUndoBar[data-back="true"] > * {
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+
+.tasksUndoBarHairline {
+	position: absolute;
+	right: 14px;
+	bottom: 0;
+	left: 14px;
+	height: 1px;
+	background: color-mix(in srgb, var(--glyph-toast-text) 55%, transparent);
+	transform-origin: left center;
+	animation: tasks-undo-drain var(--tasks-undo-ms) linear forwards;
+}
+
+.tasksUndoStack:hover .tasksUndoBarHairline {
+	animation-play-state: paused;
+}
+
+@keyframes tasks-undo-drain {
+	to {
+		transform: scaleX(0);
+	}
 }
 
 .tasksUndoBarIcon {
@@ -141,15 +176,8 @@
 	color: var(--glyph-toast-text);
 }
 
-@keyframes tasks-undo-bar-in {
-	from {
-		opacity: 0;
-		transform: translate(-50%, 6px);
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
-	.tasksUndoBar {
-		animation: none;
+	.tasksUndoBarHairline {
+		display: none;
 	}
 }

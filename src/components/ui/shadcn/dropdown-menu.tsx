@@ -7,6 +7,8 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const MENU_ICON_SIZE = "var(--icon-sm)";
+const MENU_ENTER_TRANSITION = { duration: 0.12, ease: "easeOut" } as const;
+const MENU_EXIT_TRANSITION = { duration: 0.08, ease: "linear" } as const;
 
 type MenuPositioningProps = Pick<MenuPrimitive.Positioner.Props, "side" | "align" | "sideOffset">;
 
@@ -35,6 +37,8 @@ function MenuSurface({
 				sideOffset={sideOffset}
 			>
 				<MenuPrimitive.Popup
+					transition={MENU_ENTER_TRANSITION}
+					exitTransition={MENU_EXIT_TRANSITION}
 					data-slot={slot}
 					className={cn("glyphMenuPopup", className)}
 					{...props}

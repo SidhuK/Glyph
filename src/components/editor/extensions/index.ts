@@ -15,6 +15,7 @@ import type { TemplateInsertRequest } from "../slash/slashMenuItems";
 import { SlashCommand } from "../slashCommands";
 import type { TaskFieldRequest } from "../taskFields/taskFieldRequest";
 import { AsteriskDividerBloom } from "./asteriskDividerBloom";
+import { BlockUnfold } from "./blockUnfold";
 import { CalloutDecorations } from "./calloutDecorations";
 import {
 	type ChangedRange,
@@ -508,7 +509,7 @@ export function createEditorExtensions(options?: CreateEditorExtensionsOptions) 
 		CalloutDecorations.configure({
 			enableShortcutTransform: enableEditingExtensions,
 		}),
-		...(enableEditingExtensions ? [AsteriskDividerBloom] : []),
+		...(enableEditingExtensions ? [AsteriskDividerBloom, BlockUnfold] : []),
 		TagDecorations.configure({ enablePeopleMentions }),
 		FootnoteDecorations,
 		...(enableFocusMode ? [FocusModeDecorations] : []),

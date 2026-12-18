@@ -111,6 +111,7 @@ function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSet
 		initialUi?.customThemes ?? null,
 	);
 	const initialThemeRef = React.useRef(initialUi?.theme ?? null);
+	const applyThemeMode = React.useEffectEvent((mode: string) => setTheme(mode));
 
 	React.useEffect(() => {
 		let cancelled = false;
@@ -120,7 +121,7 @@ function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSet
 				if (withReload && !(await reloadFromDiskIfStale())) return;
 				const settings = await loadSettings();
 				if (cancelled) return;
-				setTheme(settings.ui.theme);
+				applyThemeMode(settings.ui.theme);
 				setCustomThemes(settings.ui.customThemes);
 				setLightThemeId(settings.ui.lightThemeId);
 				setDarkThemeId(settings.ui.darkThemeId);
@@ -143,7 +144,7 @@ function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSet
 		};
 
 		if (initialThemeRef.current) {
-			setTheme(initialThemeRef.current);
+			applyThemeMode(initialThemeRef.current);
 		} else {
 			void applyFromSettings(false);
 		}
@@ -167,7 +168,7 @@ function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSet
 			cancelled = true;
 			cleanup?.();
 		};
-	}, [setTheme]);
+	}, []);
 
 	useTauriEvent("settings:updated", (payload) => {
 		const nextTheme = payload.ui?.theme;
@@ -362,11 +363,16 @@ interface WindowRoot {
 // Each window imports only its own root so floating windows skip the main app shell and editor.
 async function loadWindowRoot(): Promise<WindowRoot> {
 	if (isQuickNoteWindow) {
-		const { QuickNoteWindow } = await import("./components/quick-note/QuickNoteWindow");
+		const [{ QuickNoteWindow }, { LazyMotion, domMax }] = await Promise.all([
+			import("./components/quick-note/QuickNoteWindow"),
+			import("motion/react"),
+		]);
 		return {
 			node: (
 				<QueryClientProvider client={queryClient}>
-					<QuickNoteWindow />
+					<LazyMotion features={domMax}>
+						<QuickNoteWindow />
+					</LazyMotion>
 				</QueryClientProvider>
 			),
 			settings: null,

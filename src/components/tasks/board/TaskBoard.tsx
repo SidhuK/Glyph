@@ -1,4 +1,5 @@
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { tiltDraggedCard } from "@/lib/dragTilt";
 import type { TaskRecord } from "@/lib/tauri";
 import { boardDropStatusChar, createTaskBoardLanes, isTaskBoardLaneId } from "../model/taskBoard";
 import type { TaskOrderBy } from "../model/taskDisplay";
@@ -30,7 +31,7 @@ export function TaskBoard({ records, orderBy, paneElement }: TaskBoardProps) {
 	};
 
 	return (
-		<DragDropProvider onDragEnd={handleDragEnd}>
+		<DragDropProvider onDragMove={tiltDraggedCard} onDragEnd={handleDragEnd}>
 			<div className="tasksBoard" data-keeps-done="true">
 				{lanes.map((lane) => (
 					<TaskBoardLane key={lane.id} lane={lane} paneElement={paneElement} />

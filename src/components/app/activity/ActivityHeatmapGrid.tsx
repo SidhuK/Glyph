@@ -6,6 +6,7 @@ import { dateForNavigationKey, weekdayLabels } from "../calendar/monthGrid";
 import { ActivityHeatmapDayPreview } from "./ActivityHeatmapDayPreview";
 import { type ActivityDay, activityDateKey } from "./activityDays";
 import type { HeatmapCell, HeatmapWeek } from "./heatmapModel";
+import { useHeatmapScrub } from "./useHeatmapScrub";
 
 /** Weeks run left to right, so horizontal arrows step a week and vertical arrows step a day. */
 const HEATMAP_TO_CALENDAR_KEY: Record<string, string> = {
@@ -28,6 +29,7 @@ interface ActivityHeatmapGridProps {
 	selectedDayKey: string | null;
 	formatDate: (date: Date) => string;
 	onSelectDay: (dateKey: string | null) => void;
+	onScrubDay?: (dateKey: string | null) => void;
 }
 
 export function ActivityHeatmapGrid({
@@ -38,6 +40,7 @@ export function ActivityHeatmapGrid({
 	selectedDayKey,
 	formatDate,
 	onSelectDay,
+	onScrubDay,
 }: ActivityHeatmapGridProps) {
 	const { t, i18n } = useTranslation("shell");
 	const [focusedKey, setFocusedKey] = useState<string | null>(null);
@@ -81,6 +84,15 @@ export function ActivityHeatmapGrid({
 		else if (event.target !== event.currentTarget) setPreview(null);
 	};
 
+	const scrub = useHeatmapScrub({
+		onScrubDay,
+		onHold: (anchor) => {
+			const cell = cellsByKey.get(anchor.dataset.date ?? "")?.cell;
+			if (cell) setPreview({ cell, anchor });
+		},
+		onRelease: () => setPreview(null),
+	});
+
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		const cell = cellFromEvent(event);
 		if (!cell) return;
@@ -122,8 +134,8 @@ export function ActivityHeatmapGrid({
 					gridTemplateColumns: `auto repeat(${weeks.length}, var(--activity-heatmap-cell))`,
 				}}
 				onKeyDown={handleKeyDown}
-				onPointerOver={showPreview}
-				onPointerLeave={() => setPreview(null)}
+				onPointerMove={scrub.scrubTo}
+				onPointerLeave={scrub.endScrub}
 				onFocus={(event) => {
 					showPreview(event);
 					const cell = cellFromEvent(event);
@@ -138,6 +150,7 @@ export function ActivityHeatmapGrid({
 					if (cell && cell.count > 0) onSelectDay(cell.dateKey);
 				}}
 			>
+				<span ref={scrub.attachCursor} className="activityHeatmapCursor" aria-hidden="true" />
 				<div className="activityHeatmapRow" aria-hidden="true">
 					<span />
 					{weeks.map((week) => (

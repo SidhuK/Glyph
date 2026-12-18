@@ -28,6 +28,7 @@ interface MainTabsBreadcrumbsProps {
 	onLoadBreadcrumbDir: (dirPath: string) => Promise<void>;
 	onOpenBreadcrumbFile: (relPath: string) => Promise<void>;
 	onRenameFile: (path: string, nextName: string) => Promise<string | null>;
+	activeTabRenamedFrom?: string;
 }
 
 type BreadcrumbDisplayItem =
@@ -106,6 +107,7 @@ export function MainTabsBreadcrumbs({
 	onLoadBreadcrumbDir,
 	onOpenBreadcrumbFile,
 	onRenameFile,
+	activeTabRenamedFrom,
 }: MainTabsBreadcrumbsProps) {
 	const { t } = useTranslation("shell");
 	const [openBreadcrumbMenuKey, setOpenBreadcrumbMenuKey] = useState<string | null>(null);
@@ -183,7 +185,7 @@ export function MainTabsBreadcrumbs({
 
 				return (
 					<span
-						key={part.path}
+						key={isCurrent ? "breadcrumb-current" : part.path}
 						className="mainTabsBreadcrumbItem"
 						data-current={isCurrent ? "true" : undefined}
 					>
@@ -203,6 +205,7 @@ export function MainTabsBreadcrumbs({
 						{isCurrent && isMarkdownPath(part.path) ? (
 							<ActiveFileTitle
 								path={part.path}
+								renamedFrom={activeTabRenamedFrom}
 								onRenameFile={onRenameFile}
 								onContextMenu={(event) => handleBreadcrumbContextMenu(event, part)}
 							/>

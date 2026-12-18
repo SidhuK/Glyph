@@ -276,3 +276,28 @@
 	opacity: 0.35;
 	cursor: default;
 }
+
+.tasksQuickAddToolbar .tasksQuickAddChip {
+	transform-origin: left center;
+}
+
+.tasksQuickAddChipButton > span {
+	display: inline-block;
+}
+
+.tasksQuickAddToken {
+	animation: tasks-quick-add-token-snap 260ms var(--ease-out-quint);
+}
+
+@keyframes tasks-quick-add-token-snap {
+	from {
+		background: color-mix(in srgb, var(--tasks-quick-add-token) 42%, transparent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--tasks-quick-add-token) 24%, transparent);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tasksQuickAddToken {
+		animation: none;
+	}
+}

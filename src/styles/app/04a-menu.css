@@ -277,14 +277,45 @@ svg.glyphMenuItemIcon {
 	user-select: none;
 	transform-origin: var(--transform-origin);
 	transition:
-		opacity 120ms ease,
-		transform 120ms ease;
+		opacity 100ms ease-out,
+		transform 100ms ease-out;
 }
 
-.glyphTooltip[data-starting-style],
+.glyphTooltip[data-starting-style] {
+	opacity: 0;
+	transform: scale(0.97);
+}
+
 .glyphTooltip[data-ending-style] {
 	opacity: 0;
-	transform: scale(0.96);
+	transition: opacity 60ms linear;
+}
+
+.glyphTooltipPositioner[data-anchor-hidden] {
+	visibility: hidden;
+}
+
+.glyphTooltip[data-keycaps="true"] {
+	height: 20px;
+	padding: 0 2px;
+	border-radius: 5px;
+	background: var(--floating-surface-bg);
+	color: var(--text-secondary);
+	transition: opacity 140ms ease;
+}
+
+.glyphTooltip[data-keycaps="true"] .glyphTooltipKeys {
+	margin-right: 0;
+}
+
+.glyphTooltip[data-keycaps="true"] .glyphTooltipKey {
+	border-color: var(--border-default);
+	box-shadow: 0 1.5px 0 var(--border-strong);
+	color: var(--text-secondary);
+}
+
+.glyphTooltip[data-keycaps="true"][data-starting-style] {
+	transform: none;
 }
 
 .glyphTooltip[data-instant] {

@@ -1,5 +1,6 @@
 import { memo, useId, useState } from "react";
 import type { TOCHeading } from "./hooks/useTableOfContents";
+import type { CssVars } from "@/lib/utils";
 
 const MIN_HEADINGS = 2;
 
@@ -11,6 +12,10 @@ const DASH_WIDTHS: Record<number, number> = {
 	5: 5,
 	6: 4,
 };
+
+function dashStyle(level: number): CssVars<"--toc-dash-width"> {
+	return { "--toc-dash-width": `${String(DASH_WIDTHS[level] ?? 6)}px` };
+}
 
 const OUTLINE_INDENT: Record<number, number> = {
 	1: 0,
@@ -88,7 +93,7 @@ export const FloatingTOC = memo(function FloatingTOC({
 						aria-describedby={heading.id === previewHeadingId ? panelId : undefined}
 						aria-label={heading.text}
 					>
-						<span className="floatingTocDash" style={{ width: DASH_WIDTHS[heading.level] ?? 6 }} />
+						<span className="floatingTocDash" style={dashStyle(heading.level)} />
 					</button>
 				))}
 			</nav>

@@ -26,6 +26,7 @@ import {
 	formatDatabaseDateTime,
 } from "../../lib/database/config";
 import type { DatabaseColumn, DatabaseRow, DatabaseSort } from "../../lib/database/types";
+import { tiltDraggedCard } from "../../lib/dragTilt";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { showNativeContextMenu } from "../../lib/nativeContextMenu";
 import {
@@ -352,7 +353,7 @@ export function DatabaseBoard({
 					</div>
 				</m.div>
 			) : (
-				<DragDropProvider onDragEnd={handleDragEnd}>
+				<DragDropProvider onDragMove={tiltDraggedCard} onDragEnd={handleDragEnd}>
 					<div
 						ref={setBoardScrollElement}
 						className="databaseBoardHorizontal"

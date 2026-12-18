@@ -877,3 +877,35 @@ button.notePropertyTagAdd {
 		padding-block: 6px;
 	}
 }
+
+.propertyValueRoll {
+	position: relative;
+	display: inline-flex;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.propertyValueRoll > span {
+	display: block;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.propertyValueTextIcon[data-status-changed="true"] {
+	animation: status-icon-roll var(--duration-spring-bouncy) var(--ease-spring-bouncy);
+}
+
+@keyframes status-icon-roll {
+	from {
+		opacity: 0.4;
+		transform: rotate(-90deg) scale(0.7);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.propertyValueTextIcon[data-status-changed="true"] {
+		animation: none;
+	}
+}

@@ -389,7 +389,8 @@
 		"deleteFolder": "Supprimer le dossier",
 		"copyDeeplink": "Copier le lien profond",
 		"deeplinkCopied": "Lien profond copié.",
-		"deeplinkCopyFailed": "Impossible de copier le lien profond"
+		"deeplinkCopyFailed": "Impossible de copier le lien profond",
+		"invalidName": "Un nom ne peut pas contenir « / »."
 	},
 	"deeplink": {
 		"openFailed": "Impossible d’ouvrir le lien",

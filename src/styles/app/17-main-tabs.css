@@ -338,6 +338,53 @@
 	min-width: 0;
 }
 
+.mainTabWrap[data-entering] {
+	overflow: hidden;
+	animation: main-tab-grow var(--duration-spring-smooth) var(--ease-spring-smooth) backwards;
+}
+
+.mainTabWrap[data-entering] .mainTab {
+	animation: main-tab-fade-in 120ms ease-out backwards;
+}
+
+.mainTabWrap[data-entering] .mainTabLabel {
+	animation: main-tab-fade-in 160ms ease-out 40ms backwards;
+}
+
+@keyframes main-tab-grow {
+	from {
+		width: 0;
+		margin-right: -5px;
+	}
+}
+
+@keyframes main-tab-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.morphText {
+	display: inline-flex;
+	max-width: 100%;
+	vertical-align: bottom;
+}
+
+.morphTextChars {
+	position: relative;
+	display: inline-flex;
+	white-space: pre;
+}
+
+.morphTextChar {
+	display: inline-block;
+	white-space: pre;
+}
+
+.morphTextFade {
+	animation: main-tab-fade-in 150ms ease-out;
+}
+
 .mainTabWrap[data-dragging="true"]:not([data-dnd-placeholder]),
 .mainTabWrap[data-dnd-dragging]:not([data-dnd-placeholder]) {
 	z-index: 2;
@@ -422,17 +469,7 @@
 	transform: scale(0.96);
 }
 
-@keyframes main-tab-zoom-in {
-	from {
-		transform: scale(0.92);
-	}
-	to {
-		transform: scale(1);
-	}
-}
-
 .mainTab.is-active {
-	animation: main-tab-zoom-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
 	background: var(--bg-primary);
 	border-color: color-mix(in srgb, var(--border-light) 60%, transparent);
 	color: var(--text-primary);
@@ -490,6 +527,8 @@ button.mainTabClose {
 }
 
 .mainTabPin {
+	display: inline-grid;
+	place-items: center;
 	opacity: 0.82;
 	color: var(--text-secondary);
 }
@@ -503,21 +542,26 @@ button.mainTabClose {
 
 .mainTabPin > .mainTabPinIcon {
 	display: block;
+	grid-area: 1 / 1;
 	width: 14px;
 	height: 14px;
-	flex: 0 0 auto;
+	transition:
+		opacity var(--duration-spring-snappy) var(--ease-spring-smooth),
+		transform var(--duration-spring-snappy) var(--ease-spring-smooth),
+		filter var(--duration-spring-snappy) var(--ease-spring-smooth);
 }
 
-.mainTabPin > .mainTabPinIconUnpin {
-	display: none;
-}
-
+.mainTabPin > .mainTabPinIconUnpin,
 .mainTabPin:hover > .mainTabPinIconPinned {
-	display: none;
+	opacity: 0;
+	transform: scale(0.25);
+	filter: blur(4px);
 }
 
 .mainTabPin:hover > .mainTabPinIconUnpin {
-	display: block;
+	opacity: 1;
+	transform: none;
+	filter: none;
 }
 
 .mainTabPin:hover {
@@ -595,5 +639,19 @@ button.mainTabClose {
 
 	.mainTabPin:hover {
 		transform: translateY(-50%);
+	}
+
+	.mainTabWrap[data-entering],
+	.mainTabWrap[data-entering] .mainTab,
+	.mainTabWrap[data-entering] .mainTabLabel {
+		animation: none;
+	}
+
+	.mainTabPin > .mainTabPinIcon,
+	.mainTabPin:hover > .mainTabPinIconPinned,
+	.mainTabPin > .mainTabPinIconUnpin {
+		transform: none;
+		filter: none;
+		transition: opacity 150ms ease;
 	}
 }
