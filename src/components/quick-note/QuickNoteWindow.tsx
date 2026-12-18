@@ -86,7 +86,7 @@ export function QuickNoteWindow() {
 	const [taskContentElement, setTaskContentElement] = useState<HTMLDivElement | null>(null);
 	const editorRef = useRef<Editor | null>(null);
 	const rootRef = useRef<HTMLDivElement | null>(null);
-	const tuckingRef = useRef(false);
+	const tuckRef = useRef<AbortController | null>(null);
 	const unsubscribeRef = useRef<(() => void) | null>(null);
 	const hideWindow = useMutation({ mutationFn: () => invoke("hide_quick_note_window") });
 	const shortcutsRef = useRef({
@@ -198,10 +198,11 @@ export function QuickNoteWindow() {
 			confirmSaved(path);
 			void emitTo("main", "app:open_note", { path }).catch(() => {});
 			const root = rootRef.current;
-			tuckingRef.current = true;
-			void tuckAwayQuickNote(root).then(() => {
-				if (!tuckingRef.current) return;
-				tuckingRef.current = false;
+			const tuck = new AbortController();
+			tuckRef.current = tuck;
+			void tuckAwayQuickNote(root, tuck.signal).then(() => {
+				if (tuck.signal.aborted) return;
+				tuckRef.current = null;
 				hideWindow.mutate(undefined, { onSettled: () => resetQuickNoteTuck(root) });
 			});
 			if (focusTimerRef.current !== null) {
@@ -280,8 +281,9 @@ export function QuickNoteWindow() {
 	}, []);
 
 	const interruptTuck = () => {
-		if (!tuckingRef.current) return;
-		tuckingRef.current = false;
+		if (!tuckRef.current) return;
+		tuckRef.current.abort();
+		tuckRef.current = null;
 		resetQuickNoteTuck(rootRef.current);
 	};
 

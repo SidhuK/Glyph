@@ -19,7 +19,10 @@ function finished(animation: Animation): Promise<void> {
 	);
 }
 
-export async function tuckAwayQuickNote(root: HTMLElement | null): Promise<void> {
+export async function tuckAwayQuickNote(
+	root: HTMLElement | null,
+	signal: AbortSignal,
+): Promise<void> {
 	if (!root || typeof root.animate !== "function" || prefersReducedMotion()) return;
 	const contentOut = { duration: CONTENT_OUT_MS, easing: "ease-out", fill: "forwards" } as const;
 	const content = root.querySelectorAll(".quickNoteEditorArea, .quickNoteFooter");
@@ -27,6 +30,7 @@ export async function tuckAwayQuickNote(root: HTMLElement | null): Promise<void>
 		element.animate(CONTENT_OUT, contentOut),
 	);
 	await Promise.all(contentAnimations.map(finished));
+	if (signal.aborted) return;
 	const check = root.querySelector(".quickNoteSavedCheck");
 	const checkPath = check?.querySelector("path");
 	check?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CHECK_IN_MS, fill: "forwards" });
@@ -50,6 +54,7 @@ export async function tuckAwayQuickNote(root: HTMLElement | null): Promise<void>
 			}),
 		);
 	}
+	if (signal.aborted) return;
 	await finished(
 		root.animate(
 			[
