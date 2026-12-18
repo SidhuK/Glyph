@@ -363,11 +363,16 @@ interface WindowRoot {
 // Each window imports only its own root so floating windows skip the main app shell and editor.
 async function loadWindowRoot(): Promise<WindowRoot> {
 	if (isQuickNoteWindow) {
-		const { QuickNoteWindow } = await import("./components/quick-note/QuickNoteWindow");
+		const [{ QuickNoteWindow }, { LazyMotion, domMax }] = await Promise.all([
+			import("./components/quick-note/QuickNoteWindow"),
+			import("motion/react"),
+		]);
 		return {
 			node: (
 				<QueryClientProvider client={queryClient}>
-					<QuickNoteWindow />
+					<LazyMotion features={domMax}>
+						<QuickNoteWindow />
+					</LazyMotion>
 				</QueryClientProvider>
 			),
 			settings: null,

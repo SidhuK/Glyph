@@ -3,7 +3,7 @@ import { PointerActivationConstraints } from "@dnd-kit/dom";
 import { PointerSensor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Cancel01Icon, PinIcon, PinOffIcon } from "@hugeicons/core-free-icons";
-import { m, useReducedMotion } from "motion/react";
+import { m, useIsPresent, useReducedMotion } from "motion/react";
 import { memo, useCallback, useState } from "react";
 import type { AnimationEvent, MouseEvent, MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -108,6 +108,7 @@ export const TabItem = memo(function TabItem({
 		tab.kind === "blank" || (tab.target && isPathSpecial(tab.target))
 			? label
 			: (tab.target ?? label);
+	const isPresent = useIsPresent();
 	const contentExit = reduceMotion ? undefined : { opacity: 0, transition: CONTENT_FADE };
 
 	return (
@@ -118,6 +119,7 @@ export const TabItem = memo(function TabItem({
 			data-dragging={isDragging ? "true" : undefined}
 			data-drop-target={isDropTarget ? "true" : undefined}
 			data-entering={isEntering ? "true" : undefined}
+			inert={!isPresent || undefined}
 			onAnimationEnd={handleAnimationEnd}
 			exit={
 				reduceMotion

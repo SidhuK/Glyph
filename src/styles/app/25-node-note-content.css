@@ -1190,6 +1190,7 @@
 
 .tiptapContentInline ul[data-type="taskList"] > li[data-status="-"] > label::after {
 	mask-image: var(--task-cancel-mask);
+	clip-path: inset(0);
 	opacity: 1;
 	transform: translate(-50%, -50%) scale(0.8);
 }

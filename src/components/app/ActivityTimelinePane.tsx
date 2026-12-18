@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useReducedMotion } from "motion/react";
-import { memo, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace, useUILayoutContext } from "../../contexts";
 import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
@@ -56,20 +56,24 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	const virtualRows = useActivityRows(feedDays, kind === "all" ? undefined : feedNotes);
 	const { rowVirtualizer, virtualItems } = useActivityVirtualization(paneElement, virtualRows);
 
-	const scrubToDay = (dateKey: string | null) => {
-		paneElement?.querySelector("[data-scrubbed]")?.removeAttribute("data-scrubbed");
-		if (!dateKey || !paneElement) return;
-		const index = virtualRows.findIndex(
-			(row) => row.kind === "header" && row.day.dateKey <= dateKey,
-		);
-		const row = virtualRows[index];
-		const offset = rowVirtualizer.getOffsetForIndex(index, "center");
-		if (!row || row.kind !== "header" || !offset) return;
-		paneElement.scrollTo({ top: offset[0], behavior: shouldReduceMotion ? "auto" : "smooth" });
-		paneElement
-			.querySelector(`[data-day-key="${row.day.dateKey}"]`)
-			?.setAttribute("data-scrubbed", "true");
-	};
+	const scrubToDay = useCallback(
+		(dateKey: string | null) => {
+			paneElement?.querySelector("[data-scrubbed]")?.removeAttribute("data-scrubbed");
+			if (!dateKey || !paneElement) return;
+			const index = virtualRows.findIndex(
+				(row) => row.kind === "header" && row.day.dateKey <= dateKey,
+			);
+			const row = virtualRows[index];
+			if (!row || row.kind !== "header") return;
+			const offset = rowVirtualizer.getOffsetForIndex(index, "center");
+			if (!offset) return;
+			paneElement.scrollTo({ top: offset[0], behavior: shouldReduceMotion ? "auto" : "smooth" });
+			paneElement
+				.querySelector(`[data-day-key="${row.day.dateKey}"]`)
+				?.setAttribute("data-scrubbed", "true");
+		},
+		[paneElement, rowVirtualizer, shouldReduceMotion, virtualRows],
+	);
 
 	useVirtualLoadMore({
 		hasMore,

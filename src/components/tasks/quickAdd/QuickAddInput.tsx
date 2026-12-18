@@ -29,7 +29,7 @@ function mirrorSegments(value: string, tokens: readonly QuickAddToken[]): Mirror
 		if (token.start > cursor) {
 			segments.push({ key: `text:${cursor}`, text: value.slice(cursor, token.start), kind: null });
 		}
-		const identity = `${token.kind}:${token.value}`;
+		const identity = token.kind;
 		const occurrence = seen.get(identity) ?? 0;
 		seen.set(identity, occurrence + 1);
 		segments.push({

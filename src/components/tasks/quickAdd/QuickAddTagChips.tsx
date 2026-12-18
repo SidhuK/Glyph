@@ -55,12 +55,7 @@ export function QuickAddTagChips({ spaceTags, tags, onAdd, onRemove }: QuickAddT
 			</span>
 			<AnimatePresence initial={false} mode="popLayout">
 				{tags.map((token) => (
-					<m.span
-						key={token.value.toLowerCase()}
-						className="tasksQuickAddChip"
-						data-kind="tag"
-						{...chipMotion}
-					>
+					<m.span key={token.start} className="tasksQuickAddChip" data-kind="tag" {...chipMotion}>
 						<span className="tasksQuickAddChipLabel">{formatTagLabel(token.value)}</span>
 						<QuickAddChipRemove label={token.value} onRemove={() => onRemove(token)} />
 					</m.span>

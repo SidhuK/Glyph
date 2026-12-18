@@ -22,15 +22,6 @@ interface InlineRenameInputProps {
 	onCancel: () => void;
 }
 
-function baseNameLength(value: string): number {
-	const dot = value.lastIndexOf(".");
-	return dot > 0 ? dot : value.length;
-}
-
-function selectBaseName(input: HTMLInputElement) {
-	input.setSelectionRange(0, baseNameLength(input.value));
-}
-
 function stopEvent(event: { preventDefault: () => void; stopPropagation: () => void }) {
 	event.preventDefault();
 	event.stopPropagation();
@@ -52,7 +43,7 @@ export function InlineRenameInput({
 	const focusInput = useCallback((input: HTMLInputElement | null) => {
 		if (!input) return;
 		input.focus();
-		selectBaseName(input);
+		input.select();
 	}, []);
 
 	const rejectName = (input: HTMLInputElement) => {
@@ -85,7 +76,7 @@ export function InlineRenameInput({
 				spellCheck={false}
 				aria-invalid={invalid || undefined}
 				data-sweeping={sweeping ? "true" : undefined}
-				onFocus={(event) => selectBaseName(event.currentTarget)}
+				onFocus={(event) => event.currentTarget.select()}
 				onChange={(event) => {
 					setValue(event.target.value);
 					setSweeping(false);
@@ -93,10 +84,9 @@ export function InlineRenameInput({
 				}}
 				onMouseDown={containPointerEvents ? stopEvent : undefined}
 				onClick={containPointerEvents ? stopEvent : undefined}
-				onBlur={() => {
+				onBlur={(event) => {
 					if (nameIsInvalid) {
-						submittedRef.current = true;
-						onCancel();
+						rejectName(event.currentTarget);
 						return;
 					}
 					void commit();
@@ -125,7 +115,7 @@ export function InlineRenameInput({
 					aria-hidden="true"
 					onAnimationEnd={() => setSweeping(false)}
 				>
-					{value.slice(0, baseNameLength(value))}
+					{value}
 				</span>
 			) : null}
 			{invalid ? (

@@ -86,6 +86,7 @@ export function QuickNoteWindow() {
 	const [taskContentElement, setTaskContentElement] = useState<HTMLDivElement | null>(null);
 	const editorRef = useRef<Editor | null>(null);
 	const rootRef = useRef<HTMLDivElement | null>(null);
+	const tuckingRef = useRef(false);
 	const unsubscribeRef = useRef<(() => void) | null>(null);
 	const hideWindow = useMutation({ mutationFn: () => invoke("hide_quick_note_window") });
 	const shortcutsRef = useRef({
@@ -197,7 +198,10 @@ export function QuickNoteWindow() {
 			confirmSaved(path);
 			void emitTo("main", "app:open_note", { path }).catch(() => {});
 			const root = rootRef.current;
+			tuckingRef.current = true;
 			void tuckAwayQuickNote(root).then(() => {
+				if (!tuckingRef.current) return;
+				tuckingRef.current = false;
 				hideWindow.mutate(undefined, { onSettled: () => resetQuickNoteTuck(root) });
 			});
 			if (focusTimerRef.current !== null) {
@@ -275,11 +279,19 @@ export function QuickNoteWindow() {
 		}
 	}, []);
 
+	const interruptTuck = () => {
+		if (!tuckingRef.current) return;
+		tuckingRef.current = false;
+		resetQuickNoteTuck(rootRef.current);
+	};
+
 	return (
 		<div
 			ref={rootRef}
 			className="quickNoteRoot"
 			data-window-focused={windowFocused ? "true" : "false"}
+			onKeyDownCapture={interruptTuck}
+			onPointerDownCapture={interruptTuck}
 			onKeyDown={(event) => {
 				if (!event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
 				const nextKind = KIND_BY_KEY.get(event.key);
