@@ -1,5 +1,7 @@
 import { parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
+import { recordFlight } from "../../lib/flight";
+import { isPointerActivation } from "../../lib/motionPreferences";
 import type { TaskDatePreset } from "./taskDatePickerModel";
 
 interface TaskDatePresetRowProps {
@@ -51,7 +53,12 @@ export function TaskDatePresetRow({
 			onPointerMove={() => {
 				if (!active) onHover();
 			}}
-			onClick={onSelect}
+			onClick={(event) => {
+				if (isPointerActivation(event)) {
+					recordFlight("datePick", event.currentTarget.querySelector(".glyphMenuItemTrailing"));
+				}
+				onSelect();
+			}}
 		>
 			<span className="glyphMenuItemLabel">{label}</span>
 			<span className="glyphMenuItemTrailing">{trailing}</span>

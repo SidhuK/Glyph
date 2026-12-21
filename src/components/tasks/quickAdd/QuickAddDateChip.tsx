@@ -1,11 +1,14 @@
 import { parseISO } from "date-fns";
+import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
+import { landDatePick } from "@/lib/flight";
 import { useTranslation } from "react-i18next";
 import { TaskDatePicker } from "@/components/taskDatePicker/TaskDatePicker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/popover";
 import { dueTone } from "../model/taskDates";
 import { useDueLabel } from "../row/TaskDateChip";
 import { QuickAddChipRemove } from "./QuickAddChipRemove";
+import { useQuickAddChipMotion } from "./useQuickAddChipMotion";
 
 function CalendarDayIcon({ day }: { day: number | null }) {
 	return (
@@ -35,13 +38,19 @@ export function QuickAddDateChip({
 	const { t } = useTranslation("shell");
 	const dueLabel = useDueLabel(today);
 	const [open, setOpen] = useState(false);
+	const chipMotion = useQuickAddChipMotion();
 	const label = due ? dueLabel(due) : t("tasks.quickAdd.date");
 	const choose = (next: string | null) => {
 		setOpen(false);
 		onChange(next);
 	};
 	return (
-		<span className="tasksQuickAddChip" data-tone={due ? dueTone(due, today) : undefined}>
+		<m.span
+			layout="position"
+			transition={chipMotion.transition}
+			className="tasksQuickAddChip"
+			data-tone={due ? dueTone(due, today) : undefined}
+		>
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger
 					render={
@@ -53,7 +62,11 @@ export function QuickAddDateChip({
 					}
 				>
 					<CalendarDayIcon day={due ? parseISO(due).getDate() : null} />
-					<span>{label}</span>
+					<AnimatePresence initial={false} mode="popLayout">
+						<m.span key={label} ref={landDatePick} {...chipMotion} layout={false}>
+							{label}
+						</m.span>
+					</AnimatePresence>
 				</PopoverTrigger>
 				<PopoverContent align="start" sideOffset={6} className="tasksPopover">
 					<TaskDatePicker
@@ -64,6 +77,6 @@ export function QuickAddDateChip({
 				</PopoverContent>
 			</Popover>
 			{due ? <QuickAddChipRemove label={label} onRemove={() => onChange(null)} /> : null}
-		</span>
+		</m.span>
 	);
 }

@@ -415,3 +415,130 @@
 	text-align: center;
 	font-style: italic;
 }
+
+.fileTreeRow[data-file-tree-kind="dir"] {
+	position: relative;
+}
+
+.fileTreeRow[data-file-tree-kind="dir"]::after {
+	content: "";
+	position: absolute;
+	right: 8px;
+	bottom: 1px;
+	left: 8px;
+	height: 1.5px;
+	border-radius: 1px;
+	background: var(--interactive-accent);
+	opacity: 0;
+	transform: scaleX(0);
+	transform-origin: left center;
+	pointer-events: none;
+}
+
+.fileTreeRow[data-arming="true"]::after {
+	opacity: 1;
+	transform: scaleX(1);
+	transition:
+		transform 600ms linear,
+		opacity 120ms ease;
+}
+
+.fileTreeRow[data-arming="true"] .fileTreeFolderIcon {
+	color: var(--interactive-accent);
+	transition: color 120ms ease;
+}
+
+.fileTreeRow[data-drop-flash="true"] {
+	animation: file-tree-drop-flash 300ms ease-out;
+}
+
+@keyframes file-tree-drop-flash {
+	from {
+		background: color-mix(in srgb, var(--interactive-accent) 24%, transparent);
+		color: var(--text-primary);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fileTreeRow[data-arming="true"]::after {
+		opacity: 0;
+		transition: transform 600ms linear;
+	}
+
+	.fileTreeRow[data-drop-flash="true"] {
+		animation-duration: 1ms;
+	}
+}
+
+.inlineRenameField {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+}
+
+.inlineRenameField > input {
+	flex: 1;
+	min-width: 0;
+}
+
+.inlineRenameField > input[aria-invalid="true"] {
+	box-shadow: 0 0 0 1px var(--text-error);
+}
+
+.inlineRenameSweep {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	height: 1.25em;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+	color: transparent;
+	font: inherit;
+	line-height: 1.25em;
+	white-space: pre;
+	pointer-events: none;
+	translate: 0 -50%;
+	animation: inline-rename-sweep 140ms ease-out;
+}
+
+@keyframes inline-rename-sweep {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.inlineRenameField > input[data-sweeping="true"]::selection {
+		background: transparent;
+	}
+}
+
+:is(.fileTreeItem, .folioNoteListItem):has(.inlineRenameError) {
+	position: relative;
+	z-index: 1;
+}
+
+.inlineRenameError {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: -3px;
+	z-index: 5;
+	padding: 5px 8px;
+	border-radius: var(--radius-md);
+	background: var(--floating-surface-bg);
+	box-shadow: var(--floating-surface-shadow);
+	color: var(--text-error);
+	font-size: var(--text-2xs);
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.inlineRenameSweep {
+		display: none;
+	}
+}

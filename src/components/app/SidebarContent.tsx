@@ -42,6 +42,7 @@ import { SIDEBAR_ITEM_ICONS } from "./sidebarItemIcons";
 import { PinnedFilesPane, RecentFilesPane } from "./RecentFilesPane";
 import { SidebarCreateMenu, enabledPeriodItems } from "./SidebarCreateMenu";
 import { type SidebarView, type SidebarViewKind, SidebarViewStrip } from "./SidebarViewStrip";
+import { useSidebarPaneSlide } from "./useSidebarPaneSlide";
 import { SidebarCalendar } from "./calendar/SidebarCalendar";
 import type { OpenPeriodNoteAtDate } from "./calendar/useCalendarView";
 
@@ -435,6 +436,7 @@ export const SidebarContent = memo(function SidebarContent({
 		},
 		[activeSidebarView.kind, ensureTagsFresh, folioMode, handleSelectFolioFolder, onSelectDir],
 	);
+	const sidebarPaneSlide = useSidebarPaneSlide(activeSidebarView, sidebarFolderTabs);
 	const handleSelectSidebarFolder = useCallback(
 		(folderPath: string) => {
 			if (!sidebarFolderTabs.includes(folderPath)) return;
@@ -735,8 +737,14 @@ export const SidebarContent = memo(function SidebarContent({
 							onSortModeChange={(sortMode) => {
 								void fileTreeSort.setSortMode(sortMode);
 							}}
-							onSelectView={handleSidebarViewChange}
-							onSelectFolder={handleSelectSidebarFolder}
+							onSelectView={(nextView) => {
+								sidebarPaneSlide.slideTo({ kind: nextView });
+								handleSidebarViewChange(nextView);
+							}}
+							onSelectFolder={(folderPath) => {
+								sidebarPaneSlide.slideTo({ kind: "folder", path: folderPath });
+								handleSelectSidebarFolder(folderPath);
+							}}
 							onFolderContextMenu={handleFolderTabContextMenu}
 							onExpandAllDirs={() => {
 								void onExpandAllDirs();
@@ -744,7 +752,7 @@ export const SidebarContent = memo(function SidebarContent({
 							onCollapseAllDirs={onCollapseAllDirs}
 						/>
 					</div>
-					<div className="sidebarViewContent">
+					<div className="sidebarViewContent" ref={sidebarPaneSlide.paneRef}>
 						<Activity
 							mode={
 								activeSidebarView.kind === "files" || activeSidebarView.kind === "folder"

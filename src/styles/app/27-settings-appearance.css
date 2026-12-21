@@ -181,3 +181,22 @@
 		transition: none;
 	}
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+	animation: theme-spread 480ms var(--ease-in-out-strong);
+}
+
+@keyframes theme-spread {
+	from {
+		clip-path: circle(0 at var(--theme-spread-x) var(--theme-spread-y));
+	}
+	to {
+		clip-path: circle(var(--theme-spread-r) at var(--theme-spread-x) var(--theme-spread-y));
+	}
+}

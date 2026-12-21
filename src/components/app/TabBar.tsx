@@ -1,12 +1,7 @@
-import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { PointerActivationConstraints } from "@dnd-kit/dom";
-import { type DragEndEvent, PointerSensor, useDragDropMonitor } from "@dnd-kit/react";
-import { useSortable } from "@dnd-kit/react/sortable";
-import { Cancel01Icon, PinIcon, PinOffIcon } from "@hugeicons/core-free-icons";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent, MutableRefObject } from "react";
+import { type DragEndEvent, useDragDropMonitor } from "@dnd-kit/react";
+import { AnimatePresence } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHoverPrefetch } from "../../hooks/useHoverPrefetch";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { Tooltip } from "../ui/Tooltip";
 import { ACTIVITY_TIMELINE_TAB_ID, INBOX_TAB_ID, ARCHIVE_TAB_ID } from "../../lib/activityTimeline";
@@ -18,8 +13,8 @@ import { TASKS_TAB_ID } from "../../lib/tasks";
 import type { FsEntry } from "../../lib/tauri";
 import { displayNameFromPath } from "../../utils/path";
 import { onWindowDragMouseDown } from "../../utils/window";
-import { isPathSpecial, MainTabsBreadcrumbs } from "./MainTabsBreadcrumbs";
-import { MAIN_TAB_DND_TYPE } from "./splitEditorDnd";
+import { MainTabsBreadcrumbs } from "./MainTabsBreadcrumbs";
+import { TabItem } from "./TabItem";
 import { TabOverflowMenu } from "./TabOverflowMenu";
 import type { WorkspaceTab } from "./useTabManager";
 
@@ -48,11 +43,6 @@ interface TabBarProps {
 	onReorder: (fromTabId: string, toTabId: string) => void;
 }
 
-const MAIN_TAB_SENSORS = [
-	PointerSensor.configure({
-		activationConstraints: [new PointerActivationConstraints.Distance({ value: 5 })],
-	}),
-];
 const DRAG_CLICK_SUPPRESSION_DELAY_MS = 100;
 
 export function TabBar({
@@ -82,6 +72,15 @@ export function TabBar({
 	const { t } = useTranslation("shell");
 	const { getBinding } = useShortcutBindings();
 	const [tabsOverflow, setTabsOverflow] = useState(false);
+	const tabIdsKey = tabs.map((tab) => tab.id).join("\0");
+	const [seenTabIds, setSeenTabIds] = useState(tabIdsKey);
+	const [newTabId, setNewTabId] = useState<string | null>(null);
+	if (seenTabIds !== tabIdsKey) {
+		const previousIds = new Set(seenTabIds.split("\0"));
+		const addedIds = tabs.filter((tab) => !previousIds.has(tab.id)).map((tab) => tab.id);
+		setSeenTabIds(tabIdsKey);
+		setNewTabId(addedIds.length === 1 ? (addedIds[0] ?? null) : null);
+	}
 	const suppressClickRef = useRef(false);
 	const suppressClickResetTimerRef = useRef<number | null>(null);
 	useEffect(() => {
@@ -205,26 +204,30 @@ export function TabBar({
 					onLoadBreadcrumbDir={onLoadBreadcrumbDir}
 					onOpenBreadcrumbFile={onOpenBreadcrumbFile}
 					onRenameFile={onRenameFile}
+					activeTabRenamedFrom={tabs.find((tab) => tab.id === activeTabId)?.renamedFrom}
 				/>
 				{tabs.length > 1 || tabs[0]?.isPinned ? (
 					<div className="mainTabsStrip">
 						<div className="mainTabsStripTabs" ref={measureTabsRef}>
-							{tabs.map((tab, index) => (
-								<TabItem
-									key={tab.id}
-									paneId={paneId}
-									tab={tab}
-									index={index}
-									label={tabLabel(tab)}
-									isActive={tab.id === activeTabId}
-									suppressClickRef={suppressClickRef}
-									onPrefetchTab={onPrefetchTab}
-									onSelectTab={onSelectTab}
-									onCloseTab={onCloseTab}
-									onToggleTabPinned={onToggleTabPinned}
-									onStartRenamePath={onStartRenamePath}
-								/>
-							))}
+							<AnimatePresence initial={false}>
+								{tabs.map((tab, index) => (
+									<TabItem
+										key={tab.id}
+										paneId={paneId}
+										tab={tab}
+										index={index}
+										label={tabLabel(tab)}
+										isActive={tab.id === activeTabId}
+										isNew={tab.id === newTabId}
+										suppressClickRef={suppressClickRef}
+										onPrefetchTab={onPrefetchTab}
+										onSelectTab={onSelectTab}
+										onCloseTab={onCloseTab}
+										onToggleTabPinned={onToggleTabPinned}
+										onStartRenamePath={onStartRenamePath}
+									/>
+								))}
+							</AnimatePresence>
 						</div>
 						<button
 							type="button"
@@ -251,130 +254,3 @@ export function TabBar({
 		</div>
 	);
 }
-
-const TabItem = memo(function TabItem({
-	paneId,
-	tab,
-	index,
-	label,
-	isActive,
-	suppressClickRef,
-	onSelectTab,
-	onPrefetchTab,
-	onCloseTab,
-	onToggleTabPinned,
-	onStartRenamePath,
-}: {
-	paneId: string;
-	tab: WorkspaceTab;
-	index: number;
-	label: string;
-	isActive: boolean;
-	suppressClickRef: MutableRefObject<boolean>;
-	onSelectTab: (tabId: string) => void;
-	onPrefetchTab: (target: string | null) => void;
-	onCloseTab: (tabId: string) => void;
-	onToggleTabPinned: (tabId: string) => void;
-	onStartRenamePath: (path: string) => void;
-}) {
-	const { t } = useTranslation("shell");
-	// Only accept tabs from this pane, so a tab dragged in from another pane
-	// falls through to the pane droppable and moves panes instead of sorting.
-	const { ref, handleRef, isDragging, isDropTarget } = useSortable({
-		id: tab.id,
-		index,
-		// Per-pane group: a single shared group would collide indices across panes.
-		group: `main-tabs:${paneId}`,
-		type: MAIN_TAB_DND_TYPE,
-		accept: (source) => source.data?.paneId === paneId,
-		sensors: MAIN_TAB_SENSORS,
-		data: { paneId, tabId: tab.id },
-		transition: { duration: 160, easing: "ease" },
-	});
-	const { cancelHoverPrefetch, hoverPrefetchProps } = useHoverPrefetch(() => {
-		onPrefetchTab(tab.target);
-	});
-	const handleSelect = useCallback(() => {
-		cancelHoverPrefetch();
-		if (suppressClickRef.current) {
-			suppressClickRef.current = false;
-			return;
-		}
-		onSelectTab(tab.id);
-	}, [cancelHoverPrefetch, onSelectTab, suppressClickRef, tab.id]);
-	const handleClose = useCallback(
-		(event: MouseEvent<HTMLButtonElement>) => {
-			event.stopPropagation();
-			onCloseTab(tab.id);
-		},
-		[onCloseTab, tab.id],
-	);
-	const handleUnpin = useCallback(
-		(event: MouseEvent<HTMLButtonElement>) => {
-			event.stopPropagation();
-			onToggleTabPinned(tab.id);
-		},
-		[onToggleTabPinned, tab.id],
-	);
-	const handleDoubleClick = useCallback(() => {
-		if (!tab.target || tab.kind === "blank" || isPathSpecial(tab.target)) return;
-		onStartRenamePath(tab.target);
-	}, [onStartRenamePath, tab.kind, tab.target]);
-
-	const title =
-		tab.kind === "blank"
-			? label
-			: tab.target && isPathSpecial(tab.target)
-				? label
-				: (tab.target ?? label);
-
-	return (
-		<div
-			ref={ref}
-			className="mainTabWrap"
-			data-pinned={tab.isPinned ? "true" : undefined}
-			data-dragging={isDragging ? "true" : undefined}
-			data-drop-target={isDropTarget ? "true" : undefined}
-		>
-			{tab.isPinned ? (
-				<button
-					type="button"
-					className="mainTabPin"
-					onClick={handleUnpin}
-					title={t("tabs.unpinNamed", { label })}
-					aria-label={t("tabs.unpinNamed", { label })}
-				>
-					<HugeiconsIcon icon={PinIcon} size={13} className="mainTabPinIcon mainTabPinIconPinned" />
-					<HugeiconsIcon
-						icon={PinOffIcon}
-						size={13}
-						className="mainTabPinIcon mainTabPinIconUnpin"
-					/>
-				</button>
-			) : (
-				<button
-					type="button"
-					className="mainTabClose"
-					onClick={handleClose}
-					aria-label={t("tabs.closeNamed", { label })}
-				>
-					<HugeiconsIcon icon={Cancel01Icon} size={13} aria-hidden="true" />
-				</button>
-			)}
-			<button
-				ref={handleRef}
-				type="button"
-				className={`mainTab ${isActive ? "is-active" : ""}`}
-				onClick={handleSelect}
-				{...hoverPrefetchProps}
-				onFocus={() => onPrefetchTab(tab.target)}
-				title={title}
-				onDoubleClick={handleDoubleClick}
-			>
-				<span className="mainTabText">
-					<span className="mainTabLabel">{label}</span>
-				</span>
-			</button>
-		</div>
-	);
-});

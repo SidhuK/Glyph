@@ -225,3 +225,36 @@
 	font-style: normal;
 	user-select: none;
 }
+
+.appearancePickerOption {
+	position: relative;
+	transition:
+		scale var(--duration-spring-snappy) var(--ease-spring-snappy),
+		background-color 100ms ease,
+		color 100ms ease;
+}
+
+.appearancePickerOption:hover {
+	z-index: 2;
+	scale: 1.18;
+}
+
+.appearancePickerOption:hover + .appearancePickerOption,
+.appearancePickerOption:has(+ .appearancePickerOption:hover) {
+	z-index: 1;
+	scale: 1.06;
+}
+
+.appearancePickerTriggerIcon {
+	display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.appearancePickerOption,
+	.appearancePickerOption:hover,
+	.appearancePickerOption:hover + .appearancePickerOption,
+	.appearancePickerOption:has(+ .appearancePickerOption:hover) {
+		scale: 1;
+		transition: none;
+	}
+}

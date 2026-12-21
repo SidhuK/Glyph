@@ -4,6 +4,7 @@ import {
 	type SuggestionProps,
 	exitSuggestion,
 } from "@tiptap/suggestion";
+import { prefersReducedMotion } from "../../../lib/motionPreferences";
 import { type MenuRowContent, renderMenuRow } from "../slash/renderSlashMenuItem";
 import { lockEditorScrollDuringSuggestion } from "../suggestionScroll";
 import { clampSuggestionIndex, nextSuggestionIndex } from "./suggestionEngine";
@@ -16,6 +17,8 @@ import {
 
 const MENU_PAD = 8;
 const MENU_GAP = 6;
+const MENU_HEIGHT_EASE_MS = 160;
+const MENU_HEIGHT_EASING = "cubic-bezier(0.26, 1, 0.5, 1)";
 // When a submenu is open, hovering another row waits this long before switching so a
 // diagonal pointer path toward the submenu can cross neighbouring rows without closing it.
 const SUBMENU_HOVER_SWITCH_DELAY_MS = 200;
@@ -68,6 +71,17 @@ function placeMenu(menu: HTMLElement, rect: DOMRect): SuggestionMenuBand {
 	menu.style.left = `${Math.max(MENU_PAD, Math.min(rect.left, maxLeft))}px`;
 	menu.style.top = `${placeBelow ? band.top : band.bottom - height}px`;
 	return band;
+}
+
+function easeMenuHeight(menu: HTMLElement, previousHeight: number): void {
+	const nextHeight = menu.offsetHeight;
+	if (!previousHeight || !nextHeight || previousHeight === nextHeight || prefersReducedMotion()) {
+		return;
+	}
+	menu.animate([{ height: `${previousHeight}px` }, { height: `${nextHeight}px` }], {
+		duration: MENU_HEIGHT_EASE_MS,
+		easing: MENU_HEIGHT_EASING,
+	});
 }
 
 export function createTipTapSuggestionMenu<T>({
@@ -161,6 +175,7 @@ export function createTipTapSuggestionMenu<T>({
 		closeSubmenu();
 		hoveredIndex = null;
 		selectedIndex = clampSuggestionIndex(selectedIndex, props.items.length);
+		const previousHeight = menu.style.display === "none" ? 0 : menu.offsetHeight;
 		menu.replaceChildren();
 		menu.style.display = props.items.length ? "" : "none";
 		for (const [index, item] of props.items.entries()) {
@@ -192,6 +207,7 @@ export function createTipTapSuggestionMenu<T>({
 		}
 		const rect = props.clientRect?.();
 		if (rect && props.items.length) menuBand = placeMenu(menu, rect);
+		easeMenuHeight(menu, previousHeight);
 	};
 
 	const createMenu = (props: SuggestionProps<T>) => {

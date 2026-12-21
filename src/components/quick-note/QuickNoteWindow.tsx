@@ -35,6 +35,7 @@ import {
 	createQuickNoteInFolder,
 	quickNotePath,
 } from "./quickNoteSave";
+import { resetQuickNoteTuck, tuckAwayQuickNote } from "./quickNoteTuckAway";
 import { useQuickNoteWindowFrame } from "./useQuickNoteWindowFrame";
 
 const SAVE_CONFIRMATION_MS = 1600;
@@ -84,6 +85,8 @@ export function QuickNoteWindow() {
 	const [taskAreaElement, setTaskAreaElement] = useState<HTMLDivElement | null>(null);
 	const [taskContentElement, setTaskContentElement] = useState<HTMLDivElement | null>(null);
 	const editorRef = useRef<Editor | null>(null);
+	const rootRef = useRef<HTMLDivElement | null>(null);
+	const tuckRef = useRef<AbortController | null>(null);
 	const unsubscribeRef = useRef<(() => void) | null>(null);
 	const hideWindow = useMutation({ mutationFn: () => invoke("hide_quick_note_window") });
 	const shortcutsRef = useRef({
@@ -194,6 +197,14 @@ export function QuickNoteWindow() {
 			setHasText(false);
 			confirmSaved(path);
 			void emitTo("main", "app:open_note", { path }).catch(() => {});
+			const root = rootRef.current;
+			const tuck = new AbortController();
+			tuckRef.current = tuck;
+			void tuckAwayQuickNote(root, tuck.signal).then(() => {
+				if (tuck.signal.aborted) return;
+				tuckRef.current = null;
+				hideWindow.mutate(undefined, { onSettled: () => resetQuickNoteTuck(root) });
+			});
 			if (focusTimerRef.current !== null) {
 				window.clearTimeout(focusTimerRef.current);
 			}
@@ -206,7 +217,16 @@ export function QuickNoteWindow() {
 		} finally {
 			setSaving(false);
 		}
-	}, [confirmSaved, folder, mode, readDraft, saving, selectedTarget.path, selectedTarget.value]);
+	}, [
+		confirmSaved,
+		folder,
+		hideWindow,
+		mode,
+		readDraft,
+		saving,
+		selectedTarget.path,
+		selectedTarget.value,
+	]);
 
 	const changeKind = (nextKind: QuickNoteKind) => {
 		setKind(nextKind);
@@ -260,10 +280,20 @@ export function QuickNoteWindow() {
 		}
 	}, []);
 
+	const interruptTuck = () => {
+		if (!tuckRef.current) return;
+		tuckRef.current.abort();
+		tuckRef.current = null;
+		resetQuickNoteTuck(rootRef.current);
+	};
+
 	return (
 		<div
+			ref={rootRef}
 			className="quickNoteRoot"
 			data-window-focused={windowFocused ? "true" : "false"}
+			onKeyDownCapture={interruptTuck}
+			onPointerDownCapture={interruptTuck}
 			onKeyDown={(event) => {
 				if (!event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
 				const nextKind = KIND_BY_KEY.get(event.key);
@@ -305,6 +335,9 @@ export function QuickNoteWindow() {
 					/>
 				) : null}
 			</header>
+			<svg className="quickNoteSavedCheck" viewBox="0 0 24 24" aria-hidden="true">
+				<path pathLength={1} d="M6 12.5L10 16.5L18 7.5" />
+			</svg>
 			<div className="quickNoteEditorArea" ref={setEditorAreaElement} hidden={kind === "task"}>
 				<NoteInlineEditor
 					markdown={draft}

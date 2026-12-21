@@ -244,6 +244,12 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 							data-draggable="true"
 							data-dragging={isDragging ? "true" : undefined}
 							data-drop-target={isRowDropTarget || isExternalDropTarget ? "true" : undefined}
+							data-arming={isRowDropTarget && !isExpanded ? "true" : undefined}
+							onTransitionEnd={(event) => {
+								const armed = event.currentTarget.dataset.arming === "true";
+								if (!armed || event.pseudoElement !== "::after") return;
+								if (event.propertyName === "transform") onToggleDir(entry.rel_path);
+							}}
 							data-has-custom-color={customColor ? "true" : "false"}
 							data-file-tree-kind="dir"
 							data-file-tree-path={entry.rel_path}

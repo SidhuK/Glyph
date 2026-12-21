@@ -400,7 +400,8 @@
 		"deleteFolder": "Usuń folder",
 		"copyDeeplink": "Kopiuj bezpośredni link",
 		"deeplinkCopied": "Skopiowano bezpośredni link.",
-		"deeplinkCopyFailed": "Nie udało się skopiować bezpośredniego linku"
+		"deeplinkCopyFailed": "Nie udało się skopiować bezpośredniego linku",
+		"invalidName": "Nazwa nie może zawierać „/”."
 	},
 	"deeplink": {
 		"openFailed": "Nie udało się otworzyć linku",

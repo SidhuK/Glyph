@@ -37,6 +37,10 @@ function restoreIntents(
 	}));
 }
 
+interface DescendantSnapshot {
+	records: TaskRecord[];
+}
+
 function uniqueByTask(intents: readonly TaskWriteIntent[]): TaskWriteIntent[] {
 	const seen = new Set<string>();
 	return intents.filter((intent) => {
@@ -53,7 +57,7 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 	const queryClient = useQueryClient();
 	const [held, dispatch] = useReducer(heldTasksReducer, NO_HELD_TASKS);
 	const timersRef = useRef(new Map<string, number[]>());
-	const descendantsRef = useRef(new Map<string, TaskRecord[]>());
+	const descendantsRef = useRef(new Map<string, DescendantSnapshot>());
 	const unwrittenRef = useRef(new Set<string>());
 	const undoNotice = useUndoNotice();
 	const { clearTimer: clearUndoTimer } = undoNotice;
@@ -78,19 +82,22 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 	const restore = (original: TaskRecord, descendants: readonly TaskRecord[]) =>
 		void writeTasks(restoreIntents(original, descendants));
 
-	const undoIntents = (key: string, original: TaskRecord): TaskWriteIntent[] => {
+	const undoIntents = (
+		key: string,
+		original: TaskRecord,
+		snapshot: DescendantSnapshot | undefined,
+	): TaskWriteIntent[] => {
 		if (unwrittenRef.current.delete(key)) return [];
-		return restoreIntents(original, descendantsRef.current.get(key) ?? []);
+		return restoreIntents(original, snapshot?.records ?? []);
 	};
 
-	const undoChange = (key: string, original: TaskRecord) =>
-		void writeTasks(undoIntents(key, original));
-
-	const showUndoToast = (original: TaskRecord, key: string, nextStatus: string) =>
+	const showUndoToast = (original: TaskRecord, key: string, nextStatus: string) => {
+		const snapshot = descendantsRef.current.get(key);
 		undoNotice.show({
 			kind: nextStatus === TASK_STATUS_CHAR.done ? "completed" : "updated",
-			undo: () => undoChange(key, original),
+			undo: () => void writeTasks(undoIntents(key, original, snapshot)),
 		});
+	};
 
 	const openDescendants = async (record: TaskRecord, nextStatus: string): Promise<TaskRecord[]> => {
 		const completesChildren = nextStatus === TASK_STATUS_CHAR.done && record.subtask_total > 0;
@@ -110,7 +117,7 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 	const undoHeld = (key: string, original: TaskRecord) => {
 		const written = !unwrittenRef.current.has(key);
 		release(key);
-		if (written) restore(original, descendantsRef.current.get(key) ?? []);
+		if (written) restore(original, descendantsRef.current.get(key)?.records ?? []);
 	};
 
 	const scheduleLeave = (record: TaskRecord, key: string, nextStatus: string) => {
@@ -132,10 +139,12 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 			return;
 		}
 		dispatch({ type: "hold", task: { key, original: record, nextStatus, leaving: false } });
+		const snapshot: DescendantSnapshot = { records: [] };
+		descendantsRef.current.set(key, snapshot);
 		unwrittenRef.current.add(key);
 		scheduleLeave(record, key, nextStatus);
 		try {
-			descendantsRef.current.set(key, await openDescendants(record, nextStatus));
+			snapshot.records = await openDescendants(record, nextStatus);
 		} catch (error) {
 			release(key);
 			toast.error(t("tasks.writeFailed"), { description: extractErrorMessage(error) });
@@ -151,13 +160,18 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 		if (flushed.length === 0) return;
 		clearHoldTimers();
 		for (const task of flushed) dispatch({ type: "release", key: task.key });
+		const snapshots = flushed.map((task) => descendantsRef.current.get(task.key));
 		undoNotice.show({
 			kind: flushed.every((task) => task.nextStatus === TASK_STATUS_CHAR.done)
 				? "completed"
 				: "updated",
 			undo: () => {
 				void writeTasks(
-					uniqueByTask(flushed.flatMap((task) => undoIntents(task.key, task.original))),
+					uniqueByTask(
+						flushed.flatMap((task, index) =>
+							undoIntents(task.key, task.original, snapshots[index]),
+						),
+					),
 				);
 			},
 		});
@@ -168,7 +182,9 @@ export function useTaskCompletion({ today, writeTasks }: UseTaskCompletionOption
 		changeWithHold,
 		clearAllTimers,
 		flushHolds,
-		undoNotice: undoNotice.notice,
+		undoNotices: undoNotice.notices,
 		dismissUndo: undoNotice.dismiss,
+		pauseUndo: undoNotice.pause,
+		resumeUndo: undoNotice.resume,
 	};
 }

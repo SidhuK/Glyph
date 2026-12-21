@@ -1,5 +1,8 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/shadcn/toggle-group";
+import { m, useReducedMotion } from "motion/react";
+import { useId } from "react";
 import type { ReactNode } from "react";
+import { springPresets } from "../ui/animations";
 
 interface SettingsSegmentedPickerOption<T extends string> {
 	value: T;
@@ -26,6 +29,8 @@ export function SettingsSegmentedPicker<T extends string>({
 	getDataAttributes,
 	disabled,
 }: SettingsSegmentedPickerProps<T>) {
+	const pillId = useId();
+	const reduceMotion = useReducedMotion();
 	return (
 		<div className="settingsSegmentedPicker">
 			<ToggleGroup
@@ -43,6 +48,14 @@ export function SettingsSegmentedPicker<T extends string>({
 						title={option.description}
 						{...getDataAttributes?.(option.value)}
 					>
+						{option.value === value ? (
+							<m.span
+								layoutId={pillId}
+								className="settingsSegmentedPill"
+								aria-hidden="true"
+								transition={reduceMotion ? { duration: 0 } : springPresets.snappy}
+							/>
+						) : null}
 						{renderPreview(option.value)}
 						<span className="settingsSegmentedLabel">{option.label}</span>
 					</ToggleGroupItem>

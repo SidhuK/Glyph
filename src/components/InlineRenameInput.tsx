@@ -1,4 +1,17 @@
 import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { prefersReducedMotion } from "../lib/motionPreferences";
+
+const INVALID_NAME_SHAKE = [
+	{ translate: "0 0" },
+	{ translate: "-4px 0" },
+	{ translate: "4px 0" },
+	{ translate: "-2.5px 0" },
+	{ translate: "2.5px 0" },
+	{ translate: "-1px 0" },
+	{ translate: "0 0" },
+];
+const INVALID_NAME_SHAKE_MS = 240;
 
 interface InlineRenameInputProps {
 	initialValue: string;
@@ -9,6 +22,11 @@ interface InlineRenameInputProps {
 	onCancel: () => void;
 }
 
+function stopEvent(event: { preventDefault: () => void; stopPropagation: () => void }) {
+	event.preventDefault();
+	event.stopPropagation();
+}
+
 export function InlineRenameInput({
 	initialValue,
 	className,
@@ -17,12 +35,22 @@ export function InlineRenameInput({
 	onCommit,
 	onCancel,
 }: InlineRenameInputProps) {
+	const { t } = useTranslation("shell");
 	const [value, setValue] = useState(initialValue);
+	const [sweeping, setSweeping] = useState(true);
+	const [invalid, setInvalid] = useState(false);
 	const submittedRef = useRef(false);
 	const focusInput = useCallback((input: HTMLInputElement | null) => {
-		input?.focus();
-		input?.select();
+		if (!input) return;
+		input.focus();
+		input.select();
 	}, []);
+
+	const rejectName = (input: HTMLInputElement) => {
+		setInvalid(true);
+		if (prefersReducedMotion()) return;
+		input.animate(INVALID_NAME_SHAKE, { duration: INVALID_NAME_SHAKE_MS, easing: "ease-out" });
+	};
 
 	const commit = async () => {
 		if (submittedRef.current) return;
@@ -36,44 +64,65 @@ export function InlineRenameInput({
 		}
 	};
 
+	const nameIsInvalid = value.includes("/");
+
 	return (
-		<input
-			ref={focusInput}
-			className={className}
-			value={value}
-			placeholder={placeholder}
-			onFocus={(event) => event.currentTarget.select()}
-			onChange={(event) => setValue(event.target.value)}
-			onMouseDown={
-				containPointerEvents
-					? (event) => {
-							event.preventDefault();
-							event.stopPropagation();
-						}
-					: undefined
-			}
-			onClick={
-				containPointerEvents
-					? (event) => {
-							event.preventDefault();
-							event.stopPropagation();
-						}
-					: undefined
-			}
-			onBlur={() => void commit()}
-			onKeyDown={(event) => {
-				if (event.key === "Enter") {
-					if (event.nativeEvent.isComposing) return;
-					event.preventDefault();
+		<span className="inlineRenameField">
+			<input
+				ref={focusInput}
+				className={className}
+				value={value}
+				placeholder={placeholder}
+				spellCheck={false}
+				aria-invalid={invalid || undefined}
+				data-sweeping={sweeping ? "true" : undefined}
+				onFocus={(event) => event.currentTarget.select()}
+				onChange={(event) => {
+					setValue(event.target.value);
+					setSweeping(false);
+					setInvalid(false);
+				}}
+				onMouseDown={containPointerEvents ? stopEvent : undefined}
+				onClick={containPointerEvents ? stopEvent : undefined}
+				onBlur={(event) => {
+					if (nameIsInvalid) {
+						rejectName(event.currentTarget);
+						return;
+					}
 					void commit();
-					return;
-				}
-				if (event.key === "Escape") {
-					event.preventDefault();
-					submittedRef.current = true;
-					onCancel();
-				}
-			}}
-		/>
+				}}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") {
+						if (event.nativeEvent.isComposing) return;
+						event.preventDefault();
+						if (nameIsInvalid) {
+							rejectName(event.currentTarget);
+							return;
+						}
+						void commit();
+						return;
+					}
+					if (event.key === "Escape") {
+						event.preventDefault();
+						submittedRef.current = true;
+						onCancel();
+					}
+				}}
+			/>
+			{sweeping ? (
+				<span
+					className="inlineRenameSweep"
+					aria-hidden="true"
+					onAnimationEnd={() => setSweeping(false)}
+				>
+					{value}
+				</span>
+			) : null}
+			{invalid ? (
+				<span className="inlineRenameError" role="alert">
+					{t("fileTree.invalidName")}
+				</span>
+			) : null}
+		</span>
 	);
 }

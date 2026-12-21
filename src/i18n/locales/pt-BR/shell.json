@@ -386,7 +386,8 @@
 		"deleteFolder": "Excluir pasta",
 		"copyDeeplink": "Copiar deeplink",
 		"deeplinkCopied": "Deeplink copiado.",
-		"deeplinkCopyFailed": "Não foi possível copiar o deeplink"
+		"deeplinkCopyFailed": "Não foi possível copiar o deeplink",
+		"invalidName": "Um nome não pode conter “/”."
 	},
 	"deeplink": {
 		"openFailed": "Não foi possível abrir o link",

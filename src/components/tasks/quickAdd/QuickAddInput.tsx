@@ -22,14 +22,18 @@ interface MirrorSegment {
 
 function mirrorSegments(value: string, tokens: readonly QuickAddToken[]): MirrorSegment[] {
 	const segments: MirrorSegment[] = [];
+	const seen = new Map<string, number>();
 	let cursor = 0;
 	for (const token of tokens) {
 		if (token.start < cursor) continue;
 		if (token.start > cursor) {
 			segments.push({ key: `text:${cursor}`, text: value.slice(cursor, token.start), kind: null });
 		}
+		const identity = token.kind;
+		const occurrence = seen.get(identity) ?? 0;
+		seen.set(identity, occurrence + 1);
 		segments.push({
-			key: `token:${token.start}`,
+			key: `token:${identity}:${occurrence}`,
 			text: value.slice(token.start, token.end),
 			kind: token.kind,
 		});

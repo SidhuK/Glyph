@@ -143,6 +143,35 @@
 	color: var(--status-danger-fg);
 }
 
+.iconSwap {
+	display: inline-grid;
+	place-items: center;
+}
+
+.iconSwapIcon {
+	display: inline-flex;
+	grid-area: 1 / 1;
+	transition:
+		opacity var(--duration-spring-snappy) var(--ease-spring-smooth),
+		transform var(--duration-spring-snappy) var(--ease-spring-smooth),
+		filter var(--duration-spring-snappy) var(--ease-spring-smooth);
+}
+
+.iconSwap:not([data-state="copied"]) > [data-icon="copied"],
+.iconSwap[data-state="copied"] > [data-icon="idle"] {
+	opacity: 0;
+	transform: scale(0.25);
+	filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.iconSwap > .iconSwapIcon {
+		transform: none;
+		filter: none;
+		transition: opacity 150ms ease;
+	}
+}
+
 .codeBlockInlineCopy {
 	position: absolute;
 	top: 4px;

@@ -48,29 +48,29 @@
 
 .floatingTocDash {
 	display: block;
+	width: var(--toc-dash-width);
 	height: 2px;
 	min-width: 4px;
 	border-radius: var(--radius-2);
 	background: color-mix(in srgb, var(--text-tertiary) 22%, transparent);
 	transform-origin: right center;
 	transition:
-		background-color 140ms ease,
+		width 150ms ease,
+		background-color 150ms ease,
 		opacity 140ms ease,
 		transform 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Barely there at rest (active mark included) so it never reads as a stray artifact; it firms up
    while the pointer or focus is on it. */
-.floatingTocMark[data-active="true"] .floatingTocDash {
-	background: color-mix(in srgb, var(--text-tertiary) 35%, transparent);
+.floatingTocMark[data-active="true"] .floatingTocDash,
+.floatingTocRail:is(:hover, :focus-within) .floatingTocMark[data-active="true"] .floatingTocDash {
+	width: 20px;
+	background: var(--interactive-accent);
 }
 
 .floatingTocRail:is(:hover, :focus-within) .floatingTocDash {
 	background: color-mix(in srgb, var(--text-tertiary) 52%, transparent);
-}
-
-.floatingTocRail:is(:hover, :focus-within) .floatingTocMark[data-active="true"] .floatingTocDash {
-	background: var(--text-secondary);
 }
 
 .floatingTocMark[data-wave="peak"] .floatingTocDash {
@@ -223,9 +223,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.floatingTocDash {
-		transition:
-			background-color 140ms ease,
-			opacity 140ms ease;
+		transition: none;
 	}
 
 	.floatingTocMark[data-wave="peak"] .floatingTocDash,

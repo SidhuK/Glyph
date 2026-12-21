@@ -394,7 +394,8 @@
 		"deleteFolder": "폴더 삭제",
 		"copyDeeplink": "딥링크 복사",
 		"deeplinkCopied": "딥링크를 복사했습니다.",
-		"deeplinkCopyFailed": "딥링크를 복사할 수 없습니다"
+		"deeplinkCopyFailed": "딥링크를 복사할 수 없습니다",
+		"invalidName": "이름에 \"/\"를 포함할 수 없습니다."
 	},
 	"deeplink": {
 		"openFailed": "링크를 열 수 없습니다",

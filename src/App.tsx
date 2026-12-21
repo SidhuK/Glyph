@@ -1,5 +1,5 @@
 import { DragDropProvider } from "@dnd-kit/react";
-import { LazyMotion, domAnimation } from "motion/react";
+import { LazyMotion, domMax } from "motion/react";
 import { AIConversationProvider } from "./components/ai/hooks/useRigChat";
 import { AppShell } from "./components/app/AppShell";
 import { LicenseGate } from "./components/licensing/LicenseGate";
@@ -19,7 +19,7 @@ function LicensedApp() {
 
 function App({ initialSpace }: { initialSpace: InitialSpace }) {
 	return (
-		<LazyMotion features={domAnimation}>
+		<LazyMotion features={domMax}>
 			<AppProviders initialSpace={initialSpace}>
 				<LicenseGate>
 					<LicensedApp />

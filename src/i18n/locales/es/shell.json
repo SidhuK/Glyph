@@ -395,7 +395,8 @@
 		"deleteFolder": "Eliminar carpeta",
 		"copyDeeplink": "Copiar enlace profundo",
 		"deeplinkCopied": "Enlace profundo copiado.",
-		"deeplinkCopyFailed": "No se pudo copiar el enlace profundo"
+		"deeplinkCopyFailed": "No se pudo copiar el enlace profundo",
+		"invalidName": "Un nombre no puede contener «/»."
 	},
 	"deeplink": {
 		"openFailed": "No se pudo abrir el enlace",

@@ -1,7 +1,10 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { type Day, addMonths, isSameMonth } from "date-fns";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { recordFlight } from "../../lib/flight";
+import { isPointerActivation } from "../../lib/motionPreferences";
 import { toIsoDate } from "../../lib/taskFields/naturalDate";
 import { weekdayLabels } from "../app/calendar/monthGrid";
 
@@ -37,6 +40,12 @@ export function TaskDatePickerCalendar({
 		month,
 	);
 	const dayLabel = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
+	const [shownMonth, setShownMonth] = useState({ month, direction: 0 });
+	if (!isSameMonth(shownMonth.month, month)) {
+		setShownMonth({ month, direction: month > shownMonth.month ? 1 : -1 });
+	}
+	const slide =
+		shownMonth.direction > 0 ? "next" : shownMonth.direction < 0 ? "previous" : undefined;
 
 	return (
 		<div className="taskDatePickerCalendar">
@@ -75,7 +84,7 @@ export function TaskDatePickerCalendar({
 						))}
 					</tr>
 				</thead>
-				<tbody>
+				<tbody key={toIsoDate(weeks[0][0])} className="taskDatePickerWeeks" data-slide={slide}>
 					{weeks.map((week) => (
 						<tr key={toIsoDate(week[0])}>
 							{week.map((date) => {
@@ -99,7 +108,11 @@ export function TaskDatePickerCalendar({
 											data-active={isoDate === focusedIso}
 											onMouseDown={(event) => event.preventDefault()}
 											onPointerMove={() => onHoverDay(isoDate)}
-											onClick={() => onSelect(isoDate)}
+											onClick={(event) => {
+												if (isPointerActivation(event))
+													recordFlight("datePick", event.currentTarget);
+												onSelect(isoDate);
+											}}
 										>
 											{date.getDate()}
 										</button>
