@@ -15,7 +15,6 @@ export interface ConnectionsFocusState {
 	pathPairs: Set<string> | null;
 	/** True once the camera is zoomed past the dot-label threshold. */
 	dotLabels: boolean;
-	/** False hides every title until a node is hovered, selected, searched or on a path. */
 	restingTitles: boolean;
 }
 

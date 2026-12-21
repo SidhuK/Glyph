@@ -81,7 +81,6 @@ export function buildNodeReducer(
 			color: tone(palette, style.color, CONNECTIONS_FADE),
 			ink: tone(palette, palette.textTertiary, CONNECTIONS_FADE),
 			strong: false,
-			labelled: resting.labelled,
 			forceLabel: false,
 			zIndex: 0,
 		});
