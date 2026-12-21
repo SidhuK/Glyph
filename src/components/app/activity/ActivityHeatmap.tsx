@@ -15,7 +15,6 @@ interface ActivityHeatmapProps {
 	today: Date;
 	selectedDayKey: string | null;
 	onSelectDay: (dateKey: string | null) => void;
-	onScrubDay?: (dateKey: string | null) => void;
 }
 
 export const ActivityHeatmap = memo(function ActivityHeatmap({
@@ -23,7 +22,6 @@ export const ActivityHeatmap = memo(function ActivityHeatmap({
 	today,
 	selectedDayKey,
 	onSelectDay,
-	onScrubDay,
 }: ActivityHeatmapProps) {
 	const { t, i18n } = useTranslation("shell");
 	const [requestedPeriod, setPeriod] = useState<HeatmapPeriod>(null);
@@ -89,7 +87,6 @@ export const ActivityHeatmap = memo(function ActivityHeatmap({
 					selectedDayKey={selectedDayKey}
 					formatDate={formatDate}
 					onSelectDay={onSelectDay}
-					onScrubDay={onScrubDay}
 				/>
 			</div>
 			<div className="activityHeatmapLegend" aria-hidden="true">

@@ -91,11 +91,7 @@ const ActivityDayHeaderRow = memo(function ActivityDayHeaderRow({ day }: { day: 
 			? t("activity.yesterday")
 			: new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(day.date);
 	return (
-		<section
-			className="activityDayGroup activityDayHeaderRow"
-			data-today={isToday || undefined}
-			data-day-key={day.dateKey}
-		>
+		<section className="activityDayGroup activityDayHeaderRow" data-today={isToday || undefined}>
 			<div className="activityDayRail" aria-hidden="true" />
 			<header className="activityDayHeader">
 				<div className="activityDayHeading">
