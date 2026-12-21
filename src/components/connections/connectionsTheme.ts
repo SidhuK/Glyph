@@ -15,6 +15,8 @@ export interface ConnectionsFocusState {
 	pathPairs: Set<string> | null;
 	/** True once the camera is zoomed past the dot-label threshold. */
 	dotLabels: boolean;
+	/** False hides every title until a node is hovered, selected, searched or on a path. */
+	restingTitles: boolean;
 }
 
 export type ConnectionsFocusMode = "path" | "lens" | "search" | "rest";
@@ -29,8 +31,6 @@ export interface ConnectionsDisplayState {
 	nodeSizeScale: number;
 	linkOpacity: number;
 	linkThicknessScale: number;
-	/** 0 draws straight links, 1 the strongest curve. */
-	curvature: number;
 }
 
 type Rgba = readonly [red: number, green: number, blue: number, alpha: number];

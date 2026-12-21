@@ -637,7 +637,6 @@
 		"nodeSize": "ノートの大きさ",
 		"linkOpacity": "線の不透明度",
 		"linkThickness": "線の太さ",
-		"edgeCurvature": "リンクの曲がり具合",
 		"labelZoomThreshold": "タイトルの見え方",
 		"minConnections": "最小のつながり数",
 		"zoomIn": "拡大",

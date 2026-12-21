@@ -637,7 +637,6 @@
 		"nodeSize": "노트 크기",
 		"linkOpacity": "선 투명도",
 		"linkThickness": "선 두께",
-		"edgeCurvature": "링크 곡률",
 		"labelZoomThreshold": "제목 표시",
 		"minConnections": "최소 연결 수",
 		"zoomIn": "확대",

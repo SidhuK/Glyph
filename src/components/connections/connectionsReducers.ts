@@ -17,7 +17,6 @@ import {
 export const CONNECTIONS_FADE = 0.35;
 const SELECTED_EDGE_INK = 0.6;
 const EDGE_INK_SCALE = 0.5;
-const MAX_CURVATURE = 0.4;
 const PATH_EDGE_MIN_SIZE = 2;
 const PATH_EDGE_SCALE = 2;
 
@@ -28,10 +27,6 @@ interface ConnectionsNodeDisplay extends Partial<NodeDisplayData> {
 	ink: string;
 	/** Draws the label at title weight. */
 	strong: boolean;
-}
-
-interface ConnectionsEdgeDisplay extends Partial<EdgeDisplayData> {
-	curvature: number;
 }
 
 interface NodeStyle {
@@ -70,8 +65,8 @@ export function buildNodeReducer(
 			color: data.linked ? palette.textSecondary : palette.textTertiary,
 			ink: palette.text,
 			strong: data.isCenter,
-			labelled: data.rank !== "dot" || focus.dotLabels,
-			forceLabel: data.rank === "hub",
+			labelled: focus.restingTitles && (data.rank !== "dot" || focus.dotLabels),
+			forceLabel: focus.restingTitles && data.rank === "hub",
 			zIndex: 1,
 		};
 		const neighbour: NodeStyle = { ...resting, labelled: true, forceLabel: true, zIndex: 2 };
@@ -132,15 +127,14 @@ export function buildEdgeReducer(
 	getDisplay: () => ConnectionsDisplayState,
 ) {
 	const tone = createConnectionsToner();
-	return (edge: string, data: ConnectionsEdgeAttributes): ConnectionsEdgeDisplay => {
+	return (edge: string, data: ConnectionsEdgeAttributes): Partial<EdgeDisplayData> => {
 		const palette = getPalette();
 		const focus = getFocus();
 		const display = getDisplay();
-		const curvature = MAX_CURVATURE * display.curvature;
 		const [source, target] = graph.extremities(edge);
 		const size = data.size * display.linkThicknessScale;
 		const ink = tone(palette, palette.text, display.linkOpacity * EDGE_INK_SCALE);
-		const faded = { color: tone(palette, ink, CONNECTIONS_FADE), size, zIndex: 0, curvature };
+		const faded = { color: tone(palette, ink, CONNECTIONS_FADE), size, zIndex: 0 };
 
 		switch (connectionsFocusMode(focus)) {
 			case "path":
@@ -149,7 +143,6 @@ export function buildEdgeReducer(
 					color: palette.accent,
 					size: Math.max(PATH_EDGE_MIN_SIZE, size * PATH_EDGE_SCALE),
 					zIndex: 2,
-					curvature,
 				};
 			case "lens":
 				if (source !== focus.selectedNodeId && target !== focus.selectedNodeId) return faded;
@@ -157,13 +150,12 @@ export function buildEdgeReducer(
 					color: tone(palette, palette.accent, SELECTED_EDGE_INK),
 					size: Math.max(1, size),
 					zIndex: 1,
-					curvature,
 				};
 			case "search":
 				if (!focus.searchMatchIds?.has(source) || !focus.searchMatchIds.has(target)) return faded;
-				return { color: ink, size, zIndex: 1, curvature };
+				return { color: ink, size, zIndex: 1 };
 			case "rest":
-				return { color: ink, size, zIndex: 0, curvature };
+				return { color: ink, size, zIndex: 0 };
 		}
 	};
 }

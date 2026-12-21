@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
 	type ConnectionsGraphOptions,
 	DEFAULT_CONNECTIONS_GRAPH_OPTIONS,
-	connectionsLinkCurvature,
 	connectionsLinkOpacity,
 	connectionsLinkThicknessScale,
 	connectionsNodeSizeScale,
@@ -26,7 +25,6 @@ export function connectionsDisplayState(options: ConnectionsGraphOptions): Conne
 		nodeSizeScale: connectionsNodeSizeScale(options.nodeSize),
 		linkOpacity: connectionsLinkOpacity(options.linkOpacity),
 		linkThicknessScale: connectionsLinkThicknessScale(options.linkThickness),
-		curvature: connectionsLinkCurvature(options.edgeBundling),
 	};
 }
 

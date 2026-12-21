@@ -1,14 +1,5 @@
-import { createEdgeCurveProgram } from "@sigma/edge-curve";
-import type {
-	ConnectionsEdgeAttributes,
-	ConnectionsGraphVariant,
-	ConnectionsNodeAttributes,
-} from "./connectionsGraph";
-
-const ConnectionsCurveProgram = createEdgeCurveProgram<
-	ConnectionsNodeAttributes,
-	ConnectionsEdgeAttributes
->();
+import { EdgeRectangleProgram } from "sigma/rendering";
+import type { ConnectionsGraphVariant } from "./connectionsGraph";
 
 interface CountTier {
 	readonly min: number;
@@ -56,6 +47,13 @@ export function connectionsLabelGrid(labelZoomThreshold: number) {
 	};
 }
 
+export function connectionsShowsRestingTitles(
+	variant: ConnectionsGraphVariant,
+	labelZoomThreshold: number,
+) {
+	return variant === "local" || labelZoomThreshold > 0;
+}
+
 /**
  * Camera ratio below which leaf ("dot") labels join the label grid. Zero never reveals them;
  * local graphs are small enough to label everything at rest.
@@ -74,8 +72,8 @@ const SHARED_SIGMA = {
 	renderEdgeLabels: false,
 	enableEdgeEvents: false,
 	defaultNodeType: "circle",
-	defaultEdgeType: "curved",
-	edgeProgramClasses: { curved: ConnectionsCurveProgram },
+	defaultEdgeType: "straight",
+	edgeProgramClasses: { straight: EdgeRectangleProgram },
 	zIndex: true,
 	allowInvalidContainer: false,
 };

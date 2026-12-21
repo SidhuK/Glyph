@@ -674,7 +674,6 @@
 		"nodeSize": "Rozmiar notatek",
 		"linkOpacity": "Krycie linii",
 		"linkThickness": "Grubość linii",
-		"edgeCurvature": "Krzywizna linków",
 		"labelZoomThreshold": "Widoczność tytułów",
 		"minConnections": "Minimalna liczba połączeń",
 		"zoomIn": "Powiększ",

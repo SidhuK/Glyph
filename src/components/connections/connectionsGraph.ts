@@ -25,7 +25,7 @@ export interface ConnectionsNodeAttributes {
 export interface ConnectionsEdgeAttributes {
 	size: number;
 	color: string;
-	type: "curved";
+	type: "straight";
 }
 
 export type ConnectionsGraph = Graph<ConnectionsNodeAttributes, ConnectionsEdgeAttributes>;
@@ -77,7 +77,7 @@ function addEdge(
 	graph.addEdgeWithKey(key, source, target, {
 		size,
 		color: REDUCER_COLOR_PLACEHOLDER,
-		type: "curved",
+		type: "straight",
 	});
 }
 

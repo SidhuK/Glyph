@@ -624,7 +624,6 @@
 		"nodeSize": "Notizgröße",
 		"linkOpacity": "Liniendeckkraft",
 		"linkThickness": "Linienstärke",
-		"edgeCurvature": "Linienkrümmung",
 		"labelZoomThreshold": "Titel sichtbar",
 		"minConnections": "Mindestverbindungen",
 		"zoomIn": "Vergrößern",
