@@ -4,6 +4,7 @@ import { drawConnectionsNodeHover, drawConnectionsNodeLabel } from "./connection
 import {
 	connectionsDotLabelRatio,
 	connectionsLabelGrid,
+	connectionsShowsRestingTitles,
 	sigmaSettingsForVariant,
 } from "./connectionsDensity";
 import type {
@@ -98,6 +99,7 @@ export function useSigmaConnections({
 			let dotRatio = connectionsDotLabelRatio(variant, labelZoomRef.current);
 			seedConnectionsFocus(focus, mountStateRef.current);
 			focus.dotLabels = dotRatio >= 1;
+			focus.restingTitles = connectionsShowsRestingTitles(variant, labelZoomRef.current);
 			const getPalette = () => palette;
 			const getFocus = () => focus;
 			const getDisplay = () => displayRef.current;
@@ -133,6 +135,7 @@ export function useSigmaConnections({
 				applyLabelZoomThreshold: (value) => {
 					dotRatio = connectionsDotLabelRatio(variant, value);
 					focus.dotLabels = camera.ratio <= dotRatio;
+					focus.restingTitles = connectionsShowsRestingTitles(variant, value);
 					if (variant === "space") activeRenderer.setSettings(connectionsLabelGrid(value));
 					scheduleRefresh();
 				},

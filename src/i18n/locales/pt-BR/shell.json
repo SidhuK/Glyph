@@ -632,7 +632,6 @@
 		"nodeSize": "Tamanho das notas",
 		"linkOpacity": "Opacidade das linhas",
 		"linkThickness": "Espessura das linhas",
-		"edgeCurvature": "Curvatura das ligações",
 		"labelZoomThreshold": "Visibilidade dos títulos",
 		"minConnections": "Conexões mínimas",
 		"zoomIn": "Aumentar zoom",

@@ -706,7 +706,6 @@
 		"nodeSize": "Note size",
 		"linkOpacity": "Line opacity",
 		"linkThickness": "Line thickness",
-		"edgeCurvature": "Link curvature",
 		"labelZoomThreshold": "Title visibility",
 		"minConnections": "Min. connections",
 		"zoomIn": "Zoom in",

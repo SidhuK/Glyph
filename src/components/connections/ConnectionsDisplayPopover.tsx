@@ -117,12 +117,6 @@ export function ConnectionsDisplayPopover({ disabled }: { disabled: boolean }) {
 						onChange={(linkThickness) => patch({ linkThickness })}
 					/>
 					<OptionSlider
-						id="connections-edge-curvature"
-						label={t("connections.edgeCurvature")}
-						value={options.edgeBundling}
-						onChange={(edgeBundling) => patch({ edgeBundling })}
-					/>
-					<OptionSlider
 						id="connections-label-zoom"
 						label={t("connections.labelZoomThreshold")}
 						value={options.labelZoomThreshold}

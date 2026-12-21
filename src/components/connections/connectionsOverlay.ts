@@ -30,6 +30,7 @@ export function initialConnectionsFocus(): ConnectionsFocusState {
 		pathIds: null,
 		pathPairs: null,
 		dotLabels: false,
+		restingTitles: false,
 	};
 }
 
