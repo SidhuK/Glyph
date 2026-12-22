@@ -73,6 +73,17 @@ impl std::fmt::Display for SourceError {
 
 impl std::error::Error for SourceError {}
 
+/// The marker of the ordered item `line` starts, with what stands before it.
+fn ordinal_prefix(line: &str) -> &str {
+    let outside = |c: char| c.is_whitespace() || matches!(c, '>' | '-' | '+' | '*');
+    let number = line.trim_start_matches(outside);
+    let after = number.trim_start_matches(|c: char| c.is_ascii_digit());
+    if after.len() == number.len() || !after.starts_with(['.', ')']) {
+        return "";
+    }
+    &line[..line.len() - after.len()]
+}
+
 impl SourceDocument {
     /// Parse UTF-8 Markdown, retaining BOM, front matter, line endings and gaps.
     /// YAML front matter is opaque application-independent source, not metadata.
@@ -213,6 +224,16 @@ impl SourceDocument {
             .take_while(|(a, b)| a == b)
             .count();
         let changed = same_start..new.len() - same_end;
+        // An edit inside the items leaves every line where it was with the
+        // number it had, so the numbers the file chose stay as written.
+        let numbered = |lines: &[&str]| -> Vec<String> {
+            let end = lines.len() - same_end;
+            let lines = lines[same_start..end].iter();
+            lines.map(|line| ordinal_prefix(line).to_owned()).collect()
+        };
+        if numbered(&old) == numbered(&new) {
+            return rendered;
+        }
         let body_line = self.source[..self.body_start].matches('\n').count();
         let body = rendered[self.body_start..]
             .replace("\r\n", "\n")

@@ -11,3 +11,6 @@ pub use codecs::NoteCodecs;
 pub use front_matter::FrontMatter;
 pub use passage::passage;
 pub use table_text::{table_csv, table_tsv};
+
+#[cfg(test)]
+mod tests;

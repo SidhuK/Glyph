@@ -2,8 +2,8 @@
 //! named colours.
 
 use markraft_commonmark::{
-    Formatter, HouseStyleHandle, SourceDocument, commonmark_extensions, commonmark_schema,
-    commonmark_doc_type_names, from_markdown, to_markdown,
+    Formatter, HouseStyleHandle, SourceDocument, commonmark_doc_type_names, commonmark_extensions,
+    commonmark_schema, from_markdown, to_markdown,
 };
 use markraft_core::{
     EditorState, EditorStateConfig, Fragment, Selection, TransactionSpec,
@@ -114,8 +114,8 @@ fn color_tags_are_never_entered_or_broken() {
     let schema = commonmark_schema();
     let doc = from_markdown(&schema, source).expect("valid Markdown");
     let config = EditorStateConfig::new(schema.clone()).doc(doc);
-    let state = EditorState::create(config.extensions(commonmark_extensions(&schema)))
-        .expect("a state");
+    let state =
+        EditorState::create(config.extensions(commonmark_extensions(&schema))).expect("a state");
     let at = |state: &EditorState, pos: usize| {
         let caret = TransactionSpec::new().selection(Selection::cursor(pos));
         state.update([caret]).expect("a caret").state().clone()
