@@ -1,0 +1,120 @@
+use std::io;
+use std::path::{Path, PathBuf};
+
+use super::archive::extract_app;
+use super::ReadyUpdate;
+
+struct Staging(PathBuf);
+
+impl Staging {
+    fn in_dir(parent: &Path) -> io::Result<Self> {
+        let dir = parent.join(format!(".glyph-update-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&dir)?;
+        Ok(Self(dir))
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            tracing::warn!(%error, path = %self.0.display(), "could not remove update files");
+        }
+    }
+}
+
+fn app_bundle_of(executable: &Path) -> Result<PathBuf, String> {
+    executable
+        .ancestors()
+        .find(|path| path.extension().is_some_and(|extension| extension == "app"))
+        .map(Path::to_path_buf)
+        .ok_or_else(|| "Glyph is not running from an app bundle".to_string())
+}
+
+fn swap_app(archive: &[u8], app: &Path) -> io::Result<()> {
+    let parent = app
+        .parent()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the app has no folder"))?;
+    let staging = Staging::in_dir(parent)?;
+    let new_app = staging.path("new.app");
+    let old_app = staging.path("old.app");
+    extract_app(archive, &new_app)?;
+    std::fs::rename(app, &old_app)?;
+    if let Err(error) = std::fs::rename(&new_app, app) {
+        std::fs::rename(&old_app, app)?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
+    const SCRIPT: [&str; 3] = [
+        "on run {currentApp, newApp}",
+        "do shell script \"/bin/rm -rf \" & quoted form of currentApp & \" && /bin/mv -f \" & quoted form of newApp & \" \" & quoted form of currentApp with administrator privileges",
+        "end run",
+    ];
+    let staging = Staging::in_dir(&std::env::temp_dir()).map_err(|error| error.to_string())?;
+    let new_app = staging.path("new.app");
+    extract_app(archive, &new_app).map_err(|error| error.to_string())?;
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .args(SCRIPT.iter().flat_map(|line| ["-e", line]))
+        .arg(app)
+        .arg(&new_app)
+        .output()
+        .map_err(|error| error.to_string())?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn swap_app_as_administrator(_archive: &[u8], app: &Path) -> Result<(), String> {
+    Err(format!("{} cannot be replaced", app.display()))
+}
+
+fn refresh_modified_time(app: &Path) {
+    let touched =
+        std::fs::File::open(app).and_then(|app| app.set_modified(std::time::SystemTime::now()));
+    if let Err(error) = touched {
+        tracing::warn!(%error, "could not refresh the updated app's date");
+    }
+}
+
+pub(super) fn install_into(archive: &[u8], app: &Path) -> Result<(), String> {
+    match swap_app(archive, app) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+            swap_app_as_administrator(archive, app)?;
+        }
+        Err(error) => return Err(error.to_string()),
+    }
+    refresh_modified_time(app);
+    Ok(())
+}
+
+pub fn update_install(update: &ReadyUpdate) -> Result<PathBuf, String> {
+    let executable = std::env::current_exe()
+        .and_then(|path| path.canonicalize())
+        .map_err(|error| error.to_string())?;
+    let app = app_bundle_of(&executable)?;
+    install_into(&update.archive, &app)?;
+    Ok(app)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_app_bundle_that_is_running() {
+        let app = app_bundle_of(Path::new("/Applications/Glyph.app/Contents/MacOS/glyph"));
+        assert_eq!(app, Ok(PathBuf::from("/Applications/Glyph.app")));
+        assert!(app_bundle_of(Path::new("/usr/bin/glyph")).is_err());
+    }
+}
