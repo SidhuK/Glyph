@@ -25,6 +25,13 @@ const LANE: &str = "board-lane";
 const ARCHIVED_OPACITY: f32 = 0.82;
 const HEADER_FADE: f32 = 6.;
 
+fn lane_opacity(lane: &Lane) -> f32 {
+    match lane.state {
+        LaneState::Archived => ARCHIVED_OPACITY,
+        LaneState::Open | LaneState::Done => 1.,
+    }
+}
+
 impl Board {
     fn render_lane_header(&self, lane: &Rc<Lane>, cx: &mut Context<Self>) -> AnyElement {
         let title = self.render_lane_title(lane, cx);
@@ -54,7 +61,7 @@ impl Board {
             .items_center()
             .justify_between()
             .gap(px(8.))
-            .pl(px(if has_button { 6. } else { 12. }))
+            .pl(px(if has_button { 0. } else { 12. }))
             .pr(px(5.))
             .when(!is_target, |header| header.bg(canvas))
             .text_size(text.sm)
@@ -66,6 +73,7 @@ impl Board {
                     .flex_1()
                     .min_w_0()
                     .items_center()
+                    .opacity(lane_opacity(lane))
                     .gap(px(if has_button { 2. } else { 8. }))
                     .child(title)
                     .child(
@@ -184,13 +192,16 @@ impl Board {
             .w(px(LANE_WIDTH))
             .h(height - px(BOARD_TOP))
             .rounded(radius)
-            .when(lane.state == LaneState::Archived, |lane| {
-                lane.opacity(ARCHIVED_OPACITY)
-            })
             .when(is_target, |lane| lane.bg(tint))
-            .children(cards)
-            .children(empty)
-            .child(self.render_add(&lane, cx))
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .opacity(lane_opacity(&lane))
+                    .children(cards)
+                    .children(empty)
+                    .child(self.render_add(&lane, cx)),
+            )
             .child(self.render_lane_header(&lane, cx))
             .into_any_element()
     }

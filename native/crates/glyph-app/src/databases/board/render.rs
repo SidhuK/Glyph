@@ -44,6 +44,7 @@ impl Board {
                 .absolute()
                 .top(px(10.))
                 .right(px((TRAILING - NEXT_SIZE) / 2.))
+                .occlude()
                 .rounded_full()
                 .border_1()
                 .border_color(colors.border_default)

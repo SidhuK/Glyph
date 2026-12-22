@@ -91,7 +91,7 @@ impl Board {
             .flex()
             .min_w_0()
             .items_center()
-            .gap(px(8.))
+            .gap(px(7.))
             .child(kind.icon(&lane.id, tone, size, cx))
             .child(div().min_w_0().truncate().child(kind.label(&lane.label)))
             .into_any_element();
