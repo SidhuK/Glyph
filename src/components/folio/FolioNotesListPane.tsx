@@ -44,7 +44,7 @@ interface FolioNotesListPaneProps {
 	onDuplicateFile: (path: string) => Promise<string | null>;
 }
 
-const FOLIO_NOTE_ROW_ESTIMATE = 100;
+const FOLIO_NOTE_ROW_ESTIMATE = 86;
 const FOLIO_FILE_ROW_ESTIMATE = 42;
 /** Matches --scroll-fade-size: the list's top fade covers this blank band until it scrolls. */
 const FOLIO_LIST_TOP_FADE = 12;
@@ -218,6 +218,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		overscan: 4,
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
+	const showFolder = folioScope.kind !== "folder";
 	const setListElement = useCallback(
 		(element: HTMLUListElement | null) => {
 			listRef.current = element;
@@ -466,6 +467,8 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								onCommitRename={commitRename}
 								onCancelRename={cancelRename}
 								appearance={itemAppearance[note.note_path] ?? null}
+								showFolder={showFolder}
+								folderIcon={itemAppearance[parentDir(note.note_path)]?.icon ?? null}
 								onOpenAppearancePicker={openAppearancePicker}
 								statusColors={statusColors}
 								taskSummary={

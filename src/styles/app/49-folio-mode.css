@@ -28,7 +28,7 @@
 			var(--window-control-toggle-top) - var(--window-frame-inset-top) -
 				var(--folio-title-row-height) / 2
 		)
-		12px 0 6px;
+		6px 0;
 }
 
 .folioNotesTitleRow {
@@ -37,6 +37,7 @@
 	display: flex;
 	align-items: center;
 	gap: 2px;
+	padding-right: 6px;
 	padding-left: 14px;
 }
 
@@ -209,7 +210,7 @@
 
 .folioNotesSearchHint {
 	flex: 0 0 auto;
-	color: var(--text-placeholder);
+	color: var(--text-secondary);
 	font-size: var(--text-xs);
 	letter-spacing: 0.04em;
 }
@@ -255,16 +256,15 @@
 .folioNoteRow {
 	position: relative;
 	width: 100%;
-	min-height: 6.25rem;
+	min-height: 5.375rem;
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
 	justify-content: flex-start;
 	gap: 4px;
-	padding: 11px 14px 10px;
+	padding: 11px 14px;
 	border: 0;
-	border-bottom: 1px solid var(--border-light);
-	border-radius: 0;
+	border-radius: var(--radius-8);
 	background: transparent;
 	color: var(--text-primary);
 	text-align: left;
@@ -274,21 +274,44 @@
 		box-shadow 120ms ease;
 }
 
-.folioNoteRow:hover,
 .folioNoteRow:focus-visible {
-	background: color-mix(in srgb, var(--bg-hover) 76%, transparent);
 	outline: none;
 }
 
-.dark .folioNoteRow:hover,
-.dark .folioNoteRow:focus-visible {
-	background: color-mix(in srgb, var(--bg-hover) 76%, var(--bg-secondary));
+.folioNoteListItem::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: 1px;
+	background: var(--border-light);
+	pointer-events: none;
+}
+
+.folioNoteListItem:is(
+		:hover,
+		:has(> :focus-visible),
+		:has(> [data-state="selected"]),
+		:has(+ .folioNoteListItem:hover),
+		:has(+ .folioNoteListItem > :focus-visible),
+		:has(+ .folioNoteListItem > [data-state="selected"])
+	)::after {
+	content: none;
 }
 
 .folioNoteRow[data-state="selected"] {
-	border-radius: var(--radius-8);
-	border-bottom-color: transparent;
 	background: var(--state-selected);
+}
+
+.folioNoteListItem:is(:hover, :has(> :focus-visible)) > .folioNoteRow {
+	background: color-mix(in srgb, var(--bg-hover) 76%, transparent);
+}
+
+.dark .folioNoteListItem:is(:hover, :has(> :focus-visible)) > .folioNoteRow {
+	background: color-mix(in srgb, var(--bg-hover) 76%, var(--bg-secondary));
+}
+
+.folioNoteListItem:is(:hover, :has(> :focus-visible)) > .folioNoteRow[data-state="selected"] {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
 }
 
 .folioNoteRow[data-dragging="true"] {
@@ -303,16 +326,11 @@
 	}
 }
 
-.folioNoteRow[data-state="selected"]:hover,
-.folioNoteRow[data-state="selected"]:focus-visible {
-	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
-}
-
 .folioNoteRow[data-kind="file"] {
 	min-height: 2.625rem;
 	justify-content: center;
 	padding-top: 9px;
-	padding-bottom: 9px;
+	padding-bottom: 10px;
 }
 
 .folioNoteRow:has(> .folioNoteThumbnail) {
@@ -448,15 +466,13 @@
 	min-width: 0;
 	grid-column: 1;
 	grid-row: 2;
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
 	overflow: hidden;
 	color: var(--text-secondary);
 	font-size: var(--text-sm);
+	font-weight: var(--font-normal);
 	line-height: 1.42;
-	white-space: normal;
-	overflow-wrap: anywhere;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .folioNoteThumbnail {
@@ -479,53 +495,52 @@
 }
 
 .folioNoteMeta {
+	--chip-ground: transparent;
+	--chip-height: calc(var(--text-base) * 18 / 14);
 	min-width: 0;
 	min-height: var(--chip-height);
 	grid-column: 1 / -1;
 	grid-row: 1;
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 6px;
 	overflow: hidden;
 }
 
-.folioNoteUrl {
-	min-width: 0;
-	overflow: hidden;
-	cursor: pointer;
-	color: var(--link-color);
-	font-size: var(--text-2xs);
-	font-weight: var(--font-medium);
-	line-height: 16px;
-	text-decoration: none;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.folioNoteMeta .hairlineTag {
+	box-shadow: none;
 }
 
-.folioNoteUrl > svg {
-	display: inline-block;
-	margin-inline-end: 4px;
-	vertical-align: -2px;
-}
-
-.folioNoteUrl:hover,
-.folioNoteUrl:focus-visible {
-	color: var(--link-color-hover);
+.folioNoteMeta .hairlineTagCount {
+	line-height: var(--chip-height);
 }
 
 .folioNoteFolder {
-	min-width: 0;
-	overflow: hidden;
+	min-width: calc(var(--icon-xs) + 4px);
+	flex: 1 1 0;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
 	color: var(--text-tertiary);
 	font-size: var(--text-2xs);
 	line-height: 16px;
-	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.folioNoteFolder > svg {
+	flex: 0 0 auto;
+}
+
+.folioNoteFolderName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .folioNoteDates {
 	flex: 0 0 auto;
-	color: var(--interactive-accent);
+	color: var(--text-tertiary);
 	font-size: var(--text-2xs);
 	line-height: 16px;
 	white-space: nowrap;

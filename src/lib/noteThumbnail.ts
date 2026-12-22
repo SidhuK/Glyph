@@ -18,7 +18,6 @@ const NOTE_SCAN_MAX_BYTES = 2 * 1024 * 1024;
 const NOTE_READ_CONCURRENCY = 4;
 const NOTE_SCAN_BATCH_SIZE = 16;
 const DIRECT_IMAGE_SRC_RE = /^(?:https?:|data:|blob:)/i;
-const URL_RE = /https?:\/\/[^\s<>"'`\]}]+/i;
 let activeNoteReads = 0;
 const queuedNoteReads: Array<() => void> = [];
 
@@ -95,11 +94,6 @@ function runLimitedNoteRead<T>(read: () => Promise<T>, signal?: AbortSignal): Pr
 	});
 }
 
-export function extractFirstUrl(text: string): string {
-	const match = text.match(URL_RE);
-	return match?.[0] ? match[0].replace(/[.,;:!?)]+$/g, "") : "";
-}
-
 function isImageHref(href: string): boolean {
 	return isImagePath(href.replace(/[#?].*$/, ""));
 }
@@ -166,7 +160,7 @@ export function noteScanQueryOptions(notePath: string) {
 		queryKey: navigationQueryKeys.noteScan(notePath),
 		queryFn: async ({ signal }) => {
 			const text = await readNoteForScan(notePath, signal);
-			return { imageRef: extractFirstImageRef(text), firstUrl: extractFirstUrl(text) };
+			return { imageRef: extractFirstImageRef(text) };
 		},
 		staleTime: NAVIGATION_STALE_TIME_MS,
 		retry: false,

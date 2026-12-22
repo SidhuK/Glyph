@@ -96,8 +96,8 @@
 /* Mode-agnostic derivations. Declared per element (not inherited from :root) so each
    theme preview resolves them against its own palette and surfaces. */
 :where(:root, .appearanceThemePreview) {
-	/* Two state tokens: --state-on for tabs, toggles and nav rows; --state-selected for
-	   the selected item in a list. */
+	/* Two state tokens: --state-on for tabs and toggles; --state-selected for the
+	   selected row in the sidebar or a list. */
 	--state-on: var(--bg-active);
 	--state-selected: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
 	/* One selection ring for pickers, swatches and cards: a background gap, then accent. */

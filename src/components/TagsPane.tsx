@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { Tag01Icon } from "@hugeicons/core-free-icons";
+import { Tag01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { m } from "motion/react";
-import { type CSSProperties, type MouseEvent, memo, useCallback, useMemo } from "react";
+import { type CSSProperties, type MouseEvent, memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type TagIconOverrides, tagIconOverridesFromAppearance } from "../lib/tagIcons";
 import type { PersonCount, TagAppearance, TagCount } from "../lib/tauri";
@@ -11,6 +11,8 @@ import { springPresets } from "./ui/animations";
 interface TagsPaneProps {
 	tags: TagCount[];
 	people: PersonCount[];
+	selectedTag: string | null;
+	selectedPerson: string | null;
 	onSelectTag: (tag: string) => void;
 	onSelectPerson: (handle: string) => void;
 	beautifulTags?: boolean;
@@ -67,9 +69,19 @@ export function buildPeopleRows(people: PersonCount[]): PeopleRow[] {
 	return [...people].sort((left, right) => left.handle.localeCompare(right.handle));
 }
 
+function tagScope(tag: string): string {
+	return tag.startsWith("#") ? tag : `#${tag}`;
+}
+
+function personScope(handle: string): string {
+	return handle.startsWith("@") ? handle : `@${handle}`;
+}
+
 export const TagsPane = memo(function TagsPane({
 	tags,
 	people,
+	selectedTag,
+	selectedPerson,
 	onSelectTag,
 	onSelectPerson,
 	beautifulTags = false,
@@ -79,14 +91,6 @@ export const TagsPane = memo(function TagsPane({
 	tagsError = "",
 }: TagsPaneProps) {
 	const { t } = useTranslation("shell");
-	const onClick = useCallback(
-		(tag: string) => onSelectTag(tag.startsWith("#") ? tag : `#${tag}`),
-		[onSelectTag],
-	);
-	const onPersonClick = useCallback(
-		(handle: string) => onSelectPerson(handle.startsWith("@") ? handle : `@${handle}`),
-		[onSelectPerson],
-	);
 	const rows = buildTagTreeRows(tags);
 	const peopleRows = buildPeopleRows(people);
 	const tagIconOverrides = useMemo(
@@ -100,22 +104,27 @@ export const TagsPane = memo(function TagsPane({
 				<div className="tagsHeaderTitle">{t("tags.people")}</div>
 			</div>
 			<ul className="tagsList">
-				{peopleRows.map((person) => (
-					<li key={person.handle} className="tagsItem">
-						<button
-							type="button"
-							className="tagsButton"
-							data-explicit="true"
-							onClick={() => onPersonClick(person.handle)}
-							title={`@${person.handle} · ${person.count} note${person.count === 1 ? "" : "s"}`}
-						>
-							<span className="tagsNameWrap">
-								<span className="tagsName">@{person.handle}</span>
-							</span>
-							<span className="tagsCount">{person.count}</span>
-						</button>
-					</li>
-				))}
+				{peopleRows.map((person) => {
+					const scope = personScope(person.handle);
+					const isSelected = scope === selectedPerson;
+					return (
+						<li key={person.handle} className="tagsItem">
+							<button
+								type="button"
+								className="tagsButton"
+								data-explicit="true"
+								data-active={isSelected ? "true" : undefined}
+								aria-current={isSelected ? "page" : undefined}
+								onClick={() => onSelectPerson(scope)}
+								title={`${scope} · ${person.count} note${person.count === 1 ? "" : "s"}`}
+							>
+								<HugeiconsIcon icon={UserIcon} className="tagsIcon" size="var(--icon-lg)" />
+								<span className="tagsName">{person.handle}</span>
+								<span className="tagsCount">{person.count}</span>
+							</button>
+						</li>
+					);
+				})}
 			</ul>
 		</>
 	) : null;
@@ -142,11 +151,14 @@ export const TagsPane = memo(function TagsPane({
 						}}
 					>
 						{rows.map((tag) => {
+							const scope = tagScope(tag.tag);
+							const isSelected = scope === selectedTag;
 							return (
 								<m.li key={tag.tag} className="tagsItem">
 									<m.div
 										className="tagsButton"
 										data-explicit={tag.isExplicit ? "true" : "false"}
+										data-active={isSelected ? "true" : undefined}
 										style={
 											{
 												paddingInlineStart: `${8 + tag.depth * 16}px`,
@@ -165,7 +177,8 @@ export const TagsPane = memo(function TagsPane({
 										<button
 											type="button"
 											className="tagsMainButton"
-											onClick={() => onClick(tag.tag)}
+											aria-current={isSelected ? "page" : undefined}
+											onClick={() => onSelectTag(scope)}
 										>
 											<span className="tagsName">{tag.label}</span>
 											<span className="tagsCount">{tag.totalCount}</span>
@@ -214,5 +227,5 @@ function TagRowIcon({
 		);
 	}
 
-	return <HugeiconsIcon icon={Tag01Icon} className="tagsIcon" size="var(--icon-sm)" />;
+	return <HugeiconsIcon icon={Tag01Icon} className="tagsIcon" size="var(--icon-lg)" />;
 }

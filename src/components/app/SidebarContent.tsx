@@ -259,12 +259,14 @@ export const SidebarContent = memo(function SidebarContent({
 		archiveEnabled,
 		settingsSpacePath,
 	} = useUILayoutContext();
+	const shownScope = folioMode && activeTopSection === null ? folioScope : null;
+	const shownFolderPath = shownScope?.kind === "folder" ? shownScope.folderPrefix : null;
+	const allNotesSelected = activeTopSection === "all-notes" || shownScope?.kind === "all";
 	// Files › Inbox and the Inbox row are one place, so selecting either lights the row.
 	const inboxFolderSelected =
-		folioMode &&
+		shownFolderPath !== null &&
 		settingsSpacePath === spacePath &&
-		folioScope.kind === "folder" &&
-		folioScope.folderPrefix === defaultNewNoteFolder;
+		shownFolderPath === defaultNewNoteFolder;
 	const [renamingPath, setRenamingPath] = useState<string | null>(null);
 	const [pendingNewNotePath, setPendingNewNotePath] = useState<string | null>(null);
 	const [sidebarView, setSidebarView] = useState<SidebarView>({
@@ -590,10 +592,10 @@ export const SidebarContent = memo(function SidebarContent({
 									type="button"
 									className="sidebarQuickActionBtn sidebarNavBtn"
 									data-sidebar-key="allNotes"
-									data-active={activeTopSection === "all-notes" ? "true" : "false"}
+									data-active={allNotesSelected ? "true" : "false"}
 									aria-label={t("sidebar.allNotes")}
-									aria-pressed={activeTopSection === "all-notes"}
-									aria-current={activeTopSection === "all-notes" ? "page" : undefined}
+									aria-pressed={allNotesSelected}
+									aria-current={allNotesSelected ? "page" : undefined}
 									onClick={() => {
 										cancelAllDocsHoverPrefetch();
 										handleOpenAllNotes();
@@ -781,7 +783,7 @@ export const SidebarContent = memo(function SidebarContent({
 									childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
 									expandedDirs={expandedDirs}
 									activeFilePath={folioMode ? null : activeFilePath}
-									activeDirPath={activeDirPath}
+									activeDirPath={folioMode ? shownFolderPath : activeDirPath}
 									onToggleDir={onToggleDir}
 									onLoadDir={onLoadDir}
 									onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
@@ -857,6 +859,8 @@ export const SidebarContent = memo(function SidebarContent({
 								<TagsPane
 									tags={tags}
 									people={people}
+									selectedTag={shownScope?.kind === "tag" ? shownScope.tag : null}
+									selectedPerson={shownScope?.kind === "person" ? shownScope.handle : null}
 									onSelectTag={handleSelectTag}
 									onSelectPerson={handleSelectPerson}
 									beautifulTags={beautifulTags}

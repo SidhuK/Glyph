@@ -159,9 +159,7 @@ export function SidebarViewStrip({
 						<span className="glyphMenuItemLabel">{t("sidebar.collapseAllFolders")}</span>
 					</DropdownMenuItem>
 				</FileTreeSortMenu>
-			) : (
-				<span className="sidebarViewMenuTrigger" aria-hidden="true" />
-			)}
+			) : null}
 		</div>
 	);
 }

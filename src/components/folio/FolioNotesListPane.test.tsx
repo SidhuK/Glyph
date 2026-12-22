@@ -14,7 +14,6 @@ const translate = vi.hoisted(() => {
 		"folio.untitled": "Untitled",
 		"folio.noPreview": "No preview",
 		"folio.noDate": "No date",
-		"folio.noFolder": "No folder",
 		"sort.nameAsc": "Name A-Z",
 		"sort.nameDesc": "Name Z-A",
 		"sort.modifiedNewest": "Modified newest",

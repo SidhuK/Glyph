@@ -13,7 +13,7 @@
 	z-index: 1;
 	display: flex;
 	align-items: center;
-	padding: 10px 8px 2px;
+	padding: 10px 9px 2px;
 }
 
 .tagsSubheader {
@@ -41,20 +41,36 @@
 
 .tagsItem {
 	min-width: 0;
-	overflow: hidden;
 }
 
 .tagsButton {
+	position: relative;
+	isolation: isolate;
 	width: 100%;
+	height: 1.75rem;
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
 	gap: 8px;
-	padding: 1px 8px;
-	min-height: 28px;
+	padding: 0 8px;
+	border: 1px solid transparent;
 	border-radius: var(--radius-8);
 	color: var(--text-primary);
 	font-size: var(--text-base);
+	font-weight: var(--font-normal);
+	transition: background var(--transition-fast);
+}
+
+.tagsButton:hover {
+	background: var(--bg-hover);
+}
+
+.tagsButton[data-active="true"] {
+	background: var(--state-selected);
+}
+
+.tagsButton[data-active="true"]:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
 }
 
 .tagsMainButton {
@@ -62,10 +78,10 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 6px;
+	gap: 8px;
 	min-width: 0;
+	height: auto;
 	flex: 1 1 0%;
-	overflow: hidden;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -81,37 +97,45 @@
 	color: inherit;
 }
 
+.tagsMainButton::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: var(--radius-8);
+}
+
+.tagsButton > .tagsMainButton:focus-visible {
+	outline: none;
+}
+
+.tagsMainButton:focus-visible::after {
+	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
+}
+
 .tagsButton[data-explicit="false"] {
 	opacity: 1;
 }
 
-.tagsNameWrap {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-	flex: 1 1 0%;
-	overflow: hidden;
-}
-
-.tagsNameWrap > :first-child {
-	flex-shrink: 0;
-	color: currentcolor;
-}
-
 .tagsIcon {
 	flex-shrink: 0;
-	width: var(--icon-md);
-	height: var(--icon-md);
-	color: var(--text-tertiary);
+	width: var(--icon-lg);
+	height: var(--icon-lg);
+	color: var(--text-secondary);
 }
 
 button.tagsIconPicker {
-	width: var(--icon-md);
-	height: var(--icon-md);
+	position: relative;
+	z-index: 1;
+	width: var(--icon-lg);
+	height: var(--icon-lg);
 	padding: 0;
 	margin-left: 0;
 	color: var(--text-secondary);
+}
+
+.tagsIconPicker svg {
+	width: var(--icon-lg);
+	height: var(--icon-lg);
 }
 
 .tagsIconPicker:hover,
@@ -123,6 +147,7 @@ button.tagsIconPicker {
 }
 
 .tagsName {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -133,6 +158,7 @@ button.tagsIconPicker {
 	margin-left: auto;
 	color: var(--text-tertiary);
 	font-size: var(--text-2xs);
+	font-weight: var(--font-medium);
 	font-variant-numeric: tabular-nums;
 	flex-shrink: 0;
 	white-space: nowrap;

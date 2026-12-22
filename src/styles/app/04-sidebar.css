@@ -262,18 +262,14 @@ button.sidebarViewTab:focus-visible {
 	outline-offset: 0;
 }
 
-/* One overflow trigger for sort / expand / collapse; an empty slot keeps the
-   segmented control in place on views without a file tree. */
-.sidebarViewMenuTrigger {
+/* One overflow trigger for sort / expand / collapse. */
+button.sidebarViewMenuTrigger {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 24px;
 	width: 24px;
 	height: 24px;
-}
-
-button.sidebarViewMenuTrigger {
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-6);

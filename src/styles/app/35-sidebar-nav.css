@@ -199,7 +199,11 @@ button.sidebarCreateMenuTrigger:focus-visible,
 }
 
 .sidebarNavBtn[data-active="true"] {
-	background: var(--state-on);
+	background: var(--state-selected);
+}
+
+.sidebarNavBtn[data-active="true"]:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
 }
 
 .sidebarNavBtn .sidebarQuickActionLabel {
