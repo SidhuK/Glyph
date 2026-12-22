@@ -99,7 +99,6 @@ impl CellEditor {
             true => String::new(),
             false => text.unwrap_or_else(|| value.value_list.join(", ")),
         };
-        let original = SharedString::from(original);
         let known = match mode {
             Mode::Title => Vec::new(),
             _ => column_values(collections.read(cx).rows().items(), column),
@@ -110,12 +109,12 @@ impl CellEditor {
             Mode::List | Mode::LinkedNotes => t!("collections.cell.addOrChooseValue"),
             _ => SharedString::default(),
         };
-        let shown = original.clone();
         let input = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(placeholder)
-                .default_value(shown)
+                .default_value(original)
         });
+        let original = input.read(cx).value();
         let picker = (mode == Mode::Date).then(|| {
             let date = parse_display_date(&original);
             cx.new(|cx| DatePicker::new(date, cx).removable())

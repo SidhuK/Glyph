@@ -13,3 +13,20 @@ fn a_card_dropped_on_a_lane_takes_its_status(cx: &mut TestAppContext) {
     let done = &view.board_card_order["property:status"]["Done"];
     assert_eq!(done, &["Work/Third.md", "Work/First.md"]);
 }
+
+#[gpui::test]
+fn a_note_saved_elsewhere_moves_its_card(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    opened.middle("card-Todo-Work/First.md");
+    opened.save_elsewhere("Work/First.md", note("Done", "Jo"));
+    opened.middle("card-Done-Work/First.md");
+}
+
+#[gpui::test]
+fn a_card_that_cannot_be_saved_goes_back(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    std::fs::remove_file(opened.context.absolute("Work/First.md")).unwrap();
+    let target = opened.middle("card-Done-Work/Third.md");
+    opened.drag("card-Todo-Work/First.md", target + point(px(0.), px(80.)));
+    assert!(opened.cx.debug_bounds("card-Done-Work/First.md").is_none());
+}

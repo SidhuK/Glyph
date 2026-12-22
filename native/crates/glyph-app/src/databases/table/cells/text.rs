@@ -10,6 +10,7 @@ use crate::{
     databases::{
         dates::app_language,
         table::{Table, row::ROW},
+        text_measure::one_line,
     },
     t,
     theme::{ActiveTheme as _, TextColor},
@@ -46,7 +47,7 @@ impl Table {
         self.cell_button(input, cx)
             .text_size(size)
             .when(is_date, |cell| cell.text_color(ink))
-            .child(div().min_w_0().truncate().child(shown))
+            .child(div().min_w_0().truncate().child(one_line(&shown)))
             .children(self.render_receipt(input.row, &input.column.column, cx))
             .when_some(hint, |cell, hint| cell.hinted(hint))
             .into_any_element()

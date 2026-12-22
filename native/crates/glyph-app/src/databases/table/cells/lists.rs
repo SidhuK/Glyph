@@ -6,7 +6,11 @@ use gpui::{
 
 use super::CellInput;
 use crate::{
-    databases::{table::Table, tag_name::tag_name, text_measure::text_width},
+    databases::{
+        table::Table,
+        tag_name::tag_name,
+        text_measure::{one_line, text_width},
+    },
     t,
     theme::{ActiveTheme as _, TagTone, ring},
     ui::Hinted as _,
@@ -119,7 +123,8 @@ impl Table {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let values = &input.value.value_list;
+        let values = input.value.value_list.iter();
+        let values: Vec<_> = values.map(|value| one_line(value)).collect();
         let widths: Vec<_> = values
             .iter()
             .map(|value| pill_width(value, window, cx))

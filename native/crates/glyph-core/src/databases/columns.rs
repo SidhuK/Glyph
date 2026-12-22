@@ -151,6 +151,29 @@ impl DatabaseColumn {
         })
     }
 
+    pub(super) fn typed_value(&self, value: &DatabaseCellValue) -> DatabaseCellValue {
+        if value.kind != "text" {
+            return value.clone();
+        }
+        match self.property_kind.as_deref() {
+            Some(kind @ ("multi_select" | "relation")) => {
+                let text = value.value_text.iter();
+                let list = match value.value_list.is_empty() {
+                    true => text
+                        .filter(|text| !text.trim().is_empty())
+                        .cloned()
+                        .collect(),
+                    false => value.value_list.clone(),
+                };
+                DatabaseCellValue::list(kind, list)
+            }
+            _ => DatabaseCellValue {
+                value_list: Vec::new(),
+                ..value.clone()
+            },
+        }
+    }
+
     pub fn cell_value(&self, row: &DatabaseRow) -> DatabaseCellValue {
         match self.column_type.as_str() {
             "title" => DatabaseCellValue::text("text", &row.title),
@@ -165,7 +188,7 @@ impl DatabaseColumn {
                 .property_key
                 .as_ref()
                 .and_then(|key| row.properties.get(key))
-                .cloned()
+                .map(|value| self.typed_value(value))
                 .unwrap_or_else(|| {
                     DatabaseCellValue::list(
                         self.property_kind.as_deref().unwrap_or("text"),

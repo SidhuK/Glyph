@@ -1,7 +1,9 @@
 mod board;
 mod table;
 
-use glyph_core::api::DatabaseDefinition;
+use std::time::Duration;
+
+use glyph_core::api::{DatabaseDefinition, space_write_text};
 use gpui::{
     Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, TestAppContext,
     VisualTestContext, point, px,
@@ -17,6 +19,8 @@ use crate::{
     },
 };
 
+const REFRESH_STEPS: usize = 3;
+const REFRESH_STEP: Duration = Duration::from_secs(1);
 const DATABASES: &str = ".glyph/databases.json";
 const COLUMNS: [(&str, &str); 4] = [
     ("status", "status"),
@@ -141,6 +145,16 @@ impl Opened<'_> {
 
     fn text(&self, path: &str) -> String {
         std::fs::read_to_string(self.context.absolute(path)).unwrap()
+    }
+
+    fn save_elsewhere(&mut self, path: &str, text: String) {
+        let window = self.context.window.clone();
+        space_write_text(&self.app.core, &window, path.to_owned(), text, None).unwrap();
+        for _ in 0..REFRESH_STEPS {
+            self.cx.run_until_parked();
+            self.cx.executor().advance_clock(REFRESH_STEP);
+        }
+        self.cx.run_until_parked();
     }
 
     fn saved(&self) -> DatabaseDefinition {

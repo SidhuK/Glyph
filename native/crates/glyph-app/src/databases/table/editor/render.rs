@@ -249,12 +249,14 @@ impl CellEditor {
                         div()
                             .truncate()
                             .text_size(text.sm)
+                            .line_height(relative(1.4))
                             .child(SharedString::from(option.title.clone())),
                     )
                     .child(
                         div()
                             .truncate()
                             .text_size(text.xs)
+                            .line_height(relative(1.35))
                             .text_color(colors.text_tertiary)
                             .child(SharedString::from(option.path.clone())),
                     )

@@ -20,6 +20,10 @@ fn run_of(text: &str, weight: FontWeight, window: &Window, cx: &App) -> TextRun 
     }
 }
 
+pub fn one_line(text: &str) -> String {
+    text.replace(['\r', '\n'], " ")
+}
+
 pub fn text_width(
     text: &str,
     size: Pixels,
@@ -27,7 +31,7 @@ pub fn text_width(
     window: &Window,
     cx: &App,
 ) -> Pixels {
-    let text = SharedString::from(text.replace('\n', " "));
+    let text = SharedString::from(one_line(text));
     let run = run_of(&text, weight, window, cx);
     let line = window.text_system().shape_line(text, size, &[run], None);
     line.width.ceil()
