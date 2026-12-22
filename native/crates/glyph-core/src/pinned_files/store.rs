@@ -80,7 +80,7 @@ pub fn normalize_store(space_root: &Path, mut store: PinnedFilesStore) -> (Pinne
     (store, changed)
 }
 
-pub fn load_store(space_root: &Path) -> Result<(PinnedFilesStore, bool), String> {
+pub fn read_store(space_root: &Path) -> Result<PinnedFilesStore, String> {
     let path = store_path(space_root)?;
     match std::fs::read(&path) {
         Ok(bytes) => {
@@ -92,11 +92,15 @@ pub fn load_store(space_root: &Path) -> Result<(PinnedFilesStore, bool), String>
                     store.version, PINNED_FILES_STORE_VERSION
                 ));
             }
-            Ok(normalize_store(space_root, store))
+            Ok(store)
         }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok((default_store(), false)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(default_store()),
         Err(error) => Err(error.to_string()),
     }
+}
+
+pub fn load_store(space_root: &Path) -> Result<(PinnedFilesStore, bool), String> {
+    Ok(normalize_store(space_root, read_store(space_root)?))
 }
 
 pub fn save_store(space_root: &Path, store: &PinnedFilesStore) -> Result<(), String> {

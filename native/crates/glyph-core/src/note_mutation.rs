@@ -39,6 +39,16 @@ pub enum SpaceChange {
 }
 
 impl SpaceChange {
+    pub fn space_path(&self) -> &str {
+        match self {
+            Self::Content { space_path, .. }
+            | Self::Create { space_path, .. }
+            | Self::Remove { space_path, .. }
+            | Self::Rename { space_path, .. }
+            | Self::Batch { space_path, .. } => space_path,
+        }
+    }
+
     pub fn content(space_path: impl Into<String>, rel_path: impl Into<String>) -> Self {
         Self::Content {
             space_path: space_path.into(),

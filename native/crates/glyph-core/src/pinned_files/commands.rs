@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::space_fs::helpers::deny_hidden_rel_path;
 
-use super::store::{load_store, normalize_store, save_store, toggle_file};
+use super::store::{load_store, normalize_store, read_store, save_store, toggle_file};
 use crate::paths::{rewrite_entry_path, should_remove_entry};
 
 pub fn pinned_files_list(core: &Core, window: &str) -> Result<Vec<String>, String> {
@@ -55,7 +55,7 @@ pub fn pinned_files_rename_path(
     let _guard = pinned_files_mutex
         .lock()
         .map_err(|_| "pinned files mutex poisoned".to_string())?;
-    let (mut store, _) = load_store(&root)?;
+    let mut store = read_store(&root)?;
     store.files = store
         .files
         .into_iter()
