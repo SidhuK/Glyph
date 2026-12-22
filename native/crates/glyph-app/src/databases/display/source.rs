@@ -7,10 +7,7 @@ use gpui::{
 };
 
 use super::{
-    DisplayPanel, Section,
-    controls::{hint, quiet_select},
-    filter_row::FilterText,
-    folder_picker::FolderPicker,
+    DisplayPanel, Section, controls::hint, filter_row::FilterText, folder_picker::FolderPicker,
     tag_picker::TagPicker,
 };
 use crate::{
@@ -18,7 +15,7 @@ use crate::{
     databases::state::{ActiveView, Collections},
     t,
     theme::ActiveTheme as _,
-    ui::{Checkbox, InputEvent, InputState, SelectOption},
+    ui::{Checkbox, InputEvent, InputState, Select, SelectOption},
 };
 
 const ALL_NOTES: &str = "all_notes";
@@ -168,11 +165,10 @@ impl DisplayPanel {
         let kinds = [ALL_NOTES, FOLDER, TAG, SEARCH]
             .map(|kind| SelectOption::new(kind.to_owned(), kind_label(kind)).icon(kind_icon(kind)));
         let panel = cx.entity();
-        let kind = quiet_select(
+        let kind = Select::new(
             "source-kind",
             database.source.kind.clone(),
             kinds.into(),
-            cx,
             move |kind, _, cx| {
                 panel.update(cx, |panel, cx| {
                     panel.change_source(cx, move |source| source.kind.clone_from(&kind));

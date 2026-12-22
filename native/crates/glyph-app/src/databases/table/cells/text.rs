@@ -41,8 +41,10 @@ impl Table {
         };
         let is_editable = input.column.column.is_editable();
         let hint = hint.or_else(|| is_editable.then(|| t!("collections.cell.editHint")));
-        let ink = cx.theme().colors.text_tertiary;
+        let theme = cx.theme();
+        let (ink, size) = (theme.colors.text_tertiary, theme.scale.text.base);
         self.cell_button(input, cx)
+            .text_size(size)
             .when(is_date, |cell| cell.text_color(ink))
             .child(div().min_w_0().truncate().child(shown))
             .children(self.render_receipt(input.row, &input.column.column, cx))

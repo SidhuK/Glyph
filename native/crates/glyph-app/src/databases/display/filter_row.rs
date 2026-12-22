@@ -21,7 +21,7 @@ use crate::{
     ui::{IconButton, SelectOption, bare_input},
 };
 
-const JOINER_WIDTH: f32 = 42.;
+const JOINER_WIDTH: f32 = 45.;
 
 fn operator_icon(operator: FilterOperator) -> IconName {
     match operator {
@@ -106,6 +106,7 @@ impl DisplayPanel {
                         div()
                             .flex_none()
                             .w(px(JOINER_WIDTH))
+                            .whitespace_nowrap()
                             .px(px(2.))
                             .text_color(quiet)
                             .child(joiner),

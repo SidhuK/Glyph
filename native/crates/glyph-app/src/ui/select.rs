@@ -206,7 +206,6 @@ impl RenderOnce for SelectTrigger {
                     .border_1()
                     .border_color(border)
                     .bg(outline.fill)
-                    .text_color(colors.text_primary)
             })
             .children(self.icon.map(|icon| div().flex_none().child(icon)))
             .child(div().flex_1().min_w_0().truncate().child(self.label))
@@ -223,7 +222,9 @@ impl RenderOnce for SelectTrigger {
                     .tab_index(0)
                     .inner_focus_ring(cx)
                     .hover(move |style| match self.outline {
-                        Some(outline) => style.border_color(outline.hovered),
+                        Some(outline) => style
+                            .border_color(outline.hovered)
+                            .text_color(colors.text_primary),
                         None => style.bg(colors.bg_active).text_color(colors.text_primary),
                     })
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

@@ -19,6 +19,7 @@ use crate::{
     ui::{FocusRing as _, Hinted as _, Icon},
 };
 
+const PINNED_OPACITY: f32 = 0.5;
 const CHECK_SIZE: f32 = 15.;
 const CHECK_STROKE: f32 = 3.;
 
@@ -78,7 +79,10 @@ fn render_chip<T: Clone + 'static>(
         .relative()
         .child(check)
         .child(div().min_w_0().truncate().child(chip.label.clone()))
-        .when(!(chip.pinned && enabled), |row| {
+        .map(|row| {
+            if chip.pinned && enabled {
+                return row.opacity(PINNED_OPACITY);
+            }
             row.tab_index(0)
                 .inner_focus_ring(cx)
                 .hover(move |style| style.bg(colors.bg_hover))

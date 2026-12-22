@@ -190,7 +190,7 @@ impl Table {
             .border_b_1()
             .border_color(border)
             .bg(surface)
-            .text_size(text.xs)
+            .text_size(text.base)
             .font_weight(FontWeight::NORMAL)
             .text_color(ink)
             .children(cells)
