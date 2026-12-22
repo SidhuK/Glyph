@@ -28,7 +28,8 @@ pub fn format_shortcut_parts(shortcut: &Shortcut) -> Vec<String> {
         (shortcut.shift, "⇧"),
     ]
     .into_iter()
-    .filter_map(|(present, symbol)| present.then(|| symbol.to_string()))
+    .filter(|(is_pressed, _)| *is_pressed)
+    .map(|(_, symbol)| symbol.to_string())
     .chain(std::iter::once(label))
     .collect()
 }

@@ -53,7 +53,7 @@ pub fn ensure_default_profiles(store: &mut AiStore) {
             .profiles
             .iter()
             .find(|profile| profile.id == active_id)
-            .map(|profile| profile.provider.clone())
+            .map(|profile| profile.provider)
     });
 
     let mut by_provider: HashMap<&'static str, AiProfile> = HashMap::new();
@@ -91,7 +91,7 @@ pub fn ensure_default_profiles(store: &mut AiStore) {
             let mut profile = existing.unwrap_or(AiProfile {
                 id: provider.key().to_string(),
                 name: provider.display_name().to_string(),
-                provider: provider.clone(),
+                provider,
                 model: model.to_string(),
                 chat_naming_model: None,
                 base_url: base_url.map(str::to_string),
@@ -101,7 +101,7 @@ pub fn ensure_default_profiles(store: &mut AiStore) {
             });
             profile.id = provider.key().to_string();
             profile.name = provider.display_name().to_string();
-            profile.provider = provider.clone();
+            profile.provider = provider;
             if profile.model.trim().is_empty() && !model.is_empty() {
                 profile.model = model.to_string();
             }

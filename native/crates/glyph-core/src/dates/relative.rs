@@ -155,14 +155,20 @@ impl RelativeTime {
 
 pub fn compact_relative_time(timestamp_ms: i64, now_ms: i64) -> RelativeTime {
     let elapsed = (now_ms - timestamp_ms).max(0);
-    match elapsed {
-        ..MINUTE_MS => RelativeTime::JustNow,
-        ..HOUR_MS => RelativeTime::Minutes(elapsed / MINUTE_MS),
-        ..DAY_MS => RelativeTime::Hours(elapsed / HOUR_MS),
-        ..WEEK_MS => RelativeTime::Days(elapsed / DAY_MS),
-        ..MONTH_MS => RelativeTime::Weeks(elapsed / WEEK_MS),
-        ..CALENDAR_DATE_THRESHOLD_MS => RelativeTime::Months(elapsed / MONTH_MS),
-        _ => RelativeTime::CalendarDate,
+    if elapsed < MINUTE_MS {
+        RelativeTime::JustNow
+    } else if elapsed < HOUR_MS {
+        RelativeTime::Minutes(elapsed / MINUTE_MS)
+    } else if elapsed < DAY_MS {
+        RelativeTime::Hours(elapsed / HOUR_MS)
+    } else if elapsed < WEEK_MS {
+        RelativeTime::Days(elapsed / DAY_MS)
+    } else if elapsed < MONTH_MS {
+        RelativeTime::Weeks(elapsed / WEEK_MS)
+    } else if elapsed < CALENDAR_DATE_THRESHOLD_MS {
+        RelativeTime::Months(elapsed / MONTH_MS)
+    } else {
+        RelativeTime::CalendarDate
     }
 }
 

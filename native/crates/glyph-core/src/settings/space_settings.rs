@@ -19,10 +19,6 @@ fn default_attachment_folder() -> String {
     DEFAULT_ATTACHMENT_FOLDER.to_string()
 }
 
-fn validate_folder(folder: &String) -> Result<(), &'static str> {
-    validate_rel_folder_path(folder)
-}
-
 fn validate_optional_folder(folder: &Option<String>) -> Result<(), &'static str> {
     folder.as_deref().map_or(Ok(()), validate_rel_folder_path)
 }
@@ -159,7 +155,7 @@ pub const ATTACHMENT_FOLDER: SpaceSetting<String> = SpaceSetting {
     search_id: None,
     default: default_attachment_folder,
     parse: rel_path,
-    validate: validate_folder,
+    validate: |folder| validate_rel_folder_path(folder),
 };
 
 pub const CONNECTIONS_GRAPH: SpaceSetting<ConnectionsGraphOptions> = SpaceSetting {

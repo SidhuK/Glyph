@@ -52,7 +52,7 @@ impl SettingsScope {
     }
 
     pub(super) fn read<T>(&self, entries: &SettingsEntries, setting: &SpaceSetting<T>) -> T {
-        setting.from_stored(self.stored(entries, setting.key, setting.field))
+        setting.read(self.stored(entries, setting.key, setting.field))
     }
 
     pub(super) fn templates_folder(&self, entries: &SettingsEntries) -> Option<String> {

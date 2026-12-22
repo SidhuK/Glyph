@@ -36,6 +36,10 @@ pub struct FileTreeMove {
 }
 
 fn sibling_names(core: &Core, window: &str, dir: &str) -> Result<Vec<String>, String> {
+    let root = core.space().root_for_window(window)?;
+    if !crate::paths::join_under(&root, dir.as_ref())?.exists() {
+        return Ok(Vec::new());
+    }
     let dir = (!dir.is_empty()).then(|| dir.to_string());
     let entries = space_list_dir(core, window, dir, None, None, None)?;
     Ok(entries.into_iter().map(|entry| entry.name).collect())
@@ -79,8 +83,18 @@ pub fn note_create(
     let stem = title
         .and_then(note_file_stem)
         .unwrap_or_else(|| UNTITLED_NOTE.to_string());
-    let path = free_path(core, window, dir, &stem, "md")?;
-    create_file(core, window, &path, "")?;
+    note_create_with_text(core, window, dir, &stem, "")
+}
+
+pub fn note_create_with_text(
+    core: &Core,
+    window: &str,
+    dir: &str,
+    stem: &str,
+    text: &str,
+) -> Result<String, String> {
+    let path = free_path(core, window, dir, stem, "md")?;
+    create_file(core, window, &path, text)?;
     Ok(path)
 }
 

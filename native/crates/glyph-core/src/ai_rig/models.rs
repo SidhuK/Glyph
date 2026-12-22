@@ -427,7 +427,7 @@ async fn load_models(
         .find(|p| p.id == profile_id)
         .cloned()
         .ok_or_else(|| "unknown profile".to_string())?;
-    let effective_provider = provider.unwrap_or_else(|| profile.provider.clone());
+    let effective_provider = provider.unwrap_or(profile.provider);
 
     let client = http_client()?;
     let api_key = local_secrets::secret_get(&space_root, &profile.id)

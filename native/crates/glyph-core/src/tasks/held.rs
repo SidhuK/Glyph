@@ -30,7 +30,7 @@ impl HeldTask {
         }
         std::iter::once(&self.original)
             .chain(&self.closed_subtasks)
-            .map(|record| restored(record))
+            .map(restored)
             .collect()
     }
 }

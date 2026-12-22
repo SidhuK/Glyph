@@ -121,9 +121,20 @@ pub fn format_month_day(date: NaiveDate, language: AppLanguage, current_year: i3
 }
 
 pub fn format_count(count: u64, language: AppLanguage) -> String {
+    formatted(&Decimal::from(count), language)
+}
+
+pub fn format_decimal(digits: i64, decimal_places: u8, language: AppLanguage) -> String {
+    let mut number = Decimal::from(digits);
+    number.multiply_pow10(-i16::from(decimal_places));
+    number.absolute.trim_end();
+    formatted(&number, language)
+}
+
+fn formatted(number: &Decimal, language: AppLanguage) -> String {
     let formatter = DecimalFormatter::try_new(locale_for(language).into(), Default::default())
         .expect("number patterns for every app language are compiled in");
-    formatter.format(&Decimal::from(count)).to_string()
+    formatter.format(number).to_string()
 }
 
 #[cfg(test)]

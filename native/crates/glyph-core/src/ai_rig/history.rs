@@ -130,7 +130,7 @@ fn list_history_impl(
         out.push(AiChatHistorySummary {
             job_id,
             title: title_from_history(&history),
-            provider: history.profile.provider.clone(),
+            provider: history.profile.provider,
             created_at_ms,
             cancelled: history.cancelled,
             model: history.profile.model,

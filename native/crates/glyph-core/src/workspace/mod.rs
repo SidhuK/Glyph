@@ -1,7 +1,9 @@
+pub mod links;
 pub mod session;
 pub mod split_layout;
 pub mod tabs;
 
+pub use links::{markdown_link_open, wiki_link_open, LinkOpenError, LinkPlace, LinkedFile};
 pub use session::{
     restorable_workspace_session, workspace_session_load, workspace_session_save,
     RestorableSession, SessionTab, SessionTabKind, WorkspaceSession,

@@ -507,6 +507,80 @@ pub fn space_resolve_image_sources_batch(
     Ok(resolved)
 }
 
+pub fn space_suggest_links(
+    core: &Core,
+    window: &str,
+    request: LinkSuggestRequest,
+) -> Result<Vec<LinkSuggestionItem>, String> {
+    let root = core.space().root_for_window(window)?;
+    let markdown_only = request.markdown_only.unwrap_or(false);
+    let include_pdf = request.include_pdf.unwrap_or(false);
+    let include_images = request.include_images.unwrap_or(false);
+    let strip_md = request.strip_markdown_ext.unwrap_or(false);
+    let relative = request.relative_to_source.unwrap_or(false);
+    let limit = request.limit.unwrap_or(10).clamp(1, 200) as usize;
+    let source_dir = request
+        .source_path
+        .as_deref()
+        .map(parent_dir)
+        .unwrap_or_default();
+    let entries = list_files(
+        &root,
+        markdown_only && !include_pdf && !include_images,
+        100_000,
+    )?;
+    let q = normalize(&request.query);
+
+    let mut rows: Vec<(i32, LinkSuggestionItem)> = Vec::new();
+    for entry in entries {
+        if markdown_only
+            && !entry.is_markdown
+            && !(include_pdf && is_pdf_rel_path(&entry.rel_path))
+            && !(include_images && is_image_rel_path(&entry.rel_path))
+        {
+            continue;
+        }
+        let title = title_from_rel(&entry.rel_path);
+        let mut insert_text = if relative {
+            relative_path(&source_dir, &entry.rel_path)
+        } else {
+            entry.rel_path.clone()
+        };
+        if strip_md && insert_text.to_lowercase().ends_with(".md") {
+            let len = insert_text.len().saturating_sub(3);
+            insert_text = insert_text[..len].to_string();
+        }
+
+        let score = if q.is_empty() {
+            1
+        } else {
+            let title_n = normalize(&title);
+            let path_n = normalize(&entry.rel_path);
+            let insert_n = normalize(&insert_text);
+            (if title_n.starts_with(&q) { 20 } else { 0 })
+                + (if insert_n.starts_with(&q) { 16 } else { 0 })
+                + (if path_n.starts_with(&q) { 12 } else { 0 })
+                + (if title_n.contains(&q) { 6 } else { 0 })
+                + (if insert_n.contains(&q) { 4 } else { 0 })
+                + (if path_n.contains(&q) { 2 } else { 0 })
+        };
+        if score <= 0 {
+            continue;
+        }
+        rows.push((
+            score,
+            LinkSuggestionItem {
+                path: entry.rel_path,
+                title,
+                insert_text,
+            },
+        ));
+    }
+
+    rows.sort_by_key(|row| std::cmp::Reverse(row.0));
+    Ok(rows.into_iter().take(limit).map(|r| r.1).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{resolve_image_wikilink_target, resolve_standard_wikilink_target, FileEntry};
@@ -653,78 +727,4 @@ mod tests {
         let resolved = resolve_image_wikilink_target(&entries, "image");
         assert_eq!(resolved, None);
     }
-}
-
-pub fn space_suggest_links(
-    core: &Core,
-    window: &str,
-    request: LinkSuggestRequest,
-) -> Result<Vec<LinkSuggestionItem>, String> {
-    let root = core.space().root_for_window(window)?;
-    let markdown_only = request.markdown_only.unwrap_or(false);
-    let include_pdf = request.include_pdf.unwrap_or(false);
-    let include_images = request.include_images.unwrap_or(false);
-    let strip_md = request.strip_markdown_ext.unwrap_or(false);
-    let relative = request.relative_to_source.unwrap_or(false);
-    let limit = request.limit.unwrap_or(10).clamp(1, 200) as usize;
-    let source_dir = request
-        .source_path
-        .as_deref()
-        .map(parent_dir)
-        .unwrap_or_default();
-    let entries = list_files(
-        &root,
-        markdown_only && !include_pdf && !include_images,
-        100_000,
-    )?;
-    let q = normalize(&request.query);
-
-    let mut rows: Vec<(i32, LinkSuggestionItem)> = Vec::new();
-    for entry in entries {
-        if markdown_only
-            && !entry.is_markdown
-            && !(include_pdf && is_pdf_rel_path(&entry.rel_path))
-            && !(include_images && is_image_rel_path(&entry.rel_path))
-        {
-            continue;
-        }
-        let title = title_from_rel(&entry.rel_path);
-        let mut insert_text = if relative {
-            relative_path(&source_dir, &entry.rel_path)
-        } else {
-            entry.rel_path.clone()
-        };
-        if strip_md && insert_text.to_lowercase().ends_with(".md") {
-            let len = insert_text.len().saturating_sub(3);
-            insert_text = insert_text[..len].to_string();
-        }
-
-        let score = if q.is_empty() {
-            1
-        } else {
-            let title_n = normalize(&title);
-            let path_n = normalize(&entry.rel_path);
-            let insert_n = normalize(&insert_text);
-            (if title_n.starts_with(&q) { 20 } else { 0 })
-                + (if insert_n.starts_with(&q) { 16 } else { 0 })
-                + (if path_n.starts_with(&q) { 12 } else { 0 })
-                + (if title_n.contains(&q) { 6 } else { 0 })
-                + (if insert_n.contains(&q) { 4 } else { 0 })
-                + (if path_n.contains(&q) { 2 } else { 0 })
-        };
-        if score <= 0 {
-            continue;
-        }
-        rows.push((
-            score,
-            LinkSuggestionItem {
-                path: entry.rel_path,
-                title,
-                insert_text,
-            },
-        ));
-    }
-
-    rows.sort_by(|a, b| b.0.cmp(&a.0));
-    Ok(rows.into_iter().take(limit).map(|r| r.1).collect())
 }

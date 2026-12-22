@@ -26,7 +26,7 @@ pub struct SpaceSetting<T> {
 }
 
 impl<T> SpaceSetting<T> {
-    pub(super) fn from_stored(&self, stored: Option<&Value>) -> T {
+    pub(super) fn read(&self, stored: Option<&Value>) -> T {
         let value = normalized(stored, self.parse, self.default);
         if (self.validate)(&value).is_ok() {
             value

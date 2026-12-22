@@ -26,7 +26,7 @@ impl AttachmentNames {
     }
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum AttachmentKind {
     Image,

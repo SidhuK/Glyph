@@ -46,10 +46,8 @@ pub(super) fn fold_note_rows(
                         line: None,
                     });
                 }
-                PaletteResultKind::Content => {
-                    if first.is_some_and(|(id, _)| *id == result.id) {
-                        result.open_tab = open_tabs.get(path).copied();
-                    }
+                PaletteResultKind::Content if first.is_some_and(|(id, _)| *id == result.id) => {
+                    result.open_tab = open_tabs.get(path).copied();
                 }
                 _ => {}
             }

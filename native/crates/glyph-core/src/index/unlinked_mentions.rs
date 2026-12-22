@@ -105,7 +105,7 @@ pub fn replace_mentions(
         .iter()
         .map(|mention| (mention.start, mention.end, mention.text.as_str()))
         .collect::<Vec<_>>();
-    ranges.sort_unstable_by(|left, right| right.0.cmp(&left.0));
+    ranges.sort_unstable_by_key(|range| std::cmp::Reverse(range.0));
 
     let replacement = wikilink_for_target(target)?;
     let mut next = markdown.to_string();
@@ -143,79 +143,6 @@ pub fn selected_mentions_are_valid(
             valid.start == mention.start && valid.end == mention.end && valid.text == mention.text
         })
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fs;
-
-    use rusqlite::Connection;
-    use uuid::Uuid;
-
-    use super::{
-        find_mentions_in_markdown, find_unlinked_mentions, is_mentionable_title, replace_mentions,
-        UnlinkedMentionTarget,
-    };
-    use crate::index::schema::ensure_schema;
-
-    fn insert_note(conn: &Connection, id: &str, title: &str, body: &str) {
-        conn.execute(
-            "INSERT INTO notes(id, title, created, updated, path, etag, preview) VALUES(?, ?, '', '', ?, '', '')",
-            rusqlite::params![id, title, id],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
-            rusqlite::params![id, title, body],
-        )
-        .unwrap();
-    }
-
-    #[test]
-    fn finds_plain_mentions_and_excludes_markdown_ranges() {
-        let root = std::env::temp_dir().join(format!("glyph-unlinked-{}", Uuid::new_v4()));
-        fs::create_dir_all(&root).unwrap();
-        let source_id = "Meeting.md";
-        let source_markdown = "---\ntitle: Project Phoenix\n---\nDiscussed Project Phoenix timeline.\n[[Project Phoenix]]\n`Project Phoenix`\n[Project Phoenix](https://example.com)\nProject Phoenixville\n```text\nProject Phoenix\n```\n";
-        fs::write(root.join(source_id), source_markdown).unwrap();
-
-        let conn = Connection::open_in_memory().unwrap();
-        ensure_schema(&conn).unwrap();
-        insert_note(&conn, "Project Phoenix.md", "Project Phoenix", "");
-        insert_note(&conn, source_id, "Meeting", source_markdown);
-
-        let result = find_unlinked_mentions(&conn, &root, "Project Phoenix.md").unwrap();
-
-        assert_eq!(result.mentions.len(), 1);
-        assert_eq!(result.mentions[0].source_id, source_id);
-        assert_eq!(result.mentions[0].text, "Project Phoenix");
-
-        fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn allows_titles_of_four_or_more_alphanumeric_characters() {
-        assert!(!is_mentionable_title("May"));
-        assert!(is_mentionable_title("Plan"));
-        assert_eq!(
-            find_mentions_in_markdown("Plan plan", "Plan", "", "").len(),
-            2
-        );
-    }
-
-    #[test]
-    fn replaces_a_plain_mention_with_a_wikilink() {
-        let markdown = "Plan the project.";
-        let mentions = find_mentions_in_markdown(markdown, "Plan", "source.md", "Source");
-        let target = UnlinkedMentionTarget {
-            id: "Projects/Plans/Plan.md".to_string(),
-            title: "Plan".to_string(),
-        };
-
-        let rewritten = replace_mentions(markdown, &target, &mentions).unwrap();
-
-        assert_eq!(rewritten, "[[Projects/Plans/Plan]] the project.");
-    }
 }
 
 pub fn is_mentionable_title(title: &str) -> bool {
@@ -547,4 +474,77 @@ fn context_for(markdown: &str, start: usize, end: usize) -> String {
             .collect::<Vec<_>>()
             .join(" ")
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use rusqlite::Connection;
+    use uuid::Uuid;
+
+    use super::{
+        find_mentions_in_markdown, find_unlinked_mentions, is_mentionable_title, replace_mentions,
+        UnlinkedMentionTarget,
+    };
+    use crate::index::schema::ensure_schema;
+
+    fn insert_note(conn: &Connection, id: &str, title: &str, body: &str) {
+        conn.execute(
+            "INSERT INTO notes(id, title, created, updated, path, etag, preview) VALUES(?, ?, '', '', ?, '', '')",
+            rusqlite::params![id, title, id],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
+            rusqlite::params![id, title, body],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn finds_plain_mentions_and_excludes_markdown_ranges() {
+        let root = std::env::temp_dir().join(format!("glyph-unlinked-{}", Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let source_id = "Meeting.md";
+        let source_markdown = "---\ntitle: Project Phoenix\n---\nDiscussed Project Phoenix timeline.\n[[Project Phoenix]]\n`Project Phoenix`\n[Project Phoenix](https://example.com)\nProject Phoenixville\n```text\nProject Phoenix\n```\n";
+        fs::write(root.join(source_id), source_markdown).unwrap();
+
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_schema(&conn).unwrap();
+        insert_note(&conn, "Project Phoenix.md", "Project Phoenix", "");
+        insert_note(&conn, source_id, "Meeting", source_markdown);
+
+        let result = find_unlinked_mentions(&conn, &root, "Project Phoenix.md").unwrap();
+
+        assert_eq!(result.mentions.len(), 1);
+        assert_eq!(result.mentions[0].source_id, source_id);
+        assert_eq!(result.mentions[0].text, "Project Phoenix");
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn allows_titles_of_four_or_more_alphanumeric_characters() {
+        assert!(!is_mentionable_title("May"));
+        assert!(is_mentionable_title("Plan"));
+        assert_eq!(
+            find_mentions_in_markdown("Plan plan", "Plan", "", "").len(),
+            2
+        );
+    }
+
+    #[test]
+    fn replaces_a_plain_mention_with_a_wikilink() {
+        let markdown = "Plan the project.";
+        let mentions = find_mentions_in_markdown(markdown, "Plan", "source.md", "Source");
+        let target = UnlinkedMentionTarget {
+            id: "Projects/Plans/Plan.md".to_string(),
+            title: "Plan".to_string(),
+        };
+
+        let rewritten = replace_mentions(markdown, &target, &mentions).unwrap();
+
+        assert_eq!(rewritten, "[[Projects/Plans/Plan]] the project.");
+    }
 }

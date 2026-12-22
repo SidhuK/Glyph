@@ -108,7 +108,7 @@ mod tests {
             status: Some("x".to_string()),
             ..TaskChange::of(records[0].clone())
         };
-        tasks_apply_changes(&core, "main", &[done.clone()], today).unwrap();
+        tasks_apply_changes(&core, "main", std::slice::from_ref(&done), today).unwrap();
         let saved = std::fs::read_to_string(root.join("Daily/2026-08-19.md")).unwrap();
         assert!(saved.contains("- [x] Water plants"), "{saved}");
         assert_eq!(list()[0].completion.as_deref(), Some("2026-08-19"));
