@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use super::model::RecentFile;
@@ -96,6 +98,8 @@ pub fn recent_files_apply_change(
             for file in files.iter_mut().filter(|file| matches(file)) {
                 file.path = format!("{to}{}", &file.path[target.len()..]);
             }
+            let mut seen = HashSet::new();
+            files.retain(|file| seen.insert((file.space_path.clone(), file.path.clone())));
         }
     })
 }
