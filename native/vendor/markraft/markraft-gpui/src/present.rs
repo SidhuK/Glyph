@@ -8,7 +8,8 @@
 use crate::EditorView;
 use crate::surface::LayoutLine;
 use gpui::{
-    AnyElement, App, Bounds, Entity, FontFeatures, FontWeight, Hsla, PaintQuad, Pixels, SharedString, Window, px,
+    AnyElement, App, Bounds, Entity, FontFeatures, FontWeight, Hsla, PaintQuad, Pixels,
+    SharedString, Window, px,
 };
 use markraft_core::Node;
 use markraft_core::commands::ColumnAlignment;
@@ -42,6 +43,8 @@ pub struct TextLook {
     pub line_height: Option<Pixels>,
     /// The weight, before a strong mark makes it bold.
     pub weight: Option<FontWeight>,
+    /// Whether it is set in italics, for a run only.
+    pub italic: bool,
     /// The text color.
     pub color: Option<Hsla>,
     /// The color of a line struck through the text.

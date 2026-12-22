@@ -7,6 +7,15 @@ pub struct FrontMatter {
 }
 
 impl FrontMatter {
+    pub fn unread(text: &str) -> (Self, &str) {
+        let rest = text.strip_prefix(BOM);
+        let front = Self {
+            bom: rest.is_some(),
+            block: String::new(),
+        };
+        (front, rest.unwrap_or(text))
+    }
+
     pub fn split(text: &str) -> (Self, &str) {
         let (bom, text) = match text.strip_prefix(BOM) {
             Some(rest) => (true, rest),

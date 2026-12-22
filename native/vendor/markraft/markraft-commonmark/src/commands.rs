@@ -260,6 +260,47 @@ impl Formatter {
         })
     }
 
+    /// Give the selection the colour `color` of `mark_type` — the text colour or
+    /// the highlight mark — in place of the one it has, or take it off for
+    /// `None`. With a cursor, a colour is written as an empty pair to type
+    /// into, and taking it off clears the whole span the caret is in.
+    pub fn set_color(&self, mark_type: MarkTypeId, color: Option<&str>) -> FormatCommand {
+        let house = self.house.clone();
+        let color = color.map(str::to_owned);
+        Arc::new(move |state| {
+            let schema = state.schema();
+            let name = schema.try_mark_type(mark_type).map(|ty| ty.name());
+            let Some(mark) = [md::TEXT_COLOR, md::HIGHLIGHT]
+                .into_iter()
+                .find(|mark| Some(*mark) == name)
+            else {
+                return Ok(None);
+            };
+            let ranges = state.selection().ranges(state.doc());
+            if !mark_applies(schema, state.doc(), &ranges, mark_type) {
+                return Ok(None);
+            }
+            let house = house.get();
+            let run = |style: Option<Style>| {
+                if state.selection().is_cursor() {
+                    return color_at_cursor(state, mark, style, house);
+                }
+                format(state, Op::SetColor { mark, style }, "format.mark", house)
+            };
+            // `==text==` is how yellow is written, where it can be.
+            if mark == md::HIGHLIGHT
+                && color.as_deref() == Some(PLAIN_HIGHLIGHT)
+                && let Ok(Some(spec)) = run(Some(Style::Highlight))
+            {
+                return Ok(Some(spec));
+            }
+            run(color.clone().map(|color| match mark {
+                md::TEXT_COLOR => Style::TextColor { color },
+                _ => Style::ColoredHighlight { color },
+            }))
+        })
+    }
+
     /// Take every style off the selection.
     pub fn clear_formatting(&self) -> FormatCommand {
         let house = self.house.clone();
@@ -447,6 +488,11 @@ enum Op {
     Remove(Style),
     SetLink(Style),
     Unlink,
+    /// One colour in place of whatever `mark` gives.
+    SetColor {
+        mark: &'static str,
+        style: Option<Style>,
+    },
     Clear,
 }
 
@@ -457,6 +503,7 @@ impl Op {
             Op::Toggle(style) | Op::Add(style) | Op::Remove(style) | Op::SetLink(style) => {
                 Some(style)
             }
+            Op::SetColor { style, .. } => style.as_ref(),
             Op::Unlink | Op::Clear => None,
         }
     }
@@ -472,6 +519,10 @@ impl Op {
                 out.push(link.clone());
             }
             Op::Unlink => out.retain(|s| !matches!(s, Style::Link { .. })),
+            Op::SetColor { mark, style } => {
+                out.retain(|s| s.mark_name() != *mark);
+                out.extend(style.clone());
+            }
             Op::Clear => out.clear(),
         }
         sorted(out)
@@ -1238,6 +1289,56 @@ fn toggle_at_cursor(state: &EditorState, style: &Style, house: HouseStyle) -> Fo
         Some(to) => Ok(Some(caret_moved(start + to))),
         None => Err(refusal()),
     }
+}
+
+/// The colour `==text==` has.
+const PLAIN_HIGHLIGHT: &str = "yellow";
+
+/// [`Formatter::set_color`] at a cursor.
+fn color_at_cursor(
+    state: &EditorState,
+    mark: &'static str,
+    style: Option<Style>,
+    house: HouseStyle,
+) -> Formatted {
+    let schema = state.schema();
+    let doc = state.doc();
+    let caret = state.selection().head(doc);
+    let resolved = doc.resolve(caret).map_err(|_| unreadable())?;
+    let start = resolved.start(resolved.depth());
+    let ctx = document_context(schema, doc);
+    let Some(block) = Block::read(schema, &ctx, resolved.parent(), start) else {
+        return Ok(None);
+    };
+    let offset = caret - start;
+    let around = block.derived.styles.iter().rfind(|span| {
+        let (open, close) = delimiters(&block.derived, span);
+        span.style.mark_name() == mark
+            && open.end < close.start
+            && open.end <= offset
+            && offset <= close.end
+    });
+    if let Some(span) = around {
+        let (open, close) = delimiters(&block.derived, span);
+        let range = start + open.end..start + close.start;
+        return format_around(state, range, caret, Op::SetColor { mark, style }, house);
+    }
+    let Some(style) = style else {
+        return Ok(None);
+    };
+    let (open, close) = crate::preset::color_tags(&style)
+        .or_else(|| {
+            let (open, close) = pairs_of(&style, house).into_iter().next()?;
+            Some((open.to_owned(), close.to_owned()))
+        })
+        .ok_or_else(unreadable)?;
+    let layer = Layer {
+        style,
+        adds: true,
+        open,
+        close,
+    };
+    Ok(write_pair(schema, &block, offset..offset, vec![layer]))
 }
 
 /// [`format`](fn@format) over `range` rather than the selection, with the caret left

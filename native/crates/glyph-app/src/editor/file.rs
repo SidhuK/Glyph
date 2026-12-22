@@ -3,7 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use glyph_core::rel_path::is_markdown_path;
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, IntoElement, Render,
-    SharedString, Subscription, WeakEntity, Window,
+    SharedString, Subscription, WeakEntity, Window, WindowId,
 };
 
 use super::{ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace};
@@ -13,7 +13,26 @@ use crate::{
 };
 
 #[derive(Default)]
-struct OpenNotes(Vec<(ShellContext, WeakEntity<NoteFile>)>);
+struct OpenNotes(Vec<OpenNote>);
+
+struct OpenNote {
+    context: ShellContext,
+    window: WindowId,
+    file: WeakEntity<NoteFile>,
+}
+
+impl OpenNote {
+    fn shown(&self, cx: &App) -> Option<Entity<NoteEditor>> {
+        let file = self.file.upgrade()?;
+        let file = file.read(cx);
+        let current = self.context.navigation.read(cx).current()?;
+        (current.file() == Some(&file.path)).then(|| file.editor.clone())
+    }
+}
+
+fn open_notes(cx: &App) -> &[OpenNote] {
+    cx.try_global::<OpenNotes>().map_or(&[], |open| &open.0)
+}
 
 impl Global for OpenNotes {}
 
@@ -31,21 +50,35 @@ pub fn init(cx: &mut App) {
         let context = context.clone();
         let note = cx.new(|cx| NoteFile::new(context.clone(), path, window, cx));
         let open = &mut cx.global_mut::<OpenNotes>().0;
-        open.retain(|(_, note)| note.upgrade().is_some());
-        open.push((context, note.downgrade()));
+        open.retain(|note| note.file.upgrade().is_some());
+        open.push(OpenNote {
+            context,
+            window: window.window_handle().window_id(),
+            file: note.downgrade(),
+        });
         note
     });
 }
 
 pub fn open_note(context: &ShellContext, cx: &App) -> Option<Entity<NoteEditor>> {
-    let current = context.navigation.read(cx).current()?;
-    let path = current.file()?;
-    let open = cx.global::<OpenNotes>().0.iter();
-    open.filter(|(owner, _)| owner.navigation == context.navigation)
-        .filter_map(|(_, note)| note.upgrade())
-        .map(|note| note.read(cx))
-        .find(|note| note.path == *path)
-        .map(|note| note.editor.clone())
+    open_notes(cx)
+        .iter()
+        .filter(|note| note.context.navigation == context.navigation)
+        .find_map(|note| note.shown(cx))
+}
+
+pub fn note_in_window(window: WindowId, cx: &App) -> Option<Entity<NoteEditor>> {
+    open_notes(cx)
+        .iter()
+        .filter(|note| note.window == window)
+        .find_map(|note| note.shown(cx))
+}
+
+pub fn is_behind(editor: &Entity<NoteEditor>, cx: &App) -> bool {
+    open_notes(cx).iter().any(|note| {
+        let owns = |file: Entity<NoteFile>| file.read(cx).editor == *editor;
+        note.file.upgrade().is_some_and(owns) && note.shown(cx).as_ref() != Some(editor)
+    })
 }
 
 fn space_of(context: &ShellContext, path: &SharedString) -> NoteSpace {

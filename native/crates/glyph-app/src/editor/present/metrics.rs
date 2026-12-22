@@ -149,7 +149,8 @@ impl Metrics {
         };
         let (toggle_rail, level_rail) = (size * 0.8, size * 1.2);
         let rails = toggle_rail + level_rail + RAIL_GAP * 2.;
-        let railed = editing && !narrow;
+        let raw = mode.is_raw();
+        let railed = editing && !narrow && !raw;
         Self {
             size,
             line_height: leading(size, BODY_LEADING),
@@ -163,10 +164,10 @@ impl Metrics {
                 (false, true) => compact,
                 (false, false) => gutter,
             },
-            right: if railed && settings.width == WidthMode::Wide {
-                compact + rails
-            } else {
-                gutter
+            right: match settings.width {
+                _ if raw => compact,
+                WidthMode::Wide if railed => compact + rails,
+                _ => gutter,
             },
             toggle_rail,
             level_rail,

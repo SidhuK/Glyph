@@ -77,7 +77,7 @@ impl LineRules<'_> {
                     line_height: Some(heading.line_height),
                     weight: Some(heading.weight),
                     color: Some(heading.color),
-                    strike: None,
+                    ..TextLook::default()
                 }
             }
             BlockKind::Code | BlockKind::Html => TextLook {

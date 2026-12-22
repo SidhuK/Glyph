@@ -347,7 +347,12 @@
 	"note": {
 		"placeholder": "Commencez à écrire ou tapez / pour les commandes",
 		"saveFailed": "Impossible d’enregistrer la note",
-		"editRefused": "Cette modification ne peut pas être enregistrée ici"
+		"editRefused": "Cette modification ne peut pas être enregistrée ici",
+		"copiedAsMarkdown": "Note copiée en Markdown",
+		"copyFailed": "Impossible de copier la note en Markdown",
+		"unreadable": "Impossible d’ouvrir cette note",
+		"tryAgain": "Réessayer",
+		"modeFailed": "Impossible de changer de mode"
 	},
 	"headingCollapse": {
 		"collapse": "Réduire la section",
@@ -358,5 +363,13 @@
 		"remove": "Supprimer la table des matières",
 		"confirm": "Supprimer cette table des matières de la note ?",
 		"confirmAction": "Supprimer"
+	},
+	"conflict": {
+		"title": "La note a changé sur le disque",
+		"description": "Glyph a trouvé une version plus récente de cette note sur le disque. Rechargez cette version, remplacez-la par vos modifications ou annulez et continuez à modifier.",
+		"reload": "Recharger",
+		"overwrite": "Remplacer",
+		"cancel": "Annuler",
+		"pending": "Cette note a changé sur le disque. Rechargez-la ou enregistrez à nouveau après avoir vérifié vos modifications locales."
 	}
 }

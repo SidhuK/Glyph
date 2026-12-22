@@ -437,7 +437,12 @@
 	"note": {
 		"placeholder": "Start writing or press / for commands",
 		"saveFailed": "Could not save the note",
-		"editRefused": "This edit can't be saved here"
+		"editRefused": "This edit can't be saved here",
+		"copiedAsMarkdown": "Copied note as Markdown",
+		"copyFailed": "Could not copy note as Markdown",
+		"unreadable": "Could not open this note",
+		"tryAgain": "Try again",
+		"modeFailed": "Could not switch mode"
 	},
 	"headingCollapse": {
 		"collapse": "Collapse section",
@@ -448,5 +453,13 @@
 		"remove": "Remove table of contents",
 		"confirm": "Remove this table of contents from the note?",
 		"confirmAction": "Remove"
+	},
+	"conflict": {
+		"title": "Note changed on disk",
+		"description": "Glyph found a newer version of this note on disk. Reload that version, overwrite it with your edits, or cancel and keep editing.",
+		"reload": "Reload",
+		"overwrite": "Overwrite",
+		"cancel": "Cancel",
+		"pending": "This note changed on disk. Reload it or save again after reviewing your local edits."
 	}
 }

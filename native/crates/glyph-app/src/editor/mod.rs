@@ -1,12 +1,15 @@
+mod commands;
 mod edits;
 mod file;
 mod host;
 mod keys;
 mod languages;
 mod mode;
+mod mode_switch;
 mod note;
 mod options;
 mod present;
+mod raw;
 mod session;
 mod settings;
 mod space;
@@ -23,6 +26,7 @@ pub use host::{
     WriteOutcome,
 };
 pub use mode::EditorMode;
+pub use mode_switch::ModeSwitch;
 pub use note::{EditorOptions, NoteEditor, NoteEvent, Surface};
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use session::{NoteSession, SaveState, SessionEvent};
@@ -31,7 +35,9 @@ pub use space::NoteSpace;
 
 pub fn init(cx: &mut App) {
     keys::init(cx);
+    commands::init(cx);
     file::init(cx);
+    mode_switch::init(cx);
     file::follow_settings(cx);
     cx.observe_global::<ShellSettings>(file::follow_settings)
         .detach();

@@ -433,7 +433,12 @@
 	"note": {
 		"placeholder": "Zacznij pisać lub naciśnij /, aby zobaczyć polecenia",
 		"saveFailed": "Nie można zapisać notatki",
-		"editRefused": "Tej zmiany nie można tu zapisać"
+		"editRefused": "Tej zmiany nie można tu zapisać",
+		"copiedAsMarkdown": "Skopiowano notatkę jako Markdown",
+		"copyFailed": "Nie udało się skopiować notatki jako Markdown",
+		"unreadable": "Nie udało się otworzyć tej notatki",
+		"tryAgain": "Spróbuj ponownie",
+		"modeFailed": "Nie udało się przełączyć trybu"
 	},
 	"headingCollapse": {
 		"collapse": "Zwiń sekcję",
@@ -444,5 +449,13 @@
 		"remove": "Usuń spis treści",
 		"confirm": "Usunąć ten spis treści z notatki?",
 		"confirmAction": "Usuń"
+	},
+	"conflict": {
+		"title": "Notatka zmieniła się na dysku",
+		"description": "Glyph znalazł na dysku nowszą wersję tej notatki. Wczytaj ją ponownie, nadpisz ją swoimi zmianami albo anuluj i edytuj dalej.",
+		"reload": "Wczytaj ponownie",
+		"overwrite": "Nadpisz",
+		"cancel": "Anuluj",
+		"pending": "Ta notatka zmieniła się na dysku. Wczytaj ją ponownie lub zapisz jeszcze raz po sprawdzeniu swoich zmian."
 	}
 }

@@ -13,6 +13,7 @@ use crate::editor::{
 pub enum Target {
     Token(String),
     Footnote(usize),
+    RawTask(usize),
     WikiLink(String),
     Link { href: String, address: Range<usize> },
 }

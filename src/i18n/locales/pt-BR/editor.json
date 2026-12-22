@@ -350,7 +350,12 @@
 	"note": {
 		"placeholder": "Comece a escrever ou pressione / para ver os comandos",
 		"saveFailed": "Não foi possível salvar a nota",
-		"editRefused": "Esta edição não pode ser salva aqui"
+		"editRefused": "Esta edição não pode ser salva aqui",
+		"copiedAsMarkdown": "Nota copiada como Markdown",
+		"copyFailed": "Não foi possível copiar a nota como Markdown",
+		"unreadable": "Não foi possível abrir esta nota",
+		"tryAgain": "Tentar novamente",
+		"modeFailed": "Não foi possível trocar de modo"
 	},
 	"headingCollapse": {
 		"collapse": "Recolher seção",
@@ -361,5 +366,13 @@
 		"remove": "Remover sumário",
 		"confirm": "Remover este sumário da nota?",
 		"confirmAction": "Remover"
+	},
+	"conflict": {
+		"title": "A nota mudou no disco",
+		"description": "O Glyph encontrou uma versão mais recente desta nota no disco. Recarregue essa versão, substitua-a pelas suas edições ou cancele e continue editando.",
+		"reload": "Recarregar",
+		"overwrite": "Substituir",
+		"cancel": "Cancelar",
+		"pending": "Esta nota mudou no disco. Recarregue-a ou salve novamente depois de revisar suas edições locais."
 	}
 }

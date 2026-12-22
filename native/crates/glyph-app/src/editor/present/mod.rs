@@ -20,7 +20,7 @@ pub use flow::Level;
 pub use folds::{Branch, Folded, Outline, Section};
 pub use html::{Details, HtmlBlock, TOC_MARKER, with_details_open};
 pub use inline::{is_picture, link_name};
-pub use look::editor_style;
+pub use look::{code_color, editor_style};
 pub use metrics::{Metrics, RAIL_GAP, leading};
 pub use presenter::{GlyphPresenter, WidgetSource};
 pub use tokens::{TokenKind, is_hex_color, tokens_in};

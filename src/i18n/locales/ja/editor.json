@@ -354,7 +354,12 @@
 	"note": {
 		"placeholder": "入力を始めるか、/ でコマンドを表示",
 		"saveFailed": "ノートを保存できませんでした",
-		"editRefused": "ここではこの編集を保存できません"
+		"editRefused": "ここではこの編集を保存できません",
+		"copiedAsMarkdown": "ノートをMarkdownとしてコピーしました",
+		"copyFailed": "ノートをMarkdownとしてコピーできませんでした",
+		"unreadable": "このノートを開けませんでした",
+		"tryAgain": "再試行",
+		"modeFailed": "モードを切り替えられませんでした"
 	},
 	"headingCollapse": {
 		"collapse": "セクションを折りたたむ",
@@ -365,5 +370,13 @@
 		"remove": "目次を削除",
 		"confirm": "この目次をノートから削除しますか?",
 		"confirmAction": "削除"
+	},
+	"conflict": {
+		"title": "ディスク上のノートが変更されました",
+		"description": "ディスク上にこのノートの新しいバージョンが見つかりました。そのバージョンを再読み込みするか、編集内容で上書きするか、キャンセルして編集を続けてください。",
+		"reload": "再読み込み",
+		"overwrite": "上書き",
+		"cancel": "キャンセル",
+		"pending": "このノートはディスク上で変更されました。再読み込みするか、ローカルの編集を確認してからもう一度保存してください。"
 	}
 }

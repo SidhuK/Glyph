@@ -341,7 +341,12 @@
 	"note": {
 		"placeholder": "Schreibe los oder drücke / für Befehle",
 		"saveFailed": "Notiz konnte nicht gespeichert werden",
-		"editRefused": "Diese Änderung kann hier nicht gespeichert werden"
+		"editRefused": "Diese Änderung kann hier nicht gespeichert werden",
+		"copiedAsMarkdown": "Notiz als Markdown kopiert",
+		"copyFailed": "Notiz konnte nicht als Markdown kopiert werden",
+		"unreadable": "Diese Notiz konnte nicht geöffnet werden",
+		"tryAgain": "Erneut versuchen",
+		"modeFailed": "Modus konnte nicht gewechselt werden"
 	},
 	"headingCollapse": {
 		"collapse": "Abschnitt einklappen",
@@ -352,5 +357,13 @@
 		"remove": "Inhaltsverzeichnis entfernen",
 		"confirm": "Dieses Inhaltsverzeichnis aus der Notiz entfernen?",
 		"confirmAction": "Entfernen"
+	},
+	"conflict": {
+		"title": "Notiz auf der Festplatte geändert",
+		"description": "Glyph hat eine neuere Version dieser Notiz auf der Festplatte gefunden. Lade diese Version neu, überschreibe sie mit deinen Änderungen oder brich ab und bearbeite weiter.",
+		"reload": "Neu laden",
+		"overwrite": "Überschreiben",
+		"cancel": "Abbrechen",
+		"pending": "Diese Notiz wurde auf der Festplatte geändert. Lade sie neu oder speichere erneut, nachdem du deine lokalen Änderungen geprüft hast."
 	}
 }

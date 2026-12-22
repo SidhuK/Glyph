@@ -7,7 +7,7 @@ use markraft_core::{
 };
 use markraft_gpui::{EditRejection, EditorEvent, EditorView, Setup};
 
-use super::{NoteEditor, NoteEvent};
+use super::{NoteEditor, NoteEvent, raw::RawView};
 use crate::{
     editor::{
         EditorMode,
@@ -15,6 +15,7 @@ use crate::{
         session::{NoteSession, SessionEvent},
         settings::ActiveSettings,
         text::{
+            Buffer,
             markdown::{self, MarkdownKind},
             raw_lines,
         },
@@ -70,6 +71,17 @@ fn position_of(projection: &Projection, offset: usize) -> usize {
     projection.lines().last().map_or(0, Line::to)
 }
 
+fn guard(
+    buffer: Option<Buffer>,
+) -> impl Fn(&[markraft_core::Transaction]) -> Result<(), EditRejection> + 'static {
+    move |transactions| match &buffer {
+        Some(buffer) => buffer
+            .accept(transactions)
+            .map_err(EditRejection::Protected),
+        None => Ok(()),
+    }
+}
+
 impl NoteEditor {
     pub(super) fn session_event(
         &mut self,
@@ -86,7 +98,8 @@ impl NoteEditor {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }
             SessionEvent::LinksChanged => self.check_links(true, cx),
-            SessionEvent::Conflict(_) | SessionEvent::FrontMatterChanged => {}
+            SessionEvent::Conflict(found) => self.ask_about_conflict(found.clone(), window, cx),
+            SessionEvent::FrontMatterChanged => {}
         }
         cx.notify();
     }
@@ -120,45 +133,40 @@ impl NoteEditor {
         let raw = self.mode.is_raw();
         let theme = cx.theme().clone();
         let metrics = self.metrics(&theme, window);
-        let presenter = Rc::new(GlyphPresenter::new(theme.clone(), metrics.clone()));
-        presenter.set_widgets(Rc::new(NoteWidgets::new(cx.weak_entity())));
-        let guard = self.session.downgrade();
         let placeholder = self.options.placeholder.clone();
         let placeholder = placeholder.unwrap_or_else(|| t!("editor:note.placeholder"));
+        let buffer = self.session.read(cx).buffer().cloned();
         let view = cx.new(|cx| {
             let setup = if raw {
-                Setup::new(raw_lines::schema().clone())
+                Setup::new(raw_lines::schema().clone()).types(raw_lines::types().clone())
             } else {
                 Setup::new(markdown::schema().clone())
                     .types(markdown::types().clone())
                     .kind(Arc::new(MarkdownKind::default()))
                     .extensions(markdown::extensions())
             };
-            let buffer = guard
-                .read_with(cx, |session, _| session.buffer().cloned())
-                .ok()
-                .flatten();
             EditorView::new(setup.doc(doc), cx)
                 .with_style(editor_style(&theme, &metrics))
                 .with_file_paste(true)
                 .with_placeholder(placeholder)
-                .with_transaction_guard(move |transactions| match &buffer {
-                    Some(buffer) => buffer
-                        .accept(transactions)
-                        .map_err(EditRejection::Protected),
-                    None => Ok(()),
-                })
+                .with_transaction_guard(guard(buffer))
         });
-        if !raw {
-            let pictures = self.picture_loader(cx);
-            view.update(cx, |view, cx| {
-                view.set_presenter(Some(presenter.clone()), cx);
-                view.set_image_loader(Some(pictures), cx);
-            });
-        }
-        self.presenter = (!raw).then_some(presenter);
         self.view_events = Some(cx.subscribe_in(&view, window, Self::view_event));
-        self.view = Some(view);
+        self.view = Some(view.clone());
+        if raw {
+            self.presenter = None;
+            self.raw = Some(RawView::new(&view, theme, metrics, cx));
+            return;
+        }
+        let presenter = Rc::new(GlyphPresenter::new(theme, metrics));
+        presenter.set_widgets(Rc::new(NoteWidgets::new(cx.weak_entity())));
+        let pictures = self.picture_loader(cx);
+        view.update(cx, |view, cx| {
+            view.set_presenter(Some(presenter.clone()), cx);
+            view.set_image_loader(Some(pictures), cx);
+        });
+        self.raw = None;
+        self.presenter = Some(presenter);
     }
 
     pub(super) fn metrics(&self, theme: &Theme, window: &Window) -> Metrics {
@@ -187,7 +195,9 @@ impl NoteEditor {
         let mut style = editor_style(&theme, &metrics);
         style.lead_in = self.options.surface.lead_in(height);
         style.lead_out = self.options.surface.lead_out(height);
-        if let Some(presenter) = &self.presenter {
+        if let Some(raw) = &mut self.raw {
+            raw.set_look(view, theme, metrics, cx);
+        } else if let Some(presenter) = &self.presenter {
             presenter.set_look(theme, metrics);
         }
         view.update(cx, |view, cx| {
@@ -213,12 +223,7 @@ impl NoteEditor {
         let buffer = self.session.read(cx).buffer().cloned();
         view.update(cx, |view, cx| {
             let place = Self::place(view);
-            view.set_transaction_guard(move |transactions| match &buffer {
-                Some(buffer) => buffer
-                    .accept(transactions)
-                    .map_err(EditRejection::Protected),
-                None => Ok(()),
-            });
+            view.set_transaction_guard(guard(buffer));
             view.replace_doc(doc, cx);
             Self::restore(view, &place, cx);
         });
@@ -261,13 +266,20 @@ impl NoteEditor {
             self.check_links(false, cx);
             self.keep_folded_branches(window, cx);
         }
+        self.report_refusal(window, cx);
+        cx.notify();
+    }
+
+    pub(super) fn report_refusal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = &self.view else {
+            return;
+        };
         let rejected = view.update(cx, |view, _| view.take_edit_error());
         if let Some(rejection) = rejected
             && !matches!(rejection, EditRejection::ReadOnly(_))
         {
             report_error(t!("editor:note.editRefused"), &rejection, window, cx);
         }
-        cx.notify();
     }
 }
 

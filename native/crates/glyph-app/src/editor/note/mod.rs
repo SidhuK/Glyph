@@ -1,8 +1,11 @@
+mod actions;
 mod events;
 mod folds;
 mod opening;
 mod pointer;
+mod raw;
 mod render;
+mod states;
 mod surface;
 mod target;
 mod upkeep;
@@ -16,11 +19,13 @@ use gpui::{
 use markraft_gpui::EditorView;
 
 use super::{
-    EditorMode, EditorSettings, SharedHost, present::GlyphPresenter, session::NoteSession,
-    settings::ActiveSettings,
+    EditorMode, EditorSettings, SharedHost, commands::note_focused, present::GlyphPresenter,
+    session::NoteSession, settings::ActiveSettings,
 };
 
+pub use actions::Paint;
 use pointer::Press;
+use raw::RawView;
 use render::LookKey;
 pub use surface::Surface;
 use upkeep::Mentions;
@@ -48,6 +53,7 @@ impl Default for EditorOptions {
 pub enum NoteEvent {
     ModeChanged(EditorMode),
     Saved,
+    Conflict,
     OpenNote(SharedString),
     Search(SharedString),
 }
@@ -58,6 +64,7 @@ pub struct NoteEditor {
     pub(super) settings: EditorSettings,
     pub(super) view: Option<Entity<EditorView>>,
     pub(super) presenter: Option<Rc<GlyphPresenter>>,
+    raw: Option<RawView>,
     pub(super) mode: EditorMode,
     focus: FocusHandle,
     focus_on_open: bool,
@@ -91,21 +98,27 @@ impl NoteEditor {
     ) -> Self {
         let mode = options.mode;
         let session = cx.new(|cx| NoteSession::new(host, mode, cx));
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.subscribe_in(&session, window, Self::session_event),
             cx.observe(&session, |_, _, cx| cx.notify()),
             cx.observe_global_in::<ActiveSettings>(window, |editor, window, cx| {
                 editor.settings_changed(window, cx);
             }),
         ];
+        let focus = cx.focus_handle();
+        let focused = cx.on_focus_in(&focus, window, |_, window, cx| {
+            note_focused(cx.weak_entity(), window, cx);
+        });
+        subscriptions.push(focused);
         Self {
             session,
             options,
             settings: ActiveSettings::get(cx),
             view: None,
             presenter: None,
+            raw: None,
             mode,
-            focus: cx.focus_handle(),
+            focus,
             focus_on_open: false,
             look: None,
             scrolling: None,

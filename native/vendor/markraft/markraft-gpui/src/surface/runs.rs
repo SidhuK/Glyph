@@ -28,9 +28,18 @@ pub(super) fn text_runs(
     // face and the colour are all that say so.
     let raw = types.is_raw_block(line);
     let set = look.map(|look| &look.text);
-    let family = |base: &SharedString| {
-        set.and_then(|set| set.family.clone())
-            .unwrap_or_else(|| base.clone())
+    let named = |family: SharedString| {
+        if family == style.code_font {
+            style.code_face()
+        } else {
+            font(family)
+        }
+    };
+    let face_of = |base: &SharedString| {
+        named(
+            set.and_then(|set| set.family.clone())
+                .unwrap_or_else(|| base.clone()),
+        )
     };
     let line_weight = set.and_then(|set| set.weight);
     let struck = set.and_then(|set| set.strike);
@@ -102,9 +111,9 @@ pub(super) fn text_runs(
         let mut face = if is_code {
             style.code_face()
         } else if heading.is_some() {
-            font(family(&style.heading_font))
+            face_of(&style.heading_font)
         } else {
-            font(family(&style.font_family))
+            face_of(&style.font_family)
         };
         if let Some(weight) = line_weight {
             face.weight = weight;
@@ -114,17 +123,13 @@ pub(super) fn text_runs(
         }
         if let Some((text, _)) = own {
             if let Some(family) = &text.family {
-                face = if *family == style.code_font {
-                    style.code_face()
-                } else {
-                    font(family.clone())
-                };
+                face = named(family.clone());
             }
             if let Some(weight) = text.weight {
                 face.weight = weight;
             }
         }
-        if has(types.em, marks) {
+        if has(types.em, marks) || own.is_some_and(|(text, _)| text.italic) {
             face.style = FontStyle::Italic;
             // Asked for an italic it does not have, the rounded design would set the
             // emphasis upright; the system face it is drawn from has one.

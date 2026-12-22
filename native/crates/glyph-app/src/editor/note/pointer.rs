@@ -31,12 +31,18 @@ impl NoteEditor {
         if !plain || window.default_prevented() {
             return;
         }
-        let (Some(presenter), Some(view)) = (&self.presenter, &self.view) else {
+        let Some(view) = &self.view else {
             return;
         };
-        let target = {
-            let view = view.read(cx);
-            target_at(&presenter.facts(), view, event.position)
+        let view = view.read(cx);
+        let target = match (&self.presenter, &self.raw) {
+            (Some(presenter), _) => target_at(&presenter.facts(), view, event.position),
+            (None, Some(raw)) => {
+                let live = self.settings.raw_live_preview;
+                let links = !live || event.modifiers.platform;
+                raw.target_at(view, event.position, links)
+            }
+            (None, None) => None,
         };
         let Some(target) = target else {
             return;
@@ -68,6 +74,7 @@ impl NoteEditor {
 
     fn follow(&mut self, target: Target, window: &mut Window, cx: &mut Context<Self>) {
         match target {
+            Target::RawTask(line) => self.turn_raw_task(line, cx),
             Target::Token(query) => cx.emit(NoteEvent::Search(query.into())),
             Target::Footnote(position) => self.scroll_to_position(position, window, cx),
             Target::WikiLink(target) => self.open_wiki_link(target, window, cx),
@@ -87,7 +94,7 @@ impl NoteEditor {
         address: &std::ops::Range<usize>,
         cx: &Context<Self>,
     ) -> bool {
-        if self.mode == EditorMode::Preview || self.options.read_only || href.starts_with('#') {
+        if self.mode != EditorMode::Edit || self.options.read_only || href.starts_with('#') {
             return false;
         }
         if href.to_ascii_lowercase().starts_with("glyph:") {

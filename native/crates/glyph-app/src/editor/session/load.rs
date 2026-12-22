@@ -17,7 +17,10 @@ struct Opened {
 }
 
 fn open(mode: EditorMode, text: &str) -> Result<Opened, String> {
-    let (front, body) = FrontMatter::split(text);
+    let (front, body) = match mode.is_raw() {
+        true => FrontMatter::unread(text),
+        false => FrontMatter::split(text),
+    };
     let (buffer, doc) = Buffer::open(mode, body)?;
     Ok(Opened {
         mode,

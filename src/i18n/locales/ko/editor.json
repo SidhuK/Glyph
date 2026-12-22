@@ -354,7 +354,12 @@
 	"note": {
 		"placeholder": "입력을 시작하거나 /를 눌러 명령 보기",
 		"saveFailed": "노트를 저장할 수 없습니다",
-		"editRefused": "여기에서는 이 편집을 저장할 수 없습니다"
+		"editRefused": "여기에서는 이 편집을 저장할 수 없습니다",
+		"copiedAsMarkdown": "노트를 Markdown으로 복사했습니다",
+		"copyFailed": "노트를 Markdown으로 복사할 수 없습니다",
+		"unreadable": "이 노트를 열 수 없습니다",
+		"tryAgain": "다시 시도",
+		"modeFailed": "모드를 전환할 수 없습니다"
 	},
 	"headingCollapse": {
 		"collapse": "섹션 접기",
@@ -365,5 +370,13 @@
 		"remove": "목차 제거",
 		"confirm": "이 목차를 노트에서 제거할까요?",
 		"confirmAction": "제거"
+	},
+	"conflict": {
+		"title": "디스크에서 노트가 변경되었습니다",
+		"description": "디스크에서 이 노트의 최신 버전을 찾았습니다. 해당 버전을 다시 불러오거나, 편집 내용으로 덮어쓰거나, 취소하고 계속 편집하세요.",
+		"reload": "다시 불러오기",
+		"overwrite": "덮어쓰기",
+		"cancel": "취소",
+		"pending": "이 노트가 디스크에서 변경되었습니다. 다시 불러오거나 로컬 편집을 검토한 후 다시 저장하세요."
 	}
 }

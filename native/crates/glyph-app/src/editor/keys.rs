@@ -1,6 +1,8 @@
 use gpui::{App, KeyBinding, NoAction};
 use markraft_gpui as markraft;
 
+use super::raw;
+
 const CONTEXT: Option<&str> = Some("Markraft");
 const UNUSED: [&str; 9] = [
     "cmd-0",
@@ -16,6 +18,8 @@ const UNUSED: [&str; 9] = [
 
 pub fn init(cx: &mut App) {
     markraft::bind_keys(cx);
+    markraft_vim::bind_keys(cx);
+    raw::init(cx);
     cx.bind_keys(UNUSED.map(|keys| KeyBinding::new(keys, NoAction {}, CONTEXT)));
     cx.bind_keys([
         KeyBinding::new("cmd-alt-0", markraft::Paragraph, CONTEXT),

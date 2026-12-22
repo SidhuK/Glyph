@@ -356,7 +356,12 @@
 	"note": {
 		"placeholder": "Empieza a escribir o pulsa / para ver los comandos",
 		"saveFailed": "No se pudo guardar la nota",
-		"editRefused": "Este cambio no se puede guardar aquí"
+		"editRefused": "Este cambio no se puede guardar aquí",
+		"copiedAsMarkdown": "Nota copiada como Markdown",
+		"copyFailed": "No se pudo copiar la nota como Markdown",
+		"unreadable": "No se pudo abrir esta nota",
+		"tryAgain": "Reintentar",
+		"modeFailed": "No se pudo cambiar de modo"
 	},
 	"headingCollapse": {
 		"collapse": "Contraer sección",
@@ -367,5 +372,13 @@
 		"remove": "Quitar tabla de contenidos",
 		"confirm": "¿Quitar esta tabla de contenidos de la nota?",
 		"confirmAction": "Quitar"
+	},
+	"conflict": {
+		"title": "La nota cambió en el disco",
+		"description": "Glyph encontró una versión más reciente de esta nota en el disco. Recarga esa versión, sobrescríbela con tus cambios o cancela y sigue editando.",
+		"reload": "Recargar",
+		"overwrite": "Sobrescribir",
+		"cancel": "Cancelar",
+		"pending": "Esta nota cambió en el disco. Recárgala o vuelve a guardar después de revisar tus cambios locales."
 	}
 }
