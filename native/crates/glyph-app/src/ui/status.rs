@@ -1,4 +1,7 @@
-use gpui::{App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px};
+use gpui::{
+    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*,
+    px,
+};
 
 use super::{
     Icon,
@@ -11,6 +14,7 @@ use crate::{
 };
 
 const STATUS_STROKE: f32 = 1.8;
+const VALUE_GLYPH: Pixels = px(12.);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Status {
@@ -230,13 +234,15 @@ impl RenderOnce for StatusValue {
             .gap(px(6.))
             .text_size(theme.scale.text.sm)
             .text_color(tone_text(theme, tone))
-            .child(StatusGlyph::new(status).color(self.color))
+            .child(StatusGlyph::new(status).color(self.color).size(VALUE_GLYPH))
             .child(
                 div()
                     .min_w_0()
                     .truncate()
+                    .font_weight(FontWeight::MEDIUM)
                     .when(self.quiet, |text| {
-                        text.text_color(theme.colors.text_primary)
+                        text.font_weight(FontWeight::NORMAL)
+                            .text_color(theme.colors.text_primary)
                     })
                     .child(label),
             )

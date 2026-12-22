@@ -340,7 +340,7 @@ impl PropertiesPanel {
             .flex()
             .flex_col()
             .children(rows)
-            .child(div().flex().pt(px(8.)).pb(px(6.)).child(add))
+            .child(div().flex().pt(px(12.)).pb(px(7.)).child(add))
     }
 }
 

@@ -69,9 +69,9 @@ fn raw_mode_types_over_the_brackets_it_closed(cx: &mut TestAppContext) {
 fn a_heading_is_found_in_every_mode(cx: &mut TestAppContext) {
     let text = "# One\n\nwords\n\n## Two words\n\nmore\n";
     let mut opened = Opened::in_mode(text, EditorMode::Raw, cx);
-    opened
-        .note
-        .update_in(opened.cx, |note, window, cx| note.scroll_to_anchor("Two words", window, cx));
+    opened.note.update_in(opened.cx, |note, window, cx| {
+        note.scroll_to_anchor("Two words", window, cx)
+    });
     opened.cx.run_until_parked();
     opened.cx.simulate_keystrokes("end");
     opened.cx.simulate_input("!");

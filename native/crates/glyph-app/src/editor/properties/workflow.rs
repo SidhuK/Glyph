@@ -85,7 +85,7 @@ impl Picker {
             .child(
                 Icon::new(IconName::MinusSignIcon)
                     .size(px(11.))
-                    .color(fade(theme.colors.text_secondary, 90.))
+                    .color(theme.colors.text_primary)
                     .turn(0.875),
             )
             .hinted(t!("editor:properties.clearColor"))
@@ -95,7 +95,7 @@ impl Picker {
             .items_center()
             .gap(px(7.))
             .px(px(3.))
-            .pt(px(6.))
+            .pt(px(10.))
             .pb(px(1.))
             .children(colors)
             .child(clear)

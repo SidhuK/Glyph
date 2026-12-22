@@ -1,5 +1,6 @@
 use gpui::{
-    App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px, relative,
+    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*,
+    px, relative,
 };
 
 use super::{
@@ -192,8 +193,10 @@ impl RenderOnce for PriorityValue {
                 div()
                     .min_w_0()
                     .truncate()
+                    .font_weight(FontWeight::MEDIUM)
                     .when(self.quiet, |text| {
-                        text.text_color(theme.colors.text_primary)
+                        text.font_weight(FontWeight::NORMAL)
+                            .text_color(theme.colors.text_primary)
                     })
                     .child(label),
             )
