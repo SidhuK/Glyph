@@ -1,6 +1,9 @@
 use glyph_core::api::{SpaceEntry, registered_spaces_list, setting_write};
 use glyph_core::{settings::app_settings, workspace::workspace_session_load};
-use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
+use gpui::{
+    AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+    VisualTestContext, point, px, size,
+};
 use gpui_base::Root;
 
 use super::{Location, Section, Shell, ShellContext, shell_in};
@@ -305,4 +308,39 @@ fn another_space_replaces_the_open_one(cx: &mut TestAppContext) {
     assert_eq!(context.space.as_ref(), second.to_string_lossy());
     assert!(!paths(&context, cx).contains(&"c.md".to_owned()));
     assert_eq!(registered_spaces_list(&app.core).len(), 2);
+}
+
+fn drag_tab(tab: &'static str, to: Point<Pixels>, cx: &mut VisualTestContext) {
+    let start = cx.debug_bounds(tab).unwrap().center();
+    let held = Some(MouseButton::Left);
+    cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());
+    cx.simulate_mouse_move(start + point(px(8.), px(0.)), held, Modifiers::default());
+    cx.simulate_mouse_move(to, held, Modifiers::default());
+    cx.simulate_mouse_move(to - point(px(1.), px(0.)), held, Modifiers::default());
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn tabs_are_reordered_and_split_by_dragging(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    cx.update(|_, cx| context.open_file("a/b.md", cx));
+    run(Command::NewTab, cx);
+    cx.update(|_, cx| context.open_file("c.md", cx));
+    cx.run_until_parked();
+    let first = cx.debug_bounds("tab:b").unwrap();
+    drag_tab("tab:c", first.origin + point(px(6.), px(8.)), cx);
+    assert_eq!(paths(&context, cx), ["c.md", "a/b.md"]);
+    let pane = cx.debug_bounds("pane:editor-pane-primary").unwrap();
+    let right = pane.origin + point(pane.size.width - px(12.), pane.size.height / 2.);
+    drag_tab("tab:c", right, cx);
+    let panes = context
+        .navigation
+        .read_with(cx, |navigation, _| navigation.tabs().panes().len());
+    assert_eq!(panes, 2);
+    assert_eq!(
+        cx.update(|_, cx| context.open_path(cx)).as_deref(),
+        Some("c.md")
+    );
 }

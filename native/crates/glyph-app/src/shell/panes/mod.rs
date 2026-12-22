@@ -236,6 +236,7 @@ impl PaneArea {
         let (navigation, id) = (self.context.navigation.clone(), pane_id.to_owned());
         let body = div()
             .id(SharedString::from(pane_id.to_owned()))
+            .debug_selector(|| format!("pane:{pane_id}"))
             .relative()
             .flex()
             .flex_col()

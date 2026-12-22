@@ -202,6 +202,7 @@ impl RenderOnce for Tab {
         let (width, context, content) = (self.width, self.context.clone(), self.tab.content);
         let pill = div()
             .id("tab")
+            .debug_selector(|| format!("tab:{label}"))
             .relative()
             .flex()
             .size_full()
