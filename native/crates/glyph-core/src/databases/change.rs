@@ -61,3 +61,50 @@ pub(super) fn replace_database(
     save_store(root, store)?;
     load_database_document(root, &next)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        api::{databases_create, NewDatabaseView},
+        test_support::TestCore,
+    };
+
+    const WINDOW: &str = "main";
+
+    fn create(core: &Core, name: &str) -> DatabaseDefinition {
+        let view = NewDatabaseView {
+            name: "Table".to_string(),
+            layout: "table".to_string(),
+        };
+        let folder = Some(name.to_string());
+        let document = databases_create(core, WINDOW, name.to_string(), folder, None, None, view);
+        document.expect("collection is created").database
+    }
+
+    #[test]
+    fn a_change_keeps_what_another_window_saved() {
+        let core = TestCore::new();
+        let root = core.open_space(WINDOW);
+        let plans = create(&core, "Plans");
+        let hide = |definition: &mut DatabaseDefinition| definition.views[0].columns.truncate(1);
+        databases_change(&core, WINDOW, &plans.id, hide).unwrap();
+        let rename = |definition: &mut DatabaseDefinition| definition.name = "Goals".to_string();
+        let document = databases_change(&core, WINDOW, &plans.id, rename).unwrap();
+        assert_eq!(document.database.name, "Goals");
+        assert_eq!(document.database.views[0].columns.len(), 1);
+        assert_eq!(load_store(&root).unwrap().databases, [document.database]);
+    }
+
+    #[test]
+    fn a_taken_name_leaves_the_file_as_it_was() {
+        let core = TestCore::new();
+        let root = core.open_space(WINDOW);
+        let plans = create(&core, "Plans");
+        create(&core, "Goals");
+        let before = load_store(&root).unwrap().databases;
+        let rename = |definition: &mut DatabaseDefinition| definition.name = "goals".to_string();
+        assert!(databases_change(&core, WINDOW, &plans.id, rename).is_err());
+        assert_eq!(load_store(&root).unwrap().databases, before);
+    }
+}
