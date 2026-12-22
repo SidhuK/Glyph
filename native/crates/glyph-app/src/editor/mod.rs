@@ -13,6 +13,7 @@ mod options;
 mod popups;
 mod present;
 mod preview;
+mod previews;
 mod raw;
 mod ribbon;
 mod session;

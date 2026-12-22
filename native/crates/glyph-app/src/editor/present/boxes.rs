@@ -6,6 +6,7 @@ use markraft_gpui::PlacedLine;
 
 use super::{
     blocks::{BlockKind, CalloutKind},
+    facts::Facts,
     flow::{Flow, FlowLine, Level},
     look::quote_fill,
 };
@@ -90,12 +91,8 @@ struct Open {
     top: Pixels,
 }
 
-pub fn block_boxes(
-    lines: &[PlacedLine],
-    column: Bounds<Pixels>,
-    flow: &Flow,
-    theme: &Theme,
-) -> Vec<PaintQuad> {
+pub fn block_boxes(lines: &[PlacedLine], column: Bounds<Pixels>, facts: &Facts) -> Vec<PaintQuad> {
+    let (flow, theme) = (&facts.flow, &facts.theme);
     let mut quads: Vec<PaintQuad> = Vec::new();
     let mut open: Vec<(Open, usize)> = Vec::new();
     let mut bottom = column.top();
@@ -111,6 +108,9 @@ pub fn block_boxes(
             continue;
         };
         for (depth, level) in placed.levels.iter().enumerate() {
+            if level.kind == BlockKind::Code && facts.preview(line.index).is_some() {
+                continue;
+            }
             let Some(skin) = skin(level.kind, theme) else {
                 continue;
             };

@@ -31,6 +31,7 @@ pub struct LineRules<'a> {
     pub metrics: &'a Metrics,
     pub types: &'a DocTypes,
     pub projection: &'a Projection,
+    pub bare: bool,
 }
 
 impl LineRules<'_> {
@@ -227,7 +228,7 @@ impl LineRules<'_> {
             }
         }
         labels.extend(self.ordinal(line, flow));
-        if matches!(own.kind, BlockKind::Code | BlockKind::Html) {
+        if !self.bare && matches!(own.kind, BlockKind::Code | BlockKind::Html) {
             let name = match own.kind {
                 BlockKind::Html => "html",
                 _ => self.types.code_language(line).unwrap_or_default(),

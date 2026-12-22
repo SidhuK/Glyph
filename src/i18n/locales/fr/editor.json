@@ -82,7 +82,8 @@
 		},
 		"languages": {
 			"plaintext": "Texte brut"
-		}
+		},
+		"htmlWithoutScripts": "Les scripts et les styles de page ne s’exécutent pas dans cet aperçu."
 	},
 	"listCollapse": {
 		"collapseBranch": "Réduire la branche de liste",

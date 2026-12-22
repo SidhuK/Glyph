@@ -100,7 +100,7 @@ impl RenderOnce for OverlayButton {
             })
             .hover(|style| style.bg(hover).text_color(colors.text_primary))
             .cursor_pointer()
-            .occlude()
+            .block_mouse_except_scroll()
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .when_some(self.on_click, |button, handler| button.on_click(handler))
             .child(self.glyph.size(size))

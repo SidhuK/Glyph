@@ -83,7 +83,8 @@
 		},
 		"languages": {
 			"plaintext": "プレーンテキスト"
-		}
+		},
+		"htmlWithoutScripts": "このプレビューではスクリプトとページのスタイルは実行されません。"
 	},
 	"listCollapse": {
 		"collapseBranch": "リストの枝を折りたたむ",

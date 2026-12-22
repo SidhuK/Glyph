@@ -15,7 +15,7 @@ mod tokens;
 
 pub use blocks::{BlockKind, CalloutKind, TASK_GAP, TASK_NUMBER_WIDTH, TaskMark, kind_of};
 pub use boxes::{callout_accent, item_level};
-pub use facts::{Facts, Heading};
+pub use facts::{Facts, Heading, code_language};
 pub use flow::Level;
 pub use folds::{Branch, Folded, Outline, Section};
 pub use html::{Details, HtmlBlock, TOC_MARKER, with_details_open};

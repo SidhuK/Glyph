@@ -107,7 +107,7 @@ fn card(frame: &Frame<'_>, from: usize) -> impl IntoElement {
         .border_color(colors.border_light)
         .rounded(theme.radius.md)
         .font_family(frame.facts.metrics.font.clone())
-        .occlude()
+        .block_mouse_except_scroll()
         .child(
             div()
                 .flex()

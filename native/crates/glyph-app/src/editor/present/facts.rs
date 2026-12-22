@@ -19,7 +19,7 @@ use super::{
     path::embed_of,
 };
 use crate::{
-    editor::{EditorMode, space::Embed, text::markdown},
+    editor::{EditorMode, previews::PreviewKind, space::Embed, text::markdown},
     theme::Theme,
 };
 
@@ -29,6 +29,10 @@ pub struct Heading {
     pub line: usize,
     pub level: usize,
     pub title: String,
+}
+
+pub fn code_language(line: &Line) -> Option<&str> {
+    markdown::types().code_language(line)
 }
 
 fn atom_text(node: &Node) -> String {
@@ -81,6 +85,19 @@ impl Facts {
     pub fn touches_line(&self, index: usize) -> bool {
         self.line(index)
             .is_some_and(|line| self.touches(line.from(), line.to()))
+    }
+
+    pub fn preview(&self, index: usize) -> Option<PreviewKind> {
+        let line = self.line(index)?;
+        let kind = PreviewKind::of(code_language(line)?)?;
+        let shown = if self.is_editing() {
+            line.from().checked_sub(1).is_some_and(|before| {
+                self.folded.previewed.contains(&before) && !self.touches_line(index)
+            })
+        } else {
+            self.metrics.previews
+        };
+        shown.then_some(kind)
     }
 
     pub fn details(&self, index: usize) -> Option<&Details> {

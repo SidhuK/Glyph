@@ -203,7 +203,8 @@
 		},
 		"languages": {
 			"plaintext": "Zwykły tekst"
-		}
+		},
+		"htmlWithoutScripts": "Skrypty i style strony nie działają w tym podglądzie."
 	},
 	"listCollapse": {
 		"collapseBranch": "Zwiń listę",

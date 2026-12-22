@@ -83,7 +83,8 @@
 		},
 		"languages": {
 			"plaintext": "일반 텍스트"
-		}
+		},
+		"htmlWithoutScripts": "이 미리보기에서는 스크립트와 페이지 스타일이 실행되지 않습니다."
 	},
 	"listCollapse": {
 		"collapseBranch": "목록 가지 접기",

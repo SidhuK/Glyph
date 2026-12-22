@@ -147,7 +147,7 @@ fn card(
         .rounded(theme.radius.md)
         .hover(|style| style.border_color(colors.border_default))
         .font_family(frame.facts.metrics.font.clone())
-        .occlude()
+        .block_mouse_except_scroll()
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
         .child(link(frame, target))
         .child(div().w_full().h(height).overflow_hidden().child(shown))

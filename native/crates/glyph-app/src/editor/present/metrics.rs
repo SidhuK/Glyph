@@ -51,6 +51,7 @@ pub struct Metrics {
     pub footnotes: FootnoteWidths,
     pub mode: EditorMode,
     pub settings: EditorSettings,
+    pub previews: bool,
 }
 
 const FIRST_LETTER: u32 = 32;
@@ -175,6 +176,7 @@ impl Metrics {
             footnotes: FootnoteWidths::new(theme.fonts.editor.clone(), text),
             mode,
             settings,
+            previews: true,
         }
     }
 
@@ -185,6 +187,7 @@ impl Metrics {
         metrics.settings.collapsible_lists = false;
         metrics.settings.heading_prefixes = false;
         metrics.column = None;
+        metrics.previews = false;
         (metrics.left, metrics.right) = (px(0.), px(0.));
         metrics
     }

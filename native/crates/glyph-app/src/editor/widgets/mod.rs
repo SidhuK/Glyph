@@ -1,10 +1,12 @@
 mod button;
 mod callouts;
+mod code;
 mod contents;
 mod details;
 mod disclosures;
 mod embeds;
 mod excerpts;
+mod previews;
 mod tasks;
 
 use gpui::{App, Bounds, Entity, Pixels, WeakEntity, Window};
@@ -18,11 +20,13 @@ use super::{
 
 pub use button::OverlayButton;
 use excerpts::Excerpts;
+use previews::Previews;
 pub use tasks::status_mark;
 
 pub struct NoteWidgets {
     note: WeakEntity<NoteEditor>,
     excerpts: Excerpts,
+    previews: Previews,
 }
 
 pub struct Frame<'a> {
@@ -38,6 +42,7 @@ impl NoteWidgets {
         Self {
             note,
             excerpts: Excerpts::default(),
+            previews: Previews::default(),
         }
     }
 }
@@ -48,6 +53,7 @@ impl WidgetSource for NoteWidgets {
             BlockKind::Toc => Some(contents::height(facts)),
             BlockKind::Embed => embeds::height(facts, index, &self.excerpts),
             BlockKind::WholeDetails => details::height(facts, index, &self.excerpts),
+            BlockKind::Code => previews::height(facts, index, &self.previews, &self.excerpts),
             _ => None,
         }
     }
@@ -77,6 +83,14 @@ impl WidgetSource for NoteWidgets {
         widgets.extend(contents::cards(&frame));
         widgets.extend(embeds::cards(&frame, &self.excerpts, window, cx));
         widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
+        widgets.extend(code::controls(&frame));
+        widgets.extend(previews::cards(
+            &frame,
+            &self.previews,
+            &self.excerpts,
+            window,
+            cx,
+        ));
         widgets
     }
 }

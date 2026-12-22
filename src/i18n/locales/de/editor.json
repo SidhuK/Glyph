@@ -79,7 +79,8 @@
 		},
 		"languages": {
 			"plaintext": "Klartext"
-		}
+		},
+		"htmlWithoutScripts": "Skripte und Seitenstile werden in dieser Vorschau nicht ausgeführt."
 	},
 	"listCollapse": {
 		"collapseBranch": "Listenast einklappen",

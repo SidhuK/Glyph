@@ -1,7 +1,7 @@
 use gpui::{App, KeyBinding, NoAction};
 use markraft_gpui as markraft;
 
-use super::raw;
+use super::{previews::CANVAS_CONTEXT, raw};
 
 const CONTEXT: Option<&str> = Some("Markraft");
 const UNUSED: [&str; 9] = [
@@ -16,11 +16,14 @@ const UNUSED: [&str; 9] = [
     "cmd-enter",
 ];
 
+const CANVAS_KEYS: [&str; 5] = ["up", "down", "left", "right", "enter"];
+
 pub fn init(cx: &mut App) {
     markraft::bind_keys(cx);
     markraft_vim::bind_keys(cx);
     raw::init(cx);
     cx.bind_keys(UNUSED.map(|keys| KeyBinding::new(keys, NoAction {}, CONTEXT)));
+    cx.bind_keys(CANVAS_KEYS.map(|keys| KeyBinding::new(keys, NoAction {}, Some(CANVAS_CONTEXT))));
     cx.bind_keys([
         KeyBinding::new("cmd-alt-0", markraft::Paragraph, CONTEXT),
         KeyBinding::new("cmd-alt-1", markraft::Heading, CONTEXT),

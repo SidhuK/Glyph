@@ -41,7 +41,7 @@ pub fn summary(frame: &Frame<'_>, line: &PlacedLine, own: &Level) -> Option<Widg
         .text_size(own.size)
         .line_height(own.line_height)
         .text_color(theme.colors.text_primary)
-        .occlude()
+        .block_mouse_except_scroll()
         .child(details.summary.clone())
         .when(editable, |summary| {
             summary

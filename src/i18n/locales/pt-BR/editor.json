@@ -83,7 +83,8 @@
 		},
 		"languages": {
 			"plaintext": "Texto simples"
-		}
+		},
+		"htmlWithoutScripts": "Scripts e estilos da página não são executados nesta prévia."
 	},
 	"listCollapse": {
 		"collapseBranch": "Recolher ramificação da lista",

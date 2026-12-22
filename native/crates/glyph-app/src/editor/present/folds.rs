@@ -7,6 +7,7 @@ use markraft_core::{
 
 use super::{
     blocks::{BlockKind, kind_of},
+    facts::code_language,
     html::{Details, HtmlBlock, classify},
 };
 
@@ -46,6 +47,7 @@ pub struct Outline {
 pub struct Folded {
     pub headings: HashSet<usize>,
     pub branches: HashSet<usize>,
+    pub previewed: HashSet<usize>,
 }
 
 fn sections(projection: &Projection, types: &DocTypes) -> Vec<Section> {
@@ -203,7 +205,7 @@ impl Shift {
 
 impl Folded {
     pub fn is_empty(&self) -> bool {
-        self.headings.is_empty() && self.branches.is_empty()
+        self.headings.is_empty() && self.branches.is_empty() && self.previewed.is_empty()
     }
 
     pub fn follow(&mut self, old: &Projection, new: &Projection, outline: &Outline) {
@@ -221,5 +223,13 @@ impl Folded {
         };
         self.headings = moved(&self.headings, &headings);
         self.branches = moved(&self.branches, &branches);
+        if !self.previewed.is_empty() {
+            let code = new
+                .lines()
+                .iter()
+                .filter(|line| code_language(line).is_some());
+            let code: HashSet<usize> = code.map(|line| line.from() - 1).collect();
+            self.previewed = moved(&self.previewed, &code);
+        }
     }
 }

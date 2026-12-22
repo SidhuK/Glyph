@@ -156,7 +156,9 @@ fn element(
 ) -> AnyElement {
     let view = frame.view.clone();
     let next = if mark == TaskMark::Done { ' ' } else { 'x' };
-    let task = checkbox(mark, side, theme).id(("task", before)).occlude();
+    let task = checkbox(mark, side, theme)
+        .id(("task", before))
+        .block_mouse_except_scroll();
     if !editable {
         return task.into_any_element();
     }

@@ -7,6 +7,7 @@ mod format;
 mod links;
 mod opening;
 mod pointer;
+mod previews;
 mod raw;
 mod render;
 mod states;

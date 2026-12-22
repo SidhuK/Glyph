@@ -84,7 +84,8 @@
 		},
 		"languages": {
 			"plaintext": "Texto sin formato"
-		}
+		},
+		"htmlWithoutScripts": "Los scripts y estilos de página no se ejecutan en esta vista previa."
 	},
 	"listCollapse": {
 		"collapseBranch": "Contraer rama de lista",

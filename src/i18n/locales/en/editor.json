@@ -202,7 +202,8 @@
 			"svg": "SVG",
 			"xml": "XML",
 			"yaml": "YAML"
-		}
+		},
+		"htmlWithoutScripts": "Scripts and page styles do not run in this preview."
 	},
 	"listCollapse": {
 		"collapseBranch": "Collapse list branch",

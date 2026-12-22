@@ -1,5 +1,6 @@
 mod core;
 mod disk;
+mod fixed;
 #[cfg(test)]
 pub mod memory;
 mod types;
@@ -13,6 +14,7 @@ use super::space::NoteSpace;
 
 pub use core::CoreHost;
 pub use disk::DiskHost;
+pub use fixed::TextHost;
 pub use types::{HostEvent, HostResult, StoredText, Version, WriteOutcome};
 
 pub type HostEvents = BoxStream<'static, HostEvent>;

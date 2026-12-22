@@ -121,7 +121,7 @@ impl GlyphPresenter {
 
 fn mode_quads(facts: &Facts, lines: &[PlacedLine], column: Bounds<Pixels>) -> Vec<PaintQuad> {
     let theme = &facts.theme;
-    let mut quads = block_boxes(lines, column, &facts.flow, theme);
+    let mut quads = block_boxes(lines, column, facts);
     let caret = (facts.is_editing() && facts.selection.start == facts.selection.end)
         .then_some(facts.selection.start);
     quads.extend(tables(lines, caret, theme));
@@ -180,6 +180,7 @@ impl Presenter for GlyphPresenter {
             metrics: &facts.metrics,
             types: markdown::types(),
             projection,
+            bare: facts.preview(index).is_some(),
         };
         let replaced = match flow.own().kind {
             BlockKind::Rule => Some(px(1.)),

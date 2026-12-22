@@ -54,7 +54,7 @@ impl Toggle {
                     .text_color(colors.text_secondary)
             })
             .cursor_pointer()
-            .occlude()
+            .block_mouse_except_scroll()
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(move |_, window, cx| act(window, cx))
             .child(
