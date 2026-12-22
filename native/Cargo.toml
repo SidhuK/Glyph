@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "vendor/markraft/markraft-*"]
+default-members = ["crates/glyph-app"]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+repository = "https://github.com/ahonn/markraft"
+
+[workspace.dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui-component = "=1.1.0"
+glyph-core = { path = "crates/glyph-core" }
+markraft-core = { path = "vendor/markraft/markraft-core" }
+markraft-commonmark = { path = "vendor/markraft/markraft-commonmark" }
+markraft-gpui = { path = "vendor/markraft/markraft-gpui" }
+markraft-math = { path = "vendor/markraft/markraft-math" }
+markraft-media = { path = "vendor/markraft/markraft-media" }
+markraft-syntax = { path = "vendor/markraft/markraft-syntax" }
+markraft-vim = { path = "vendor/markraft/markraft-vim" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

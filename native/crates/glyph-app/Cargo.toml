@@ -1,0 +1,19 @@
+[package]
+name = "glyph-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "glyph"
+path = "src/main.rs"
+
+[dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui-component.workspace = true
+glyph-core.workspace = true
+markraft-core.workspace = true
+markraft-commonmark.workspace = true
+markraft-gpui.workspace = true
