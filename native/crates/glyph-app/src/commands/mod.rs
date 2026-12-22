@@ -1,0 +1,40 @@
+mod actions;
+mod bindings;
+mod dispatch;
+mod manifest;
+mod menu_bar;
+mod menu_layout;
+mod registry;
+mod shortcut;
+
+pub use actions::{
+    CloseWindow, Hide, HideOthers, Minimize, OpenSpaceAt, Quit, RunCommand, Zoom,
+};
+pub use bindings::{EDITABLE_CONTEXTS, EDITOR_CONTEXT, SPACE_CONTEXT, ShortcutOverrides};
+pub use dispatch::{DispatchError, dispatch};
+pub use manifest::{COMMANDS, Command, CommandCategory, CommandContext, CommandInfo};
+pub use menu_bar::{MenuState, MenuText, RecentSpace, update_menu_state};
+pub use registry::{register, register_when, register_in_view, unhandled_commands};
+pub use shortcut::Shortcut;
+
+use gpui::App;
+
+pub fn init(overrides: ShortcutOverrides, cx: &mut App) {
+    registry::init(cx);
+    actions::init(cx);
+    bindings::init(overrides, cx);
+    menu_bar::init(cx);
+}
+
+pub fn set_shortcuts(overrides: ShortcutOverrides, cx: &mut App) {
+    bindings::set(overrides, cx);
+    menu_bar::rebuild(cx);
+}
+
+pub fn shortcut_for(command: Command, cx: &App) -> Option<Shortcut> {
+    bindings::shortcut_for(command, cx)
+}
+
+pub fn language_changed(cx: &mut App) {
+    menu_bar::rebuild(cx);
+}

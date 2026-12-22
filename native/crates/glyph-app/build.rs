@@ -1,3 +1,5 @@
+#[path = "build/commands.rs"]
+mod commands;
 #[path = "build/embed.rs"]
 mod embed;
 #[path = "build/icons.rs"]
@@ -21,6 +23,9 @@ fn main() {
     };
     write("embedded_files.rs", embed::files(&sources.assets));
     write("embedded_locales.rs", embed::locales(&sources.locales));
-    write("embedded_manifest.rs", embed::manifest(&sources.command_manifest));
+    write(
+        "command_table.rs",
+        commands::command_table(&sources.command_manifest),
+    );
     write("icon_names.rs", icons::icon_enum(&sources.assets.join("icons")));
 }

@@ -69,10 +69,3 @@ pub fn locales(root: &Path) -> String {
     }
     format!("pub static LOCALES: &[(&str, &str, &str)] = &[\n{body}];\n")
 }
-
-pub fn manifest(path: &Path) -> String {
-    format!(
-        "pub static COMMAND_MANIFEST: &str = include_str!({});\n",
-        absolute(path)
-    )
-}
