@@ -31,6 +31,7 @@ pub(crate) struct Shaping {
     /// nowhere is not drawn as one that leads somewhere. Absent until the host
     /// says, and then every link is drawn as followable.
     wiki: Option<WikiResolver>,
+    presenter: Option<crate::SharedPresenter>,
     /// How the host fetches remote images; absent, none is fetched.
     remote_images: Option<crate::RemoteImageFetcher>,
     asset_loader: Option<crate::AssetLoader>,
@@ -162,6 +163,19 @@ impl Shaping {
         self.changed();
     }
 
+    pub(crate) fn set_image_loader(&mut self, loader: Option<crate::AssetLoader>) {
+        self.images.set_hosted(loader.is_some());
+        self.set_asset_loader(loader);
+    }
+
+    pub(crate) fn retry_images(&mut self) -> bool {
+        let failed = self.images.retry_failed();
+        if failed {
+            self.lines.get_mut().forget_pictures();
+        }
+        failed
+    }
+
     /// Keep a remote image the background fetch delivered, and say whether
     /// the lines drawing pictures have to be laid out again.
     pub(crate) fn finish_remote_image(
@@ -174,6 +188,21 @@ impl Shaping {
             self.lines.get_mut().forget_pictures();
         }
         changed
+    }
+
+    pub(crate) fn presenter(&self) -> Option<&crate::SharedPresenter> {
+        self.presenter.as_ref()
+    }
+
+    pub(crate) fn set_presenter(&mut self, presenter: Option<crate::SharedPresenter>) {
+        self.presenter = presenter;
+        self.changed();
+    }
+
+    /// Shape every line again, for a presenter that changed its mind about
+    /// text that did not.
+    pub(crate) fn refresh_presentation(&mut self) {
+        self.changed();
     }
 
     pub(crate) fn wiki(&self) -> Option<&WikiResolver> {

@@ -73,11 +73,53 @@ impl std::fmt::Display for SourceError {
 
 impl std::error::Error for SourceError {}
 
+/// The marker of the ordered item `line` starts, with what stands before it.
+fn ordinal_prefix(line: &str) -> &str {
+    let outside = |c: char| c.is_whitespace() || matches!(c, '>' | '-' | '+' | '*');
+    let number = line.trim_start_matches(outside);
+    let after = number.trim_start_matches(|c: char| c.is_ascii_digit());
+    if after.len() == number.len() || !after.starts_with(['.', ')']) {
+        return "";
+    }
+    &line[..line.len() - after.len()]
+}
+
+/// Whether the lines that differ between `old` and `new` are as many in both
+/// and each holds the ordinal it held.
+fn keeps_ordinals(old: &str, new: &str) -> bool {
+    let (before, after) = (old.as_bytes(), new.as_bytes());
+    let same = before.iter().zip(after).take_while(|(a, b)| a == b).count();
+    let start = before[..same]
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |at| at + 1);
+    let tail = before[same..].iter().rev().zip(after[same..].iter().rev());
+    let same = tail.take_while(|(a, b)| a == b).count();
+    let end = before[before.len() - same..]
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .map_or(0, |at| same - at);
+    let ordinals = |text: &'_ str| -> Option<Vec<String>> {
+        let lines = text.get(start..text.len() - end)?.split('\n');
+        Some(lines.map(|line| ordinal_prefix(line).to_owned()).collect())
+    };
+    ordinals(old).is_some_and(|held| Some(held) == ordinals(new))
+}
+
 impl SourceDocument {
     /// Parse UTF-8 Markdown, retaining BOM, front matter, line endings and gaps.
     /// YAML front matter is opaque application-independent source, not metadata.
     pub fn parse(schema: &Schema, source: &str) -> Result<Self, ParseError> {
-        let body_start = body_start(source);
+        Self::parse_from(schema, source, body_start(source))
+    }
+
+    /// Parse UTF-8 Markdown that a host already took the front matter off, so
+    /// that a rule it opens with is not mistaken for one.
+    pub fn parse_body(schema: &Schema, source: &str) -> Result<Self, ParseError> {
+        Self::parse_from(schema, source, 0)
+    }
+
+    fn parse_from(schema: &Schema, source: &str, body_start: usize) -> Result<Self, ParseError> {
         let body = &source[body_start..];
         let (document, blocks, mapped) = read_blocks(schema, body, body_start)?;
         let newline = if body.contains("\r\n") {
@@ -167,29 +209,9 @@ impl SourceDocument {
     /// whatever numbers the file gave them, and so does everything when the
     /// counted text would not read back as `document`.
     fn renumbered(&self, schema: &Schema, document: &Node, rendered: String) -> String {
-        if rendered == self.source {
-            return rendered;
-        }
-        let ordered = schema.node_id(crate::schema::ORDERED_LIST);
-        let mut expected: Vec<Vec<i64>> = Vec::new();
-        document.descendants(&mut |node, _, _, _| {
-            if Some(node.type_id()) == ordered {
-                let attrs = node.attrs();
-                let start = attrs.get("start").and_then(|v| v.as_int()).unwrap_or(1);
-                let same = attrs
-                    .get("same_ordinal")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
-                let step = i64::from(!same);
-                expected.push(
-                    (0..node.child_count() as i64)
-                        .map(|i| start + i * step)
-                        .collect(),
-                );
-            }
-            true
-        });
-        if expected.is_empty() {
+        // An edit inside the items leaves every line where it was with the
+        // number it had, so the numbers the file chose stay as written.
+        if rendered == self.source || keeps_ordinals(&self.source, &rendered) {
             return rendered;
         }
         // The lines of `rendered` the edit changed, between what it shares with
@@ -204,10 +226,56 @@ impl SourceDocument {
             .take_while(|(a, b)| a == b)
             .count();
         let changed = same_start..new.len() - same_end;
-        let body_line = self.source[..self.body_start].matches('\n').count();
-        let body = rendered[self.body_start..]
-            .replace("\r\n", "\n")
-            .replace('\r', "\n");
+        // The counted lists lie in the blocks the edit changed, so reading
+        // those is enough, as it is for the edit itself.
+        let before: Vec<Node> = self.document.children().cloned().collect();
+        let after: Vec<Node> = document.children().cloned().collect();
+        let kept = KeptEnds::of(&before, &after, |a, b| a == b);
+        let edited = Changed {
+            old: kept.old_middle(),
+            new: kept.new_middle(),
+        };
+        let bytes = self
+            .blocks
+            .get(edited.old.clone())
+            .and_then(|blocks| Some(blocks.first()?.start..blocks.last()?.end))
+            .and_then(|old| {
+                let end = (old.end + rendered.len()).checked_sub(self.source.len())?;
+                rendered.get(old.start..end).map(|_| old.start..end)
+            });
+        let Some(bytes) = bytes else {
+            return rendered;
+        };
+        let ordered = schema.node_id(crate::schema::ORDERED_LIST);
+        let mut expected: Vec<Vec<i64>> = Vec::new();
+        let mut count = |node: &Node| {
+            if Some(node.type_id()) == ordered {
+                let attrs = node.attrs();
+                let start = attrs.get("start").and_then(|v| v.as_int()).unwrap_or(1);
+                let same = attrs
+                    .get("same_ordinal")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let step = i64::from(!same);
+                expected.push(
+                    (0..node.child_count() as i64)
+                        .map(|i| start + i * step)
+                        .collect(),
+                );
+            }
+        };
+        for block in &after[edited.new.clone()] {
+            count(block);
+            block.descendants(&mut |node, _, _, _| {
+                count(node);
+                true
+            });
+        }
+        if expected.is_empty() {
+            return rendered;
+        }
+        let body_line = rendered[..bytes.start].matches('\n').count();
+        let body = rendered[bytes].replace("\r\n", "\n").replace('\r', "\n");
         let arena = Arena::new();
         let root = crate::parse::parse_ast(&arena, &body, &commonmark_options());
         let mut lists = Vec::new();
@@ -257,16 +325,7 @@ impl SourceDocument {
         for (line, column, digits, wanted) in edits.into_iter().rev() {
             lines[line].replace_range(column..column + digits, &wanted.to_string());
         }
-        // The counted lists lie in the blocks the edit changed, so reading
-        // those is enough to tell, as it is for the edit itself.
-        let old: Vec<Node> = self.document.children().cloned().collect();
-        let new: Vec<Node> = document.children().cloned().collect();
-        let kept = KeptEnds::of(&old, &new, |a, b| a == b);
-        let changed = Changed {
-            old: kept.old_middle(),
-            new: kept.new_middle(),
-        };
-        self.validate_near(schema, document, lines.join("\n"), &changed)
+        self.validate_near(schema, document, lines.join("\n"), &edited)
             .unwrap_or(rendered)
     }
 
@@ -297,10 +356,10 @@ impl SourceDocument {
         };
         let next = match near {
             Some(next) => next,
-            None => Self::parse(schema, &rendered).ok()?,
+            None => Self::parse_from(schema, &rendered, self.body_start).ok()?,
         };
         #[cfg(debug_assertions)]
-        if let Ok(whole) = Self::parse(schema, &rendered) {
+        if let Ok(whole) = Self::parse_from(schema, &rendered, self.body_start) {
             debug_assert!(
                 whole.read == next.read && whole.blocks == next.blocks,
                 "a baseline read near its edit differs from the file read whole: {rendered:?}"
@@ -563,10 +622,14 @@ impl SourceDocument {
         let after = block_markdown(schema, document, &new[prefix..new_end]);
         // An edit the writer cannot see — the blocks it touched spell as they
         // did — leaves the file as it is. The blocks around it are the same
-        // nodes, so only a whole spelling can tell whether they part the same.
-        if after == block_markdown(schema, &self.document, &old[prefix..end])
-            && to_markdown(schema, document) == to_markdown(schema, &self.document)
-        {
+        // nodes, so a spelling that takes in the text on either side can tell
+        // whether they part the same.
+        if after == block_markdown(schema, &self.document, &old[prefix..end]) && {
+            let before = prefix - standing(schema, old[..prefix].iter().rev());
+            let past = standing(schema, old[end..].iter());
+            block_markdown(schema, document, &new[before..new_end + past])
+                == block_markdown(schema, &self.document, &old[before..end + past])
+        } {
             return Ok(self.source.clone());
         }
         let changed = Changed {
@@ -861,8 +924,10 @@ impl SourceDocument {
     /// resolves against. So the blocks it changed are read with an untouched
     /// block either side, against the whole document's definitions; when
     /// that stretch reads as the document's same stretch and the edit neither
-    /// added nor removed a definition, the whole file reads back too. Anything
-    /// else is read whole.
+    /// added nor removed a definition, the whole file reads back too. Where it
+    /// does not, a stretch reaching [`WIDE`] blocks further either way settles
+    /// it in a long file, since a block that still reads otherwise that far on
+    /// is not the edge's doing. Anything else is read whole.
     fn validate_near(
         &self,
         schema: &Schema,
@@ -870,14 +935,49 @@ impl SourceDocument {
         source: String,
         changed: &Changed,
     ) -> Result<String, SourceError> {
-        let window = self.window(changed);
-        // The edit only moved what follows it by what it added or took away.
-        let stop = (window.end + source.len()).checked_sub(self.source.len());
-        let stretch = stop.and_then(|stop| source.get(window.start..stop));
-        if stretch.is_some_and(|stretch| self.stretch_reads(schema, target, stretch, changed)) {
+        let reads = |changed: &Changed| {
+            let window = self.window(changed);
+            // The edit only moved what follows it by what it added or took away.
+            let stop = (window.end + source.len()).checked_sub(self.source.len());
+            let stretch = stop.and_then(|stop| source.get(window.start..stop));
+            !self.edits_definition(schema, target, changed)
+                && stretch.is_some_and(|text| self.stretch_reads(schema, target, text, changed))
+        };
+        if reads(changed) {
             return Ok(source);
         }
-        self.validate(schema, target, source)
+        match self.widened(changed) {
+            Some(wider) if reads(&wider) => Ok(source),
+            Some(wider) if !self.edits_definition(schema, target, &wider) => {
+                Err(SourceError::UnsupportedEdit)
+            }
+            _ => self.validate(schema, target, source),
+        }
+    }
+
+    /// `changed` with [`WIDE`] untouched blocks more either side, when far more
+    /// than that lie outside it.
+    fn widened(&self, changed: &Changed) -> Option<Changed> {
+        let before = changed.old.start.min(WIDE);
+        let after = (self.blocks.len() - changed.old.end).min(WIDE);
+        let wider = Changed {
+            old: changed.old.start - before..changed.old.end + after,
+            new: changed.new.start - before..changed.new.end + after,
+        };
+        (self.blocks.len() - wider.old.len() > FAR).then_some(wider)
+    }
+
+    /// Whether the edit added, removed or changed a definition, which any link
+    /// in the file may read.
+    fn edits_definition(&self, schema: &Schema, target: &Node, changed: &Changed) -> bool {
+        let old = self.document.children().skip(changed.old.start);
+        let new = target.children().skip(changed.new.start);
+        old.take(changed.old.len())
+            .chain(new.take(changed.new.len()))
+            .any(|block| {
+                let alone = target.copy(Fragment::from_nodes([block.clone()]));
+                !crate::textblock::definition_candidates(schema, &alone).is_empty()
+            })
     }
 
     /// The baseline's bytes an edit of the blocks `changed` is checked in:
@@ -898,8 +998,7 @@ impl SourceDocument {
 
     /// Whether `stretch`, the candidate's text in place of the baseline's
     /// [`SourceDocument::window`] of `changed`, reads as the edited document's
-    /// same blocks. `false` too when the edit added, removed or changed a
-    /// definition, which any link in the file may read.
+    /// same blocks.
     fn stretch_reads(
         &self,
         schema: &Schema,
@@ -907,24 +1006,10 @@ impl SourceDocument {
         stretch: &str,
         changed: &Changed,
     ) -> bool {
-        let old: Vec<&Node> = self.document.children().collect();
         let new: Vec<&Node> = target.children().collect();
-        let defines = |block: &&Node| {
-            !crate::textblock::definition_candidates(
-                schema,
-                &target.copy(Fragment::from_nodes([(*block).clone()])),
-            )
-            .is_empty()
-        };
-        if old[changed.old.clone()]
-            .iter()
-            .chain(&new[changed.new.clone()])
-            .any(defines)
-        {
-            return false;
-        }
+        let count = self.document.child_count();
         let from = changed.new.start - usize::from(changed.old.start > 0);
-        let to = (changed.new.end + usize::from(changed.old.end < old.len())).min(new.len());
+        let to = (changed.new.end + usize::from(changed.old.end < count)).min(new.len());
         let expected = target.copy(Fragment::from_nodes(
             new[from..to].iter().map(|&n| n.clone()),
         ));
@@ -1057,7 +1142,8 @@ impl SourceDocument {
                 &self.source[window.start..range.start],
                 &self.source[range.end..window.end]
             );
-            self.stretch_reads(schema, document, &stretch, changed)
+            !self.edits_definition(schema, document, changed)
+                && self.stretch_reads(schema, document, &stretch, changed)
         })
     }
 }
@@ -1243,6 +1329,14 @@ impl SourceTrack {
 /// written as one, as a keystroke never does.
 const ISLAND_REACH: usize = 64;
 
+/// How many untouched blocks either side of an edit a second reading takes in
+/// when the first, with one, does not tell; see [`SourceDocument::validate_near`].
+const WIDE: usize = 16;
+
+/// How many blocks have to lie outside that for reading them all to cost more
+/// than it is worth.
+const FAR: usize = 256;
+
 /// The islands of top-level blocks `new` changed from `old`, in order: each
 /// the blocks between two runs of equal blocks, joined with the next when
 /// fewer than two equal blocks part them. `None` when an island reaches
@@ -1404,7 +1498,7 @@ fn same_shape(schema: &Schema, old: &Node, new: &Node) -> bool {
 fn prefix_attrs(schema: &Schema, node: &Node) -> &'static [&'static str] {
     let ty = Some(node.type_id());
     if schema.node_id(crate::schema::TASK_ITEM) == ty {
-        &[TASK_CHECKED_ATTR]
+        &[TASK_CHECKED_ATTR, crate::schema::TASK_STATUS_ATTR]
     } else if schema.node_id(crate::schema::HEADING) == ty {
         &[HEADING_LEVEL_ATTR]
     } else if schema.node_id(crate::schema::BLOCKQUOTE) == ty {
@@ -1822,30 +1916,40 @@ fn locate_text(
         return None;
     }
     let mut prefixes = Vec::with_capacity(n);
+    let mut ends = Vec::with_capacity(n);
     let mut suffix = String::new();
     for j in 0..n {
-        let line = &lines[first + j].0;
+        let (line, end) = &lines[first + j];
         let text = &texts[j];
-        let bodies: Vec<&str> = if j + 1 == n {
-            let trimmed = line.trim_end_matches([' ', '\t']);
-            let mut bodies = vec![trimmed];
-            if kind == Some(BlockKind::Heading) {
-                let hashes = trimmed.trim_end_matches('#');
-                if hashes.len() < trimmed.len() && hashes.ends_with([' ', '\t']) {
-                    bodies.insert(0, hashes.trim_end_matches([' ', '\t']));
-                }
-            }
-            bodies
-        } else {
-            vec![line.as_str()]
+        // Spaces typed at the end of a line stand in its text until the next
+        // word joins them to it, and the file holds them.
+        let typed = text.len() - text.trim_end_matches([' ', '\t']).len();
+        let with_typed = |body: &str| {
+            let room =
+                line[body.len()..].len() - line[body.len()..].trim_start_matches([' ', '\t']).len();
+            &line[..body.len() + typed.min(room)]
         };
+        let trimmed = line.trim_end_matches([' ', '\t']);
+        let mut bodies = vec![with_typed(trimmed)];
+        if j + 1 < n {
+            bodies.insert(0, line.as_str());
+        } else if kind == Some(BlockKind::Heading) {
+            let hashes = trimmed.trim_end_matches('#');
+            if hashes.len() < trimmed.len() && hashes.ends_with([' ', '\t']) {
+                bodies.insert(0, with_typed(hashes.trim_end_matches([' ', '\t'])));
+            }
+        }
         let body = bodies.into_iter().find(|body| {
             body.ends_with(text.as_str())
                 && (j == 0 || body[..body.len() - text.len()].chars().all(is_prefix_char))
         })?;
         prefixes.push(body[..body.len() - text.len()].to_owned());
+        let rest = &line[body.len()..];
         if j + 1 == n {
-            suffix = line[body.len()..].to_owned();
+            suffix = rest.to_owned();
+            ends.push(end.clone());
+        } else {
+            ends.push(format!("{rest}{end}"));
         }
     }
     let base = prefixes[0].clone();
@@ -1853,10 +1957,7 @@ fn locate_text(
         first,
         count: n,
         prefixes,
-        ends: lines[first..first + n]
-            .iter()
-            .map(|(_, end)| end.clone())
-            .collect(),
+        ends,
         suffix,
         base,
         close: None,
@@ -2178,26 +2279,29 @@ fn patch_block(
 /// `prefix`, the block's first line's, with the box of each task item the
 /// block opens with ticked or unticked as `now` has it.
 fn patch_boxes(mut prefix: String, was: &[&Node], now: &[&Node]) -> Option<String> {
-    let checked = |item: &Node| {
-        item.attrs()
-            .get(TASK_CHECKED_ATTR)
-            .and_then(|value| value.as_bool())
-    };
     if was.len() != now.len() {
         return None;
     }
     let boxes: Vec<usize> = prefix
         .match_indices('[')
-        .filter(|(at, _)| matches!(prefix.get(at + 1..at + 3), Some(" ]" | "x]" | "X]")))
+        .filter(|(at, _)| {
+            let mut inside = prefix[at + 1..].chars();
+            inside.next().is_some() && inside.next() == Some(']')
+        })
         .map(|(at, _)| at)
         .collect();
     if boxes.len() < was.len() {
         return None;
     }
-    for (nth, (a, b)) in was.iter().zip(now).enumerate() {
-        if checked(a) != checked(b) {
+    for (nth, (a, b)) in was.iter().zip(now).enumerate().rev() {
+        let (before, after) = (
+            crate::textblock::task_symbol(a),
+            crate::textblock::task_symbol(b),
+        );
+        if before != after {
             let at = boxes[nth] + 1;
-            prefix.replace_range(at..at + 1, if checked(b) == Some(true) { "x" } else { " " });
+            let end = at + prefix[at..].chars().next()?.len_utf8();
+            prefix.replace_range(at..end, &after);
         }
     }
     Some(prefix)
@@ -2638,6 +2742,21 @@ fn read_blocks(
     let mapped = blocks.len() == document.child_count()
         && blocks.windows(2).all(|pair| pair[0].end <= pair[1].start);
     Ok((document, blocks, mapped))
+}
+
+/// How many of `blocks` reach the first that holds text of its own, all of them
+/// when none does. How the writer parts two blocks depends on what stands
+/// between them and such a paragraph: lists in a row take turns with their
+/// markers, and an empty paragraph is not written at all.
+fn standing<'a>(schema: &Schema, blocks: impl Iterator<Item = &'a Node>) -> usize {
+    let mut count = 0;
+    for block in blocks {
+        count += 1;
+        if block.is_textblock(schema) && block.content_size() > 0 {
+            break;
+        }
+    }
+    count
 }
 
 fn block_markdown(schema: &Schema, document: &Node, nodes: &[Node]) -> String {

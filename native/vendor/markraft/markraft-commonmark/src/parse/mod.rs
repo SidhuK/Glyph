@@ -159,6 +159,7 @@ pub fn commonmark_options() -> Options<'static> {
     let mut options = Options::default();
     options.extension.strikethrough = true;
     options.extension.tasklist = true;
+    options.parse.relaxed_tasklist_matching = true;
     options.extension.table = true;
     options.extension.autolink = true;
     options.extension.wikilinks_title_after_pipe = true;
@@ -385,12 +386,12 @@ fn boxes_before_blocks<'a>(root: &'a AstNode<'a>, source: &str) -> Vec<BoxBefore
         let Some(line) = lines.get(symbol.line.wrapping_sub(1)) else {
             continue;
         };
-        // The box is `[`, the symbol and `]`, the symbol one byte wide.
+        // The box is `[`, the symbol and `]`.
         let open = symbol.column.saturating_sub(1);
         if line.as_bytes().get(open.wrapping_sub(1)) != Some(&b'[') {
             continue;
         }
-        let mut close = open + 1;
+        let mut close = open + task.symbol.map_or(1, char::len_utf8);
         let mut box_task = *task;
         while let Some((len, quote)) = box_before_opener(line, close) {
             out.push(BoxBeforeBlock {
@@ -797,6 +798,13 @@ impl<'a> Walk<'a> {
             out.push(self.fit(ty, Attrs::empty(), Vec::new())?);
             return Ok(());
         }
+        if let Some(picture) = self.lone_picture(node)
+            && let Some(name) = self.paragraph_type(target)
+        {
+            let ty = self.node_id(&name)?;
+            out.push(self.fit(ty, Attrs::empty(), picture)?);
+            return Ok(());
+        }
         let rule = self.rules.rule(&self.value(node)).clone();
         match rule {
             ParseRule::Ignore => {}
@@ -934,6 +942,18 @@ impl<'a> Walk<'a> {
     /// read it, but no longer write it.
     fn is_empty_paragraph_html(&self, node: &'a AstNode<'a>) -> bool {
         matches!(&*self.value(node), NodeValue::HtmlBlock(html) if inline::is_break_tag(&html.literal))
+    }
+
+    /// The image an HTML block stands for when an `<img>` tag is all it holds.
+    /// It is the sized spelling of `![](…)`, so it reads as the same paragraph.
+    fn lone_picture(&self, node: &'a AstNode<'a>) -> Option<Vec<Node>> {
+        let NodeValue::HtmlBlock(html) = &*self.value(node) else {
+            return None;
+        };
+        let source = html.literal.trim();
+        crate::derive::lone_image(source)?;
+        let kind = crate::derive::BlockKind::Paragraph;
+        Some(crate::textblock::build(self.schema, kind, source))
     }
 
     /// The source of a block that is kept verbatim. comrak hands an HTML block

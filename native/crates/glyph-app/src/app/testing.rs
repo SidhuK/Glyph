@@ -4,8 +4,11 @@ use std::{
 };
 
 use glyph_core::{
-    AppInfo, Core, CoreConfig, api::AppSettings, index::paths::init_index_root,
+    AppInfo, Core, CoreConfig,
+    api::{AppSettings, space_close},
+    index::paths::init_index_root,
     settings::SettingsScope,
+    windows::MAIN_WINDOW_LABEL,
 };
 use gpui::TestAppContext;
 use tempfile::TempDir;
@@ -50,6 +53,14 @@ impl TestApp {
             write(&space.join(path), text);
         }
         space
+    }
+}
+
+impl Drop for TestApp {
+    fn drop(&mut self) {
+        if let Err(error) = space_close(&self.core, MAIN_WINDOW_LABEL) {
+            tracing::debug!(%error, "the test had no open space");
+        }
     }
 }
 

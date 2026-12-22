@@ -82,7 +82,7 @@ impl RenderOnce for TextField {
             .border_color(border)
             .relative()
             .when(focused, |field| {
-                field.child(
+                field.bg(colors.bg_primary).child(
                     div()
                         .absolute()
                         .inset(px(-FOCUS_RING_WIDTH - 1.))

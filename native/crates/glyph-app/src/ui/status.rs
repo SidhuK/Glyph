@@ -1,4 +1,7 @@
-use gpui::{App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px};
+use gpui::{
+    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*,
+    px,
+};
 
 use super::{
     Icon,
@@ -11,6 +14,7 @@ use crate::{
 };
 
 const STATUS_STROKE: f32 = 1.8;
+const VALUE_GLYPH: Pixels = px(12.);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Status {
@@ -195,6 +199,7 @@ impl RenderOnce for StatusGlyph {
 #[derive(IntoElement)]
 pub struct StatusValue {
     value: SharedString,
+    quiet: bool,
     color: Option<TextColor>,
 }
 
@@ -202,12 +207,18 @@ impl StatusValue {
     pub fn new(value: impl Into<SharedString>) -> Self {
         Self {
             value: value.into(),
+            quiet: false,
             color: None,
         }
     }
 
     pub fn color(mut self, color: Option<TextColor>) -> Self {
         self.color = color;
+        self
+    }
+
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
         self
     }
 }
@@ -226,8 +237,18 @@ impl RenderOnce for StatusValue {
             .gap(px(6.))
             .text_size(theme.scale.text.sm)
             .text_color(tone_text(theme, tone))
-            .child(StatusGlyph::new(status).color(self.color))
-            .child(div().min_w_0().truncate().child(label))
+            .child(StatusGlyph::new(status).color(self.color).size(VALUE_GLYPH))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(FontWeight::MEDIUM)
+                    .when(self.quiet, |text| {
+                        text.font_weight(FontWeight::NORMAL)
+                            .text_color(theme.colors.text_primary)
+                    })
+                    .child(label),
+            )
     }
 }
 

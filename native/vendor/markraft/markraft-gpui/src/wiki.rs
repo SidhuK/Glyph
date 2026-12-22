@@ -48,7 +48,8 @@ impl EditorView {
         (Some(node.type_id()) == self.types.wiki_link).then_some(node)
     }
 
-    pub(crate) fn wiki_link_under(&self, point: Point<Pixels>) -> Option<usize> {
+    /// Where the wiki link drawn under `point` is.
+    pub fn wiki_link_under(&self, point: Point<Pixels>) -> Option<usize> {
         use markraft_core::projection::RunContent;
         for row in self.frame.rows() {
             let line = self.analysis.projection().line(row.index)?;

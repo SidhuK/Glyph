@@ -1,3 +1,61 @@
+mod commands;
+mod dialogs;
+mod edits;
+mod file;
+mod find;
+mod host;
+mod info;
+mod keys;
+mod languages;
+mod mode;
+mod mode_switch;
+mod note;
+mod options;
+mod popups;
+mod present;
+mod preview;
+mod previews;
+mod properties;
+mod raw;
+mod ribbon;
+mod rollover;
+mod session;
+mod settings;
+mod space;
+mod suggest;
+#[cfg(test)]
+mod tests;
+mod text;
+mod widgets;
+
 use gpui::App;
 
-pub fn init(_: &mut App) {}
+use crate::shell::ShellSettings;
+
+pub use file::open_note;
+pub use host::{
+    CoreHost, DiskHost, DocumentHost, HostEvent, HostEvents, SharedHost, StoredText, TextHost,
+    Version, WriteOutcome,
+};
+pub use mode::EditorMode;
+pub use mode_switch::ModeSwitch;
+pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Surface};
+pub use options::{EditorSettings, FocusMode, WidthMode};
+pub use preview::note_preview;
+pub use properties::{PropertiesEvent, PropertiesPanel};
+pub use session::{NoteSession, SaveState, SessionEvent};
+pub use settings::ActiveSettings;
+pub use space::NoteSpace;
+
+pub fn init(cx: &mut App) {
+    keys::init(cx);
+    find::init(cx);
+    commands::init(cx);
+    file::init(cx);
+    preview::init(cx);
+    mode_switch::init(cx);
+    info::init(cx);
+    file::follow_settings(cx);
+    cx.observe_global::<ShellSettings>(file::follow_settings)
+        .detach();
+}

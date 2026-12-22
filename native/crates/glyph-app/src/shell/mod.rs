@@ -15,7 +15,6 @@ mod navigation;
 mod open_shells;
 mod open_space;
 mod panes;
-mod plain_note;
 mod registry;
 mod session;
 mod settings;
@@ -44,7 +43,6 @@ pub use navigation::{
     DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, SearchJump, Section,
 };
 pub use open_shells::{open_space_paths, shell_in};
-pub use plain_note::register_plain_notes;
 pub use registry::{
     NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
     register_calendar_palette, register_file_view, register_header_item, register_list,

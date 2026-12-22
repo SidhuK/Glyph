@@ -28,8 +28,9 @@ cargo test -p glyph-app
 | `platform/` | Window options, and start-up behind the `desktop` feature |
 | `harness/` | Command line flags and the debug command socket |
 | `gallery/` | The window that shows every shared part |
+| `editor/` | The Markdown editor, its file view, note info panel and note preview. See [Editor](#editor) |
 | `databases/` | Collections: the pane, table and board. See [Collections](#collections) |
-| `editor/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -123,10 +124,6 @@ let saves = context.saves.register(move |cx| {
 
 Keep the returned `SaveRegistration` in the view. Quit, closing the window, and opening or closing a space wait for all of them, and stop with an error message if one fails. A file view is dropped when its last tab closes, so an editor must also save in `cx.on_release`. Call `navigation.set_dirty(…)` for the mark on the tab.
 
-### Until there is an editor
-
-`shell/plain_note.rs` shows `.md` files as plain text. To replace it, delete that file, its two lines in `shell/mod.rs`, and the call to `register_plain_notes` in `areas.rs`.
-
 Start a list column with `ListHeader::new(title, &context)`. It lines up with the main header and leaves room for the traffic lights when the sidebar is hidden.
 
 The title bar is transparent, so headers move the window: add `.drags_window()` to the bar, and `.keeps_window_still()` to anything inside it that takes clicks. `Button`, `IconButton` and `DropdownMenu` already do this.
@@ -211,6 +208,55 @@ Look in the gallery first, then in `gallery/` for how each is called.
 - Errors from something the user did: `report_error(title, &error, window, cx)`.
 - Long lists: `virtual_rows(id, count, &scroll, render)`.
 - Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container. `Split` does both.
+
+## Editor
+
+`NoteEditor` is the whole Markdown editor as one GPUI view. The `.md` file view, the search preview and embeds use it, and a side peek, a quick note, an external Markdown window or a task detail can use it the same way.
+
+```rust
+let host = Arc::new(DiskHost::new(path));
+let options = EditorOptions {
+    surface: Surface::Embedded,
+    ..EditorOptions::default()
+};
+let note = cx.new(|cx| NoteEditor::new(host, options, window, cx));
+let session = note.read(cx).session().downgrade();
+let saves = context.saves.register(move |cx| {
+    session
+        .update(cx, |session, cx| session.flush(cx))
+        .unwrap_or_else(|_| Task::ready(Ok(())))
+});
+```
+
+A `DocumentHost` says where the text lives. Its methods run off the UI thread, except `id` and `space`.
+
+| Host | Use |
+| --- | --- |
+| `CoreHost::new(NoteSpace)` | A note in an open space. Writes go through the core, so the index and other views follow |
+| `DiskHost::new(path)` | A Markdown file outside a space. It has no links, tags or people |
+| `TextHost { path, text, space }` | Text that is only shown. Writing fails |
+
+`write` gets the version that was read. It returns `Conflict` instead of writing when the file is no longer that version. `keep_copy` writes the text beside the note, and is used when the last edits cannot be saved while the editor closes.
+
+| Option | Meaning |
+| --- | --- |
+| `surface` | `Pane` has the format bar, table of contents and page margins. `Embedded` has small margins and scrolls. `Inline` is as tall as its text |
+| `mode` | The mode the note opens in: `Edit`, `Preview` or `Raw`. `set_mode` changes it |
+| `read_only` | Refuses edits in every mode |
+| `placeholder` | Text of an empty note |
+| `highlight` | Marks matches of a query |
+
+- `NoteEvent` reports `ModeChanged`, `Saved`, `Conflict`, `OpenNote(path)` for a clicked note link, and `Search(query)` for a clicked tag or person. The owner decides what the last two do.
+- `NoteSession` holds the text. It loads, saves 900 ms after the last edit, follows changes on disk, and writes the last edits when it is dropped. `is_dirty`, `text`, `save` and `flush` are the useful calls. `flush` returns an error when the note could not be saved.
+- `run(command, …)` runs an editor command. `go_to_task(byte, …)` and `scroll_to_anchor(heading, …)` move to a place. `open_note(&context, cx)` finds the editor that is on screen.
+- `note_preview(context, &NotePreview { … }, window, cx)` is a ready read-only preview.
+- `PropertiesPanel::new(space, front_matter, cx)` edits a front matter block alone and emits `PropertiesEvent::Changed(block)`. Only the edited property is rewritten.
+
+Saving keeps every byte that was not edited. `text/tests` types into each line of a set of awkward notes and compares the bytes, so add a note there when a new syntax is supported.
+
+`present/` decides how lines, marks and blocks look, `widgets/` draws controls over them, `edits/` holds the document edits, and `session/` and `host/` load and save. The text engine is `vendor/markraft`.
+
+The editor has no spell checker outside macOS. There, `platform/spelling.rs` asks AppKit.
 
 ## Settings and state
 

@@ -16,6 +16,7 @@ pub(super) fn text_runs(
     heading: Option<u8>,
     code_block: bool,
     style: &EditorStyle,
+    look: Option<&crate::LineLook>,
 ) -> Runs {
     let types = input.types;
     // A header cell is bold as a heading is: the weight is what says the row
@@ -26,24 +27,50 @@ pub(super) fn text_runs(
     // as the markup it is rather than as prose. It carries no chrome, so the
     // face and the colour are all that say so.
     let raw = types.is_raw_block(line);
-    let text_color = if checked_item || raw {
+    let set = look.map(|look| &look.text);
+    let named = |family: SharedString| {
+        if family == style.code_font {
+            style.code_face()
+        } else {
+            font(family)
+        }
+    };
+    let face_of = |base: &SharedString| {
+        named(
+            set.and_then(|set| set.family.clone())
+                .unwrap_or_else(|| base.clone()),
+        )
+    };
+    let line_weight = set.and_then(|set| set.weight);
+    let struck = set.and_then(|set| set.strike);
+    let faded = |color: Hsla| match look.and_then(|look| look.opacity) {
+        Some(opacity) => color.opacity(opacity),
+        None => color,
+    };
+    let text_color = if let Some(look) = look {
+        look.text.color.unwrap_or(style.text)
+    } else if checked_item || raw {
         style.muted_text
     } else {
         style.text
     };
     // A ticked item is greyed and struck through as a whole, but an atom and a
     // link keep the colours that say what they are.
-    let done = checked_item.then_some(StrikethroughStyle {
+    let done = match look {
+        Some(_) => struck,
+        None => checked_item.then_some(style.muted_text),
+    }
+    .map(|color| StrikethroughStyle {
         thickness: px(1.),
-        color: Some(style.muted_text),
+        color: Some(color),
     });
     if text.synthetic {
         let mut face = font(style.font_family.clone());
         if heading.is_some() {
-            face.weight = FontWeight::BOLD;
+            face.weight = line_weight.unwrap_or(FontWeight::BOLD);
         }
         if raw {
-            face = font(CODE_FONT);
+            face = style.code_face();
         }
         return Runs {
             runs: vec![TextRun {
@@ -60,7 +87,14 @@ pub(super) fn text_runs(
     let mut runs = Vec::with_capacity(line.runs().len());
     let mut code = Vec::new();
     let mut byte = 0usize;
-    for (index, run) in line.runs().iter().enumerate() {
+    for (index, piece) in text.pieces.iter().enumerate() {
+        let run = &piece.run;
+        let own = match &piece.look {
+            Some(crate::SpanLook::Text {
+                text, underline, ..
+            }) => Some((text, *underline)),
+            _ => None,
+        };
         let len = text.run_bytes.get(index).copied().unwrap_or(0);
         let range = byte..byte + len;
         byte += len;
@@ -75,14 +109,27 @@ pub(super) fn text_runs(
         let footnote = has(types.footnote_reference, marks);
         let is_link = has(types.link, marks) || footnote;
         let mut face = if is_code {
-            font(CODE_FONT)
+            style.code_face()
+        } else if heading.is_some() {
+            face_of(&style.heading_font)
         } else {
-            font(style.font_family.clone())
+            face_of(&style.font_family)
         };
-        if has(types.strong, marks) || heading.is_some() || header {
-            face.weight = FontWeight::BOLD;
+        if let Some(weight) = line_weight {
+            face.weight = weight;
         }
-        if has(types.em, marks) {
+        if has(types.strong, marks) || (look.is_none() && (heading.is_some() || header)) {
+            face.weight = FontWeight(face.weight.0.max(FontWeight::BOLD.0));
+        }
+        if let Some((text, _)) = own {
+            if let Some(family) = &text.family {
+                face = named(family.clone());
+            }
+            if let Some(weight) = text.weight {
+                face.weight = weight;
+            }
+        }
+        if has(types.em, marks) || own.is_some_and(|(text, _)| text.italic) {
             face.style = FontStyle::Italic;
             // Asked for an italic it does not have, the rounded design would set the
             // emphasis upright; the system face it is drawn from has one.
@@ -104,7 +151,7 @@ pub(super) fn text_runs(
         let placeholder = widening.and_then(|widening| widening.shape);
         let source_atom = placeholder == Some(AtomShape::Source);
         if source_atom {
-            face = font(CODE_FONT);
+            face = style.code_face();
         }
         let widened = placeholder == Some(AtomShape::Pill);
         if widened && is_math {
@@ -124,7 +171,10 @@ pub(super) fn text_runs(
         // Revealed markup — a `**`, a link's `](…)`, an escape's `\` — is
         // quieter than the text it styles, so the words still read first.
         let markup = has(types.syntax, marks) && !code_block && !raw;
-        let ink = if source_atom || markup {
+        let colored = own.and_then(|(text, _)| text.color);
+        let ink = if let Some(color) = colored {
+            color
+        } else if source_atom || markup {
             style.muted_text
         } else if widening.is_some_and(|widening| widening.broken) {
             style.broken_link
@@ -132,9 +182,12 @@ pub(super) fn text_runs(
             style.link
         } else if has(types.code, marks) || has(types.keyboard, marks) || is_math {
             style.inline_code_text
+        } else if let Some(color) = crate::present::mark_color(input.types, marks, style) {
+            color
         } else {
             text_color
         };
+        let ink = faded(ink);
         // Inline code and scripts only reserve their space here; see `InlineCode`.
         // A key is drawn in a pill as code is, in the prose face it keeps.
         let inline_code = (has(types.code, marks) || has(types.keyboard, marks)) && !code_block;
@@ -162,20 +215,37 @@ pub(super) fn text_runs(
             // pill's whole slot, so the band is unbroken; the pill is painted
             // over the fill.
             background_color: (has(types.highlight, marks) && !code_block)
-                .then_some(style.highlight),
-            underline: (!widened
-                && !markup
-                && (has(types.underline, marks) || has(types.link, marks)))
-            .then_some(UnderlineStyle {
-                thickness: px(1.),
-                color: Some(ink),
-                wavy: false,
-            }),
-            strikethrough: (has(types.strikethrough, marks) && !markup)
-                .then_some(StrikethroughStyle {
+                .then(|| crate::present::highlight_color(input.types, marks, style)),
+            underline: own
+                .and_then(|(_, underline)| underline)
+                .map(|color| UnderlineStyle {
                     thickness: px(1.),
-                    color: Some(ink),
+                    color: Some(color),
+                    wavy: false,
                 })
+                .or((!widened
+                    && !markup
+                    && (has(types.underline, marks) || has(types.link, marks)))
+                .then_some(UnderlineStyle {
+                    thickness: px(1.),
+                    color: Some(match style.link_underline {
+                        Some(quiet) if has(types.link, marks) => quiet,
+                        _ => ink,
+                    }),
+                    wavy: false,
+                })),
+            strikethrough: own
+                .and_then(|(text, _)| text.strike)
+                .map(|color| StrikethroughStyle {
+                    thickness: px(1.),
+                    color: Some(color),
+                })
+                .or(
+                    (has(types.strikethrough, marks) && !markup).then_some(StrikethroughStyle {
+                        thickness: px(1.),
+                        color: Some(ink),
+                    }),
+                )
                 .or(done),
         });
     }
@@ -188,7 +258,12 @@ pub(super) fn text_runs(
             .sum::<usize>()
             + highlighted.len().saturating_sub(1);
         if total == text.text.len() {
-            runs = highlight_runs(&highlighted, style.background.l < 0.5);
+            runs = highlight_runs(
+                &highlighted,
+                input.presenter,
+                style,
+                look.and_then(|look| look.opacity),
+            );
         }
     }
     // A raw block the kind reads more in — a run of link definitions — is drawn
@@ -205,6 +280,71 @@ pub(super) fn text_runs(
     Runs {
         runs,
         code: merge_adjacent_code(code),
+    }
+}
+
+/// Draw the `faded` characters of the line fainter, each range by its opacity.
+pub(super) fn fade_runs(runs: &mut Runs, text: &DisplayText, faded: &[(Range<usize>, f32)]) {
+    let byte_of = |at: usize| {
+        let mut byte = 0;
+        for (piece, len) in text.pieces.iter().zip(&text.run_bytes) {
+            let run = &piece.run;
+            if at < run.char_to {
+                let shown = &text.text[byte..byte + len];
+                let into = at.saturating_sub(run.char_from);
+                let same = shown.chars().count() == run.char_to - run.char_from;
+                return byte + if same { char_to_byte(shown, into) } else { 0 };
+            }
+            byte += len;
+        }
+        text.text.len()
+    };
+    for (range, opacity) in faded {
+        let range = byte_of(range.start)..byte_of(range.end);
+        let mut split = Vec::with_capacity(runs.runs.len() + 2);
+        let mut byte = 0;
+        for run in &runs.runs {
+            let own = byte..byte + run.len;
+            byte = own.end;
+            let start = range.start.clamp(own.start, own.end);
+            let end = range.end.clamp(start, own.end);
+            for (part, inside) in [
+                (own.start..start, false),
+                (start..end, true),
+                (end..own.end, false),
+            ] {
+                if part.is_empty() {
+                    continue;
+                }
+                let mut run = TextRun {
+                    len: part.len(),
+                    ..run.clone()
+                };
+                if inside {
+                    fade_run(&mut run, *opacity);
+                }
+                split.push(run);
+            }
+        }
+        runs.runs = split;
+        for repaint in &mut runs.code {
+            if range.contains(&repaint.range.start) {
+                for (_, _, ink) in &mut repaint.runs {
+                    *ink = ink.opacity(*opacity);
+                }
+            }
+        }
+    }
+}
+
+fn fade_run(run: &mut TextRun, opacity: f32) {
+    run.color = run.color.opacity(opacity);
+    run.background_color = run.background_color.map(|color| color.opacity(opacity));
+    if let Some(line) = &mut run.underline {
+        line.color = line.color.map(|color| color.opacity(opacity));
+    }
+    if let Some(line) = &mut run.strikethrough {
+        line.color = line.color.map(|color| color.opacity(opacity));
     }
 }
 
@@ -287,13 +427,25 @@ pub(super) fn source_highlight_runs(
     runs.into_iter().map(|(len, part)| run(len, part)).collect()
 }
 
-pub(super) fn highlight_runs(highlighted: &markraft_syntax::Lines, dark: bool) -> Vec<TextRun> {
+pub(super) fn highlight_runs(
+    highlighted: &markraft_syntax::Lines,
+    presenter: Option<&dyn crate::Presenter>,
+    style: &EditorStyle,
+    opacity: Option<f32>,
+) -> Vec<TextRun> {
+    let dark = style.background.l < 0.5;
+    let ink = |tone: markraft_syntax::Tone| {
+        presenter
+            .and_then(|presenter| presenter.code_color(tone))
+            .unwrap_or_else(|| rgb(tone.rgb(dark)).into())
+            .opacity(opacity.unwrap_or(1.))
+    };
     let mut runs = Vec::new();
     for (index, row) in highlighted.iter().enumerate() {
         if index > 0 {
             runs.push(TextRun {
                 len: 1,
-                font: font(CODE_FONT),
+                font: style.code_face(),
                 color: gpui::transparent_black(),
                 background_color: None,
                 underline: None,
@@ -301,14 +453,14 @@ pub(super) fn highlight_runs(highlighted: &markraft_syntax::Lines, dark: bool) -
             });
         }
         for span in row {
-            let mut face = font(CODE_FONT);
+            let mut face = style.code_face();
             if span.tone.italic() {
                 face.style = FontStyle::Italic;
             }
             runs.push(TextRun {
                 len: span.len,
                 font: face,
-                color: rgb(span.tone.rgb(dark)).into(),
+                color: ink(span.tone),
                 background_color: None,
                 underline: None,
                 strikethrough: None,

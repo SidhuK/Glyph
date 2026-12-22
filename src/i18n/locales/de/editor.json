@@ -79,7 +79,8 @@
 		},
 		"languages": {
 			"plaintext": "Klartext"
-		}
+		},
+		"htmlWithoutScripts": "Skripte und Seitenstile werden in dieser Vorschau nicht ausgeführt."
 	},
 	"listCollapse": {
 		"collapseBranch": "Listenast einklappen",
@@ -242,7 +243,12 @@
 		"copyAsCsv": "Als CSV kopieren",
 		"copyAsTsv": "Als Klartext kopieren (tabulatorgetrennt)",
 		"copied": "Tabelle kopiert",
-		"copyFailed": "Tabelle konnte nicht kopiert werden"
+		"copyFailed": "Tabelle konnte nicht kopiert werden",
+		"alignment": "Spaltenausrichtung",
+		"alignDefault": "Standard",
+		"alignLeft": "Links",
+		"alignCenter": "Zentriert",
+		"alignRight": "Rechts"
 	},
 	"sidePeek": {
 		"dialogLabel": "Notiz-Peek",
@@ -265,7 +271,13 @@
 		"label": "Eigenschaften",
 		"add": "Eigenschaft hinzufügen",
 		"addTag": "Tag hinzufügen",
-		"removeTag": "{{tag}} entfernen"
+		"removeTag": "{{tag}} entfernen",
+		"failed": "Eigenschaft konnte nicht geändert werden",
+		"listView": "Eigenschaftenansicht",
+		"rawView": "Rohansicht",
+		"unnamed": "Eigenschaft",
+		"suggestedTags": "Vorgeschlagene Tags",
+		"clearColor": "Farbe entfernen"
 	},
 	"infoSidebar": {
 		"panelLabel": "Notiz-Infobereich",
@@ -337,5 +349,95 @@
 			"done": "Erledigt",
 			"cancelled": "Abgebrochen"
 		}
+	},
+	"note": {
+		"placeholder": "Schreibe los oder drücke / für Befehle",
+		"saveFailed": "Notiz konnte nicht gespeichert werden",
+		"editRefused": "Diese Änderung kann hier nicht gespeichert werden",
+		"copiedAsMarkdown": "Notiz als Markdown kopiert",
+		"copyFailed": "Notiz konnte nicht als Markdown kopiert werden",
+		"unreadable": "Diese Notiz konnte nicht geöffnet werden",
+		"tryAgain": "Erneut versuchen",
+		"modeFailed": "Modus konnte nicht gewechselt werden",
+		"attachFailed": "Datei konnte nicht angehängt werden",
+		"suggestFailed": "Vorschläge konnten nicht geladen werden"
+	},
+	"headingCollapse": {
+		"collapse": "Abschnitt einklappen",
+		"expand": "Abschnitt ausklappen"
+	},
+	"inlineToc": {
+		"empty": "Keine Überschriften",
+		"remove": "Inhaltsverzeichnis entfernen",
+		"confirm": "Dieses Inhaltsverzeichnis aus der Notiz entfernen?",
+		"confirmAction": "Entfernen"
+	},
+	"conflict": {
+		"title": "Notiz auf der Festplatte geändert",
+		"description": "Glyph hat eine neuere Version dieser Notiz auf der Festplatte gefunden. Lade diese Version neu, überschreibe sie mit deinen Änderungen oder brich ab und bearbeite weiter.",
+		"reload": "Neu laden",
+		"overwrite": "Überschreiben",
+		"cancel": "Abbrechen",
+		"pending": "Diese Notiz wurde auf der Festplatte geändert. Lade sie neu oder speichere erneut, nachdem du deine lokalen Änderungen geprüft hast."
+	},
+	"linkDialog": {
+		"description": "Füge eine URL ein oder lass das Feld leer, um den Link zu entfernen."
+	},
+	"extract": {
+		"titleLabel": "Titel",
+		"titlePlaceholder": "Notiztitel",
+		"folderLabel": "Zielordner",
+		"spaceRoot": "Space-Stammordner",
+		"topLevel": "Oberste Ebene",
+		"create": "Erstellen",
+		"creating": "Wird erstellt",
+		"selectFirst": "Wähle Text zum Auslagern aus.",
+		"needsNote": "Wähle zuerst Text in einer bearbeitbaren Notiz aus.",
+		"done": "In Notiz ausgelagert",
+		"failed": "Konnte nicht in eine Notiz auslagern",
+		"notReplaced": "Notiz erstellt, aber die Auswahl wurde nicht ersetzt.",
+		"open": "Öffnen",
+		"outsideSpace": "Wähle einen Ordner in diesem Space."
+	},
+	"math": {
+		"inline": "Inline-Gleichung",
+		"display": "Abgesetzte Gleichung",
+		"description": "Schreibe LaTeX. Mit ⌘Enter übernehmen.",
+		"delete": "Löschen",
+		"cancel": "Abbrechen",
+		"apply": "Übernehmen"
+	},
+	"people": {
+		"create": "Erwähnung erstellen",
+		"notes_one": "{{count}} Notiz",
+		"notes_other": "{{count}} Notizen"
+	},
+	"find": {
+		"placeholder": "In Notiz suchen",
+		"replacePlaceholder": "Ersetzen durch",
+		"previous": "Vorheriger Treffer",
+		"next": "Nächster Treffer",
+		"close": "Suche schließen",
+		"replace": "Ersetzen",
+		"replaceAll": "Alle ersetzen",
+		"notReplaced_one": "{{count}} Treffer konnte nicht ersetzt werden",
+		"notReplaced_other": "{{count}} Treffer konnten nicht ersetzt werden"
+	},
+	"vim": {
+		"notFound": "Muster nicht gefunden: {{pattern}}",
+		"invalidPattern": "Ungültiges Muster: {{pattern}}",
+		"unknownCommand": "Kein Editorbefehl: {{command}}"
+	},
+	"menu": {
+		"cut": "Ausschneiden",
+		"copy": "Kopieren",
+		"paste": "Einfügen",
+		"pastePlain": "Ohne Formatierung einfügen",
+		"selectAll": "Alles auswählen",
+		"openLink": "Link öffnen",
+		"copyLink": "Link kopieren",
+		"noGuesses": "Keine Vorschläge gefunden",
+		"ignoreSpelling": "Schreibweise ignorieren",
+		"learnSpelling": "Schreibweise lernen"
 	}
 }

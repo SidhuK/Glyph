@@ -30,6 +30,7 @@ mod math_edit;
 mod math_spans;
 mod maths;
 mod messages;
+mod present;
 mod replace;
 mod scrollbar;
 mod search;
@@ -59,6 +60,10 @@ pub use markraft_core::commands::ColumnAlignment;
 pub use markraft_core::kind::{CalloutAttrs, DocTypes, DocumentKind, Formatting, PlainKind};
 use markraft_core::kind::{chains, conceal, reorder};
 pub use messages::{EditorMessage, EditorMessages};
+pub use present::{
+    Chip, Label, LineLook, PlacedCell, PlacedLine, Presenter, Scene, SharedPresenter, Span,
+    SpanFill, SpanLook, TextLook, Widget,
+};
 pub use scrollbar::Scrollbar;
 pub use search::FindQuery;
 pub use style::EditorStyle;
@@ -702,6 +707,9 @@ pub struct EditorView {
     pub(crate) rehover: std::cell::Cell<bool>,
     /// Whether releasing the view drops its frames from the window's atlas.
     release_hooked: bool,
+    /// Whether the document only reads: nothing edits it, no caret is drawn
+    /// and no source is revealed.
+    read_only: bool,
 }
 
 impl EventEmitter<EditorEvent> for EditorView {}
@@ -812,6 +820,7 @@ impl EditorView {
             pointer: None,
             rehover: std::cell::Cell::new(false),
             release_hooked: false,
+            read_only: false,
             shaping,
         }
     }
@@ -887,6 +896,15 @@ impl EditorView {
         self
     }
 
+    /// Replace the guard [`EditorView::with_transaction_guard`] set, for a host
+    /// that swaps the document together with what its edits are checked against.
+    pub fn set_transaction_guard(
+        &mut self,
+        guard: impl Fn(&[Transaction]) -> Result<(), EditRejection> + 'static,
+    ) {
+        self.transaction_guard = Some(Box::new(guard));
+    }
+
     pub fn take_edit_error(&mut self) -> Option<EditRejection> {
         self.edit_error.take()
     }
@@ -925,6 +943,20 @@ impl EditorView {
     ) {
         self.shaping.set_remote_images(fetcher);
         cx.notify();
+    }
+
+    /// Load every image the document names with `loader`, files and URLs
+    /// included, or go back to reading them here.
+    pub fn set_image_loader(&mut self, loader: Option<AssetLoader>, cx: &mut Context<Self>) {
+        self.shaping.set_image_loader(loader);
+        cx.notify();
+    }
+
+    /// Ask the host again for the images it could not load.
+    pub fn retry_images(&mut self, cx: &mut Context<Self>) {
+        if self.shaping.retry_images() {
+            cx.notify();
+        }
     }
 
     /// Load host-owned asset references with `loader`, or, with `None`, show every
@@ -1018,7 +1050,7 @@ impl EditorView {
             }
         }
         for source in self.shaping.images().take_requests() {
-            let asset = images::is_asset(&source);
+            let asset = self.shaping.images().is_hosted(&source);
             let Some(fetcher) = current(&self.shaping, asset).cloned() else {
                 continue;
             };
@@ -1027,7 +1059,7 @@ impl EditorView {
                 let fetching = source.clone();
                 let result = cx
                     .background_executor()
-                    .spawn(async move { images::fetch(&fetcher, &fetching) })
+                    .spawn(async move { images::fetch(&fetcher, &fetching, asset) })
                     .await;
                 let _ = this.update(cx, |this, cx| {
                     if !current(&this.shaping, asset)
@@ -1065,11 +1097,7 @@ impl EditorView {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                let caret_visible = this.row_at(this.head()).is_some_and(|(row, offset)| {
-                    this.scroll
-                        .bounds()
-                        .contains(&row.caret(offset, this.caret.upstream()))
-                });
+                let caret_visible = this.shows_caret();
                 this.shaping
                     .finish_math(&this.types, this.analysis.equations(), results);
                 // Async metrics can move the last visible caret below the
@@ -1169,6 +1197,121 @@ impl EditorView {
     /// The editor's state: document, selection and every extension field.
     pub fn state(&self) -> &EditorState {
         &self.state
+    }
+
+    /// The host's presenter, which decides how lines are laid out and what is
+    /// drawn around them.
+    pub fn presenter(&self) -> Option<SharedPresenter> {
+        self.shaping.presenter().cloned()
+    }
+
+    /// Hand the drawing of blocks to `presenter`.
+    pub fn set_presenter(&mut self, presenter: Option<SharedPresenter>, cx: &mut Context<Self>) {
+        self.shaping.set_presenter(presenter);
+        cx.notify();
+    }
+
+    /// Whether the caret stands inside the viewport: where the last frame drew
+    /// it, moved by what the scroll was set to since.
+    fn shows_caret(&self) -> bool {
+        self.row_at(self.head()).is_some_and(|(row, offset)| {
+            let mut caret = row.caret(offset, self.caret.upstream());
+            if let Some((_, drawn_at)) = self.frame.placed() {
+                caret.y += self.scroll.offset().y - drawn_at;
+            }
+            self.scroll.bounds().contains(&caret)
+        })
+    }
+
+    /// Shape every line again: the presenter changed its mind about text that
+    /// did not change. A caret the reader could see stays in view.
+    pub fn refresh_presentation(&mut self, cx: &mut Context<Self>) {
+        if self.shows_caret() {
+            self.caret.ask_reveal();
+        }
+        self.shaping.refresh_presentation();
+        cx.notify();
+    }
+
+    /// Whether the document only reads.
+    pub fn read_only(&self) -> bool {
+        self.read_only
+    }
+
+    /// Make the document one that only reads, or one that can be edited.
+    pub fn set_read_only(&mut self, read_only: bool, cx: &mut Context<Self>) {
+        if self.read_only != read_only {
+            self.read_only = read_only;
+            self.shaping.refresh_presentation();
+            cx.notify();
+        }
+    }
+
+    /// The lines the last frame drew, in window coordinates.
+    pub fn placed_text(&self) -> Vec<PlacedLine> {
+        present::placed(self.frame.rows(), self.frame.content_bounds())
+    }
+
+    /// The window rectangle of the text between two positions on the first
+    /// line it touches, when that line was drawn, and the line's own box where
+    /// a drawing stands in for the text.
+    pub fn bounds_of(&self, range: std::ops::Range<usize>) -> Option<Bounds<Pixels>> {
+        let row = self
+            .frame
+            .rows()
+            .iter()
+            .find(|row| row.contains(range.start))?;
+        let from = row.pos_to_offset(range.start);
+        let to = row.pos_to_offset(range.end.max(range.start));
+        if from == to {
+            let caret = row.caret(from, false);
+            return Some(Bounds::new(caret, size(px(0.), row.line_height)));
+        }
+        row.rectangles(from..to, false)
+            .into_iter()
+            .reduce(|all, next| all.union(&next))
+            .or_else(|| {
+                let lines = self.placed_text().into_iter();
+                let mut around = lines.filter(|line| (line.from..=line.to).contains(&range.start));
+                around.next().map(|line| line.text)
+            })
+    }
+
+    /// The document position nearest a point in the window.
+    pub fn position_at(&self, point: Point<Pixels>) -> usize {
+        self.hit(point)
+    }
+
+    /// How far down the document the view is scrolled.
+    pub fn scroll_offset(&self) -> Pixels {
+        -self.scroll.offset().y
+    }
+
+    /// Scroll the view to `offset` pixels down the document.
+    pub fn set_scroll_offset(&mut self, offset: Pixels, cx: &mut Context<Self>) {
+        self.scroll.set_offset(point(px(0.), -offset.max(px(0.))));
+        cx.notify();
+    }
+
+    /// Where the line at `index` starts, measured down the document.
+    pub fn line_top(&self, index: usize) -> Pixels {
+        self.style().padding
+            + self.style().top_overlay
+            + self.style().lead_in
+            + self.shaping.lines().top(index)
+    }
+
+    fn sync_presenter(&self) {
+        let Some(presenter) = self.shaping.presenter() else {
+            return;
+        };
+        let input = self.shape_input();
+        presenter.sync(&Scene {
+            doc: input.doc,
+            projection: self.projection_arc(),
+            types: input.types,
+            selection: input.selection.clone(),
+        });
     }
 
     /// Where finding stands: the query, which hit is current, and how many
@@ -1525,6 +1668,7 @@ impl EditorView {
         let doc = self.state.doc();
         let selection = self.state.selection();
         ShapeInput {
+            presenter: self.shaping.presenter().map(|presenter| &**presenter),
             doc,
             types: &self.types,
             projection: self.analysis.projection(),
@@ -1537,7 +1681,11 @@ impl EditorView {
             scale_factor: self.shaping.scale_factor(),
             wiki: self.shaping.wiki(),
             spelling: self.spelling.as_deref(),
-            selection: selection.from(doc)..selection.to(doc),
+            selection: if self.read_only {
+                usize::MAX..usize::MAX
+            } else {
+                selection.from(doc)..selection.to(doc)
+            },
             composition: markraft_core::composition::composition_range(&self.state)
                 .map(|range| range.from..range.to),
         }
@@ -1581,10 +1729,12 @@ impl EditorView {
     pub fn content_height(&self) -> Option<Pixels> {
         self.frame.placed()?;
         Some(
-            (if self.single_line { px(0.) } else { px(40.) })
+            (if self.single_line { px(0.) } else { self.style().trailing })
                 + self.style().padding * 2.
                 + self.style().top_overlay
                 + self.style().bottom_overlay
+                + self.style().lead_in
+                + self.style().lead_out
                 + self.shaping.lines().total(),
         )
     }
@@ -1670,11 +1820,20 @@ impl EditorView {
         specs: impl IntoIterator<Item = TransactionSpec>,
         isolated_depth: Option<usize>,
     ) -> Option<Vec<Transaction>> {
+        let read_only = self.read_only.then(|| -> TransactionGuard {
+            Box::new(|transactions: &[Transaction]| {
+                if transactions.iter().any(Transaction::doc_changed) {
+                    Err(EditRejection::ReadOnly(String::new()))
+                } else {
+                    Ok(())
+                }
+            })
+        });
         let transactions = match apply_guarded_transactions_with_groups(
             &mut self.state,
             specs,
             self.document_guard.as_ref(),
-            self.transaction_guard.as_ref(),
+            read_only.as_ref().or(self.transaction_guard.as_ref()),
             isolated_depth,
         ) {
             Ok(transactions) => transactions,
@@ -2578,6 +2737,12 @@ impl EditorView {
         }
     }
 
+    /// Paste the clipboard's text as the characters it is, as Paste and Match
+    /// Style does.
+    pub fn paste_plain(&mut self, cx: &mut Context<Self>) {
+        self.paste(clipboard::PasteMode::Plain, cx);
+    }
+
     fn paste(&mut self, mode: clipboard::PasteMode, cx: &mut Context<Self>) {
         let item = cx
             .read_from_clipboard()
@@ -3024,8 +3189,8 @@ impl Render for EditorView {
                 this.rehover.set(true);
             }))
             .p(self.style().padding)
-            .pt(self.style().padding + self.style().top_overlay)
-            .pb(self.style().padding + self.style().bottom_overlay)
+            .pt(self.style().padding + self.style().top_overlay + self.style().lead_in)
+            .pb(self.style().padding + self.style().bottom_overlay + self.style().lead_out)
             .bg(self.style().background)
             .text_color(self.style().text)
             .child(EditorSurface {
@@ -3154,19 +3319,23 @@ impl EditorView {
                 cx.propagate();
             }
         }));
-        run!(Left, |_: &DocTypes| chains::move_grapheme(
+        run!(Left, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Backward,
             false
         ));
-        run!(Right, |_: &DocTypes| chains::move_grapheme(
+        run!(Right, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Forward,
             false
         ));
-        run!(SelectLeft, |_: &DocTypes| chains::move_grapheme(
+        run!(SelectLeft, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Backward,
             true
         ));
-        run!(SelectRight, |_: &DocTypes| chains::move_grapheme(
+        run!(SelectRight, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Forward,
             true
         ));

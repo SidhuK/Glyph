@@ -26,7 +26,7 @@ enum Measured {
     /// Shaping the line at this width, under this key. A line with no key —
     /// one the selection touches, a table cell, a line with a picture — is
     /// only exact until the document or the selection moves.
-    Shaped(Option<LineKey>),
+    Shaped(Option<Rc<LineKey>>),
     /// Estimated from the line's text; see [`estimate_height`].
     Estimated,
 }
@@ -38,11 +38,22 @@ struct Slot {
     measured: Measured,
     /// The line shaped, while it is near what the view shows. Its origin is
     /// relative to its own place, as shaping leaves it; a frame places it.
-    line: Option<LayoutLine>,
+    line: Option<Box<LayoutLine>>,
     /// Whether the line draws a picture, whose size arrives when its file does.
     picture: bool,
     /// Whether the line was last shaped with a formula render outstanding.
     math_pending: bool,
+    /// Whether an edit elsewhere may have changed the key `measured` holds.
+    /// Reading a key costs more than carrying a line over, and a line out of
+    /// view shows its height alone: [`Lines::measure_some`] reads it later.
+    unchecked: bool,
+}
+
+impl Slot {
+    /// Whether the line is out of view with a height read under a key.
+    fn is_afar(&self) -> bool {
+        self.line.is_none() && matches!(self.measured, Measured::Shaped(Some(_)))
+    }
 }
 
 /// Every line of one projection, at one width, under one revision of what
@@ -54,8 +65,10 @@ pub(crate) struct Lines {
     revision: u64,
     /// What the selection and marked text reveal and which lines they touch;
     /// a line they touch is shaped with its source shown.
-    focus: (u64, Range<usize>, Option<Range<usize>>),
+    focus: Focus,
     slots: Vec<Slot>,
+    /// Whether an edit was carried over since the last frame measured.
+    edited: bool,
     /// Where each line starts, and past the last one where the document ends.
     /// Rebuilt when a height changed.
     tops: Vec<Pixels>,
@@ -148,11 +161,16 @@ impl Lines {
         let now = input.projection.lines();
         let kept = kept_ends(before, now);
         let intact = intact_cells(input, |index| kept.is_kept(index));
+        self.edited = true;
         self.slots = kept
             .carry(std::mem::take(&mut self.slots))
             .into_iter()
             .enumerate()
             .map(|(index, slot)| match slot {
+                Some(slot) if slot.is_afar() => Slot {
+                    unchecked: true,
+                    ..slot
+                },
                 Some(slot) => kept_for(input, index, slot, intact[index]),
                 None => estimated(input, index, self.width),
             })
@@ -185,7 +203,10 @@ impl Lines {
                     index += 1;
                     continue;
                 }
-                match table_cell(input, index) {
+                let folded = input
+                    .presenter
+                    .is_some_and(|presenter| presenter.line(index).hidden);
+                match table_cell(input, index).filter(|_| !folded) {
                     Some((table, _, _)) => {
                         let cells = self.table_at(input, index, table);
                         self.lay_out_table(input, table, cells.clone(), text_system);
@@ -245,7 +266,8 @@ impl Lines {
         // A rendered page may hold pictures, whose sizes arrive with them.
         slot.picture |= line.preview.is_some() || line.rendered.is_some();
         slot.math_pending = line.math_pending;
-        slot.line = Some(line);
+        slot.unchecked = false;
+        slot.line = Some(Box::new(line));
     }
 
     /// Measure lines whose height is still an estimate, nearest `around`
@@ -260,6 +282,8 @@ impl Lines {
     ) -> bool {
         let started = std::time::Instant::now();
         let count = self.slots.len();
+        // The frame an edit is drawn in leaves the keys to the next one.
+        let edited = std::mem::take(&mut self.edited);
         let mut measured = Vec::new();
         let mut left = false;
         // Outwards from `around`: below, then above, one line further each time.
@@ -272,12 +296,25 @@ impl Lines {
             let Some(index) = index.filter(|&index| index < count) else {
                 continue;
             };
-            if self.slots[index].measured != Measured::Estimated {
+            let slot = &self.slots[index];
+            if slot.measured != Measured::Estimated && !slot.unchecked {
+                continue;
+            }
+            if slot.unchecked && edited {
+                left = true;
                 continue;
             }
             if started.elapsed() >= budget {
                 left = true;
                 break;
+            }
+            if self.slots[index].unchecked {
+                let slot = &mut self.slots[index];
+                slot.unchecked = false;
+                if slot.measured == Measured::Shaped(line_key(input, index)) {
+                    continue;
+                }
+                forget(slot);
             }
             let fresh = self.slots[index].line.is_none();
             self.lay_out_range(input, index..index + 1, text_system);
@@ -355,8 +392,10 @@ impl Lines {
         let mut out = Vec::new();
         for range in &self.shown {
             for index in range.clone() {
-                if let Some(line) = self.slots.get(index).and_then(|slot| slot.line.clone()) {
-                    out.push((self.tops[index], line));
+                if let Some(line) = self.slots.get(index).and_then(|slot| slot.line.clone())
+                    && !line.is_folded()
+                {
+                    out.push((self.tops[index], *line));
                 }
             }
         }
@@ -492,7 +531,7 @@ impl Lines {
     pub(crate) fn all(&self) -> Vec<LayoutLine> {
         self.slots
             .iter()
-            .map(|slot| slot.line.clone().expect("every line laid out"))
+            .map(|slot| *slot.line.clone().expect("every line laid out"))
             .collect()
     }
 
@@ -547,13 +586,20 @@ impl Lines {
 
 /// What of the selection and the marked text a line's shaping reads: which
 /// delimiters they reveal, and which lines they touch.
-fn focus_of(input: &ShapeInput<'_>) -> (u64, Range<usize>, Option<Range<usize>>) {
+/// What the presenter stresses, the lines the selection touches and those the
+/// marked text does.
+type Focus = ((u64, u64), Range<usize>, Option<Range<usize>>);
+
+fn focus_of(input: &ShapeInput<'_>) -> Focus {
     let lines = |range: &Range<usize>| {
         let line = |pos: usize| input.projection.line_at(pos).unwrap_or(0);
         line(range.start)..line(range.end)
     };
     (
-        reveal_key(input),
+        (
+            reveal_key(input),
+            input.presenter.map_or(0, |presenter| presenter.emphasis()),
+        ),
         lines(&input.selection),
         input.composition.as_ref().map(lines),
     )
@@ -567,7 +613,7 @@ fn focus_of(input: &ShapeInput<'_>) -> (u64, Range<usize>, Option<Range<usize>>)
 /// that is wrong costs a reshape, never a stale row, since a kept line is
 /// checked against the key of the line it is kept for.
 pub(crate) fn kept_ends(before: &[Line], now: &[Line]) -> KeptEnds {
-    KeptEnds::of(before, now, Line::same_body)
+    KeptEnds::of(before, now, Line::same_but_counted)
 }
 
 /// A slot whose line survived an edit at `index`, checked against the line's
@@ -580,12 +626,13 @@ pub(crate) fn kept_ends(before: &[Line], now: &[Line]) -> KeptEnds {
 /// when it is next shown.
 fn kept_for(input: &ShapeInput<'_>, index: usize, mut slot: Slot, intact: bool) -> Slot {
     let key = line_key(input, index);
+    slot.unchecked = false;
     let line = &input.projection.lines()[index];
     slot.line = slot
         .line
         .take()
         .filter(|kept| key.is_some() && kept.reuse == key)
-        .map(|kept| kept.moved_to(line, index));
+        .map(|kept| Box::new(kept.moved_to(line, index)));
     let grid_holds = intact
         && slot.measured == Measured::Shaped(None)
         && !slot.picture
@@ -629,6 +676,7 @@ fn has_math(types: &DocTypes, line: &Line) -> bool {
 fn forget(slot: &mut Slot) {
     slot.line = None;
     slot.measured = Measured::Estimated;
+    slot.unchecked = false;
 }
 
 fn estimated(input: &ShapeInput<'_>, index: usize, width: Pixels) -> Slot {
@@ -639,7 +687,20 @@ fn estimated(input: &ShapeInput<'_>, index: usize, width: Pixels) -> Slot {
         line: None,
         picture,
         math_pending: false,
+        unchecked: false,
     }
+}
+
+/// Whether the page a verbatim line describes can hold a picture, which is all
+/// [`retain_pictures`] wants of it: reading the page costs far more than this.
+fn may_picture(types: &DocTypes, line: &Line) -> bool {
+    types.is_raw_block(line) && line.runs().iter().any(|run| match &run.content {
+        RunContent::Text(text) => text.match_indices('<').any(|(at, _)| {
+            let name = text.as_bytes().get(at + 1..at + 4);
+            name.is_some_and(|name| name.eq_ignore_ascii_case(b"img"))
+        }),
+        RunContent::Atom(_) => false,
+    })
 }
 
 /// Keep the pictures the document shows, and drop the decoded copies of any
@@ -660,6 +721,7 @@ fn retain_pictures(input: &ShapeInput<'_>) {
             let rendered = lines
                 .iter()
                 .filter(|line| !line_focused(input, line))
+                .filter(|line| may_picture(input.types, line))
                 .filter_map(|line| spelling.rendered(line))
                 .flat_map(|page| {
                     page.projection
@@ -718,10 +780,23 @@ pub(super) fn estimate_height(
         RunContent::Atom(node) => picture_source(types, node).is_some(),
         _ => false,
     });
+    let look = input.presenter.map(|presenter| presenter.line(index));
+    if look.as_ref().is_some_and(|look| look.hidden) {
+        return (px(0.), picture);
+    }
+    if let Some((look, height)) = look.as_ref().and_then(|look| Some((look, look.replaced?))) {
+        return (look.above + height + look.below, picture);
+    }
     let heading = types.heading_level(line);
     let code = types.is_code_block(line);
-    let font_size = style.font_size(heading, code);
-    let line_height = font_size * style.line_height_ratio;
+    let font_size = look
+        .as_ref()
+        .and_then(|look| look.text.size)
+        .unwrap_or_else(|| style.font_size(heading, code));
+    let line_height = look
+        .as_ref()
+        .and_then(|look| look.text.line_height)
+        .unwrap_or(font_size * style.line_height_ratio);
     let text = projection.line_text(index).unwrap_or_default();
 
     if let Some((table, row, _)) = types.table_cell_of(line) {
@@ -735,16 +810,27 @@ pub(super) fn estimate_height(
         }
         let rows = text.split('\n').count().max(1) as f32;
         let last_row = next_cell.is_none_or(|(at, _, _)| at != table);
-        let gap = if last_row {
+        let gap = if let Some(look) = &look {
+            look.below
+        } else if last_row {
             gap_below(input, index, line, None, false, &None)
         } else {
             px(0.)
         };
-        return (line_height * rows + CELL_PADDING_Y * 2. + gap, picture);
+        return (
+            line_height * rows + style.cell_padding.height * 2. + gap,
+            picture,
+        );
     }
 
-    let indent = indent_of(types, line, style, None).min(max_indent(style, width));
-    let wrap = (width - indent - if code { CODE_PADDING } else { px(0.) }).max(px(40.));
+    let (indent, inset_right) = match &look {
+        Some(look) => (look.indent, look.inset_right),
+        None => (
+            indent_of(types, line, style, None).min(max_indent(style, width)),
+            if code { CODE_PADDING } else { px(0.) },
+        ),
+    };
+    let wrap = (width - indent - inset_right).max(px(40.));
     let advance = |c: char| -> f32 {
         if is_wide(c) {
             1.
@@ -773,6 +859,9 @@ pub(super) fn estimate_height(
         // A picture alone on its line is drawn as tall as it is; until it
         // arrives, as tall as the frame that holds its place.
         text_height = text_height.max(loading_frame(wrap).height);
+    }
+    if let Some(look) = &look {
+        return (look.above + text_height + look.below, picture);
     }
     let marker = chrome_marker(types, line, None);
     let gap = gap_below(input, index, line, heading, code, &marker);
@@ -844,6 +933,7 @@ $w$";
         let images = crate::images::Images::default();
         let style = EditorStyle::notes();
         let input = ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: None,
@@ -1009,6 +1099,7 @@ $w$";
         let images = crate::images::Images::default();
         let style = EditorStyle::notes();
         let input = ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: Some(&maths),
@@ -1078,6 +1169,7 @@ $w$";
         let text_system =
             WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
         let input_at = |caret: usize| ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: Some(&maths),

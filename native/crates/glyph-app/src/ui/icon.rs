@@ -1,13 +1,15 @@
-use std::rc::Rc;
+use std::{fmt, sync::Arc};
 
 use gpui::{
-    AnyElement, App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
+    AnyElement, App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
     Transformation, Window, div, percentage, prelude::*, svg,
 };
 
 use crate::{assets::IconName, theme::ActiveTheme as _};
 
-#[derive(IntoElement, Clone)]
+const SWATCH_LETTER: &str = "A";
+
+#[derive(IntoElement, Clone, Debug)]
 pub struct Icon {
     name: IconName,
     size: Option<Pixels>,
@@ -65,11 +67,26 @@ impl RenderOnce for Icon {
     }
 }
 
-#[derive(IntoElement, Clone)]
+type Draw = dyn Fn(&App) -> AnyElement + Send + Sync;
+
+#[derive(Clone)]
+pub struct Drawing(Arc<Draw>);
+
+impl fmt::Debug for Drawing {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Drawing")
+    }
+}
+
+#[derive(IntoElement, Clone, Debug)]
 pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
-    Drawn(Rc<dyn Fn(&App) -> AnyElement>),
+    Drawn(Drawing),
+    Letter {
+        ink: Option<Hsla>,
+        fill: Option<Hsla>,
+    },
 }
 
 impl From<IconName> for Glyph {
@@ -85,8 +102,8 @@ impl From<Icon> for Glyph {
 }
 
 impl Glyph {
-    pub fn drawn<T: IntoElement>(draw: impl Fn(&App) -> T + 'static) -> Self {
-        Self::Drawn(Rc::new(move |cx| draw(cx).into_any_element()))
+    pub fn drawn<T: IntoElement>(draw: impl Fn(&App) -> T + Send + Sync + 'static) -> Self {
+        Self::Drawn(Drawing(Arc::new(move |cx| draw(cx).into_any_element())))
     }
 
     pub fn size(self, size: Pixels) -> SizedGlyph {
@@ -101,7 +118,7 @@ impl RenderOnce for Glyph {
     }
 }
 
-#[derive(IntoElement, Clone)]
+#[derive(IntoElement, Clone, Debug)]
 pub struct SizedGlyph {
     glyph: Glyph,
     size: Pixels,
@@ -121,7 +138,7 @@ impl RenderOnce for SizedGlyph {
                 .line_height(self.size)
                 .child(emoji)
                 .into_any_element(),
-            Glyph::Drawn(draw) => div()
+            Glyph::Drawn(Drawing(draw)) => div()
                 .flex()
                 .flex_none()
                 .size(self.size)
@@ -129,6 +146,23 @@ impl RenderOnce for SizedGlyph {
                 .justify_center()
                 .child(draw(cx))
                 .into_any_element(),
+            Glyph::Letter { ink, fill } => {
+                let theme = cx.theme();
+                div()
+                    .flex()
+                    .flex_none()
+                    .size(self.size)
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme.radius.sm)
+                    .text_size(theme.scale.text.sm)
+                    .line_height(self.size)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(ink.unwrap_or(theme.colors.text_primary))
+                    .when_some(fill, |letter, fill| letter.bg(fill))
+                    .child(SWATCH_LETTER)
+                    .into_any_element()
+            }
         }
     }
 }

@@ -444,6 +444,30 @@ pub(super) fn block_gap(
 /// A callout's header label, shaped in the accent of its tone: the sentence
 /// face at the body size, in the weight that says it names the note rather
 /// than being part of it.
+pub(super) fn shape_label(label: &crate::Label, text_system: &WindowTextSystem) -> PlacedLabel {
+    let mut face = font(label.family.clone());
+    face.weight = label.weight;
+    face.features = label.features.clone();
+    PlacedLabel {
+        line: Rc::new(text_system.shape_line(
+            label.text.clone(),
+            label.size,
+            &[TextRun {
+                len: label.text.len(),
+                font: face,
+                color: label.color,
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            }],
+            None,
+        )),
+        x: label.x,
+        ends: label.ends,
+        row: label.row,
+    }
+}
+
 pub(super) fn callout_label(
     label: &str,
     tone: Hsla,

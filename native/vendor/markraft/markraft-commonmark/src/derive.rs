@@ -151,6 +151,18 @@ pub enum Style {
     Underline,
     /// `==…==` or a paired `<mark>`…`</mark>`.
     Highlight,
+    /// A paired `<mark data-glyph-highlight="…">`…`</mark>`, with the colour it
+    /// names.
+    ColoredHighlight {
+        /// The colour's name.
+        color: String,
+    },
+    /// A paired `<span data-glyph-color="…">`…`</span>`, with the colour it
+    /// names.
+    TextColor {
+        /// The colour's name.
+        color: String,
+    },
     /// `^…^` or a paired `<sup>`…`</sup>`.
     Superscript,
     /// `~…~` or a paired `<sub>`…`</sub>`.
@@ -178,6 +190,8 @@ impl Style {
             Style::Link { .. } => md::LINK,
             Style::FootnoteReference { .. } => md::FOOTNOTE_REFERENCE,
             Style::Math { .. } => md::MATH,
+            Style::TextColor { .. } => md::TEXT_COLOR,
+            Style::ColoredHighlight { .. } => md::HIGHLIGHT,
             paired => {
                 crate::styles::by_style(paired)
                     .expect("every paired style has a row in the style table")
@@ -282,6 +296,18 @@ pub fn derive(kind: BlockKind, text: &str, ctx: &DeriveContext) -> Derived {
                     display: String::new(),
                 })
                 .collect(),
+            ..Derived::default()
+        };
+    }
+    if kind == BlockKind::Paragraph
+        && let Some(attrs) = lone_image(text)
+    {
+        return Derived {
+            atoms: vec![AtomSpan {
+                range: 0..text.chars().count(),
+                node_type: md::IMAGE,
+                attrs,
+            }],
             ..Derived::default()
         };
     }
@@ -1306,6 +1332,12 @@ impl Reader<'_> {
     }
 }
 
+/// The image a paragraph holding nothing but an `<img>` tag is. CommonMark
+/// calls such a line an HTML block, and this one is read as its image.
+pub(crate) fn lone_image(text: &str) -> Option<Attrs> {
+    HtmlTag::read(text)?.image(text)
+}
+
 /// An inline HTML tag, read far enough to tell what it stands for.
 struct HtmlTag {
     /// The element name, in lower case.
@@ -1367,6 +1399,21 @@ impl HtmlTag {
                 href: self.attr("href")?.to_string(),
                 title: self.attr("title").unwrap_or_default().to_string(),
             });
+        }
+        let named = |attr: &str| {
+            self.attr(attr)
+                .map(|color| color.trim().to_ascii_lowercase())
+                .filter(|color| !color.is_empty())
+        };
+        if self.name == "span" {
+            return Some(Style::TextColor {
+                color: named("data-glyph-color")?,
+            });
+        }
+        if self.name == "mark"
+            && let Some(color) = named("data-glyph-highlight")
+        {
+            return Some(Style::ColoredHighlight { color });
         }
         crate::styles::by_html_name(&self.name).map(|spec| spec.style.clone())
     }

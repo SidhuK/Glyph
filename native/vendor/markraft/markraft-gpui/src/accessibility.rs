@@ -1183,6 +1183,7 @@ mod tests {
         )));
         let rows = crate::surface::shape(
             &crate::surface::ShapeInput {
+                presenter: None,
                 maths: None,
                 equations: None,
                 scale_factor: 1.0,
@@ -1239,6 +1240,7 @@ mod tests {
         )));
         let rows = crate::surface::shape(
             &crate::surface::ShapeInput {
+                presenter: None,
                 maths: None,
                 equations: None,
                 scale_factor: 1.0,
@@ -1309,6 +1311,7 @@ mod tests {
             let doc = state.doc();
             let rows = crate::surface::shape(
                 &crate::surface::ShapeInput {
+                    presenter: None,
                     maths: None,
                     equations: None,
                     scale_factor: 1.0,
@@ -1670,6 +1673,7 @@ mod tests {
         )));
         let mut rows = crate::surface::shape(
             &crate::surface::ShapeInput {
+                presenter: None,
                 maths: None,
                 equations: None,
                 scale_factor: 1.0,

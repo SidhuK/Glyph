@@ -48,6 +48,10 @@ impl TagTone {
         }
     }
 
+    pub fn dot(self, theme: &Theme) -> Hsla {
+        self.base(theme)
+    }
+
     pub fn resolve(self, theme: &Theme) -> ChipColors {
         ChipColors::new(theme, self.base(theme))
     }
