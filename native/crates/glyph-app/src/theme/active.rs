@@ -1,0 +1,220 @@
+use gpui::{App, BorrowAppContext as _, Global, Hsla, Pixels, SharedString, px};
+
+use super::{
+    appearance::Appearance,
+    builtin::{BuiltinThemes, ThemeDefinition},
+    color::fade,
+    colors::Colors,
+    component_theme,
+    scale::{
+        MAX_EDITOR_FONT_SIZE, MIN_EDITOR_FONT_SIZE, Radii, Scale, compact_display_boost,
+    },
+    settings::{AppearanceSettings, ThemeMode, WindowFrameStyle},
+};
+
+const TRANSLUCENT_FRAME_PERCENT: f32 = 42.;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fonts {
+    pub ui: SharedString,
+    pub editor: SharedString,
+    pub heading: SharedString,
+    pub mono: SharedString,
+    pub editor_size: Pixels,
+}
+
+#[derive(Clone, Debug)]
+pub struct Theme {
+    pub id: SharedString,
+    pub label: SharedString,
+    pub appearance: Appearance,
+    pub colors: Colors,
+    pub sidebar_label: Hsla,
+    pub window_frame_surface: Hsla,
+    pub radius: Radii,
+    pub scale: Scale,
+    pub fonts: Fonts,
+    pub settings: AppearanceSettings,
+}
+
+struct ActiveThemeState {
+    theme: Theme,
+    system: Appearance,
+    screen_width: f32,
+}
+
+impl Global for ActiveThemeState {}
+
+pub trait ActiveTheme {
+    fn theme(&self) -> &Theme;
+}
+
+impl ActiveTheme for App {
+    fn theme(&self) -> &Theme {
+        &self.global::<ActiveThemeState>().theme
+    }
+}
+
+impl Theme {
+    pub fn init(settings: AppearanceSettings, cx: &mut App) {
+        let system = cx.window_appearance().into();
+        let screen_width = cx
+            .primary_display()
+            .map_or(0., |display| f32::from(display.bounds().size.width));
+        let theme = Self::resolve(settings, system, screen_width);
+        cx.set_global(ActiveThemeState {
+            theme,
+            system,
+            screen_width,
+        });
+        Self::apply(cx);
+    }
+
+    pub fn update_settings(cx: &mut App, change: impl FnOnce(&mut AppearanceSettings)) {
+        let mut settings = cx.theme().settings.clone();
+        change(&mut settings);
+        if settings != cx.theme().settings {
+            Self::rebuild(cx, |state| state.theme.settings = settings);
+        }
+    }
+
+    pub fn set_system_appearance(appearance: Appearance, cx: &mut App) {
+        if cx.global::<ActiveThemeState>().system != appearance {
+            Self::rebuild(cx, |state| state.system = appearance);
+        }
+    }
+
+    pub fn set_screen_width(width: f32, cx: &mut App) {
+        if cx.global::<ActiveThemeState>().screen_width != width {
+            Self::rebuild(cx, |state| state.screen_width = width);
+        }
+    }
+
+    pub fn is_dark(&self) -> bool {
+        self.appearance.is_dark()
+    }
+
+    pub fn is_framed(&self) -> bool {
+        self.settings.window_frame == WindowFrameStyle::Framed
+    }
+
+    pub fn definitions(&self, appearance: Appearance) -> Vec<ThemeDefinition> {
+        let builtin = BuiltinThemes::get().list(appearance).cloned();
+        let custom = self.settings.custom_themes.iter();
+        builtin
+            .chain(custom.map(|theme| theme.definition(appearance)))
+            .collect()
+    }
+
+    fn rebuild(cx: &mut App, change: impl FnOnce(&mut ActiveThemeState)) {
+        cx.update_global(|state: &mut ActiveThemeState, _| {
+            change(state);
+            let settings = state.theme.settings.clone();
+            state.theme = Self::resolve(settings, state.system, state.screen_width);
+        });
+        Self::apply(cx);
+    }
+
+    fn apply(cx: &mut App) {
+        let theme = cx.theme().clone();
+        component_theme::apply(&theme, cx);
+        cx.refresh_windows();
+    }
+
+    pub fn resolve(settings: AppearanceSettings, system: Appearance, screen_width: f32) -> Self {
+        let appearance = match settings.mode {
+            ThemeMode::Light => Appearance::Light,
+            ThemeMode::Dark => Appearance::Dark,
+            ThemeMode::System => system,
+        };
+        let definition = definition(&settings, appearance);
+        let colors = definition.colors;
+        let frame_surface = definition.window_frame_surface.unwrap_or_else(|| {
+            if settings.translucent {
+                fade(colors.bg_sidebar, TRANSLUCENT_FRAME_PERCENT)
+            } else {
+                colors.bg_sidebar
+            }
+        });
+        Self {
+            id: definition.id,
+            label: definition.label,
+            appearance,
+            colors,
+            sidebar_label: colors.text_primary.opacity(definition.sidebar_label_ink),
+            window_frame_surface: frame_surface,
+            radius: settings.corners.into(),
+            scale: Scale::new(settings.ui_font_size, compact_display_boost(screen_width)),
+            fonts: fonts(&settings),
+            settings,
+        }
+    }
+}
+
+fn definition(settings: &AppearanceSettings, appearance: Appearance) -> ThemeDefinition {
+    let id = match appearance {
+        Appearance::Light => &settings.light_theme,
+        Appearance::Dark => &settings.dark_theme,
+    };
+    let themes = BuiltinThemes::get();
+    let custom = settings.custom_themes.iter();
+    let custom = custom.rev().find(|theme| theme.id() == *id);
+    custom
+        .map(|theme| theme.definition(appearance))
+        .or_else(|| themes.find(appearance, id).cloned())
+        .unwrap_or_else(|| {
+            tracing::warn!(%id, "unknown theme, using the Glyph base colors");
+            themes.base(appearance).clone()
+        })
+}
+
+fn fonts(settings: &AppearanceSettings) -> Fonts {
+    let editor = settings.editor_font.clone();
+    let size = settings.editor_font_size.round();
+    Fonts {
+        ui: settings.ui_font.clone(),
+        heading: settings.heading_font.clone().unwrap_or(editor.clone()),
+        editor,
+        mono: settings.mono_font.clone(),
+        editor_size: px(size.clamp(MIN_EDITOR_FONT_SIZE, MAX_EDITOR_FONT_SIZE)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::CornerStyle;
+
+    #[gpui::test]
+    fn switching_settings_updates_both_themes(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            Theme::init(AppearanceSettings::default(), cx);
+            assert_eq!(cx.theme().id, "glyph-default");
+            Theme::update_settings(cx, |settings| {
+                settings.mode = ThemeMode::Dark;
+                settings.dark_theme = "nord-dark".into();
+                settings.corners = CornerStyle::Sharp;
+            });
+            let theme = cx.theme().clone();
+            assert_eq!(theme.id, "nord-dark");
+            assert_eq!(theme.radius.lg, px(0.));
+            let component = gpui_component::Theme::global(cx);
+            assert!(component.is_dark());
+            assert_eq!(component.colors.background, theme.colors.bg_primary);
+            assert_eq!(component.radius, px(0.));
+        });
+    }
+
+    #[gpui::test]
+    fn system_mode_follows_the_system(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            Theme::init(AppearanceSettings::default(), cx);
+            Theme::set_system_appearance(Appearance::Dark, cx);
+            assert_eq!(cx.theme().id, "glyph-default-dark");
+            Theme::set_system_appearance(Appearance::Light, cx);
+            assert_eq!(cx.theme().id, "glyph-default");
+        });
+    }
+}

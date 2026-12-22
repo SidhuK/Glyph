@@ -5,15 +5,34 @@ edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
 
+[lib]
+name = "glyph_app"
+
 [[bin]]
 name = "glyph"
 path = "src/main.rs"
+required-features = ["desktop"]
+
+[features]
+default = ["desktop"]
+desktop = ["dep:gpui_platform"]
 
 [dependencies]
 gpui.workspace = true
-gpui_platform.workspace = true
+gpui_platform = { workspace = true, optional = true }
 gpui-component.workspace = true
+gpui-base = "=1.1.0"
+gpui-kit-assets = "=1.1.0"
 glyph-core.workspace = true
 markraft-core.workspace = true
 markraft-commonmark.workspace = true
 markraft-gpui.workspace = true
+anyhow = "1"
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tracing = "0.1"
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
