@@ -7,6 +7,7 @@ pub mod assets;
 pub mod calendar;
 pub mod canvas;
 pub mod commands;
+pub mod community;
 pub mod connections;
 pub mod databases;
 pub mod editor;

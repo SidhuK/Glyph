@@ -8,8 +8,36 @@ use crate::theme::ActiveTheme as _;
 
 #[derive(Clone, Copy, Debug)]
 pub struct SheetFrame {
-    pub width: Pixels,
-    pub top: Option<Pixels>,
+    width: Pixels,
+    top: Option<Pixels>,
+    radius: Option<Pixels>,
+    closes_on_escape: bool,
+}
+
+impl SheetFrame {
+    pub fn new(width: Pixels) -> Self {
+        Self {
+            width,
+            top: None,
+            radius: None,
+            closes_on_escape: false,
+        }
+    }
+
+    pub fn top(mut self, top: Pixels) -> Self {
+        self.top = Some(top);
+        self
+    }
+
+    pub fn radius(mut self, radius: Pixels) -> Self {
+        self.radius = Some(radius);
+        self
+    }
+
+    pub fn closes_on_escape(mut self) -> Self {
+        self.closes_on_escape = true;
+        self
+    }
 }
 
 pub fn open_sheet<V: Render>(
@@ -28,11 +56,11 @@ pub fn open_sheet<V: Render>(
         let dialog = dialog
             .entrance(DialogEntrance::FadeSlide)
             .close_button(false)
-            .keyboard(false)
+            .keyboard(frame.closes_on_escape)
             .w(frame.width)
             .p_0()
             .border_0()
-            .rounded(theme.radius.xl)
+            .rounded(frame.radius.unwrap_or(theme.radius.xl))
             .bg(theme.colors.floating_surface_bg)
             .shadow(theme.sheet_shadow())
             .on_ok(|_, _, _| false)

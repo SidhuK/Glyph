@@ -5,6 +5,7 @@ use gpui::{
 
 use super::{
     PanelId, ShellContext, ShellLayout, ShellSettings,
+    bloom::GlyphBloom,
     indexing_notice::IndexingNotice,
     layout::SIDEBAR,
     layout_store::save_layout,
@@ -15,6 +16,7 @@ use super::{
 use crate::{
     app::follow_geometry,
     commands::SPACE_CONTEXT,
+    community::offer_invite,
     sidebar::sidebar_without_space,
     theme::{
         ActiveTheme as _,
@@ -31,6 +33,7 @@ pub struct Shell {
     layout: Entity<ShellLayout>,
     space: Option<OpenSpace>,
     opening: bool,
+    pub(super) bloom: Entity<GlyphBloom>,
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
@@ -66,6 +69,7 @@ impl Shell {
             layout,
             space: None,
             opening: false,
+            bloom: cx.new(|_| GlyphBloom::default()),
             list: ViewCache::default(),
             panels: ViewCache::default(),
             last_panel: None,
@@ -103,6 +107,7 @@ impl Shell {
         remember_space(window, Some(space.context.space.clone()), cx);
         self.space = Some(space);
         self.show_sidebar(true, cx);
+        window.defer(cx, offer_invite);
         cx.notify();
     }
 

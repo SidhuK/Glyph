@@ -82,6 +82,7 @@ impl Render for TabGhost {
             .border_color(fade(accent, 72.))
             .bg(theme.colors.bg_primary)
             .shadow(shadow)
+            .font_family(theme.fonts.ui.clone())
             .text_size(theme.scale.text.sm)
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.colors.text_primary)

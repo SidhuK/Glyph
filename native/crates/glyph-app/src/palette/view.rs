@@ -74,10 +74,8 @@ impl Palette {
     }
 
     pub(super) fn frame(&self, window: &Window, cx: &App) -> SheetFrame {
-        SheetFrame {
-            width: self.size(window, cx).width,
-            top: Some((window.viewport_size().height * TOP).round()),
-        }
+        let top = (window.viewport_size().height * TOP).round();
+        SheetFrame::new(self.size(window, cx).width).top(top)
     }
 
     fn results_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {

@@ -54,6 +54,7 @@ impl Render for EntryGhost {
             .border_color(mix(colors.interactive_accent, 72., colors.border_default))
             .bg(surface)
             .shadow(shadow)
+            .font_family(theme.fonts.ui.clone())
             .text_size(theme.scale.text.sm)
             .text_color(colors.text_primary)
             .child(self.icon.clone().size(theme.scale.icon.lg))

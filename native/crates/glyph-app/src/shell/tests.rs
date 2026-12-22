@@ -227,3 +227,30 @@ fn settings_are_followed_while_the_app_runs(cx: &mut TestAppContext) {
         assert_eq!(cx.theme().settings.ui_font_size, 19.);
     });
 }
+
+#[gpui::test]
+fn three_clicks_on_the_welcome_icon_bloom(cx: &mut TestAppContext) {
+    let (_app, shell, cx) = open_shell(cx);
+    let icon = cx.update(|window, _| {
+        let viewport = window.viewport_size();
+        gpui::point(viewport.width / 2., viewport.height / 2. - px(120.))
+    });
+    let is_blooming = |cx: &mut VisualTestContext| {
+        shell.read_with(cx, |shell, cx| shell.bloom.read(cx).is_blooming())
+    };
+    for count in 1..=3 {
+        assert!(!is_blooming(cx));
+        cx.simulate_event(gpui::MouseDownEvent {
+            button: gpui::MouseButton::Left,
+            position: icon,
+            modifiers: gpui::Modifiers::default(),
+            click_count: count,
+            first_mouse: false,
+        });
+    }
+    assert!(is_blooming(cx));
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert!(!is_blooming(cx));
+}
