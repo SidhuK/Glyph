@@ -95,7 +95,7 @@ Queue `SpaceChanged` in `space_changes::SpaceChangeQueue`, wait `SPACE_CHANGE_BA
 - `restorable_workspace_session`, `workspace_session_load`, `workspace_session_save`, with `WorkspaceTabs::{session, restore}`.
 
 ### Databases
-- `databases_list`, `databases_get`, `databases_create`, `databases_update`, `databases_delete`, `databases_set_pinned`, `databases_query_rows`, `databases_create_row`, `databases_update_cell`, `databases_lane_values`, `databases_rename_lane`, `databases_preview_context`, `databases_status_colors_get`, `databases_status_color_set`.
+- `databases_list`, `databases_get`, `databases_create`, `databases_update`, `databases_change`, `databases_delete`, `databases_set_pinned`, `databases_query_rows`, `databases_create_row`, `databases_update_cell`, `databases_lane_values`, `databases_rename_lane`, `databases_preview_context`, `databases_status_colors_get`, `databases_status_color_set`.
 - Helpers: `databases::{columns, board, board_order, board_values, views, presets, source, filter_options, icons}`.
 
 ### Tasks

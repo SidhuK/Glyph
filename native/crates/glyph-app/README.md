@@ -28,7 +28,8 @@ cargo test -p glyph-app
 | `platform/` | Window options, and start-up behind the `desktop` feature |
 | `harness/` | Command line flags and the debug command socket |
 | `gallery/` | The window that shows every shared part |
-| `editor/ databases/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `databases/` | Collections: the pane, table and board. See [Collections](#collections) |
+| `editor/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -129,6 +130,27 @@ Keep the returned `SaveRegistration` in the view. Quit, closing the window, and 
 Start a list column with `ListHeader::new(title, &context)`. It lines up with the main header and leaves room for the traffic lights when the sidebar is hidden.
 
 The title bar is transparent, so headers move the window: add `.drags_window()` to the bar, and `.keeps_window_still()` to anything inside it that takes clicks. `Button`, `IconButton` and `DropdownMenu` already do this.
+
+## Collections
+
+`databases/` is the Collections section. The word "database" is used in code and files, "collection" in the interface.
+
+| Folder | Contents |
+| --- | --- |
+| `state/` | `Collections`, the one entity all views read. It loads rows in pages, queues changes to a collection, and saves cells |
+| `chrome/` | Top bar, title, view tabs, search and toolbar |
+| `creator/` | New collection |
+| `display/` | The Display panel: grouping, ordering, filters, source, columns and card fields |
+| `table/` | Table with virtual rows, cells and inline editors |
+| `board/` | Board with virtual lanes. A card's height is known before it is drawn |
+
+- Views do not write. They call `Collections`, which shows the change at once, writes on a background thread in order, and puts the old value back with an error when the write fails.
+- `Collections::change` takes a function that edits the definition. It is applied to the newest file on disk, so a change made in another window or by sync is kept.
+- A cell edit goes through `databases_update_cell`. Only the lines of that property change in the note.
+- Changes from the editor, disk or sync arrive as `SpaceEvent::Changed`. A collection reloads only when one of its notes changed, and waits while it is hidden.
+- `navigation.request_database(DatabaseRequest::Open(id) | Create, cx)` opens a collection or the creator from anywhere.
+- A collection cannot be embedded in a note, in this app or the old one, so there is no view for the editor to use.
+- In tests, `tests::open("table" | "board", cx)` opens a space with one collection. Cells, headers, lanes, cards and tabs are named `cell-PATH-COLUMN`, `head-COLUMN`, `lane-LANE`, `card-LANE-PATH` and `view-ID` for `cx.debug_bounds`.
 
 ## Commands
 
