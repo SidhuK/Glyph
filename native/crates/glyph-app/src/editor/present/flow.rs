@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
 use gpui::{Pixels, px};
 use markraft_core::{
@@ -8,7 +8,7 @@ use markraft_core::{
 
 use super::{
     blocks::{BlockBox, BlockKind, TaskMark},
-    folds::Outline,
+    folds::{Disclosure, Outline},
     metrics::{Metrics, leading},
     path::{Path, path_of, shared_depth},
 };
@@ -226,7 +226,54 @@ pub struct Flow {
     projection: Option<Arc<Projection>>,
     lines: Vec<FlowLine>,
     hidden: Vec<bool>,
-    boxed: bool,
+    disclosures: Vec<Disclosure>,
+}
+
+#[derive(Clone, Copy)]
+struct Edited {
+    from: usize,
+    old_to: usize,
+    new_to: usize,
+}
+
+impl Edited {
+    fn between(held: &Projection, projection: &Projection) -> Self {
+        let (old, new) = (held.lines(), projection.lines());
+        let same = |(a, b): &(&Line, &Line)| a.same_body(b);
+        let from = old.iter().zip(new).take_while(same).count();
+        let room = old.len().min(new.len()) - from;
+        let tail = old.iter().rev().zip(new.iter().rev());
+        let kept = tail.take(room).take_while(same).count();
+        Self {
+            from,
+            old_to: old.len() - kept,
+            new_to: new.len() - kept,
+        }
+    }
+
+    fn moved(self, line: usize) -> Option<usize> {
+        if line < self.from {
+            Some(line)
+        } else if line >= self.old_to {
+            Some(line - self.old_to + self.new_to)
+        } else {
+            None
+        }
+    }
+
+    fn keeps_hidden(self, old: &[bool], new: &[bool]) -> bool {
+        old.get(..self.from) == new.get(..self.from)
+            && old.get(self.old_to..) == new.get(self.new_to..)
+    }
+
+    fn keeps_disclosures(self, old: &[Disclosure], new: &[Disclosure]) -> bool {
+        old.len() == new.len()
+            && old.iter().zip(new).all(|(old, new)| {
+                old.details == new.details
+                    && self.moved(old.line) == Some(new.line)
+                    && self.moved(old.close) == Some(new.close)
+            })
+    }
 }
 
 impl Flow {
@@ -250,62 +297,54 @@ impl Flow {
         if unchanged && hidden == self.hidden {
             return;
         }
-        let boxed = !rules.outline.disclosures.is_empty();
-        let folded = hidden.contains(&true) || self.hidden.contains(&true);
-        let plain = !folded && !boxed && !self.boxed;
+        let edited = held
+            .map(|held| Edited::between(&held, projection))
+            .filter(|edited| {
+                edited.keeps_hidden(&self.hidden, &hidden)
+                    && edited.keeps_disclosures(&self.disclosures, &rules.outline.disclosures)
+            });
         self.hidden = hidden;
-        self.boxed = boxed;
-        match held.filter(|_| plain) {
-            Some(held) => self.splice(&held, projection, rules),
-            None => self.rebuild(projection, rules),
+        self.disclosures.clone_from(&rules.outline.disclosures);
+        match edited {
+            Some(edited) => self.splice(edited, projection, rules),
+            None => self.lines = self.fresh(0..projection.line_count(), projection, rules),
         }
     }
 
-    fn splice(&mut self, held: &Projection, projection: &Projection, rules: &Rules<'_>) {
-        let (old, new) = (held.lines(), projection.lines());
-        let same = |(a, b): &(&Line, &Line)| a.same_body(b);
-        let start = old.iter().zip(new).take_while(same).count();
-        let room = old.len().min(new.len()) - start;
-        let tail = old.iter().rev().zip(new.iter().rev());
-        let end = tail.take(room).take_while(same).count();
-        let from = start.saturating_sub(1);
-        let old_to = (old.len() - end + 1).min(old.len()).max(from);
-        let new_to = (new.len() - end + 1).min(new.len());
-        let path = |index: usize| path_of(projection, index, rules.types, rules.outline);
-        let fresh: Vec<FlowLine> = (from..new_to)
-            .filter_map(|index| {
-                let previous = index.checked_sub(1).and_then(path);
-                let next = path(index + 1);
-                let line = path(index)?;
-                Some(flow_line(
-                    previous.as_ref(),
-                    &line,
-                    next.as_ref(),
-                    rules.metrics,
-                ))
-            })
-            .collect();
+    fn splice(&mut self, edited: Edited, projection: &Projection, rules: &Rules<'_>) {
+        let count = projection.line_count();
+        let from = (0..edited.from).rev().find(|line| !self.is_hidden(*line));
+        let from = from.unwrap_or(0);
+        let to = (edited.new_to..count).find(|line| !self.is_hidden(*line));
+        let to = to.map_or(count, |line| line + 1);
+        let old_to = to - edited.new_to + edited.old_to;
+        let fresh = self.fresh(from..to, projection, rules);
         self.lines.splice(from..old_to, fresh);
     }
 
-    fn rebuild(&mut self, projection: &Projection, rules: &Rules<'_>) {
-        let paths: Vec<Path> = (0..projection.line_count())
-            .filter_map(|index| path_of(projection, index, rules.types, rules.outline))
-            .collect();
-        let visible: Vec<usize> = (0..paths.len())
-            .filter(|index| !self.is_hidden(*index))
-            .collect();
-        let mut next_visible = visible.iter().copied().peekable();
-        let mut previous: Option<usize> = None;
-        self.lines = (0..paths.len())
-            .map(|index| {
-                if next_visible.next_if_eq(&index).is_none() {
-                    return flow_line(None, &paths[index], None, rules.metrics);
-                }
-                let next = next_visible.peek().map(|next| &paths[*next]);
-                let before = previous.replace(index).map(|index| &paths[index]);
-                flow_line(before, &paths[index], next, rules.metrics)
+    fn fresh(
+        &self,
+        range: Range<usize>,
+        projection: &Projection,
+        rules: &Rules<'_>,
+    ) -> Vec<FlowLine> {
+        let path = |index: usize| path_of(projection, index, rules.types, rules.outline);
+        let shown = |index: &usize| !self.is_hidden(*index);
+        let mut previous = (0..range.start).rev().find(shown).and_then(path);
+        let mut upcoming = (range.start..projection.line_count())
+            .filter(shown)
+            .filter_map(|index| path(index).map(|path| (index, path)))
+            .peekable();
+        range
+            .filter_map(|index| {
+                let Some((_, line)) = upcoming.next_if(|(next, _)| *next == index) else {
+                    return Some(flow_line(None, &path(index)?, None, rules.metrics));
+                };
+                let next = upcoming.peek().map(|(_, path)| path);
+                let flow = flow_line(previous.as_ref(), &line, next, rules.metrics);
+                previous = Some(line);
+                Some(flow)
             })
-            .collect();
+            .collect()
     }
 }

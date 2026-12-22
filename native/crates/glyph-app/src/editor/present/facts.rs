@@ -1,4 +1,5 @@
 use std::{
+    cell::OnceCell,
     collections::{HashMap, HashSet},
     ops::Range,
     sync::Arc,
@@ -59,6 +60,7 @@ pub struct Facts {
     pub folded: Folded,
     pub selection: Range<usize>,
     pub projection: Option<Arc<Projection>>,
+    pub(super) headings: OnceCell<Arc<[Heading]>>,
     pub(super) lit: Vec<Range<usize>>,
     pub(super) unresolved: HashSet<String>,
     pub embeds: HashMap<String, Embed>,
@@ -141,7 +143,12 @@ impl Facts {
         shown.trim().to_owned()
     }
 
-    pub fn headings(&self) -> Vec<Heading> {
+    pub fn headings(&self) -> Arc<[Heading]> {
+        let headings = self.headings.get_or_init(|| self.read_headings());
+        headings.clone()
+    }
+
+    fn read_headings(&self) -> Arc<[Heading]> {
         let sections = self.outline.sections.iter();
         sections
             .map(|section| Heading {

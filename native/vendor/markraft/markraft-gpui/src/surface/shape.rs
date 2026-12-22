@@ -121,7 +121,7 @@ pub(super) struct LineKey {
 
 /// The key the line at `index` is shaped under, or `None` where it has to be
 /// shaped afresh every time; see [`LineKey`].
-pub(super) fn line_key(input: &ShapeInput<'_>, index: usize) -> Option<LineKey> {
+pub(super) fn line_key(input: &ShapeInput<'_>, index: usize) -> Option<Rc<LineKey>> {
     let ShapeInput {
         types, projection, ..
     } = *input;
@@ -160,7 +160,7 @@ pub(super) fn line_key(input: &ShapeInput<'_>, index: usize) -> Option<LineKey> 
     };
     let next = projection.line(index + 1);
     let above = index.checked_sub(1).map(|above| &projection.lines()[above]);
-    Some(LineKey {
+    Some(Rc::new(LineKey {
         first: index == 0,
         list_len: ordered_list_len(input.doc, types, line),
         joined_quotes: joined_quote_levels(projection, index, types),
@@ -170,7 +170,7 @@ pub(super) fn line_key(input: &ShapeInput<'_>, index: usize) -> Option<LineKey> 
         links,
         equations,
         look: input.presenter.map(|presenter| presenter.line(index)),
-    })
+    }))
 }
 
 /// Which table, row and column a projection line is a cell of.

@@ -58,7 +58,7 @@ fn a_guess_replaces_the_misspelled_word_and_code_is_left_alone(cx: &mut TestAppC
 
 #[gpui::test]
 fn a_learned_word_is_no_longer_marked(cx: &mut TestAppContext) {
-    let mut opened = Opened::new("teh cat\n", cx);
+    let opened = Opened::new("teh cat\n", cx);
     opened.note.update(opened.cx, |note, cx| {
         note.use_spell_checker(Rc::new(Typos::default()), cx);
         note.accept_word("teh", true, cx);

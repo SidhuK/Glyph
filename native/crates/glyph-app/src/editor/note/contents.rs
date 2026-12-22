@@ -62,7 +62,7 @@ impl NoteEditor {
         };
         if !same {
             self.contents.of.clone_from(&facts.projection);
-            self.contents.headings = facts.headings().into();
+            self.contents.headings = facts.headings();
         }
         let newest = self.view.as_ref().map(|view| view.read(cx).projection());
         let behind = match (newest, &facts.projection) {

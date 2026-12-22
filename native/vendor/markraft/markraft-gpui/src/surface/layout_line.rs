@@ -365,7 +365,7 @@ pub(crate) struct LayoutLine {
     pub(crate) table: Option<TableCell>,
     /// What the line was shaped from beyond its own body, when a later shaping
     /// may keep it; see [`LineKey`].
-    pub(super) reuse: Option<LineKey>,
+    pub(super) reuse: Option<Rc<LineKey>>,
     /// A formula's render was outstanding when the line was shaped. Such a
     /// line is never kept: a render the bounded queue turned away is asked
     /// for again only by shaping the line again.

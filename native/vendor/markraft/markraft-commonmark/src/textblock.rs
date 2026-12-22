@@ -473,12 +473,26 @@ pub(crate) fn derived_marks(schema: &Schema, derived: &Derived, len: usize) -> V
 /// Cheap to compare, so a caller can tell whether a transaction changed the
 /// definitions before it pays for [`document_context`].
 pub(crate) fn definition_candidates(schema: &Schema, doc: &Node) -> Vec<String> {
+    candidates_among(schema, doc.children())
+}
+
+/// Whether `new` holds other [`definition_candidates`] than `old`, read only
+/// in the blocks an edit did not hand over as they were.
+pub(crate) fn definitions_changed(schema: &Schema, old: &Node, new: &Node) -> bool {
+    let old: Vec<Node> = old.children().cloned().collect();
+    let new: Vec<Node> = new.children().cloned().collect();
+    let kept = markraft_core::ends::KeptEnds::by_identity(&old, &new);
+    candidates_among(schema, old[kept.old_middle()].iter())
+        != candidates_among(schema, new[kept.new_middle()].iter())
+}
+
+fn candidates_among<'a>(schema: &Schema, blocks: impl Iterator<Item = &'a Node>) -> Vec<String> {
     let Some(raw) = schema.node_id(md::RAW_BLOCK) else {
         return Vec::new();
     };
     let footnote = schema.node_id(md::FOOTNOTE_DEFINITION);
     let mut out = Vec::new();
-    doc.descendants(&mut |node, _, _, _| {
+    let mut read = |node: &Node| {
         // A footnote's label is all a reference needs of it, so it stands in
         // as a definition whose content is a placeholder.
         if Some(node.type_id()) == footnote {
@@ -498,7 +512,12 @@ pub(crate) fn definition_candidates(schema: &Schema, doc: &Node) -> Vec<String> 
         }
         // Nothing inside a textblock is a block.
         !node.is_textblock(schema)
-    });
+    };
+    for block in blocks {
+        if read(block) {
+            block.descendants(&mut |node, _, _, _| read(node));
+        }
+    }
     out
 }
 
@@ -559,11 +578,25 @@ pub(crate) fn resolve_references(schema: &Schema, doc: &Node) -> Node {
 /// marks derived against the definitions `whole` holds, as they would be had
 /// the whole document been read.
 pub(crate) fn resolve_references_from(schema: &Schema, part: &Node, whole: &Node) -> Node {
+    if !holds_bracket(part) {
+        return part.clone();
+    }
     let ctx = document_context(schema, whole);
     if ctx.definitions().is_empty() {
         return part.clone();
     }
     rederive(schema, part, &ctx)
+}
+
+/// Whether any text of `part` could name a definition: without a `]` there is
+/// no reference for [`rederive`] to resolve.
+fn holds_bracket(part: &Node) -> bool {
+    let mut found = false;
+    part.descendants(&mut |node, _, _, _| {
+        found = found || node.text().is_some_and(|text| text.contains(']'));
+        !found
+    });
+    found
 }
 
 fn rederive(schema: &Schema, node: &Node, ctx: &DeriveContext) -> Node {

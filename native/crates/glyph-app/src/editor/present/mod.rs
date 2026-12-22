@@ -1,7 +1,7 @@
 mod blocks;
 mod boxes;
 mod facts;
-mod flow;
+pub mod flow;
 mod focus;
 mod folds;
 mod grids;

@@ -81,8 +81,11 @@ fn branches(projection: &Projection, types: &DocTypes) -> Vec<Branch> {
     for (index, line) in projection.lines().iter().enumerate() {
         let ancestors = line.ancestors();
         for depth in 1..ancestors.len() {
+            if !kind_of(types, &ancestors[depth]).is_list() {
+                continue;
+            }
             let item = kind_of(types, &ancestors[depth - 1]);
-            if !item.is_item() || !kind_of(types, &ancestors[depth]).is_list() {
+            if !item.is_item() {
                 continue;
             }
             let before = line.ancestor_before(depth - 1);

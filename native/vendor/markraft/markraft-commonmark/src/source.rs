@@ -84,6 +84,28 @@ fn ordinal_prefix(line: &str) -> &str {
     &line[..line.len() - after.len()]
 }
 
+/// Whether the lines that differ between `old` and `new` are as many in both
+/// and each holds the ordinal it held.
+fn keeps_ordinals(old: &str, new: &str) -> bool {
+    let (before, after) = (old.as_bytes(), new.as_bytes());
+    let same = before.iter().zip(after).take_while(|(a, b)| a == b).count();
+    let start = before[..same]
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |at| at + 1);
+    let tail = before[same..].iter().rev().zip(after[same..].iter().rev());
+    let same = tail.take_while(|(a, b)| a == b).count();
+    let end = before[before.len() - same..]
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .map_or(0, |at| same - at);
+    let ordinals = |text: &'_ str| -> Option<Vec<String>> {
+        let lines = text.get(start..text.len() - end)?.split('\n');
+        Some(lines.map(|line| ordinal_prefix(line).to_owned()).collect())
+    };
+    ordinals(old).is_some_and(|held| Some(held) == ordinals(new))
+}
+
 impl SourceDocument {
     /// Parse UTF-8 Markdown, retaining BOM, front matter, line endings and gaps.
     /// YAML front matter is opaque application-independent source, not metadata.
@@ -187,29 +209,9 @@ impl SourceDocument {
     /// whatever numbers the file gave them, and so does everything when the
     /// counted text would not read back as `document`.
     fn renumbered(&self, schema: &Schema, document: &Node, rendered: String) -> String {
-        if rendered == self.source {
-            return rendered;
-        }
-        let ordered = schema.node_id(crate::schema::ORDERED_LIST);
-        let mut expected: Vec<Vec<i64>> = Vec::new();
-        document.descendants(&mut |node, _, _, _| {
-            if Some(node.type_id()) == ordered {
-                let attrs = node.attrs();
-                let start = attrs.get("start").and_then(|v| v.as_int()).unwrap_or(1);
-                let same = attrs
-                    .get("same_ordinal")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
-                let step = i64::from(!same);
-                expected.push(
-                    (0..node.child_count() as i64)
-                        .map(|i| start + i * step)
-                        .collect(),
-                );
-            }
-            true
-        });
-        if expected.is_empty() {
+        // An edit inside the items leaves every line where it was with the
+        // number it had, so the numbers the file chose stay as written.
+        if rendered == self.source || keeps_ordinals(&self.source, &rendered) {
             return rendered;
         }
         // The lines of `rendered` the edit changed, between what it shares with
@@ -224,20 +226,56 @@ impl SourceDocument {
             .take_while(|(a, b)| a == b)
             .count();
         let changed = same_start..new.len() - same_end;
-        // An edit inside the items leaves every line where it was with the
-        // number it had, so the numbers the file chose stay as written.
-        let numbered = |lines: &[&str]| -> Vec<String> {
-            let end = lines.len() - same_end;
-            let lines = lines[same_start..end].iter();
-            lines.map(|line| ordinal_prefix(line).to_owned()).collect()
+        // The counted lists lie in the blocks the edit changed, so reading
+        // those is enough, as it is for the edit itself.
+        let before: Vec<Node> = self.document.children().cloned().collect();
+        let after: Vec<Node> = document.children().cloned().collect();
+        let kept = KeptEnds::of(&before, &after, |a, b| a == b);
+        let edited = Changed {
+            old: kept.old_middle(),
+            new: kept.new_middle(),
         };
-        if numbered(&old) == numbered(&new) {
+        let bytes = self
+            .blocks
+            .get(edited.old.clone())
+            .and_then(|blocks| Some(blocks.first()?.start..blocks.last()?.end))
+            .and_then(|old| {
+                let end = (old.end + rendered.len()).checked_sub(self.source.len())?;
+                rendered.get(old.start..end).map(|_| old.start..end)
+            });
+        let Some(bytes) = bytes else {
+            return rendered;
+        };
+        let ordered = schema.node_id(crate::schema::ORDERED_LIST);
+        let mut expected: Vec<Vec<i64>> = Vec::new();
+        let mut count = |node: &Node| {
+            if Some(node.type_id()) == ordered {
+                let attrs = node.attrs();
+                let start = attrs.get("start").and_then(|v| v.as_int()).unwrap_or(1);
+                let same = attrs
+                    .get("same_ordinal")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let step = i64::from(!same);
+                expected.push(
+                    (0..node.child_count() as i64)
+                        .map(|i| start + i * step)
+                        .collect(),
+                );
+            }
+        };
+        for block in &after[edited.new.clone()] {
+            count(block);
+            block.descendants(&mut |node, _, _, _| {
+                count(node);
+                true
+            });
+        }
+        if expected.is_empty() {
             return rendered;
         }
-        let body_line = self.source[..self.body_start].matches('\n').count();
-        let body = rendered[self.body_start..]
-            .replace("\r\n", "\n")
-            .replace('\r', "\n");
+        let body_line = rendered[..bytes.start].matches('\n').count();
+        let body = rendered[bytes].replace("\r\n", "\n").replace('\r', "\n");
         let arena = Arena::new();
         let root = crate::parse::parse_ast(&arena, &body, &commonmark_options());
         let mut lists = Vec::new();
@@ -287,16 +325,7 @@ impl SourceDocument {
         for (line, column, digits, wanted) in edits.into_iter().rev() {
             lines[line].replace_range(column..column + digits, &wanted.to_string());
         }
-        // The counted lists lie in the blocks the edit changed, so reading
-        // those is enough to tell, as it is for the edit itself.
-        let old: Vec<Node> = self.document.children().cloned().collect();
-        let new: Vec<Node> = document.children().cloned().collect();
-        let kept = KeptEnds::of(&old, &new, |a, b| a == b);
-        let changed = Changed {
-            old: kept.old_middle(),
-            new: kept.new_middle(),
-        };
-        self.validate_near(schema, document, lines.join("\n"), &changed)
+        self.validate_near(schema, document, lines.join("\n"), &edited)
             .unwrap_or(rendered)
     }
 
@@ -593,10 +622,14 @@ impl SourceDocument {
         let after = block_markdown(schema, document, &new[prefix..new_end]);
         // An edit the writer cannot see — the blocks it touched spell as they
         // did — leaves the file as it is. The blocks around it are the same
-        // nodes, so only a whole spelling can tell whether they part the same.
-        if after == block_markdown(schema, &self.document, &old[prefix..end])
-            && to_markdown(schema, document) == to_markdown(schema, &self.document)
-        {
+        // nodes, so a spelling that takes in the text on either side can tell
+        // whether they part the same.
+        if after == block_markdown(schema, &self.document, &old[prefix..end]) && {
+            let before = prefix - standing(schema, old[..prefix].iter().rev());
+            let past = standing(schema, old[end..].iter());
+            block_markdown(schema, document, &new[before..new_end + past])
+                == block_markdown(schema, &self.document, &old[before..end + past])
+        } {
             return Ok(self.source.clone());
         }
         let changed = Changed {
@@ -2671,6 +2704,21 @@ fn read_blocks(
     let mapped = blocks.len() == document.child_count()
         && blocks.windows(2).all(|pair| pair[0].end <= pair[1].start);
     Ok((document, blocks, mapped))
+}
+
+/// How many of `blocks` reach the first that holds text of its own, all of them
+/// when none does. How the writer parts two blocks depends on what stands
+/// between them and such a paragraph: lists in a row take turns with their
+/// markers, and an empty paragraph is not written at all.
+fn standing<'a>(schema: &Schema, blocks: impl Iterator<Item = &'a Node>) -> usize {
+    let mut count = 0;
+    for block in blocks {
+        count += 1;
+        if block.is_textblock(schema) && block.content_size() > 0 {
+            break;
+        }
+    }
+    count
 }
 
 fn block_markdown(schema: &Schema, document: &Node, nodes: &[Node]) -> String {

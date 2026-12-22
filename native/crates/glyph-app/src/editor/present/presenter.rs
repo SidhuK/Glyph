@@ -1,5 +1,5 @@
 use std::{
-    cell::{Cell, Ref, RefCell},
+    cell::{Cell, OnceCell, Ref, RefCell},
     collections::{HashMap, HashSet, hash_map::DefaultHasher},
     hash::{Hash as _, Hasher as _},
     rc::Rc,
@@ -63,6 +63,7 @@ impl GlyphPresenter {
                 folded: Folded::default(),
                 selection: usize::MAX..usize::MAX,
                 projection: None,
+                headings: OnceCell::new(),
                 lit: Vec::new(),
                 unresolved: HashSet::new(),
                 embeds: HashMap::new(),
@@ -198,6 +199,7 @@ impl Presenter for GlyphPresenter {
             return;
         }
         let held = facts.projection.replace(scene.projection.clone());
+        facts.headings = OnceCell::new();
         facts.outline = Outline::of(scene.projection, scene.types);
         if let Some(held) = held {
             facts.folded.follow(&held, scene.projection, &facts.outline);

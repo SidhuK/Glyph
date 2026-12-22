@@ -156,8 +156,8 @@ fn card(frame: &Frame<'_>, from: usize) -> impl IntoElement {
         .child(
             div().flex().flex_col().gap(ROW_GAP).children(
                 headings
-                    .into_iter()
-                    .map(|heading| row(heading, frame.note.clone(), theme)),
+                    .iter()
+                    .map(|heading| row(heading.clone(), frame.note.clone(), theme)),
             ),
         )
 }

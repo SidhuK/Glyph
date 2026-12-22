@@ -1,5 +1,6 @@
 mod closing;
 mod modes;
+mod spacing;
 mod spelling;
 mod suggestions;
 mod typing;

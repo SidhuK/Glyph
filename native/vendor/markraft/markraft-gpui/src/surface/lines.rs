@@ -26,7 +26,7 @@ enum Measured {
     /// Shaping the line at this width, under this key. A line with no key —
     /// one the selection touches, a table cell, a line with a picture — is
     /// only exact until the document or the selection moves.
-    Shaped(Option<LineKey>),
+    Shaped(Option<Rc<LineKey>>),
     /// Estimated from the line's text; see [`estimate_height`].
     Estimated,
 }
@@ -38,11 +38,22 @@ struct Slot {
     measured: Measured,
     /// The line shaped, while it is near what the view shows. Its origin is
     /// relative to its own place, as shaping leaves it; a frame places it.
-    line: Option<LayoutLine>,
+    line: Option<Box<LayoutLine>>,
     /// Whether the line draws a picture, whose size arrives when its file does.
     picture: bool,
     /// Whether the line was last shaped with a formula render outstanding.
     math_pending: bool,
+    /// Whether an edit elsewhere may have changed the key `measured` holds.
+    /// Reading a key costs more than carrying a line over, and a line out of
+    /// view shows its height alone: [`Lines::measure_some`] reads it later.
+    unchecked: bool,
+}
+
+impl Slot {
+    /// Whether the line is out of view with a height read under a key.
+    fn is_afar(&self) -> bool {
+        self.line.is_none() && matches!(self.measured, Measured::Shaped(Some(_)))
+    }
 }
 
 /// Every line of one projection, at one width, under one revision of what
@@ -56,6 +67,8 @@ pub(crate) struct Lines {
     /// a line they touch is shaped with its source shown.
     focus: Focus,
     slots: Vec<Slot>,
+    /// Whether an edit was carried over since the last frame measured.
+    edited: bool,
     /// Where each line starts, and past the last one where the document ends.
     /// Rebuilt when a height changed.
     tops: Vec<Pixels>,
@@ -148,11 +161,16 @@ impl Lines {
         let now = input.projection.lines();
         let kept = kept_ends(before, now);
         let intact = intact_cells(input, |index| kept.is_kept(index));
+        self.edited = true;
         self.slots = kept
             .carry(std::mem::take(&mut self.slots))
             .into_iter()
             .enumerate()
             .map(|(index, slot)| match slot {
+                Some(slot) if slot.is_afar() => Slot {
+                    unchecked: true,
+                    ..slot
+                },
                 Some(slot) => kept_for(input, index, slot, intact[index]),
                 None => estimated(input, index, self.width),
             })
@@ -248,7 +266,8 @@ impl Lines {
         // A rendered page may hold pictures, whose sizes arrive with them.
         slot.picture |= line.preview.is_some() || line.rendered.is_some();
         slot.math_pending = line.math_pending;
-        slot.line = Some(line);
+        slot.unchecked = false;
+        slot.line = Some(Box::new(line));
     }
 
     /// Measure lines whose height is still an estimate, nearest `around`
@@ -263,6 +282,8 @@ impl Lines {
     ) -> bool {
         let started = std::time::Instant::now();
         let count = self.slots.len();
+        // The frame an edit is drawn in leaves the keys to the next one.
+        let edited = std::mem::take(&mut self.edited);
         let mut measured = Vec::new();
         let mut left = false;
         // Outwards from `around`: below, then above, one line further each time.
@@ -275,12 +296,25 @@ impl Lines {
             let Some(index) = index.filter(|&index| index < count) else {
                 continue;
             };
-            if self.slots[index].measured != Measured::Estimated {
+            let slot = &self.slots[index];
+            if slot.measured != Measured::Estimated && !slot.unchecked {
+                continue;
+            }
+            if slot.unchecked && edited {
+                left = true;
                 continue;
             }
             if started.elapsed() >= budget {
                 left = true;
                 break;
+            }
+            if self.slots[index].unchecked {
+                let slot = &mut self.slots[index];
+                slot.unchecked = false;
+                if slot.measured == Measured::Shaped(line_key(input, index)) {
+                    continue;
+                }
+                forget(slot);
             }
             let fresh = self.slots[index].line.is_none();
             self.lay_out_range(input, index..index + 1, text_system);
@@ -361,7 +395,7 @@ impl Lines {
                 if let Some(line) = self.slots.get(index).and_then(|slot| slot.line.clone())
                     && !line.is_folded()
                 {
-                    out.push((self.tops[index], line));
+                    out.push((self.tops[index], *line));
                 }
             }
         }
@@ -497,7 +531,7 @@ impl Lines {
     pub(crate) fn all(&self) -> Vec<LayoutLine> {
         self.slots
             .iter()
-            .map(|slot| slot.line.clone().expect("every line laid out"))
+            .map(|slot| *slot.line.clone().expect("every line laid out"))
             .collect()
     }
 
@@ -592,12 +626,13 @@ pub(crate) fn kept_ends(before: &[Line], now: &[Line]) -> KeptEnds {
 /// when it is next shown.
 fn kept_for(input: &ShapeInput<'_>, index: usize, mut slot: Slot, intact: bool) -> Slot {
     let key = line_key(input, index);
+    slot.unchecked = false;
     let line = &input.projection.lines()[index];
     slot.line = slot
         .line
         .take()
         .filter(|kept| key.is_some() && kept.reuse == key)
-        .map(|kept| kept.moved_to(line, index));
+        .map(|kept| Box::new(kept.moved_to(line, index)));
     let grid_holds = intact
         && slot.measured == Measured::Shaped(None)
         && !slot.picture
@@ -641,6 +676,7 @@ fn has_math(types: &DocTypes, line: &Line) -> bool {
 fn forget(slot: &mut Slot) {
     slot.line = None;
     slot.measured = Measured::Estimated;
+    slot.unchecked = false;
 }
 
 fn estimated(input: &ShapeInput<'_>, index: usize, width: Pixels) -> Slot {
@@ -651,7 +687,20 @@ fn estimated(input: &ShapeInput<'_>, index: usize, width: Pixels) -> Slot {
         line: None,
         picture,
         math_pending: false,
+        unchecked: false,
     }
+}
+
+/// Whether the page a verbatim line describes can hold a picture, which is all
+/// [`retain_pictures`] wants of it: reading the page costs far more than this.
+fn may_picture(types: &DocTypes, line: &Line) -> bool {
+    types.is_raw_block(line) && line.runs().iter().any(|run| match &run.content {
+        RunContent::Text(text) => text.match_indices('<').any(|(at, _)| {
+            let name = text.as_bytes().get(at + 1..at + 4);
+            name.is_some_and(|name| name.eq_ignore_ascii_case(b"img"))
+        }),
+        RunContent::Atom(_) => false,
+    })
 }
 
 /// Keep the pictures the document shows, and drop the decoded copies of any
@@ -672,6 +721,7 @@ fn retain_pictures(input: &ShapeInput<'_>) {
             let rendered = lines
                 .iter()
                 .filter(|line| !line_focused(input, line))
+                .filter(|line| may_picture(input.types, line))
                 .filter_map(|line| spelling.rendered(line))
                 .flat_map(|page| {
                     page.projection
