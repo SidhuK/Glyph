@@ -1,4 +1,8 @@
-use std::{collections::HashMap, path::Path, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+    sync::Arc,
+};
 
 use glyph_core::{
     Core,
@@ -30,12 +34,25 @@ struct Known {
 #[derive(Default)]
 pub struct Extras {
     known: HashMap<String, Known>,
+    changed: HashSet<String>,
     reading: Option<Task<()>>,
 }
 
 impl Extras {
     pub fn of(&self, path: &str) -> Option<&Extra> {
         Some(&self.known.get(path)?.extra)
+    }
+
+    pub fn has_changed(&self, path: &str) -> bool {
+        self.changed.contains(path)
+    }
+
+    pub fn is_shown(&self) -> bool {
+        self.changed.is_empty()
+    }
+
+    pub fn mark_shown(&mut self) {
+        self.changed.clear();
     }
 
     pub fn forget(&mut self, refresh: &SpaceRefresh) {
@@ -63,11 +80,12 @@ impl Extras {
             .collect()
     }
 
-    fn store(&mut self, path: String, updated: String, extra: Extra) -> bool {
-        let is_changed = self.of(&path).unwrap_or(&Extra::default()) != &extra;
+    fn store(&mut self, path: String, updated: String, extra: Extra) {
+        if self.of(&path).unwrap_or(&Extra::default()) != &extra {
+            self.changed.insert(path.clone());
+        }
         let updated = Some(updated);
         self.known.insert(path, Known { extra, updated });
-        is_changed
     }
 }
 
@@ -126,11 +144,11 @@ impl Board {
                 let mut found = found.into_iter();
                 for (path, updated) in missing {
                     let extra = found.next().unwrap_or_default();
-                    board.is_stale |= board.extras.store(path, updated, extra);
+                    board.extras.store(path, updated, extra);
                 }
-                match board.is_stale {
-                    true => cx.notify(),
-                    false => board.read_extras(cx),
+                match board.extras.is_shown() {
+                    true => board.read_extras(cx),
+                    false => cx.notify(),
                 }
             });
             if let Err(error) = shown {

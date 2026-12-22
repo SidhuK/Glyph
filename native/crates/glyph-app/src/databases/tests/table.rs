@@ -35,7 +35,7 @@ fn a_new_list_value_joins_the_ones_the_note_has(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_header_click_sorts_up_and_then_down(cx: &mut TestAppContext) {
     let mut opened = open("table", cx);
-    let mut order = |opened: &mut Opened| {
+    let order = |opened: &mut Opened| {
         opened.click("head-property:owner", 1);
         let sorts = opened.saved().views.remove(0).sorts;
         let direction = sorts.first().map(|sort| sort.direction.clone());

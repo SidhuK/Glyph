@@ -1,4 +1,3 @@
-use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -138,11 +137,17 @@ impl DatabaseColumn {
     }
 }
 
-fn by_recent_update(left: &Arc<DatabaseRow>, right: &Arc<DatabaseRow>) -> Ordering {
-    let updated = |row: &DatabaseRow| parse_timestamp(&row.updated);
-    updated(right)
-        .cmp(&updated(left))
-        .then_with(|| compare_natural(&left.note_path, &right.note_path))
+fn sort_by_recent_update(rows: Vec<Arc<DatabaseRow>>) -> Vec<Arc<DatabaseRow>> {
+    let dated = rows
+        .into_iter()
+        .map(|row| (parse_timestamp(&row.updated), row));
+    let mut dated: Vec<_> = dated.collect();
+    dated.sort_by(|(left_updated, left), (right_updated, right)| {
+        right_updated
+            .cmp(left_updated)
+            .then_with(|| compare_natural(&left.note_path, &right.note_path))
+    });
+    dated.into_iter().map(|(_, row)| row).collect()
 }
 
 pub fn board_lanes(
@@ -170,14 +175,11 @@ pub fn board_lanes(
     lanes
         .into_iter()
         .chain([(EMPTY_LANE_ID.to_string(), empty_rows)])
-        .map(|(id, mut rows)| {
-            rows.sort_by(by_recent_update);
-            BoardLane {
-                label: column.lane_label(&id),
-                state: column.lane_state(&id),
-                id,
-                rows,
-            }
+        .map(|(id, rows)| BoardLane {
+            label: column.lane_label(&id),
+            state: column.lane_state(&id),
+            id,
+            rows: sort_by_recent_update(rows),
         })
         .collect()
 }

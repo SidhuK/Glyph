@@ -11,13 +11,12 @@ use gpui::{App, FontWeight, Pixels, SharedString, Window, px};
 
 use super::{
     Board,
+    basis::Basis,
     covers::{COVER_HEIGHT, Cover},
     geometry::LANE_WIDTH,
 };
 use crate::{
-    databases::{
-        dates::app_language, display::card_fields, state::ActiveView, text_measure::text_width,
-    },
+    databases::{dates::app_language, text_measure::text_width},
     theme::{ActiveTheme as _, TextColor, Theme},
 };
 
@@ -48,9 +47,8 @@ pub struct CardFace {
 
 pub struct FaceMaker<'a> {
     board: &'a Board,
+    basis: &'a Basis,
     group: &'a DatabaseColumn,
-    fields: Vec<&'static str>,
-    date_column: Option<&'a DatabaseColumn>,
 }
 
 fn card_title(row: &DatabaseRow, lane: &str) -> SharedString {
@@ -118,19 +116,16 @@ impl CardFace {
 }
 
 impl<'a> FaceMaker<'a> {
-    pub fn new(board: &'a Board, active: &'a ActiveView, group: &'a DatabaseColumn) -> Self {
-        let sorted = active.view.sorts.first().map(|sort| &sort.column_id);
-        let mut columns = active.columns.iter();
+    pub fn new(board: &'a Board, basis: &'a Basis, group: &'a DatabaseColumn) -> Self {
         Self {
             board,
+            basis,
             group,
-            fields: card_fields(&active.view.board_card_fields),
-            date_column: columns.find(|column| Some(&column.id) == sorted && column.is_date()),
         }
     }
 
     fn shows(&self, field: &str) -> bool {
-        self.fields.contains(&field)
+        self.basis.fields.contains(&field)
     }
 
     fn first_value(&self, row: &DatabaseRow, kind: &str, lane: &str) -> Option<SharedString> {
@@ -150,6 +145,19 @@ impl<'a> FaceMaker<'a> {
             .map(|value| value.to_owned().into())
     }
 
+    fn icon(&self, path: &str, cx: &App) -> (Option<SharedString>, Option<TextColor>) {
+        let context = self.board.collections.read(cx).context();
+        let Some(look) = context.files.read(cx).appearance(path) else {
+            return (None, None);
+        };
+        let color = look.color.as_deref().and_then(TextColor::from_id);
+        (look.icon.clone().map(Into::into), color)
+    }
+
+    pub fn has_icon_of(&self, face: &CardFace, cx: &App) -> bool {
+        self.icon(&face.path, cx) == (face.icon.clone(), face.color)
+    }
+
     pub fn face(
         &self,
         row: &Arc<DatabaseRow>,
@@ -157,9 +165,7 @@ impl<'a> FaceMaker<'a> {
         window: &mut Window,
         cx: &App,
     ) -> CardFace {
-        let context = self.board.collections.read(cx).context();
-        let files = context.files.read(cx);
-        let appearance = files.appearance(&row.note_path);
+        let (icon, color) = self.icon(&row.note_path, cx);
         let is_lane_tag = |tag: &str| {
             self.group.is_tags() && self.group.lane_id_for_value(tag).as_deref() == Some(&lane.id)
         };
@@ -167,26 +173,24 @@ impl<'a> FaceMaker<'a> {
             true => row.tags.iter().filter(|tag| !is_lane_tag(tag)).collect(),
             false => Vec::new(),
         };
-        let date = self.date_column.filter(|_| self.shows("date"));
+        let date = self
+            .basis
+            .date_column
+            .as_ref()
+            .filter(|_| self.shows("date"));
         let date = date.and_then(|column| column.cell_value(row).value_text);
-        let ui = &context.settings(cx).ui;
-        let format = ui.date_display_format;
         let extra = self.board.extras.of(&row.note_path).cloned();
         let extra = extra.unwrap_or_default();
-        let shows_tasks = ui.show_task_progress_rings && self.shows("task_progress");
+        let shows_tasks = self.basis.shows_progress && self.shows("task_progress");
         let mut face = CardFace {
             path: row.note_path.clone().into(),
             title: card_title(row, &lane.label),
             priority: self.first_value(row, "priority", &lane.id),
             status: self.first_value(row, "status", &lane.id),
-            icon: appearance
-                .and_then(|look| look.icon.clone())
-                .map(Into::into),
-            color: appearance
-                .and_then(|look| look.color.as_deref())
-                .and_then(TextColor::from_id),
+            icon,
+            color,
             progress: extra.tasks.filter(|_| shows_tasks),
-            date: date.and_then(|text| card_date(&text, format)),
+            date: date.and_then(|text| card_date(&text, self.basis.date_format)),
             hidden_tags: tags.len().saturating_sub(SHOWN_TAGS),
             tags: tags
                 .into_iter()

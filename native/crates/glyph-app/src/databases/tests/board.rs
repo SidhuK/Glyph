@@ -1,6 +1,9 @@
+use glyph_core::api::space_write_text;
 use gpui::{TestAppContext, point, px};
 
 use super::{note, open};
+
+const LONG_BOARD: usize = 60;
 
 #[gpui::test]
 fn a_card_dropped_on_a_lane_takes_its_status(cx: &mut TestAppContext) {
@@ -29,4 +32,20 @@ fn a_card_that_cannot_be_saved_goes_back(cx: &mut TestAppContext) {
     let target = opened.middle("card-Done-Work/Third.md");
     opened.drag("card-Todo-Work/First.md", target + point(px(0.), px(80.)));
     assert!(opened.cx.debug_bounds("card-Done-Work/First.md").is_none());
+}
+
+#[gpui::test]
+fn every_card_gets_its_cover_on_a_long_board(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    let plain = opened.cx.debug_bounds("card-Todo-Work/First.md").unwrap();
+    std::fs::write(opened.context.absolute("Work/cover.png"), "image").unwrap();
+    let with_cover = |status: &str| note(status, "Jo") + "\n![](cover.png)\n";
+    let window = opened.context.window.clone();
+    for index in 0..LONG_BOARD {
+        let path = format!("Work/Other {index}.md");
+        space_write_text(&opened.app.core, &window, path, with_cover("Later"), None).unwrap();
+    }
+    opened.save_elsewhere("Work/First.md", with_cover("Todo"));
+    let covered = opened.cx.debug_bounds("card-Todo-Work/First.md").unwrap();
+    assert!(covered.size.height > plain.size.height + px(50.));
 }
