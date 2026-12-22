@@ -29,8 +29,8 @@ impl TagPicker {
         let colors = theme.colors;
         let is_current = !is_new && normalize_tag_token(&self.value).as_ref() == Some(&tag);
         let label = match is_new {
-            true => format!("Use {}", tag_label(&tag)),
-            false => tag_label(&tag),
+            true => t!("native:tagPicker.use", tag = tag_label(&tag)),
+            false => tag_label(&tag).into(),
         };
         let accent = colors.interactive_accent;
         let highlighted = move |style: gpui::StyleRefinement| {
@@ -72,7 +72,7 @@ impl TagPicker {
                         main.child(
                             div()
                                 .text_color(colors.text_tertiary)
-                                .child("Add this tag value directly."),
+                                .child(t!("native:tagPicker.useHint")),
                         )
                     }),
             )
@@ -88,7 +88,7 @@ impl TagPicker {
                         .bg(mix(accent, 7., colors.bg_secondary))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(mix(accent, 58., colors.text_secondary))
-                        .child("New"),
+                        .child(t!("native:tagPicker.isNew")),
                 )
             })
             .on_click(cx.listener(move |picker, _, window, cx| picker.pick(&tag, window, cx)))

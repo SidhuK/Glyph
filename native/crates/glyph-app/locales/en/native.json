@@ -1,0 +1,7 @@
+{
+	"tagPicker": {
+		"use": "Use {{tag}}",
+		"useHint": "Add this tag value directly.",
+		"isNew": "New"
+	}
+}
