@@ -852,6 +852,18 @@ fn a_wiki_link_is_an_atom_that_writes_back_the_bytes_it_took() {
 }
 
 #[test]
+fn an_img_tag_with_a_line_to_itself_is_a_paragraph_holding_the_image() {
+    let tag = "<img src=\"x.png\" alt=\"a\" width=\"20\" height=\"10\" />";
+    assert_eq!(
+        shape(&format!("{tag}\n\nend")),
+        format!(
+            r#"doc(paragraph(image[alt=Str("a"),height=Str("10"),source=Str({tag:?}),src=Str("x.png"),title=Str(""),width=Str("20")]), paragraph("end"))"#
+        ),
+    );
+    assert!(shape(&format!("{tag}\ntext")).starts_with("doc(raw_block("));
+}
+
+#[test]
 fn an_img_tag_is_an_image_that_writes_its_tag_again() {
     let codec = Codec::new();
     assert_eq!(

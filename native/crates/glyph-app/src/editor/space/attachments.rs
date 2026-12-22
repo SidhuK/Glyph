@@ -38,6 +38,13 @@ pub struct Attachment {
     pub picture: bool,
 }
 
+pub fn encoded_address(href: &str) -> String {
+    let plain = percent_decode_str(href)
+        .decode_utf8()
+        .unwrap_or(Cow::Borrowed(href));
+    utf8_percent_encode(&plain, ADDRESS).to_string()
+}
+
 impl Attachment {
     fn new(asset: &str, href: String, picture: bool) -> Self {
         Self {
@@ -49,10 +56,7 @@ impl Attachment {
 
     pub fn to_markdown(&self) -> String {
         let name = self.name.replace(['[', ']'], " ");
-        let href = percent_decode_str(&self.href)
-            .decode_utf8()
-            .unwrap_or(Cow::Borrowed(self.href.as_str()));
-        let href = utf8_percent_encode(&href, ADDRESS);
+        let href = encoded_address(&self.href);
         let mark = if self.picture { "!" } else { "" };
         format!("{mark}[{name}]({href})")
     }

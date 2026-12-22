@@ -101,6 +101,7 @@ impl Guarded {
 ///   `|` not already escaped.
 pub fn guard(kind: BlockKind, text: &str) -> Guarded {
     let insertions = match kind {
+        BlockKind::Paragraph if crate::derive::lone_image(text).is_some() => Vec::new(),
         BlockKind::Paragraph => paragraph_insertions(text),
         BlockKind::Heading if text.contains('\n') => paragraph_insertions(text),
         BlockKind::Heading => heading_insertions(text),

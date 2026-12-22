@@ -6,6 +6,7 @@ mod details;
 mod disclosures;
 mod embeds;
 mod excerpts;
+mod images;
 mod previews;
 mod tables;
 mod tasks;
@@ -86,6 +87,7 @@ impl WidgetSource for NoteWidgets {
         widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
         widgets.extend(code::controls(&frame));
         widgets.extend(tables::controls(&frame));
+        widgets.extend(images::handles(&frame, window, cx));
         widgets.extend(previews::cards(
             &frame,
             &self.previews,

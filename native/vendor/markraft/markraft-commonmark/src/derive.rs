@@ -299,6 +299,18 @@ pub fn derive(kind: BlockKind, text: &str, ctx: &DeriveContext) -> Derived {
             ..Derived::default()
         };
     }
+    if kind == BlockKind::Paragraph
+        && let Some(attrs) = lone_image(text)
+    {
+        return Derived {
+            atoms: vec![AtomSpan {
+                range: 0..text.chars().count(),
+                node_type: md::IMAGE,
+                attrs,
+            }],
+            ..Derived::default()
+        };
+    }
     if kind == BlockKind::TableCell && text.contains('\n') {
         // A cell is one line of its row; see the guard module. Read each line
         // as a cell of its own rather than as a broken table.
@@ -1318,6 +1330,12 @@ impl Reader<'_> {
             self.read_html.insert(node_key(child));
         }
     }
+}
+
+/// The image a paragraph holding nothing but an `<img>` tag is. CommonMark
+/// calls such a line an HTML block, and this one is read as its image.
+pub(crate) fn lone_image(text: &str) -> Option<Attrs> {
+    HtmlTag::read(text)?.image(text)
 }
 
 /// An inline HTML tag, read far enough to tell what it stands for.

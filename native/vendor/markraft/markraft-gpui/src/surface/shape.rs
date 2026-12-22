@@ -414,6 +414,7 @@ pub(super) fn shape_line(
                 source,
                 declared_size(node, wrap_width),
                 wrap_width,
+                style.picture_width,
             )
         })
         .flatten();

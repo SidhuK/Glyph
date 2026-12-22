@@ -15,6 +15,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
     EditorStyle {
         padding: px(0.),
         max_line_width: metrics.column,
+        picture_width: px(720.),
         font_family: theme.fonts.editor.clone(),
         body_size: metrics.size,
         heading_sizes: metrics.headings.map(|heading| heading.size),

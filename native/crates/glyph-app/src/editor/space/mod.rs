@@ -10,7 +10,7 @@ use std::{path::PathBuf, sync::Arc};
 use glyph_core::{Core, api::settings_load_for_window, settings::AppSettings};
 use gpui::{App, AppContext as _, SharedString, Task};
 
-pub use attachments::Attachment;
+pub use attachments::{Attachment, encoded_address};
 pub use extract::Extracted;
 pub use links::{Embed, LinkChoice};
 pub use media::PictureSource;

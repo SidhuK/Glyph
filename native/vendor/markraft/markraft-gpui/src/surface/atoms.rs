@@ -20,6 +20,7 @@ pub(super) fn place_atoms(layout: &mut LayoutLine, pending: Vec<PendingAtom>) {
             slot: atom.width,
             visual_row: layout.visual_at(slot.origin.y - layout.origin.y),
             label: atom.label,
+            at: atom.at,
             image: atom.image,
             frame: atom.frame,
             note: atom.note,
@@ -330,6 +331,8 @@ pub(super) fn place_formulas(
 pub(super) struct PendingAtom {
     /// `char` range of the placeholder within the display text.
     pub(super) chars: Range<usize>,
+    /// The document position of what it stands for.
+    pub(super) at: usize,
     pub(super) width: Pixels,
     pub(super) label: Rc<ShapedLine>,
     pub(super) image: Option<(Arc<crate::animation::Picture>, Size<Pixels>)>,
@@ -629,6 +632,7 @@ pub(super) fn display_text_mode(
                 push_chip(
                     chip,
                     piece.span.clone(),
+                    line.abs(piece.span.start),
                     &mut text,
                     &mut run_bytes,
                     &mut objects,
@@ -651,6 +655,7 @@ pub(super) fn display_text_mode(
             push_chip(
                 chip,
                 run.char_from..run.char_to,
+                line.abs(run.start),
                 &mut text,
                 &mut run_bytes,
                 &mut objects,
@@ -706,6 +711,7 @@ pub(super) fn display_text_mode(
                     atoms.push(PendingAtom {
                         width: atom.width.min(column),
                         chars: display..display + count,
+                        at: line.abs(run.start),
                         note: atom.note,
                         label: atom.label,
                         image: atom.image,
@@ -777,6 +783,7 @@ pub(super) fn display_text_mode(
 fn push_chip(
     chip: ShapedChip,
     source: Range<usize>,
+    at: usize,
     text: &mut String,
     run_bytes: &mut Vec<usize>,
     objects: &mut Vec<InlineObject>,
@@ -796,6 +803,7 @@ fn push_chip(
     });
     atoms.push(PendingAtom {
         width,
+        at,
         chars: *display..*display + 1,
         note: false,
         label: chip.label.clone(),
@@ -1131,7 +1139,8 @@ pub(super) fn atom_of(
     let row_height = font_size * style.line_height_ratio;
     let drawn = (!note).then_some(picture).flatten().and_then(|source| {
         if alone {
-            drawn_image(images, source, declared_size(node, column), column)
+            let declared = declared_size(node, column);
+            drawn_image(images, source, declared, column, style.picture_width)
         } else {
             inline_image(images, source, row_height - INLINE_IMAGE_INSET * 2., column)
         }
@@ -1242,13 +1251,14 @@ pub(super) fn declared_size(node: &Node, column: Pixels) -> (Option<f32>, Option
 }
 
 /// A decoded image and the size it is drawn at: the size its tag asks for, or
-/// its own, but never wider than the column. A tall picture is drawn tall rather
+/// its own up to `natural`, but never wider than the column. A tall picture is drawn tall rather
 /// than shrunk into a thumbnail no one can read.
 pub(super) fn drawn_image(
     images: &crate::images::Images,
     src: &str,
     declared: (Option<f32>, Option<f32>),
     column: Pixels,
+    natural: Pixels,
 ) -> Option<(Arc<crate::animation::Picture>, Size<Pixels>)> {
     let image = images.load(src).ok()?;
     let intrinsic = image.size();
@@ -1263,7 +1273,10 @@ pub(super) fn drawn_image(
         (Some(width), Some(height)) => (width, height),
         (Some(width), None) => (width, width * ratio),
         (None, Some(height)) => (height / ratio, height),
-        (None, None) => (native_width, native_height),
+        (None, None) => {
+            let width = native_width.min(f32::from(natural));
+            (width, width * ratio)
+        }
     };
     let drawn = column.min(px(width)).max(px(1.));
     Some((image, size(drawn, drawn * (height / width))))

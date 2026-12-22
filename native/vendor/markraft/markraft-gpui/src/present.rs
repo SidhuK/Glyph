@@ -223,6 +223,8 @@ pub struct PlacedLine {
     pub first_row: Pixels,
     /// The table cell it is.
     pub cell: Option<PlacedCell>,
+    /// The pictures drawn in it, each with the document position of its image.
+    pub pictures: Vec<(usize, Bounds<Pixels>)>,
 }
 
 /// An element drawn over the text.
@@ -304,6 +306,10 @@ pub(crate) fn placed(rows: &[LayoutLine], column: Bounds<Pixels>) -> Vec<PlacedL
                         bounds: row.cell_bounds()?,
                     })
                 }),
+                pictures: row
+                    .placed_pictures()
+                    .map(|(at, bounds, _)| (at, bounds))
+                    .collect(),
             }
         })
         .collect()

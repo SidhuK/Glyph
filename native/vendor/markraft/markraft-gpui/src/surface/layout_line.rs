@@ -132,6 +132,8 @@ pub(super) struct InlineAtom {
     /// Visual row within the whole block.
     pub(super) visual_row: usize,
     pub(super) label: Rc<ShapedLine>,
+    /// The document position of what it stands for.
+    pub(super) at: usize,
     /// A decoded image drawn in place of the pill, at the size it was measured
     /// for.
     pub(super) image: Option<(Arc<crate::animation::Picture>, Size<Pixels>)>,
@@ -701,19 +703,27 @@ impl LayoutLine {
     pub(crate) fn pictures(
         &self,
     ) -> impl Iterator<Item = (Bounds<Pixels>, &Arc<crate::animation::Picture>)> {
-        let atoms = self.atoms.iter().filter_map(|atom| {
-            let (picture, drawn) = atom.image.as_ref()?;
-            let top = self.origin.y
-                + self.visual_top(atom.visual_row)
-                + ((self.visual_height(atom.visual_row) - drawn.height) * 0.5).max(px(0.));
-            let left = self.origin.x + atom.left + self.row_shift(atom.visual_row);
-            Some((Bounds::new(point(left, top), *drawn), picture))
-        });
+        let atoms = self.placed_pictures().map(|(_, at, picture)| (at, picture));
         let preview = self.preview.as_ref().map(|(picture, drawn)| {
             let origin = self.origin + point(px(0.), self.text_height() + PREVIEW_GAP);
             (Bounds::new(origin, *drawn), picture)
         });
         atoms.chain(preview)
+    }
+
+    /// The pictures drawn in place of the line's atoms, each with the document
+    /// position of the atom.
+    pub(crate) fn placed_pictures(
+        &self,
+    ) -> impl Iterator<Item = (usize, Bounds<Pixels>, &Arc<crate::animation::Picture>)> {
+        self.atoms.iter().filter_map(|atom| {
+            let (picture, drawn) = atom.image.as_ref()?;
+            let top = self.origin.y
+                + self.visual_top(atom.visual_row)
+                + ((self.visual_height(atom.visual_row) - drawn.height) * 0.5).max(px(0.));
+            let left = self.origin.x + atom.left + self.row_shift(atom.visual_row);
+            Some((atom.at, Bounds::new(point(left, top), *drawn), picture))
+        })
     }
 
     /// The x of the bar drawn for `level` of the innermost `levels` quotes the
