@@ -10,8 +10,11 @@ mod measure;
 mod name_field;
 mod state;
 mod table;
+mod tag_name;
 #[cfg(test)]
 mod testing;
+#[cfg(test)]
+mod tests;
 mod text_measure;
 mod view;
 

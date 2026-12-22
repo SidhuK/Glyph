@@ -1,12 +1,13 @@
-use glyph_core::note_properties::tags::tag_label;
 use gpui::{
     Anchor, AnyElement, Context, FontWeight, IntoElement, KeyDownEvent, MouseButton,
     MouseMoveEvent, Render, SharedString, Window, anchored, deferred, div, prelude::*, px,
+    relative,
 };
 
 use super::{CellEditor, Mode};
 use crate::{
     assets::IconName,
+    databases::tag_name::tag_name,
     t,
     theme::{ActiveTheme as _, ring},
     ui::{FloatingSurface, Hinted as _, Icon, bare_input},
@@ -21,7 +22,7 @@ const PANEL_WIDTH: (f32, f32) = (180., 320.);
 const PANEL_HEIGHT: f32 = 220.;
 const LINKS_HEIGHT: f32 = 260.;
 const TOKEN: &str = "cell-token";
-const LEAST_INPUT: f32 = 56.;
+const TOKEN_INPUT_HEIGHT: f32 = 22.;
 
 fn below(content: impl IntoElement, on_right: bool) -> AnyElement {
     let anchor = match on_right {
@@ -30,7 +31,8 @@ fn below(content: impl IntoElement, on_right: bool) -> AnyElement {
     };
     div()
         .absolute()
-        .top(px(FIELD_TOP + FIELD_HEIGHT + 4.))
+        .top(relative(1.))
+        .mt(px(4.))
         .map(|place| match on_right {
             true => place.right_0(),
             false => place.left_0(),
@@ -52,7 +54,7 @@ impl CellEditor {
         let theme = cx.theme();
         let colors = theme.colors;
         let label = match self.mode {
-            Mode::Tags => tag_label(text),
+            Mode::Tags => tag_name(text).to_owned(),
             _ => text.to_owned(),
         };
         let hint = t!("collections.cell.removeValue", value = label.clone());
@@ -101,50 +103,56 @@ impl CellEditor {
         };
         let theme = cx.theme();
         let colors = theme.colors;
-        let mut shadow = theme.floating_shadow();
-        shadow.push(ring(2., colors.interactive_accent).inset());
         let mut mirror = self.input.read(cx).value().to_string();
         mirror.push_str("000");
         let has_tokens = self.mode.holds_tokens();
+        let height = match tokens.is_empty() {
+            true => FIELD_HEIGHT,
+            false => TOKEN_INPUT_HEIGHT,
+        };
+        let input = div()
+            .relative()
+            .h(px(height))
+            .min_w_full()
+            .rounded(theme.radius.lg)
+            .bg(colors.bg_primary)
+            .shadow(vec![ring(1., colors.border_focus).inset()])
+            .child(
+                div()
+                    .h_full()
+                    .px(px(FIELD_PADDING))
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .invisible()
+                    .child(mirror),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left(px(FIELD_PADDING))
+                    .right(px(FIELD_PADDING))
+                    .flex()
+                    .items_center()
+                    .child(bare_input(&self.input).text_size(theme.scale.text.sm)),
+            );
         div()
             .occlude()
             .flex()
             .flex_wrap()
-            .items_center()
             .gap(px(4.))
-            .min_h(px(FIELD_HEIGHT))
             .min_w_full()
             .max_w(px(WIDEST))
-            .px(px(if has_tokens { 6. } else { FIELD_PADDING }))
-            .py(px(if has_tokens { 4. } else { 0. }))
             .rounded(theme.radius.md)
-            .bg(colors.bg_primary)
-            .shadow(shadow)
+            .when(has_tokens, |field| {
+                field.w_full().min_h(px(FIELD_HEIGHT)).bg(colors.bg_primary)
+            })
             .text_size(theme.scale.text.sm)
             .font_weight(FontWeight::NORMAL)
             .text_color(colors.text_primary)
             .children(tokens)
-            .child(
-                div()
-                    .relative()
-                    .flex_1()
-                    .min_w(px(LEAST_INPUT))
-                    .h(px(20.))
-                    .child(
-                        div()
-                            .h_full()
-                            .whitespace_nowrap()
-                            .overflow_hidden()
-                            .invisible()
-                            .child(mirror),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .inset_0()
-                            .child(bare_input(&self.input).text_size(theme.scale.text.sm)),
-                    ),
-            )
+            .child(input)
             .into_any_element()
     }
 
@@ -162,7 +170,7 @@ impl CellEditor {
         };
         let rows = suggestions.into_iter().enumerate().map(|(index, value)| {
             let label = match self.mode {
-                Mode::Tags => tag_label(&value),
+                Mode::Tags => tag_name(&value).to_owned(),
                 _ => value.clone(),
             };
             div()
@@ -300,6 +308,9 @@ impl Render for CellEditor {
                 }))
                 .child(below(panel, true));
         }
+        let panel = self
+            .render_links(cx)
+            .or_else(|| self.render_suggestions(cx));
         let field = div()
             .absolute()
             .top(px(FIELD_TOP))
@@ -308,10 +319,8 @@ impl Render for CellEditor {
                 Mode::Title => place.left_0(),
                 _ => place.right_0(),
             })
-            .child(self.render_field(cx));
-        let panel = self
-            .render_links(cx)
-            .or_else(|| self.render_suggestions(cx));
-        frame.child(deferred(field)).children(panel)
+            .child(self.render_field(cx))
+            .children(panel);
+        frame.child(deferred(field))
     }
 }

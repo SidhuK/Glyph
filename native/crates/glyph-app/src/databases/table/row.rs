@@ -52,6 +52,7 @@ impl Table {
             let content = table.render_cell(row, column, is_selected, window, cx);
             let for_test = format!("cell-{}-{}", row.note_path, column.column.id);
             div()
+                .id(SharedString::from(column.column.id.clone()))
                 .debug_selector(move || for_test)
                 .flex()
                 .flex_none()

@@ -1,4 +1,4 @@
-use glyph_core::note_properties::tags::{split_tag_path, tag_label};
+use glyph_core::note_properties::tags::split_tag_path;
 use gpui::{
     AnyElement, App, Div, Entity, FontWeight, ImageSource, IntoElement, ObjectFit, SharedString,
     StyledText, div, img, prelude::*, px,
@@ -11,7 +11,10 @@ use super::{
 };
 use crate::{
     assets::IconName,
-    databases::lane_icon::{LaneKind, status_glyph, status_tone},
+    databases::{
+        lane_icon::{LaneKind, status_glyph, status_tone},
+        tag_name::tag_name,
+    },
     t,
     tags::Tags,
     theme::{ActiveTheme as _, TagTone, ring},
@@ -39,7 +42,10 @@ fn render_tag(tag: &SharedString, look: &CardLook, cx: &App) -> AnyElement {
         let icon = IconName::from_name(tags.read(cx).icon(tag, cx))?;
         Some(Icon::new(icon).size(theme.scale.icon.xs).color(colors.ink))
     });
-    let hint = t!("collections.boardCard.tagTooltip", value = tag_label(tag));
+    let hint = t!(
+        "collections.boardCard.tagTooltip",
+        value = tag_name(tag).to_owned()
+    );
     div()
         .id(tag.clone())
         .flex()

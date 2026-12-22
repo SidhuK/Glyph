@@ -1,4 +1,4 @@
-use glyph_core::note_properties::tags::{split_tag_path, tag_label};
+use glyph_core::note_properties::tags::split_tag_path;
 use gpui::{
     AnyElement, App, Context, Div, FontWeight, IntoElement, Pixels, SharedString, Window, div,
     prelude::*, px,
@@ -6,7 +6,7 @@ use gpui::{
 
 use super::CellInput;
 use crate::{
-    databases::{table::Table, text_measure::text_width},
+    databases::{table::Table, tag_name::tag_name, text_measure::text_width},
     t,
     theme::{ActiveTheme as _, TagTone, ring},
     ui::Hinted as _,
@@ -87,7 +87,7 @@ impl Table {
             }
             names.push_str(leaf);
         }
-        let labels: Vec<_> = tags.iter().map(|tag| tag_label(tag)).collect();
+        let labels: Vec<_> = tags.iter().map(|tag| tag_name(tag)).collect();
         let hint = match labels.is_empty() {
             true => t!("collections.cell.editTagsHint"),
             false => labels.join(", ").into(),
