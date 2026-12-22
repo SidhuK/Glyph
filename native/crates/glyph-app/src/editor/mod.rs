@@ -16,6 +16,7 @@ mod preview;
 mod previews;
 mod properties;
 mod raw;
+mod rollover;
 mod ribbon;
 mod session;
 mod settings;

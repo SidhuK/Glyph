@@ -28,7 +28,7 @@ use markraft_gpui::EditorView;
 
 use super::{
     EditorMode, EditorSettings, SharedHost, commands::note_focused, find::FindBar, popups::Popup,
-    present::GlyphPresenter, session::NoteSession, settings::ActiveSettings, suggest::SuggestMenu,
+    present::GlyphPresenter, rollover::Rollover, session::NoteSession, settings::ActiveSettings, suggest::SuggestMenu,
 };
 
 pub use actions::Paint;
@@ -94,6 +94,7 @@ pub struct NoteEditor {
     pub(super) find: Option<FindBar>,
     front: Option<FrontPanel>,
     contents: Contents,
+    pub(super) rollover: Rollover,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -152,6 +153,7 @@ impl NoteEditor {
             find: None,
             front: None,
             contents: Contents::default(),
+            rollover: Rollover::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,
         }

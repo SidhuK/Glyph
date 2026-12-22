@@ -12,6 +12,7 @@ use crate::{
     theme::{ActiveTheme as _, color::fade},
 };
 
+const BANNER_TOP: Pixels = px(12.);
 const BELOW: Pixels = px(6.);
 
 pub(super) struct FrontPanel {
@@ -132,6 +133,34 @@ impl NoteEditor {
                 .justify_center()
                 .when(width.is_none(), |row| row.px(px(12.)))
                 .child(card)
+                .into_any_element(),
+        )
+    }
+
+    pub(super) fn rollover_button(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let theme = cx.theme().clone();
+        let metrics = self.metrics(&theme, window);
+        let banner = self.rollover_banner(cx)?;
+        let row = div()
+            .flex()
+            .justify_end()
+            .w_full()
+            .when_some(metrics.column, gpui::Styled::max_w)
+            .child(banner);
+        Some(
+            div()
+                .absolute()
+                .top(BANNER_TOP)
+                .left_0()
+                .right_0()
+                .px(metrics.gutter)
+                .flex()
+                .justify_center()
+                .child(row)
                 .into_any_element(),
         )
     }

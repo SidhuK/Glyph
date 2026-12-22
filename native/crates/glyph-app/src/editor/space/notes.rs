@@ -1,4 +1,4 @@
-use chrono::Local;
+use chrono::{DateTime, Local, NaiveDate, NaiveTime, TimeZone as _};
 use glyph_core::{
     api::{
         TemplateEntry, list_collapse_state_get, list_collapse_state_set, note_create_at,
@@ -27,15 +27,30 @@ impl NoteSpace {
     }
 
     pub fn filled_template(&self, template: &str) -> Result<String, String> {
+        self.fill(template, &self.path, Local::now())
+    }
+
+    pub fn filled_template_for(
+        &self,
+        template: &str,
+        path: &str,
+        date: NaiveDate,
+    ) -> Result<String, String> {
+        let midnight = Local.from_local_datetime(&date.and_time(NaiveTime::MIN));
+        let date = midnight.earliest().ok_or("this day has no beginning")?;
+        self.fill(template, path, date)
+    }
+
+    fn fill(&self, template: &str, path: &str, date: DateTime<Local>) -> Result<String, String> {
         let text =
             std::fs::read_to_string(self.root.join(template)).map_err(|error| error.to_string())?;
         let root = self.root.to_string_lossy();
         Ok(render_template(
             &text,
             &TemplateContext {
-                destination_path: &self.path,
+                destination_path: path,
                 space_root_path: Some(&root),
-                date: Local::now(),
+                date,
             },
         ))
     }

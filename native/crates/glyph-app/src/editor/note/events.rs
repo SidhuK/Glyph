@@ -99,7 +99,10 @@ impl NoteEditor {
                 self.reloaded(cx);
                 self.show_front_matter(window, cx);
             }
-            SessionEvent::Saved => cx.emit(NoteEvent::Saved),
+            SessionEvent::Saved => {
+                self.check_rollover(cx);
+                cx.emit(NoteEvent::Saved);
+            }
             SessionEvent::SaveFailed(error) => {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }
@@ -131,6 +134,7 @@ impl NoteEditor {
         self.check_links(rebuilt, cx);
         self.arrived(window, cx);
         self.search(cx);
+        self.check_rollover(cx);
         cx.emit(NoteEvent::ModeChanged(mode));
     }
 

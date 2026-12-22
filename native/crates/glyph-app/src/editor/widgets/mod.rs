@@ -18,6 +18,7 @@ use markraft_gpui::{EditorView, PlacedLine, Widget};
 use super::{
     note::NoteEditor,
     present::{BlockKind, Facts, WidgetSource},
+    rollover::move_buttons,
 };
 
 pub use button::OverlayButton;
@@ -87,6 +88,7 @@ impl WidgetSource for NoteWidgets {
         widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
         widgets.extend(code::controls(&frame));
         widgets.extend(tables::controls(&frame));
+        widgets.extend(move_buttons(&frame, cx));
         widgets.extend(images::handles(&frame, window, cx));
         widgets.extend(previews::cards(
             &frame,

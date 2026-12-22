@@ -70,6 +70,7 @@ impl Render for NoteEditor {
         });
         let front = self.front_panel(window, cx);
         let find = self.find_bar(window, cx);
+        let rollover = self.rollover_button(window, cx);
         let contents = self.contents(window, cx);
         let menu = self.suggestions(window, cx);
         let popup = self.popup(cx);
@@ -106,6 +107,7 @@ impl Render for NoteEditor {
                     .children(front)
             }))
             .children(bar)
+            .children(rollover)
             .children(contents)
             .children(find)
             .children(menu)
