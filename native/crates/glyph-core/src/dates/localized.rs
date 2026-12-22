@@ -1,7 +1,7 @@
 use chrono::{Datelike, NaiveDate};
 use icu_calendar::{Date, Iso};
 use icu_datetime::fieldsets::enums::{CalendarPeriodFieldSet, DateFieldSet};
-use icu_datetime::fieldsets::{E, M, MD, Y, YM, YMD, YMDE};
+use icu_datetime::fieldsets::{E, M, MD, MDE, Y, YM, YMD, YMDE};
 
 use icu_datetime::range::DateRangeFormatter;
 use icu_datetime::DateTimeFormatter;
@@ -16,6 +16,9 @@ pub enum DateStyle {
     MonthDayYear,
     MonthDay,
     LongMonthDay,
+    LongMonthDayYear,
+    LongWeekdayMonthDay,
+    LongMonth,
     LongMonthYear,
     ShortMonth,
     Year,
@@ -49,6 +52,9 @@ fn fields(style: DateStyle) -> Fields {
         DateStyle::Numeric => Fields::Date(DateFieldSet::YMD(YMD::short())),
         DateStyle::MonthDay => Fields::Date(DateFieldSet::MD(MD::medium())),
         DateStyle::LongMonthDay => Fields::Date(DateFieldSet::MD(MD::long())),
+        DateStyle::LongMonthDayYear => Fields::Date(DateFieldSet::YMD(YMD::long())),
+        DateStyle::LongWeekdayMonthDay => Fields::Date(DateFieldSet::MDE(MDE::long())),
+        DateStyle::LongMonth => Fields::Period(CalendarPeriodFieldSet::M(M::long())),
         DateStyle::LongWeekday => Fields::Date(DateFieldSet::E(E::long())),
         DateStyle::ShortWeekday => Fields::Date(DateFieldSet::E(E::short())),
         DateStyle::LongMonthYear => Fields::Period(CalendarPeriodFieldSet::YM(YM::long())),

@@ -1,3 +1,4 @@
+pub mod activity;
 pub mod ai_claude_code;
 pub mod ai_codex;
 pub mod ai_cursor;
@@ -19,10 +20,12 @@ pub mod events;
 pub mod external_markdown;
 pub mod file_tree;
 pub mod file_tree_appearance;
+pub mod folio;
 pub mod git_sync;
 pub mod glyph_paths;
 pub mod index;
 pub mod initial_space;
+pub mod interface_state;
 pub mod io_atomic;
 pub mod language;
 pub mod license;

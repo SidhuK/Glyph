@@ -11,6 +11,7 @@ use crate::deeplink::DeeplinkState;
 use crate::events::{CoreEvent, EventHub, EventReceiver, EventTarget};
 use crate::external_markdown::ExternalMarkdownState;
 use crate::git_sync::GitSyncState;
+use crate::interface_state::InterfaceStateStore;
 use crate::settings::SettingsStore;
 use crate::space::SpaceState;
 
@@ -102,6 +103,7 @@ struct CoreInner {
     external_markdown: ExternalMarkdownState,
     deeplinks: DeeplinkState,
     settings: SettingsStore,
+    interface_state: InterfaceStateStore,
 }
 
 #[derive(Clone)]
@@ -119,6 +121,7 @@ impl Core {
             .build()
             .map_err(|error| error.to_string())?;
         let settings = SettingsStore::open(config.data_dir.join("settings.json"));
+        let interface_state = InterfaceStateStore::new(&config.config_dir);
         Ok(Self(Arc::new(CoreInner {
             config,
             runtime: RuntimeHandle(Some(runtime)),
@@ -130,6 +133,7 @@ impl Core {
             external_markdown: ExternalMarkdownState::default(),
             deeplinks: DeeplinkState::default(),
             settings,
+            interface_state,
         })))
     }
 
@@ -155,6 +159,10 @@ impl Core {
 
     pub fn settings(&self) -> &SettingsStore {
         &self.0.settings
+    }
+
+    pub(crate) fn interface_state(&self) -> &InterfaceStateStore {
+        &self.0.interface_state
     }
 
     pub(crate) fn ai(&self) -> &AiState {

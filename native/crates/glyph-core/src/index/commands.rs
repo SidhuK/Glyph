@@ -309,16 +309,7 @@ impl NoteScope {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum AllDocsSort {
-    NameAsc,
-    NameDesc,
-    ModifiedAsc,
-    ModifiedDesc,
-    CreatedAsc,
-    CreatedDesc,
-}
+pub use crate::settings::FileTreeSortMode as AllDocsSort;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AllDocsRequest {

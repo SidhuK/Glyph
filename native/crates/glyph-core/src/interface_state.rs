@@ -1,0 +1,169 @@
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::io_atomic::write_atomic;
+use crate::Core;
+
+const INTERFACE_STATE_FILE: &str = "interface-state.json";
+const INTERFACE_STATE_VERSION: u32 = 1;
+const MAX_RECENT_ICONS: usize = 16;
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+pub struct WindowFrame {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InterfaceState {
+    version: u32,
+    #[serde(default)]
+    pub selected_database_id: Option<String>,
+    #[serde(default)]
+    pub selected_view_ids: IndexMap<String, String>,
+    #[serde(default)]
+    pub recent_icon_ids: Vec<String>,
+    #[serde(default)]
+    pub window_frames: IndexMap<String, WindowFrame>,
+    #[serde(flatten)]
+    other: Map<String, Value>,
+}
+
+impl Default for InterfaceState {
+    fn default() -> Self {
+        Self {
+            version: INTERFACE_STATE_VERSION,
+            selected_database_id: None,
+            selected_view_ids: IndexMap::new(),
+            recent_icon_ids: Vec::new(),
+            window_frames: IndexMap::new(),
+            other: Map::new(),
+        }
+    }
+}
+
+impl InterfaceState {
+    pub fn remember_icon(&mut self, icon_id: &str) {
+        self.recent_icon_ids.retain(|known| known != icon_id);
+        self.recent_icon_ids.insert(0, icon_id.to_string());
+        self.recent_icon_ids.truncate(MAX_RECENT_ICONS);
+    }
+
+    pub fn select_view(&mut self, database_id: &str, view_id: Option<&str>) {
+        match view_id {
+            Some(view_id) => {
+                self.selected_view_ids
+                    .insert(database_id.to_string(), view_id.to_string());
+            }
+            None => {
+                self.selected_view_ids.shift_remove(database_id);
+            }
+        }
+    }
+}
+
+pub struct InterfaceStateStore {
+    path: PathBuf,
+    write_lock: Mutex<()>,
+}
+
+impl InterfaceStateStore {
+    pub(crate) fn new(config_dir: &std::path::Path) -> Self {
+        Self {
+            path: config_dir.join(INTERFACE_STATE_FILE),
+            write_lock: Mutex::new(()),
+        }
+    }
+
+    fn read(&self) -> Result<InterfaceState, String> {
+        let bytes = match std::fs::read(&self.path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(InterfaceState::default());
+            }
+            Err(error) => return Err(error.to_string()),
+        };
+        let state: InterfaceState =
+            serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+        if state.version > INTERFACE_STATE_VERSION {
+            return Err(format!(
+                "unsupported interface state version {}",
+                state.version
+            ));
+        }
+        Ok(state)
+    }
+
+    fn update(&self, change: impl FnOnce(&mut InterfaceState)) -> Result<(), String> {
+        let _guard = self
+            .write_lock
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let previous = self.read()?;
+        let mut state = previous.clone();
+        change(&mut state);
+        if state == previous {
+            return Ok(());
+        }
+        let bytes = serde_json::to_vec_pretty(&state).map_err(|error| error.to_string())?;
+        write_atomic(&self.path, &bytes).map_err(|error| error.to_string())
+    }
+}
+
+pub fn interface_state_load(core: &Core) -> Result<InterfaceState, String> {
+    core.interface_state().read()
+}
+
+pub fn interface_state_update(
+    core: &Core,
+    change: impl FnOnce(&mut InterfaceState),
+) -> Result<(), String> {
+    core.interface_state().update(change)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TestCore;
+
+    #[test]
+    fn remembers_choices_between_reads() {
+        let core = TestCore::new();
+        assert_eq!(
+            interface_state_load(&core).unwrap(),
+            InterfaceState::default()
+        );
+        for icon in 0..20 {
+            interface_state_update(&core, |state| state.remember_icon(&format!("i{icon}")))
+                .unwrap();
+        }
+        interface_state_update(&core, |state| {
+            state.remember_icon("i10");
+            state.select_view("db", Some("board"));
+        })
+        .unwrap();
+        let state = interface_state_load(&core).unwrap();
+        assert_eq!(state.recent_icon_ids.len(), MAX_RECENT_ICONS);
+        assert_eq!(state.recent_icon_ids[..2], ["i10", "i19"]);
+        assert_eq!(state.selected_view_ids["db"], "board");
+    }
+
+    #[test]
+    fn keeps_fields_it_does_not_know_and_refuses_newer_files() {
+        let core = TestCore::new();
+        let path = core.config_dir().join(INTERFACE_STATE_FILE);
+        std::fs::write(&path, r#"{"version":1,"later":{"a":1}}"#).unwrap();
+        interface_state_update(&core, |state| state.remember_icon("star")).unwrap();
+        let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["later"]["a"], 1);
+        std::fs::write(&path, r#"{"version":2}"#).unwrap();
+        assert!(interface_state_update(&core, |state| state.remember_icon("x")).is_err());
+    }
+}
