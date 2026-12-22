@@ -1,5 +1,7 @@
+pub mod build;
 pub mod parse;
 
+pub use build::{build_note_deeplink, is_glyph_deeplink, is_same_space_path, NoteLinkError};
 pub use parse::{parse_deeplink_url, DeeplinkAction, DeeplinkError};
 
 use crate::Core;

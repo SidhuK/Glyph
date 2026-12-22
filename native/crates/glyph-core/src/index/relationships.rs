@@ -1,3 +1,4 @@
+use crate::text_order::compare_alphabetic;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_yaml::Value;
@@ -19,6 +20,50 @@ pub struct NoteRelationship {
     pub to_title: Option<String>,
     pub target_title: String,
     pub ordinal: i64,
+}
+
+impl NoteRelationship {
+    pub fn target_label(&self) -> &str {
+        [
+            Some(self.target_title.as_str()),
+            self.to_title.as_deref(),
+            self.to_id.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|label| !label.is_empty())
+        .unwrap_or("Untitled")
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct RelationshipGroup {
+    pub field_key: String,
+    pub items: Vec<NoteRelationship>,
+}
+
+pub fn group_relationships_by_field(
+    relationships: Vec<NoteRelationship>,
+) -> Vec<RelationshipGroup> {
+    let mut groups: Vec<RelationshipGroup> = Vec::new();
+    for relationship in relationships {
+        let key = relationship.field_key.trim();
+        if key.is_empty() {
+            continue;
+        }
+        match groups.iter_mut().find(|group| group.field_key == key) {
+            Some(group) => group.items.push(relationship),
+            None => groups.push(RelationshipGroup {
+                field_key: key.to_string(),
+                items: vec![relationship],
+            }),
+        }
+    }
+    for group in &mut groups {
+        group.items.sort_by_key(|item| item.ordinal);
+    }
+    groups.sort_by(|left, right| compare_alphabetic(&left.field_key, &right.field_key));
+    groups
 }
 
 pub fn parse_frontmatter_relationships(markdown: &str) -> Vec<FrontmatterRelationship> {

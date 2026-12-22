@@ -47,6 +47,7 @@ icu_locale_core = { version = "2.4", default-features = false }
 icu_decimal = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 icu_calendar = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 thiserror = "2.0.21"
+percent-encoding = "2.3.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-text = "20"

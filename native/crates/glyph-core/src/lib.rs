@@ -28,6 +28,7 @@ pub mod list_collapse_state;
 pub mod net;
 pub mod note_mutation;
 pub mod note_properties;
+pub mod note_text;
 pub mod notes;
 pub mod paths;
 pub mod period_notes;

@@ -2423,6 +2423,7 @@ dependencies = [
  "indexmap",
  "minisign-verify",
  "notify 6.1.1",
+ "percent-encoding",
  "regex",
  "reqwest",
  "rig-core",
