@@ -54,6 +54,7 @@ pub mod themes;
 pub mod utils;
 pub mod window_geometry;
 pub mod windows;
+pub mod workspace;
 
 pub use app_core::{AppInfo, Core, CoreConfig};
 pub use events::{CoreEvent, CoreEventEnvelope, EventReceiver, EventTarget};
