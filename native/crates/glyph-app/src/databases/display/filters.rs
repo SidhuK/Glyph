@@ -260,7 +260,7 @@ mod tests {
         };
         let filter = filter_for_column(Some(&date));
         assert_eq!(filter.value_text.as_deref(), Some("Last 7 Days"));
-        assert!(is_applied(&[filter.clone()], &filter));
+        assert!(is_applied(std::slice::from_ref(&filter), &filter));
         assert!(!is_applied(&[], &filter));
     }
 }
