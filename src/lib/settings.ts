@@ -48,7 +48,6 @@ export {
 	MIN_EDITOR_FONT_SIZE,
 	MIN_UI_FONT_SIZE,
 	SPACE_SETTINGS,
-	isAttachmentStorageMode,
 	isEditorWidthMode,
 	isFileTreeSortMode,
 	isFocusMode,

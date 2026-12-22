@@ -12,7 +12,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use crate::ai_rig::{
-    events::{emit_chunk, emit_status},
+    events::emit_chunk,
     helpers::{candidate_cli_paths, cli_runtime_path, emit_tool, executable_exists, pipe_stderr},
     providers::build_transcript,
     types::{AiAssistantMode, AiMessage, AiModel, AiProfile, AiStoredToolEvent},
@@ -209,21 +209,6 @@ fn handle_event(
     tool_events: &mut Vec<AiStoredToolEvent>,
 ) -> Result<Option<bool>, String> {
     match value.get("type").and_then(|v| v.as_str()) {
-        Some("system") => {
-            if value.get("subtype").and_then(|v| v.as_str()) == Some("init") {
-                let model = value
-                    .get("model")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("Cursor");
-                emit_status(
-                    app,
-                    job_id,
-                    "thinking",
-                    Some(format!("Cursor is running ({model})")),
-                );
-            }
-            Ok(None)
-        }
         Some("assistant") => {
             let has_timestamp = value.get("timestamp_ms").is_some();
             let has_model_call = value.get("model_call_id").is_some();
@@ -279,13 +264,6 @@ pub async fn run_with_cursor(
     if prompt.trim().is_empty() {
         return Err("Cursor CLI needs a prompt".to_string());
     }
-
-    emit_status(
-        app,
-        job_id,
-        "thinking",
-        Some("Starting Cursor CLI".to_string()),
-    );
 
     let mut command = Command::new(&binary);
     command

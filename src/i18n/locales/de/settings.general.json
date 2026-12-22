@@ -261,12 +261,6 @@
 	},
 	"license": {
 		"sectionTitle": "Lizenz",
-		"status": {
-			"licensed": "Lizenziert",
-			"trialActive": "Testphase aktiv",
-			"trialExpired": "Testphase abgelaufen",
-			"communityBuild": "Community-Build"
-		},
 		"trialStatus": {
 			"label": "Testphase",
 			"description": "Verbleibende Zeit der aktuellen Testphase auf diesem Gerät."

@@ -85,10 +85,8 @@ interface UILayoutContextValue {
 	 */
 	settingsSpacePath: string | null;
 	showToc: boolean;
-	setShowToc: (show: boolean) => void;
 	zenMode: boolean;
 	folioMode: boolean;
-	setFolioMode: (enabled: boolean) => void;
 	folioScope: FolioScope;
 	setFolioScope: (scope: FolioScope) => void;
 	folioSortMode: FileTreeSortMode;
@@ -108,7 +106,6 @@ interface AISidebarContextValue {
 	aiPanelOpen: boolean;
 	setAiPanelOpen: Dispatch<SetStateAction<boolean>>;
 	aiAssistantMode: AiAssistantMode;
-	setAiAssistantMode: (mode: AiAssistantMode) => void;
 }
 
 const UILayoutContext = createContext<UILayoutContextValue | null>(null);
@@ -732,21 +729,6 @@ export function UIProvider({
 		};
 	}, [spacePath]);
 
-	const setAiAssistantMode = useCallback((mode: AiAssistantMode) => {
-		dispatch({ type: "setAiAssistantMode", value: mode });
-		void DURABLE_SETTINGS.aiAssistantMode.write(mode);
-	}, []);
-
-	const setShowToc = useCallback((show: boolean) => {
-		dispatch({ type: "setShowToc", value: show });
-		void DURABLE_SETTINGS.showToc.write(show);
-	}, []);
-
-	const setFolioMode = useCallback((enabled: boolean) => {
-		dispatch({ type: "setFolioMode", value: enabled });
-		void DURABLE_SETTINGS.folioMode.write(enabled);
-	}, []);
-
 	const setSidebarCalendar = useCallback(async (patch: Partial<SidebarCalendarSettings>) => {
 		const previous = sidebarCalendarRef.current;
 		const next = normalizeSidebarCalendar({ ...previous, ...patch });
@@ -855,10 +837,8 @@ export function UIProvider({
 			setSidebarCalendar,
 			settingsSpacePath,
 			showToc,
-			setShowToc,
 			zenMode,
 			folioMode,
-			setFolioMode,
 			folioScope,
 			setFolioScope,
 			folioSortMode,
@@ -895,10 +875,8 @@ export function UIProvider({
 			setSidebarCalendar,
 			settingsSpacePath,
 			showToc,
-			setShowToc,
 			zenMode,
 			folioMode,
-			setFolioMode,
 			folioScope,
 			setFolioScope,
 			folioSortMode,
@@ -920,9 +898,8 @@ export function UIProvider({
 			aiPanelOpen,
 			setAiPanelOpen,
 			aiAssistantMode,
-			setAiAssistantMode,
 		}),
-		[aiEnabled, aiPanelOpen, setAiPanelOpen, aiAssistantMode, setAiAssistantMode],
+		[aiEnabled, aiPanelOpen, setAiPanelOpen, aiAssistantMode],
 	);
 
 	return (

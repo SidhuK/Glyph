@@ -2,7 +2,6 @@ import { normalizeShortcutKey } from "./shortcuts/normalize";
 import type { Shortcut, ShortcutValidationResult } from "./shortcuts/types";
 
 export type { Shortcut, ShortcutValidationResult } from "./shortcuts/types";
-export { normalizeShortcutKey } from "./shortcuts/normalize";
 
 const MODIFIER_KEYS = new Set(["Meta", "Control", "Alt", "Shift", "Super", "OS"]);
 

@@ -43,16 +43,13 @@ vi.mock("../lib/settings", () => ({
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 function Consumer() {
-	const { pinnedFiles, togglePinnedFile, refreshPinnedFiles } = useFileTreeContext();
+	const { pinnedFiles, togglePinnedFile } = useFileTreeContext();
 
 	return (
 		<div>
 			<div data-testid="pinned-files">{pinnedFiles.join(",")}</div>
 			<button type="button" onClick={() => void togglePinnedFile("notes/toggled.md")}>
 				Toggle
-			</button>
-			<button type="button" onClick={() => void refreshPinnedFiles()}>
-				Refresh
 			</button>
 		</div>
 	);

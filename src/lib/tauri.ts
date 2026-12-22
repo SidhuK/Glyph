@@ -332,15 +332,9 @@ export interface NoteBatchResult {
 }
 
 export interface WorkspaceDatabasePreviewContext {
-	note_path: string;
-	title: string;
-	markdown: string;
 	created: string;
 	updated: string;
-	word_count: number;
-	character_count: number;
 	line_count: number;
-	reading_time_minutes: number;
 	backlinks: string[];
 }
 
@@ -378,7 +372,6 @@ export interface AllDocsItem {
 
 export interface NoteActivityItem {
 	note_path: string;
-	title: string;
 	created: string;
 	updated: string;
 }
@@ -696,7 +689,6 @@ interface AiContextManifestResponse {
 interface AiContextBuildResponse {
 	payload: string;
 	manifest: AiContextManifestResponse;
-	resolved_paths: string[];
 }
 
 type GitSyncRepoMode = "managed_new_repo" | "adopted_existing_repo";
@@ -770,10 +762,7 @@ export interface GitSyncStatus {
 
 export interface GitHistoryCommit {
 	hash: string;
-	short_hash: string;
 	rel_path: string;
-	author_name: string;
-	author_email: string;
 	timestamp_ms: number;
 	subject: string;
 	added_count: number;
@@ -904,9 +893,7 @@ export interface AiChatHistorySummary {
 	provider: AiProviderKind | null;
 	created_at_ms: number;
 	cancelled: boolean;
-	profile_name: string;
 	model: string;
-	message_count: number;
 	preview: string;
 }
 
@@ -974,7 +961,6 @@ interface TauriCommands {
 	hide_quick_search_window: CommandDef<void, void>;
 	fit_quick_search_window: CommandDef<{ height: number }, void>;
 	quick_search_open_in_main: CommandDef<{ target: QuickSearchTarget }, void>;
-	show_main_window: CommandDef<void, void>;
 	reveal_main_window_after_startup: CommandDef<void, void>;
 	read_clipboard_plain_text: CommandDef<void, string | null>;
 	set_quick_note_global_shortcut: CommandDef<{ accelerator?: string | null }, void>;
@@ -1274,7 +1260,6 @@ interface TauriCommands {
 	>;
 	index_rebuild: CommandDef<void, IndexRebuildResult>;
 	index_sync: CommandDef<void, IndexRebuildResult>;
-	search: CommandDef<{ query: string }, SearchResult[]>;
 	search_advanced: CommandDef<{ request: SearchAdvancedRequest }, SearchResult[]>;
 	search_parse_and_run: CommandDef<
 		{ raw_query: string; limit?: number | null; include_archived?: boolean },
@@ -1315,7 +1300,6 @@ interface TauriCommands {
 			excluded_folder_prefix?: string | null;
 			tag?: string;
 			person?: string;
-			archived?: boolean;
 		},
 		number
 	>;

@@ -266,12 +266,6 @@
 	},
 	"license": {
 		"sectionTitle": "ライセンス",
-		"status": {
-			"licensed": "ライセンス済み",
-			"trialActive": "試用中",
-			"trialExpired": "試用期間終了",
-			"communityBuild": "コミュニティビルド"
-		},
 		"trialStatus": {
 			"label": "試用状態",
 			"description": "このデバイスでの現在の試用期間の残り時間です。"

@@ -33,8 +33,6 @@ interface EditorContextValue {
 	/** Save all dirty editors */
 	saveAllEditors: () => Promise<boolean>;
 	prepareEditorsForExternalMutation: (paths: readonly string[]) => Promise<boolean>;
-	/** Check if current editor has unsaved changes */
-	hasUnsavedChanges: () => boolean;
 	/** Get the current editor content as markdown for a specific note */
 	getCurrentMarkdown: (relPath: string) => string | null;
 	/** Change the active editor's presentation mode. */
@@ -99,13 +97,6 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 		return true;
 	}, []);
 
-	const hasUnsavedChanges = useCallback(() => {
-		for (const editor of registeredEditorsRef.current) {
-			if (editor.isDirty) return true;
-		}
-		return false;
-	}, []);
-
 	const getCurrentMarkdown = useCallback((relPath: string) => {
 		const activeEditor = editorStateRef.current;
 		if (activeEditor?.relPath === relPath) {
@@ -133,7 +124,6 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 				saveCurrentEditor,
 				saveAllEditors,
 				prepareEditorsForExternalMutation,
-				hasUnsavedChanges,
 				getCurrentMarkdown,
 				setCurrentEditorMode,
 			}}

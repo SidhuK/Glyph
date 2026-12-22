@@ -511,7 +511,7 @@ pub fn file_history(space_root: &Path, rel_path: &str, limit: u32) -> Result<Str
             "--follow".to_string(),
             "--date-order".to_string(),
             format!("-n{}", limit.clamp(1, MAX_FILE_HISTORY_LIMIT)),
-            "--format=%x1e%H%x1f%h%x1f%an%x1f%ae%x1f%at%x1f%s".to_string(),
+            "--format=%x1e%H%x1f%at%x1f%s".to_string(),
             "--numstat".to_string(),
             "--".to_string(),
             rel_path.to_string(),

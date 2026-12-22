@@ -26,7 +26,6 @@ use crate::ai_rig::{
 };
 
 use super::{
-    events::AiStatusEvent,
     providers::{build_transcript, capabilities},
     tools::ToolBundle,
 };
@@ -114,15 +113,6 @@ pub async fn run_with_rig(
         .as_deref()
         .map(|_| parse_rig_ollama_base_url(profile))
         .transpose()?;
-
-    let _ = app.emit(
-        "ai:status",
-        AiStatusEvent {
-            job_id: job_id.to_string(),
-            status: "thinking".to_string(),
-            detail: None,
-        },
-    );
 
     let (full, tool_events, cancelled) = match profile.provider {
         AiProviderKind::Openai => {
@@ -339,14 +329,6 @@ pub async fn run_with_rig(
             {
                 Ok(v) => v,
                 Err(e) if use_tools && is_ollama_tool_unsupported_error(&e) => {
-                    let _ = app.emit(
-                        "ai:status",
-                        AiStatusEvent {
-                            job_id: job_id.to_string(),
-                            status: "thinking".to_string(),
-                            detail: Some("Retrying without tools".to_string()),
-                        },
-                    );
                     let fallback_system = create_mode_fallback_preamble(system);
                     let fallback_transcript = build_transcript(&fallback_system, messages);
                     let mut fallback_agent = client.agent(profile.model.trim());
@@ -384,14 +366,6 @@ pub async fn run_with_rig(
         return Ok((String::new(), true, tool_events));
     }
 
-    let _ = app.emit(
-        "ai:status",
-        AiStatusEvent {
-            job_id: job_id.to_string(),
-            status: "finalizing".to_string(),
-            detail: None,
-        },
-    );
     Ok((full, false, tool_events))
 }
 
@@ -760,14 +734,6 @@ where
             }
             MultiTurnStreamItem::StreamAssistantItem(StreamedAssistantContent::ToolCall(call)) => {
                 *emitted_events = true;
-                let _ = app.emit(
-                    "ai:status",
-                    AiStatusEvent {
-                        job_id: job_id.to_string(),
-                        status: "tool_call".to_string(),
-                        detail: Some(call.function.name.clone()),
-                    },
-                );
                 tool_events.push(emit_tool(
                     app,
                     job_id,
@@ -799,14 +765,6 @@ where
                     "result"
                 };
                 *emitted_events = true;
-                let _ = app.emit(
-                    "ai:status",
-                    AiStatusEvent {
-                        job_id: job_id.to_string(),
-                        status: "tool_result".to_string(),
-                        detail: Some(result.id.clone()),
-                    },
-                );
                 tool_events.push(emit_tool(
                     app,
                     job_id,

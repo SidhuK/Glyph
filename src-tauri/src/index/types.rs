@@ -116,7 +116,6 @@ pub struct SpaceConnections {
 #[derive(Serialize)]
 pub struct NoteActivityItem {
     pub note_path: String,
-    pub title: String,
     pub created: String,
     pub updated: String,
 }

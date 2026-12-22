@@ -2,7 +2,7 @@ import { format, parseISO, startOfDay } from "date-fns";
 import { getDailyNoteDateFromPath } from "../../../lib/dailyNotes";
 import type { AllDocsItem } from "../../../lib/tauri";
 
-export type ActivityNote = Pick<AllDocsItem, "note_path" | "title" | "created" | "updated">;
+export type ActivityNote = Pick<AllDocsItem, "note_path" | "created" | "updated">;
 
 interface ActivityDayNote {
 	note: ActivityNote;

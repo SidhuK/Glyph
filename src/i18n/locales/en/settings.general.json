@@ -397,12 +397,6 @@
 	},
 	"license": {
 		"sectionTitle": "License",
-		"status": {
-			"licensed": "Licensed",
-			"trialActive": "Trial active",
-			"trialExpired": "Trial expired",
-			"communityBuild": "Community build"
-		},
 		"trialStatus": {
 			"label": "Trial status",
 			"description": "Remaining time on the current trial for this device."

@@ -13,7 +13,6 @@ use super::db::open_db;
 use super::indexer::{rebuild_with_progress, sync};
 use super::relationships::{query_note_relationships, NoteRelationship};
 use super::search_advanced::{run_search_advanced, SearchAdvancedRequest};
-use super::search_hybrid::hybrid_search;
 use super::search_matches::expand_text_matches;
 use super::tags::{
     normalize_tag, people_tag_to_handle, person_handle_to_tag, tag_depth, PEOPLE_TAG_NAMESPACE,
@@ -194,22 +193,6 @@ fn run_search_with_matches(
     } else {
         Ok(notes)
     }
-}
-
-#[tauri::command]
-pub async fn search(
-    window: WebviewWindow,
-    state: State<'_, SpaceState>,
-    query: String,
-) -> Result<Vec<SearchResult>, String> {
-    let root = state.root_for_window(&window)?;
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<SearchResult>, String> {
-        let conn = open_db(&root)?;
-        let notes = hybrid_search(&conn, &query, &[], false, 50)?;
-        Ok(expand_text_matches(&root, notes, query.trim(), 200))
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -524,7 +507,7 @@ pub async fn all_docs_activity(
         let mut params = Vec::new();
         scope.push_filters(&mut filters, &mut params);
         let sql = format!(
-            "SELECT n.path, n.title, n.created, n.updated FROM notes n WHERE {} ORDER BY n.updated DESC, n.id DESC",
+            "SELECT n.path, n.created, n.updated FROM notes n WHERE {} ORDER BY n.updated DESC, n.id DESC",
             filters.join(" AND ")
         );
         let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
@@ -532,9 +515,8 @@ pub async fn all_docs_activity(
             .query_map(rusqlite::params_from_iter(params.iter()), |row| {
                 Ok(NoteActivityItem {
                     note_path: row.get(0)?,
-                    title: row.get(1)?,
-                    created: row.get(2)?,
-                    updated: row.get(3)?,
+                    created: row.get(1)?,
+                    updated: row.get(2)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -553,10 +535,9 @@ pub async fn all_docs_count(
     excluded_folder_prefix: Option<String>,
     tag: Option<String>,
     person: Option<String>,
-    archived: Option<bool>,
 ) -> Result<u32, String> {
     let root = state.root_for_window(&window)?;
-    let scope = NoteScope::new(archived, folder_prefix, excluded_folder_prefix, tag, person);
+    let scope = NoteScope::new(None, folder_prefix, excluded_folder_prefix, tag, person);
     tauri::async_runtime::spawn_blocking(move || -> Result<u32, String> {
         let conn = open_db(&root)?;
         let mut filters = Vec::new();

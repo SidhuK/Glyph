@@ -269,12 +269,6 @@
 	},
 	"license": {
 		"sectionTitle": "Licencia",
-		"status": {
-			"licensed": "Con licencia",
-			"trialActive": "Prueba activa",
-			"trialExpired": "Prueba vencida",
-			"communityBuild": "Compilación de la comunidad"
-		},
 		"trialStatus": {
 			"label": "Estado de la prueba",
 			"description": "Tiempo restante de la prueba actual en este dispositivo."

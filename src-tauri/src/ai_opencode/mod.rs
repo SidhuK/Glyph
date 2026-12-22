@@ -15,7 +15,6 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use crate::ai_rig::{
-    events::AiStatusEvent,
     helpers::{emit_tool, find_cli_binary},
     providers::build_transcript,
     types::AiModel,
@@ -557,15 +556,6 @@ pub async fn run_with_opencode(
     {
         return Err("OpenCode naming model must include its provider and model ID".to_string());
     }
-    let _ = app.emit(
-        "ai:status",
-        AiStatusEvent {
-            job_id: job_id.to_string(),
-            status: "thinking".to_string(),
-            detail: Some("Starting OpenCode".to_string()),
-        },
-    );
-
     let server = start_server(root).await?;
     let prompt = input_text(messages);
     let session_id = match create_session(
@@ -584,15 +574,6 @@ pub async fn run_with_opencode(
             return Err(err);
         }
     };
-
-    let _ = app.emit(
-        "ai:status",
-        AiStatusEvent {
-            job_id: job_id.to_string(),
-            status: "thinking".to_string(),
-            detail: Some("OpenCode is running".to_string()),
-        },
-    );
 
     let response = tokio::select! {
         _ = cancel.cancelled() => {

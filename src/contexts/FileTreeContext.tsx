@@ -50,10 +50,7 @@ interface FileTreeContextValue {
 	setActiveDirPath: (path: string | null) => void;
 	activeFilePath: string | null;
 	setActiveFilePath: (path: string | null) => void;
-	activeNoteId: string | null;
-	activeNoteTitle: string | null;
 	pinnedFiles: string[];
-	refreshPinnedFiles: () => Promise<void>;
 	togglePinnedFile: (path: string) => Promise<void>;
 	renamePinnedPath: (fromPath: string, toPath: string) => Promise<void>;
 	deletePinnedPath: (path: string) => Promise<void>;
@@ -385,26 +382,6 @@ export function FileTreeProvider({
 		};
 	}, [applySidebarFolderTabs, spacePath, startIndexSync, refreshTags]);
 
-	const refreshPinnedFiles = useCallback(async () => {
-		if (!spacePath) {
-			setPinnedFiles([]);
-			return;
-		}
-		try {
-			const currentSpacePath = spacePath;
-			const files = await invoke("pinned_files_list");
-			if (currentSpacePathRef.current !== currentSpacePath) return;
-			setPinnedFiles(files);
-		} catch {
-			if (currentSpacePathRef.current === spacePath) {
-				setPinnedFiles([]);
-			}
-		}
-	}, [spacePath]);
-
-	const activeNoteId = activeFilePath?.toLowerCase().endsWith(".md") ? activeFilePath : null;
-	const activeNoteTitle = activeNoteId ? activeNoteId.split("/").pop() || activeNoteId : null;
-
 	const togglePinnedFile = useCallback<FileTreeContextValue["togglePinnedFile"]>(
 		async (path) => {
 			const currentSpacePath = spacePath;
@@ -653,10 +630,7 @@ export function FileTreeProvider({
 			setActiveDirPath,
 			activeFilePath,
 			setActiveFilePath,
-			activeNoteId,
-			activeNoteTitle,
 			pinnedFiles,
-			refreshPinnedFiles,
 			togglePinnedFile,
 			renamePinnedPath,
 			deletePinnedPath,
@@ -691,10 +665,7 @@ export function FileTreeProvider({
 			updateExpandedDirs,
 			activeDirPath,
 			activeFilePath,
-			activeNoteId,
-			activeNoteTitle,
 			pinnedFiles,
-			refreshPinnedFiles,
 			togglePinnedFile,
 			renamePinnedPath,
 			deletePinnedPath,

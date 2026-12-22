@@ -6,11 +6,9 @@
 	--color-gray-800: #37352f;
 	--color-gray-900: #1f1f1f;
 
-	--color-blue-200: #a8d8f5;
 	--color-blue-300: #6ab9eb;
 	--color-blue-500: #2383c6;
 	--color-blue-600: #1a6ba4;
-	--color-blue-700: #155580;
 
 	--color-red-500: #e03e3e;
 	--color-green-500: #0f7b0f;
@@ -48,7 +46,6 @@
 	--icon-2xl: round(calc(var(--text-base) * 1.7), 1px);
 	--icon-3xl: round(calc(var(--text-base) * 2.3), 1px);
 
-	--leading-snug: 1.35;
 	--leading-normal: 1.5;
 	--leading-relaxed: 1.625;
 

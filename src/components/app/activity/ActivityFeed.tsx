@@ -87,7 +87,6 @@ const ActivityCardsRow = memo(function ActivityCardsRow({
 					const cardProps = prepareAllDocsCardProps({
 						note,
 						index: absoluteNoteIndex,
-						sectionIndex: 0,
 						selectedNotePath,
 						taskSummariesByPath,
 						selectNote: onSelectNote,

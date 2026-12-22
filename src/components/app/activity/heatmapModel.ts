@@ -6,7 +6,7 @@ export type HeatmapPeriod = number | null;
 
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
 
-export interface HeatmapCell {
+interface HeatmapCell {
 	dateKey: string;
 	date: Date;
 	count: number;

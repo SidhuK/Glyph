@@ -248,15 +248,9 @@ pub struct DatabaseCreateRowResult {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabasePreviewContext {
-    pub note_path: String,
-    pub title: String,
-    pub markdown: String,
     pub created: String,
     pub updated: String,
-    pub word_count: u32,
-    pub character_count: u32,
     pub line_count: u32,
-    pub reading_time_minutes: u32,
     #[serde(default)]
     pub backlinks: Vec<String>,
 }

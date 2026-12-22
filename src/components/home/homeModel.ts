@@ -45,8 +45,8 @@ export function newestFirst<T extends DatedPath>(notes: T[], files: T[]): T[] {
 }
 
 export function withDates(files: FolioItem[]): ActivityNote[] {
-	return files.flatMap(({ note_path, title, created, updated }) =>
-		created && updated ? [{ note_path, title, created, updated }] : [],
+	return files.flatMap(({ note_path, created, updated }) =>
+		created && updated ? [{ note_path, created, updated }] : [],
 	);
 }
 

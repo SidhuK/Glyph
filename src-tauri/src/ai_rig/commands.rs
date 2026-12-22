@@ -424,7 +424,7 @@ pub async fn run_request(
     }
     if matches!(profile.provider, super::types::AiProviderKind::Pi) {
         return crate::ai_pi::run_with_pi(
-            cancel, app, job_id, profile, system, messages, mode, space_root,
+            cancel, app, job_id, profile, system, messages, space_root,
         )
         .await;
     }

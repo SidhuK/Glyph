@@ -282,12 +282,6 @@
 	},
 	"license": {
 		"sectionTitle": "Licence",
-		"status": {
-			"licensed": "Sous licence",
-			"trialActive": "Essai actif",
-			"trialExpired": "Essai expiré",
-			"communityBuild": "Version communautaire"
-		},
 		"trialStatus": {
 			"label": "État de l’essai",
 			"description": "Temps restant de l’essai en cours sur cet appareil."

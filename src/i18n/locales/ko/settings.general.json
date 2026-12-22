@@ -266,12 +266,6 @@
 	},
 	"license": {
 		"sectionTitle": "라이선스",
-		"status": {
-			"licensed": "라이선스 있음",
-			"trialActive": "체험 중",
-			"trialExpired": "체험 만료",
-			"communityBuild": "커뮤니티 빌드"
-		},
 		"trialStatus": {
 			"label": "체험 상태",
 			"description": "이 기기에서 남은 체험 기간입니다."

@@ -14,7 +14,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use crate::ai_rig::{
-    events::{emit_chunk, emit_status},
+    events::emit_chunk,
     helpers::{emit_tool, find_cli_binary, pipe_stderr},
     providers::build_transcript,
     types::{AiAssistantMode, AiMessage, AiModel, AiProfile, AiStoredToolEvent},
@@ -396,66 +396,6 @@ fn handle_user_message(
     }
 }
 
-fn handle_system_event(app: &AppHandle, job_id: &str, value: &Value) {
-    match value.get("subtype").and_then(|v| v.as_str()) {
-        Some("api_retry") => {
-            let attempt = value
-                .get("attempt")
-                .and_then(|v| v.as_u64())
-                .map(|v| v.to_string())
-                .unwrap_or_else(|| "?".to_string());
-            let max = value
-                .get("max_retries")
-                .and_then(|v| v.as_u64())
-                .map(|v| v.to_string())
-                .unwrap_or_else(|| "?".to_string());
-            emit_status(
-                app,
-                job_id,
-                "thinking",
-                Some(format!(
-                    "Claude Code retrying API request ({attempt}/{max})"
-                )),
-            );
-        }
-        Some("plugin_install") => {
-            let status = value
-                .get("status")
-                .and_then(|v| v.as_str())
-                .unwrap_or("running");
-            let name = value
-                .get("name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("plugins");
-            emit_status(
-                app,
-                job_id,
-                "thinking",
-                Some(format!("Claude Code plugin install {status}: {name}")),
-            );
-        }
-        Some("init") => {
-            emit_status(
-                app,
-                job_id,
-                "thinking",
-                Some("Claude Code is running".to_string()),
-            );
-        }
-        Some("status") => {
-            if value.get("status").and_then(|v| v.as_str()) == Some("requesting") {
-                emit_status(
-                    app,
-                    job_id,
-                    "thinking",
-                    Some("Claude Code is thinking".to_string()),
-                );
-            }
-        }
-        _ => {}
-    }
-}
-
 fn handle_event(
     app: &AppHandle,
     job_id: &str,
@@ -474,10 +414,6 @@ fn handle_event(
         }
         Some("user") => {
             handle_user_message(app, job_id, value, tool_events);
-            Ok(None)
-        }
-        Some("system") => {
-            handle_system_event(app, job_id, value);
             Ok(None)
         }
         Some("result") => {
@@ -518,13 +454,6 @@ pub async fn run_with_claude_code(
     let root = space_root.ok_or_else(|| "No space is open".to_string())?;
     let binary = find_claude_binary()?;
     let prompt = build_transcript("", messages);
-
-    emit_status(
-        app,
-        job_id,
-        "thinking",
-        Some("Starting Claude Code".to_string()),
-    );
 
     let mut command = Command::new(binary);
     command

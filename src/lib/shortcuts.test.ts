@@ -3,11 +3,11 @@ import {
 	getShortcutSignature,
 	isShortcutMatch,
 	normalizeShortcut,
-	normalizeShortcutKey,
 	shortcutFromKeyboardEvent,
 	toTauriAccelerator,
 	validateConfigurableShortcut,
 } from "./shortcuts";
+import { normalizeShortcutKey } from "./shortcuts/normalize";
 
 function keyEvent(
 	key: string,

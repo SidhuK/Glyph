@@ -1,6 +1,6 @@
 import { previewLines } from "../app/allDocsPreviewLines";
 
-export type HomeLine =
+type HomeLine =
 	| { key: string; kind: "task"; text: string; checked: boolean }
 	| { key: string; kind: "heading" | "quote" | "list" | "code" | "body"; text: string };
 

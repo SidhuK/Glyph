@@ -13,7 +13,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use crate::ai_rig::{
-    events::{emit_chunk, emit_status},
+    events::emit_chunk,
     helpers::{cli_runtime_path, emit_tool, find_cli_binary, pipe_stderr},
     providers::build_transcript,
     types::{
@@ -324,12 +324,6 @@ fn handle_event(
             emit_chunk(app, job_id, full, event_text(value).unwrap_or(""));
             Ok(None)
         }
-        Some("thought") => {
-            if let Some(thought) = event_text(value).map(str::trim).filter(|s| !s.is_empty()) {
-                emit_status(app, job_id, "thinking", Some(thought.to_string()));
-            }
-            Ok(None)
-        }
         Some("tool_call") => {
             handle_tool_call(app, job_id, value, tool_events, active_tools, "call");
             Ok(None)
@@ -376,13 +370,6 @@ pub async fn run_with_grok(
     if prompt.trim().is_empty() {
         return Err("Grok CLI needs a prompt".to_string());
     }
-
-    emit_status(
-        app,
-        job_id,
-        "thinking",
-        Some("Starting Grok CLI".to_string()),
-    );
 
     let mut command = Command::new(&binary);
     command

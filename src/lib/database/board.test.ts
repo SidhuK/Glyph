@@ -8,14 +8,13 @@ import {
 	boardRowHasLane,
 	createBoardLanes,
 	createDatabaseRowGroups,
-	defaultBoardGroupColumnId,
 	getBoardGroupColumns,
+	getDatabaseGroupColumns,
 	moveBoardCardToLane,
 	moveBoardLaneToIndex,
 	orderBoardLanes,
-	resolveBoardGroupColumns,
-	resolveDatabaseGroupColumns,
 } from "./board";
+import { resolveDatabaseColumns } from "./columns";
 import type { DatabaseColumn, DatabasePropertyOption, DatabaseRow } from "./types";
 
 const statusColumn: DatabaseColumn = {
@@ -114,20 +113,13 @@ describe("database board helpers", () => {
 				tagsColumn,
 			]).map((column) => column.id),
 		).toEqual(["property:status", "property:done", "tags"]);
-		expect(
-			defaultBoardGroupColumnId([
-				{ id: "title", type: "title", label: "Title", visible: true },
-				statusColumn,
-			]),
-		).toBe("property:status");
 	});
 
 	it("includes YAML properties as table grouping columns without visible columns", () => {
 		expect(
-			resolveDatabaseGroupColumns([tagsColumn], availableProperties).map((column) => [
-				column.id,
-				column.visible,
-			]),
+			getDatabaseGroupColumns(resolveDatabaseColumns([tagsColumn], availableProperties)).map(
+				(column) => [column.id, column.visible],
+			),
 		).toEqual([
 			["tags", true],
 			["property:status", false],
@@ -138,7 +130,9 @@ describe("database board helpers", () => {
 
 	it("includes only lane-friendly YAML properties as board grouping columns", () => {
 		expect(
-			resolveBoardGroupColumns([tagsColumn], availableProperties).map((column) => column.id),
+			getBoardGroupColumns(resolveDatabaseColumns([tagsColumn], availableProperties)).map(
+				(column) => column.id,
+			),
 		).toEqual(["tags", "property:status"]);
 	});
 

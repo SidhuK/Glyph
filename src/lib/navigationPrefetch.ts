@@ -17,7 +17,6 @@ import { invoke } from "./tauri";
 const NOTE_PREFETCH_GC_TIME_MS = 60 * 1000;
 export const NAVIGATION_STALE_TIME_MS = 5 * 60 * 1000;
 const ALL_DOCS_COUNT_LABEL_LIMIT = 2000;
-const ALL_DOCS_PAGE_SIZE = 48;
 export const ACTIVITY_DOCS_PAGE_SIZE = 40;
 
 const normalizeAllDocsFolder = (folderPrefix?: string | null) => {
@@ -44,7 +43,7 @@ const compareAllDocsItems = (left: AllDocsItem, right: AllDocsItem) =>
 	Date.parse(right.updated) - Date.parse(left.updated) ||
 	left.note_path.localeCompare(right.note_path);
 
-export interface NoteActivityScope {
+interface NoteActivityScope {
 	tag: string | null;
 	person: string | null;
 	templateFolder: string | null;
@@ -243,10 +242,10 @@ interface AllDocsPagesData {
 }
 
 async function loadAllDocsPage(
-	folderPrefix?: string | null,
-	offset = 0,
-	limit = ALL_DOCS_PAGE_SIZE,
-	archived = false,
+	folderPrefix: string | null | undefined,
+	offset: number,
+	limit: number,
+	archived: boolean,
 ): Promise<AllDocsPage> {
 	const items = await invoke("all_docs_list", {
 		limit: limit + 1,
