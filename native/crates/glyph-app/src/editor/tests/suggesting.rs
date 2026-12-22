@@ -16,7 +16,7 @@ use crate::{
 const NOTES: [(&str, &str); 4] = [
     ("a.md", "one\n"),
     ("b.md", "# Plans\n\n## Next week\n\nAsk @sam and @sofia\n"),
-    ("other/c.md", "See @sam\n"),
+    ("other/c d.md", "See @sam\n"),
     (
         "Templates/Meeting.md",
         "---\nkind: x\n---\n## About {{title}}\n\n- [ ] follow up\n",
@@ -98,5 +98,9 @@ fn links_are_offered_in_raw_mode(cx: &mut TestAppContext) {
     cx.simulate_input("[[c");
     cx.run_until_parked();
     cx.simulate_keystrokes("enter");
-    assert_eq!(text(&note, cx), "one\n[[other/c]]");
+    assert_eq!(text(&note, cx), "one\n[[other/c d]]");
+    cx.simulate_input(" [x](c");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    assert_eq!(text(&note, cx), "one\n[[other/c d]] [x](other/c%20d.md)");
 }

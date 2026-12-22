@@ -12,7 +12,10 @@ use super::{
     slash::SlashAction,
     trigger::TriggerKind,
 };
-use crate::{commands::Command, editor::present::TOC_MARKER};
+use crate::{
+    commands::Command,
+    editor::{present::TOC_MARKER, space::encoded_address},
+};
 
 const CLOSING: &str = "]]";
 
@@ -91,7 +94,8 @@ impl NoteEditor {
                 self.dismissed = from;
             }
             Choice::Address(link) => {
-                self.replace_typed(")", &format!("]({})", link.insert), false, cx);
+                let address = encoded_address(&link.insert);
+                self.replace_typed(")", &format!("]({address})"), false, cx);
             }
             Choice::Snippet { display, .. } => {
                 let (text, back) = if display {
