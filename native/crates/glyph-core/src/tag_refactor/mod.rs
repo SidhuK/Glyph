@@ -1,6 +1,6 @@
 pub mod commands;
-mod frontmatter;
-mod inline;
+pub mod frontmatter;
+pub mod inline;
 
 use serde::Serialize;
 

@@ -411,15 +411,13 @@ fn handle_message_update(
                 }
             }
         }
-        Some("thinking_end") => {
-            if *in_thinking {
-                if *thinking_has_content {
-                    emit_chunk(core, job_id, full, "\n\n");
-                }
-                *in_thinking = false;
-                *thinking_line_start = false;
-                *thinking_has_content = false;
+        Some("thinking_end") if *in_thinking => {
+            if *thinking_has_content {
+                emit_chunk(core, job_id, full, "\n\n");
             }
+            *in_thinking = false;
+            *thinking_line_start = false;
+            *thinking_has_content = false;
         }
         _ => {}
     }

@@ -1,6 +1,6 @@
 use serde_yaml::{Mapping, Value};
 
-mod edit;
+pub mod edit;
 
 pub use edit::{existing_frontmatter_key, set_frontmatter_key, set_yaml_key};
 

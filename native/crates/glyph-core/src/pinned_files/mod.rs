@@ -1,3 +1,3 @@
 pub mod commands;
-mod store;
-mod types;
+pub mod store;
+pub mod types;

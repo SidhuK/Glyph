@@ -268,7 +268,7 @@ fn row_matches_search(row: &DatabaseRow, search: &str) -> bool {
         return true;
     }
 
-    let mut text = vec![
+    let mut text = [
         row.title.as_str(),
         row.note_path.as_str(),
         row.folder.as_str(),

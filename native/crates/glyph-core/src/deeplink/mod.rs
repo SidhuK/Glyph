@@ -1,4 +1,4 @@
-mod parse;
+pub mod parse;
 
 pub use parse::{parse_deeplink_url, DeeplinkAction, DeeplinkError};
 

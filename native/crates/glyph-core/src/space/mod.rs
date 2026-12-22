@@ -1,6 +1,6 @@
 pub mod commands;
-mod helpers;
-pub(crate) mod state;
-mod watcher;
+pub mod helpers;
+pub mod state;
+pub mod watcher;
 
 pub use state::SpaceState;

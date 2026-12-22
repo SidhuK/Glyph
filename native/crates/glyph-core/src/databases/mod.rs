@@ -1,10 +1,10 @@
 pub mod commands;
-mod filter;
+pub mod filter;
 pub mod lanes;
-mod query;
-mod sort_rank;
-pub(crate) mod source;
-mod store;
-mod types;
+pub mod query;
+pub mod sort_rank;
+pub mod source;
+pub mod store;
+pub mod types;
 
 pub(crate) use store::load_store;

@@ -1,3 +1,4 @@
+pub use crate::settings::AttachmentStorageMode;
 use serde::{Deserialize, Serialize};
 
 pub const GIT_SYNC_STORE_VERSION: u32 = 1;
@@ -37,15 +38,6 @@ pub enum GitSyncPhase {
 pub enum GitSyncRunMode {
     Manual,
     Auto,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum AttachmentStorageMode {
-    SpaceRoot,
-    SpecificFolder,
-    NoteFolder,
-    NoteSubfolder,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

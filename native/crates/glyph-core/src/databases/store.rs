@@ -259,6 +259,6 @@ pub fn list_summaries(store: &DatabaseStore) -> Vec<DatabaseSummary> {
             view_count: database.views.len() as u32,
         })
         .collect::<Vec<_>>();
-    summaries.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+    summaries.sort_by_key(|left| left.name.to_lowercase());
     summaries
 }

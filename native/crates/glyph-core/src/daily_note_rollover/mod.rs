@@ -1,6 +1,6 @@
 pub mod commands;
-mod markdown;
-mod types;
+pub mod markdown;
+pub mod types;
 
 #[cfg(test)]
 mod tests;

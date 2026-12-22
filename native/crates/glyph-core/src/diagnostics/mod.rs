@@ -1,5 +1,5 @@
 pub mod commands;
-mod export;
+pub mod export;
 
 use crate::Core;
 use std::fs::{self, File, OpenOptions};

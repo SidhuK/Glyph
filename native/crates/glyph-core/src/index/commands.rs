@@ -309,38 +309,66 @@ impl NoteScope {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AllDocsSort {
+    NameAsc,
+    NameDesc,
+    ModifiedAsc,
+    ModifiedDesc,
+    CreatedAsc,
+    CreatedDesc,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AllDocsRequest {
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+    pub folder_prefix: Option<String>,
+    pub tag: Option<String>,
+    pub person: Option<String>,
+    pub sort: Option<AllDocsSort>,
+    pub query: Option<String>,
+    pub pinned_paths: Vec<String>,
+    pub paths: Option<Vec<String>>,
+    pub archived: Option<bool>,
+}
+
 pub fn all_docs_list(
     core: &Core,
     window: &str,
-    limit: Option<u32>,
-    offset: Option<u32>,
-    folder_prefix: Option<String>,
-    tag: Option<String>,
-    person: Option<String>,
-    sort_mode: Option<String>,
-    query: Option<String>,
-    pinned_paths: Option<Vec<String>>,
-    paths: Option<Vec<String>>,
-    archived: Option<bool>,
+    request: AllDocsRequest,
 ) -> Result<Vec<AllDocsItem>, String> {
+    let AllDocsRequest {
+        limit,
+        offset,
+        folder_prefix,
+        tag,
+        person,
+        sort,
+        query,
+        pinned_paths,
+        paths,
+        archived,
+    } = request;
     let root = core.space().root_for_window(window)?;
     let limit = limit.unwrap_or(2_000).clamp(1, 5_000) as i64;
     let offset = offset.unwrap_or(0) as i64;
     let scope = NoteScope::new(archived, folder_prefix, None, tag, person)
         .matching(query)
         .limited_to(paths);
-    let pinned_paths = normalize_note_paths(pinned_paths.unwrap_or_default());
+    let pinned_paths = normalize_note_paths(pinned_paths);
     let pinned_paths_len = pinned_paths.len();
     let pinned_paths_json =
         serde_json::to_string(&pinned_paths).map_err(|error| error.to_string())?;
-    let order_template = match sort_mode.as_deref() {
-        Some("name-desc") => "COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE DESC, $table.path COLLATE NOCASE DESC, $table.id DESC",
-        Some("modified-asc") => "CASE WHEN $table.updated IS NULL OR $table.updated = '' THEN 1 ELSE 0 END, $table.updated ASC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
-        Some("modified-desc") => "CASE WHEN $table.updated IS NULL OR $table.updated = '' THEN 1 ELSE 0 END, $table.updated DESC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
-        Some("created-desc") => "CASE WHEN $table.created IS NULL OR $table.created = '' THEN 1 ELSE 0 END, $table.created DESC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
-        Some("created-asc") => "CASE WHEN $table.created IS NULL OR $table.created = '' THEN 1 ELSE 0 END, $table.created ASC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
-        Some("name-asc") => "COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
-        _ => "$table.updated DESC, $table.id DESC",
+    let order_template = match sort {
+        Some(AllDocsSort::NameDesc) => "COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE DESC, $table.path COLLATE NOCASE DESC, $table.id DESC",
+        Some(AllDocsSort::ModifiedAsc) => "CASE WHEN $table.updated IS NULL OR $table.updated = '' THEN 1 ELSE 0 END, $table.updated ASC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
+        Some(AllDocsSort::ModifiedDesc) => "CASE WHEN $table.updated IS NULL OR $table.updated = '' THEN 1 ELSE 0 END, $table.updated DESC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
+        Some(AllDocsSort::CreatedDesc) => "CASE WHEN $table.created IS NULL OR $table.created = '' THEN 1 ELSE 0 END, $table.created DESC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
+        Some(AllDocsSort::CreatedAsc) => "CASE WHEN $table.created IS NULL OR $table.created = '' THEN 1 ELSE 0 END, $table.created ASC, COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
+        Some(AllDocsSort::NameAsc) => "COALESCE(NULLIF(TRIM($table.title), ''), $table.path) COLLATE NOCASE ASC, $table.path COLLATE NOCASE ASC, $table.id ASC",
+        None => "$table.updated DESC, $table.id DESC",
     };
     let notes_order = order_template.replace("$table", "n");
     let visible_order = order_template.replace("$table", "vn");

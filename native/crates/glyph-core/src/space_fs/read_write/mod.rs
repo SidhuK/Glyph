@@ -6,4 +6,4 @@ pub mod paths;
 pub mod pdf;
 pub mod preview;
 pub mod text;
-mod trash;
+pub mod trash;

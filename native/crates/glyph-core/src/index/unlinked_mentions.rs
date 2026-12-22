@@ -500,14 +500,14 @@ fn has_word_boundary_before(text: &str, start: usize) -> bool {
     text[..start]
         .chars()
         .next_back()
-        .map_or(true, |character| !is_word_character(character))
+        .is_none_or(|character| !is_word_character(character))
 }
 
 fn has_word_boundary_after(text: &str, end: usize) -> bool {
     text[end..]
         .chars()
         .next()
-        .map_or(true, |character| !is_word_character(character))
+        .is_none_or(|character| !is_word_character(character))
 }
 
 fn is_word_character(character: char) -> bool {
@@ -534,8 +534,12 @@ fn context_for(markdown: &str, start: usize, end: usize) -> String {
         .nth(AFTER_CHARS)
         .map(|(offset, _)| end + offset)
         .unwrap_or(markdown.len());
-    let prefix = (context_start > 0).then_some("…").unwrap_or("");
-    let suffix = (context_end < markdown.len()).then_some("…").unwrap_or("");
+    let prefix = if context_start > 0 { "…" } else { "" };
+    let suffix = if context_end < markdown.len() {
+        "…"
+    } else {
+        ""
+    };
     format!(
         "{prefix}{}{suffix}",
         markdown[context_start..context_end]

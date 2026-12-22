@@ -1,4 +1,4 @@
-mod scan;
+pub mod scan;
 
 use crate::Core;
 use std::{collections::HashMap, path::Path};

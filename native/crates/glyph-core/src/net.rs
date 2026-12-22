@@ -43,9 +43,9 @@ fn is_forbidden_ip(ip: IpAddr) -> bool {
                 || v6.is_unique_local()
                 || v6.is_unspecified()
                 || v6.is_multicast()
-                || v6.to_ipv4_mapped().is_some_and(|v4| is_forbidden_v4(v4))
-                || embedded_6to4_v4(v6).is_some_and(|v4| is_forbidden_v4(v4))
-                || embedded_nat64_well_known_v4(v6).is_some_and(|v4| is_forbidden_v4(v4))
+                || v6.to_ipv4_mapped().is_some_and(is_forbidden_v4)
+                || embedded_6to4_v4(v6).is_some_and(is_forbidden_v4)
+                || embedded_nat64_well_known_v4(v6).is_some_and(is_forbidden_v4)
         }
     }
 }

@@ -83,12 +83,11 @@ fn ensure_welcome_note_for_launch(root: &Path) -> (Option<String>, bool) {
         return (None, false);
     };
     let created = !note.exists();
-    if created {
-        if crate::io_atomic::write_atomic(&note, WELCOME_NOTE_CONTENT.as_bytes()).is_err()
-            || crate::index::index_note(root, WELCOME_NOTE_PATH, WELCOME_NOTE_CONTENT).is_err()
-        {
-            return (None, false);
-        }
+    if created
+        && (crate::io_atomic::write_atomic(&note, WELCOME_NOTE_CONTENT.as_bytes()).is_err()
+            || crate::index::index_note(root, WELCOME_NOTE_PATH, WELCOME_NOTE_CONTENT).is_err())
+    {
+        return (None, false);
     }
     if crate::io_atomic::write_atomic(&marker, b"").is_err() {
         return (None, false);

@@ -95,7 +95,7 @@ fn collect_markdown_files(space_root: &Path) -> Result<Vec<(String, PathBuf)>, S
         }
     }
 
-    out.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    out.sort_by_key(|a| a.0.to_lowercase());
     Ok(out)
 }
 
@@ -207,7 +207,7 @@ pub(crate) fn index_note_with_conn(
     };
     for tag in expand_indexed_tags(&parse_all_tags(markdown))
         .into_iter()
-        .chain(people_tags.into_iter())
+        .chain(people_tags)
     {
         tx.execute(
             "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
@@ -402,7 +402,7 @@ where
         };
         for tag in expand_indexed_tags(&parse_all_tags(&markdown))
             .into_iter()
-            .chain(people_tags.into_iter())
+            .chain(people_tags)
         {
             tx.execute(
                 "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",

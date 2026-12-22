@@ -93,7 +93,7 @@ pub struct AiMessageContextItem {
     pub label: String,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum AiAssistantMode {
     Chat,

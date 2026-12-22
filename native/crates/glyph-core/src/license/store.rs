@@ -9,7 +9,7 @@ type LicenseStoreError = Box<dyn std::error::Error + Send + Sync>;
 
 pub fn license_path(core: &Core) -> Result<PathBuf, String> {
     let dir = core.config_dir();
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     Ok(dir.join(LICENSE_STORE_FILE))
 }
 

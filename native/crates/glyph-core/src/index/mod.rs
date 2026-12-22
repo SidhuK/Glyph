@@ -1,21 +1,21 @@
 pub mod calendar;
 pub mod checklists;
 pub mod commands;
-pub(crate) mod db;
-mod frontmatter;
-mod helpers;
-mod indexer;
-mod links;
-pub(crate) mod paths;
-mod properties;
-mod relationships;
-pub(crate) mod schema;
-pub(crate) mod search_advanced;
-mod search_hybrid;
-mod search_matches;
-pub(crate) mod tags;
+pub mod db;
+pub mod frontmatter;
+pub mod helpers;
+pub mod indexer;
+pub mod links;
+pub mod paths;
+pub mod properties;
+pub mod relationships;
+pub mod schema;
+pub mod search_advanced;
+pub mod search_hybrid;
+pub mod search_matches;
+pub mod tags;
 pub mod types;
-pub(crate) mod unlinked_mentions;
+pub mod unlinked_mentions;
 
 pub use db::open_db;
 #[cfg(test)]
