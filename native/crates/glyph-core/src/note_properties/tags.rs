@@ -107,6 +107,20 @@ pub fn tag_suggestions(
     matches.into_iter().take(limit).cloned().collect()
 }
 
+pub fn tag_picker_options(available: &[TagCount], query: &str, limit: usize) -> Vec<TagCount> {
+    let suggestions = tag_suggestions(available, &[], query, limit);
+    if !suggestions.is_empty() {
+        return suggestions;
+    }
+    let draft = normalize_tag_draft(query);
+    available
+        .iter()
+        .filter(|tag| tag.is_explicit && tag.tag.to_lowercase().contains(&draft))
+        .take(limit)
+        .cloned()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,6 +192,38 @@ mod tests {
             ["work", "work/today", "work/today/further", "homework"]
         );
         assert!(names("w").is_empty());
+    }
+
+    fn picker(available: &[TagCount], query: &str, limit: usize) -> Vec<String> {
+        tag_picker_options(available, query, limit)
+            .into_iter()
+            .map(|tag| tag.tag)
+            .collect()
+    }
+
+    #[test]
+    fn the_picker_leaves_virtual_tags_out() {
+        let available = [
+            tag("work", 3, true),
+            tag("work/virtual", 0, false),
+            tag("personal", 1, true),
+        ];
+        assert_eq!(picker(&available, "", usize::MAX), ["work", "personal"]);
+        assert!(picker(&available, "virtual", usize::MAX).is_empty());
+        assert_eq!(
+            picker(&available, "/work", usize::MAX),
+            ["work", "personal"]
+        );
+    }
+
+    #[test]
+    fn the_picker_keeps_every_explicit_tag_up_to_the_limit() {
+        let many: Vec<TagCount> = (0..45)
+            .map(|index| tag(&format!("tag-{index}"), 1, true))
+            .collect();
+        let names: Vec<String> = many.iter().map(|tag| tag.tag.clone()).collect();
+        assert_eq!(picker(&many, "", usize::MAX), names);
+        assert_eq!(picker(&many, "", 8).len(), 8);
     }
 
     #[test]

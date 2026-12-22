@@ -41,6 +41,7 @@ flate2 = "1"
 tar = "0.4"
 icu_collator = { version = "2.4.1", default-features = false, features = ["compiled_data"] }
 fancy-regex = "0.22.0"
+indexmap = "2.15.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-text = "20"

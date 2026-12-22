@@ -14,7 +14,7 @@ fn default_database_layout() -> String {
     "board".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseSource {
     pub kind: String,
@@ -24,14 +24,14 @@ pub struct DatabaseSource {
     pub recursive: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseNewNoteConfig {
     #[serde(default)]
     pub folder: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseViewGrouping {
     pub column_id: String,
@@ -39,7 +39,7 @@ pub struct DatabaseViewGrouping {
     pub ascending: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseColumn {
     pub id: String,
@@ -58,14 +58,14 @@ pub struct DatabaseColumn {
     pub property_kind: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseSort {
     pub column_id: String,
     pub direction: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseFilter {
     pub column_id: String,
@@ -78,7 +78,7 @@ pub struct DatabaseFilter {
     pub value_list: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseViewDefinition {
     pub id: String,
@@ -111,7 +111,7 @@ pub struct DatabaseViewDefinition {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseSchemaField {
     pub id: String,
@@ -125,7 +125,7 @@ pub struct DatabaseSchemaField {
     pub relation_database_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseDefinition {
     pub id: String,
@@ -146,7 +146,7 @@ pub struct DatabaseDefinition {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseStore {
     #[serde(default = "default_database_store_version")]
@@ -167,7 +167,7 @@ impl Default for DatabaseStore {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseSummary {
     pub id: String,
@@ -183,7 +183,7 @@ pub struct DatabaseSummary {
     pub view_count: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseCellValue {
     pub kind: String,
@@ -195,7 +195,7 @@ pub struct DatabaseCellValue {
     pub value_list: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseRow {
     pub note_path: String,
@@ -213,7 +213,7 @@ pub struct DatabaseRow {
     pub properties: BTreeMap<String, DatabaseCellValue>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabasePropertyOption {
     pub key: String,
@@ -221,7 +221,7 @@ pub struct DatabasePropertyOption {
     pub count: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseDocument {
     pub database: DatabaseDefinition,
@@ -229,7 +229,7 @@ pub struct DatabaseDocument {
     pub available_properties: Vec<DatabasePropertyOption>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseQueryResult {
     pub rows: Vec<DatabaseRow>,
@@ -238,14 +238,14 @@ pub struct DatabaseQueryResult {
     pub truncated: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabaseCreateRowResult {
     pub note_path: String,
     pub row: DatabaseRow,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct DatabasePreviewContext {
     pub created: String,

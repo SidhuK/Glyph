@@ -6,7 +6,7 @@ use crate::notes::archive::ACTIVE_NOTES;
 
 use super::types::DatabaseDefinition;
 
-const SEARCH_SOURCE_LIMIT: usize = 2_000;
+pub const SEARCH_SOURCE_LIMIT: usize = 2_000;
 
 pub(super) struct SourceIds {
     pub ids: Vec<String>,

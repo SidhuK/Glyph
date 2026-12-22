@@ -2395,6 +2395,7 @@ dependencies = [
  "hex",
  "icu_collator",
  "icu_normalizer",
+ "indexmap",
  "minisign-verify",
  "notify 6.1.1",
  "regex",
