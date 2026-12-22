@@ -405,5 +405,16 @@
 		"create": "Créer une mention",
 		"notes_one": "{{count}} note",
 		"notes_other": "{{count}} notes"
+	},
+	"find": {
+		"placeholder": "Rechercher dans la note",
+		"replacePlaceholder": "Remplacer par",
+		"previous": "Résultat précédent",
+		"next": "Résultat suivant",
+		"close": "Fermer la recherche",
+		"replace": "Remplacer",
+		"replaceAll": "Tout remplacer",
+		"notReplaced_one": "{{count}} résultat n’a pas pu être remplacé",
+		"notReplaced_other": "{{count}} résultats n’ont pas pu être remplacés"
 	}
 }

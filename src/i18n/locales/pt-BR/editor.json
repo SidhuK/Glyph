@@ -408,5 +408,16 @@
 		"create": "Criar menção",
 		"notes_one": "{{count}} nota",
 		"notes_other": "{{count}} notas"
+	},
+	"find": {
+		"placeholder": "Buscar na nota",
+		"replacePlaceholder": "Substituir por",
+		"previous": "Ocorrência anterior",
+		"next": "Próxima ocorrência",
+		"close": "Fechar busca",
+		"replace": "Substituir",
+		"replaceAll": "Substituir tudo",
+		"notReplaced_one": "Não foi possível substituir {{count}} ocorrência",
+		"notReplaced_other": "Não foi possível substituir {{count}} ocorrências"
 	}
 }

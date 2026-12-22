@@ -1,7 +1,7 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use gpui::{App, AppContext as _, Bounds, Entity, Pixels, WeakEntity, Window, px};
-use markraft_gpui::{AssetLoader, EditorView, PlacedLine, Setup, Widget};
+use markraft_gpui::{AssetLoader, EditorStyle, EditorView, PlacedLine, Setup, Widget};
 
 use super::{Frame, callouts, tasks};
 use crate::{
@@ -14,7 +14,6 @@ use crate::{
     theme::Theme,
 };
 
-const TRAILING_ROOM: Pixels = px(40.);
 const MEASURED: Pixels = px(4000.);
 const KEPT: usize = 128;
 const GUESSED_LINES: usize = 12;
@@ -63,15 +62,11 @@ impl WidgetSource for ExcerptWidgets {
     }
 }
 
-fn plain_metrics(facts: &Facts) -> Metrics {
-    let mut metrics = facts.metrics.clone();
-    metrics.mode = EditorMode::Preview;
-    metrics.settings.collapsible_headings = false;
-    metrics.settings.collapsible_lists = false;
-    metrics.settings.heading_prefixes = false;
-    metrics.column = None;
-    (metrics.left, metrics.right) = (px(0.), px(0.));
-    metrics
+fn excerpt_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
+    EditorStyle {
+        trailing: px(0.),
+        ..editor_style(theme, metrics)
+    }
 }
 
 impl Excerpt {
@@ -92,7 +87,7 @@ impl Excerpt {
                 .types(markdown::types().clone())
                 .extensions(markdown::extensions())
                 .doc(doc);
-            let mut view = EditorView::new(setup, cx).with_style(editor_style(theme, &metrics));
+            let mut view = EditorView::new(setup, cx).with_style(excerpt_style(theme, &metrics));
             view.set_presenter(Some(shared), cx);
             view.set_image_loader(Some(pictures), cx);
             view.set_read_only(true, cx);
@@ -114,7 +109,7 @@ impl Excerpt {
         }
         self.presenter.set_look(theme.clone(), metrics.clone());
         self.view.update(cx, |view, cx| {
-            view.set_style(editor_style(theme, &metrics), cx);
+            view.set_style(excerpt_style(theme, &metrics), cx);
             view.refresh_presentation(cx);
         });
         self.metrics = metrics;
@@ -138,7 +133,7 @@ impl Excerpts {
         window: &mut Window,
         cx: &mut App,
     ) -> Result<Entity<EditorView>, String> {
-        let metrics = plain_metrics(frame.facts);
+        let metrics = frame.facts.metrics.flush();
         let theme = &frame.facts.theme;
         let mut held = self.0.borrow_mut();
         if held.len() > KEPT {
@@ -168,7 +163,7 @@ impl Excerpts {
                     return;
                 };
                 let measured = excerpt.view.read(cx).content_height();
-                let height = measured.map(|height| (height - TRAILING_ROOM).max(px(0.)).ceil());
+                let height = measured.map(|height| height.ceil());
                 height.is_some() && std::mem::replace(&mut excerpt.height, height) != height
             };
             if changed {

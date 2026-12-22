@@ -9,6 +9,7 @@ use gpui::{
 use super::{ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace};
 use crate::{
     app::{self, SaveRegistration},
+    palette::{PaletteLaunch, open_palette},
     shell::{Location, NavigationEvent, ShellContext, register_file_view},
 };
 
@@ -81,7 +82,7 @@ pub fn is_behind(editor: &Entity<NoteEditor>, cx: &App) -> bool {
     })
 }
 
-fn space_of(context: &ShellContext, path: &SharedString) -> NoteSpace {
+pub fn space_of(context: &ShellContext, path: &SharedString) -> NoteSpace {
     NoteSpace::new(
         context.core.clone(),
         context.window.clone(),
@@ -110,35 +111,61 @@ impl NoteFile {
                 .update(cx, |session, cx| session.flush(cx))
                 .unwrap_or_else(|_| gpui::Task::ready(Ok(())))
         });
-        let subscriptions = vec![
-            cx.subscribe(&editor, |file, _, event, cx| file.follow(event, cx)),
-            cx.subscribe(&context.navigation, |file, _, event, cx| {
-                if let NavigationEvent::Renamed { from, to } = event
-                    && *from == file.path
-                {
-                    file.renamed(to.clone(), cx);
-                }
-            }),
-            cx.observe(&session, |file, session, cx| {
-                let dirty = session.read(cx).is_dirty();
-                let path = file.path.clone();
-                file.context.navigation.update(cx, |navigation, cx| {
-                    navigation.set_dirty(&path, dirty, cx);
-                });
-            }),
-        ];
-        Self {
+        let subscriptions =
+            vec![
+                cx.subscribe_in(&editor, window, |file, _, event, window, cx| {
+                    file.follow(event, window, cx);
+                }),
+                cx.subscribe_in(&context.navigation, window, |file, _, event, window, cx| {
+                    match event {
+                        NavigationEvent::Renamed { from, to } if *from == file.path => {
+                            file.renamed(to.clone(), cx);
+                        }
+                        NavigationEvent::JumpRequested(path) if *path == file.path => {
+                            file.jump(window, cx);
+                        }
+                        _ => {}
+                    }
+                }),
+                cx.observe(&session, |file, session, cx| {
+                    let dirty = session.read(cx).is_dirty();
+                    let path = file.path.clone();
+                    file.context.navigation.update(cx, |navigation, cx| {
+                        navigation.set_dirty(&path, dirty, cx);
+                    });
+                }),
+            ];
+        let mut file = Self {
             context,
             path,
             editor,
             _saves: saves,
             _subscriptions: subscriptions,
+        };
+        file.jump(window, cx);
+        file
+    }
+
+    fn jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let path = self.path.clone();
+        let navigation = &self.context.navigation;
+        let jump = navigation.update(cx, |navigation, _| navigation.take_jump(&path));
+        if let Some(jump) = jump {
+            self.editor
+                .update(cx, |editor, cx| editor.jump_to(jump, window, cx));
         }
     }
 
-    fn follow(&mut self, event: &NoteEvent, cx: &mut Context<Self>) {
-        if let NoteEvent::OpenNote(path) = event {
-            self.context.open(Location::File(path.clone()), cx);
+    fn follow(&mut self, event: &NoteEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            NoteEvent::OpenNote(path) => self.context.open(Location::File(path.clone()), cx),
+            NoteEvent::Search(query) => {
+                let (context, query) = (Some(self.context.clone()), query.clone());
+                window.defer(cx, move |window, cx| {
+                    open_palette(context, PaletteLaunch::Search, &query, window, cx);
+                });
+            }
+            _ => {}
         }
     }
 

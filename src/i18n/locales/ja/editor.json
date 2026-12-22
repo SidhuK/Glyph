@@ -412,5 +412,16 @@
 		"create": "メンションを作成",
 		"notes_one": "{{count}} 件のノート",
 		"notes_other": "{{count}} 件のノート"
+	},
+	"find": {
+		"placeholder": "ノート内を検索",
+		"replacePlaceholder": "置換後の文字列",
+		"previous": "前の一致",
+		"next": "次の一致",
+		"close": "検索を閉じる",
+		"replace": "置換",
+		"replaceAll": "すべて置換",
+		"notReplaced_one": "{{count}} 件を置換できませんでした",
+		"notReplaced_other": "{{count}} 件を置換できませんでした"
 	}
 }

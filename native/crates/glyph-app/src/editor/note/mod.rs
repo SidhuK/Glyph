@@ -24,7 +24,7 @@ use gpui::{
 use markraft_gpui::EditorView;
 
 use super::{
-    EditorMode, EditorSettings, SharedHost, commands::note_focused, popups::Popup,
+    EditorMode, EditorSettings, SharedHost, commands::note_focused, find::FindBar, popups::Popup,
     present::GlyphPresenter, session::NoteSession, settings::ActiveSettings, suggest::SuggestMenu,
 };
 
@@ -43,6 +43,7 @@ pub struct EditorOptions {
     pub mode: EditorMode,
     pub placeholder: Option<SharedString>,
     pub read_only: bool,
+    pub highlight: SharedString,
 }
 
 impl Default for EditorOptions {
@@ -52,6 +53,7 @@ impl Default for EditorOptions {
             mode: EditorMode::Edit,
             placeholder: None,
             read_only: false,
+            highlight: SharedString::default(),
         }
     }
 }
@@ -84,6 +86,7 @@ pub struct NoteEditor {
     pub(super) menu: Option<SuggestMenu>,
     pub(super) dismissed: Option<usize>,
     pub(super) popup: Option<Popup>,
+    pub(super) find: Option<FindBar>,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -139,6 +142,7 @@ impl NoteEditor {
             menu: None,
             dismissed: None,
             popup: None,
+            find: None,
             view_events: Vec::new(),
             _subscriptions: subscriptions,
         }

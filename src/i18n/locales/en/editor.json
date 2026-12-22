@@ -495,5 +495,16 @@
 		"create": "Create mention",
 		"notes_one": "{{count}} note",
 		"notes_other": "{{count}} notes"
+	},
+	"find": {
+		"placeholder": "Find in note",
+		"replacePlaceholder": "Replace with",
+		"previous": "Previous match",
+		"next": "Next match",
+		"close": "Close find",
+		"replace": "Replace",
+		"replaceAll": "Replace all",
+		"notReplaced_one": "{{count}} match could not be replaced",
+		"notReplaced_other": "{{count}} matches could not be replaced"
 	}
 }

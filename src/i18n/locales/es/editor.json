@@ -414,5 +414,16 @@
 		"create": "Crear mención",
 		"notes_one": "{{count}} nota",
 		"notes_other": "{{count}} notas"
+	},
+	"find": {
+		"placeholder": "Buscar en la nota",
+		"replacePlaceholder": "Reemplazar por",
+		"previous": "Coincidencia anterior",
+		"next": "Coincidencia siguiente",
+		"close": "Cerrar búsqueda",
+		"replace": "Reemplazar",
+		"replaceAll": "Reemplazar todo",
+		"notReplaced_one": "No se pudo reemplazar {{count}} coincidencia",
+		"notReplaced_other": "No se pudieron reemplazar {{count}} coincidencias"
 	}
 }

@@ -83,6 +83,8 @@ fn guard(
     }
 }
 
+const MEASURED: gpui::Pixels = px(20_000.);
+
 impl NoteEditor {
     pub(super) fn session_event(
         &mut self,
@@ -124,6 +126,7 @@ impl NoteEditor {
         }
         self.check_links(rebuilt, cx);
         self.arrived(window, cx);
+        self.search(cx);
         cx.emit(NoteEvent::ModeChanged(mode));
     }
 
@@ -163,6 +166,9 @@ impl NoteEditor {
                 cx.notify();
             }),
         ];
+        if self.options.surface.fits_content() {
+            view.update(cx, |view, cx| view.set_exact_height(Some(MEASURED), cx));
+        }
         self.view = Some(view.clone());
         if raw {
             self.presenter = None;
@@ -181,13 +187,18 @@ impl NoteEditor {
     }
 
     pub(super) fn metrics(&self, theme: &Theme, window: &Window) -> Metrics {
-        Metrics::new(
+        let metrics = Metrics::new(
             theme,
             self.settings,
             self.mode,
             window.viewport_size().width,
             window.text_system(),
-        )
+        );
+        if self.options.surface.fits_content() {
+            metrics.flush()
+        } else {
+            metrics
+        }
     }
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -196,7 +207,7 @@ impl NoteEditor {
         cx.notify();
     }
 
-    pub(super) fn apply_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::editor) fn apply_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let theme = cx.theme().clone();
         let metrics = self.metrics(&theme, window);
         let Some(view) = &self.view else {
@@ -207,6 +218,8 @@ impl NoteEditor {
         if self.shows_ribbon(cx) {
             style.bottom_overlay = px(ribbon::CLEARANCE);
         }
+        style.trailing = self.options.surface.trailing();
+        style.top_overlay = self.find_room();
         style.lead_in = self.options.surface.lead_in(height);
         style.lead_out = self.options.surface.lead_out(height);
         if let Some(raw) = &mut self.raw {

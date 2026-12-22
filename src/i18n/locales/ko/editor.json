@@ -412,5 +412,16 @@
 		"create": "멘션 만들기",
 		"notes_one": "노트 {{count}}개",
 		"notes_other": "노트 {{count}}개"
+	},
+	"find": {
+		"placeholder": "노트에서 찾기",
+		"replacePlaceholder": "바꿀 내용",
+		"previous": "이전 결과",
+		"next": "다음 결과",
+		"close": "찾기 닫기",
+		"replace": "바꾸기",
+		"replaceAll": "모두 바꾸기",
+		"notReplaced_one": "결과 {{count}}개를 바꿀 수 없습니다",
+		"notReplaced_other": "결과 {{count}}개를 바꿀 수 없습니다"
 	}
 }

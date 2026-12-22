@@ -178,6 +178,17 @@ impl Metrics {
         }
     }
 
+    pub fn flush(&self) -> Self {
+        let mut metrics = self.clone();
+        metrics.mode = EditorMode::Preview;
+        metrics.settings.collapsible_headings = false;
+        metrics.settings.collapsible_lists = false;
+        metrics.settings.heading_prefixes = false;
+        metrics.column = None;
+        (metrics.left, metrics.right) = (px(0.), px(0.));
+        metrics
+    }
+
     pub fn shows_prefixes(&self) -> bool {
         self.settings.heading_prefixes && self.mode == EditorMode::Edit && !self.narrow
     }

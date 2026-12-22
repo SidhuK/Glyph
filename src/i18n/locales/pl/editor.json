@@ -491,5 +491,16 @@
 		"create": "Utwórz wzmiankę",
 		"notes_one": "{{count}} notatka",
 		"notes_other": "{{count}} notatek"
+	},
+	"find": {
+		"placeholder": "Znajdź w notatce",
+		"replacePlaceholder": "Zamień na",
+		"previous": "Poprzednie wystąpienie",
+		"next": "Następne wystąpienie",
+		"close": "Zamknij wyszukiwanie",
+		"replace": "Zamień",
+		"replaceAll": "Zamień wszystko",
+		"notReplaced_one": "Nie udało się zamienić {{count}} wystąpienia",
+		"notReplaced_other": "Nie udało się zamienić {{count}} wystąpień"
 	}
 }

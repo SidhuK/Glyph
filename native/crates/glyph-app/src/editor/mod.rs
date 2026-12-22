@@ -2,6 +2,7 @@ mod commands;
 mod dialogs;
 mod edits;
 mod file;
+mod find;
 mod host;
 mod keys;
 mod languages;
@@ -11,6 +12,7 @@ mod note;
 mod options;
 mod popups;
 mod present;
+mod preview;
 mod raw;
 mod ribbon;
 mod session;
@@ -39,8 +41,10 @@ pub use space::NoteSpace;
 
 pub fn init(cx: &mut App) {
     keys::init(cx);
+    find::init(cx);
     commands::init(cx);
     file::init(cx);
+    preview::init(cx);
     mode_switch::init(cx);
     file::follow_settings(cx);
     cx.observe_global::<ShellSettings>(file::follow_settings)

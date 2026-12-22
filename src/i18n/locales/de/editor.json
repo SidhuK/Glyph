@@ -399,5 +399,16 @@
 		"create": "Erwähnung erstellen",
 		"notes_one": "{{count}} Notiz",
 		"notes_other": "{{count}} Notizen"
+	},
+	"find": {
+		"placeholder": "In Notiz suchen",
+		"replacePlaceholder": "Ersetzen durch",
+		"previous": "Vorheriger Treffer",
+		"next": "Nächster Treffer",
+		"close": "Suche schließen",
+		"replace": "Ersetzen",
+		"replaceAll": "Alle ersetzen",
+		"notReplaced_one": "{{count}} Treffer konnte nicht ersetzt werden",
+		"notReplaced_other": "{{count}} Treffer konnten nicht ersetzt werden"
 	}
 }
