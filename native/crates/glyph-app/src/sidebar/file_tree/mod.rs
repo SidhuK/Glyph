@@ -1,6 +1,7 @@
 mod crumbs;
 mod drag;
 mod keyboard;
+mod marks;
 mod menu;
 mod previews;
 mod rename;
