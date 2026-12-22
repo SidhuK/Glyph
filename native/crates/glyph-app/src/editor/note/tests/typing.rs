@@ -93,3 +93,18 @@ fn commands_write_the_old_syntax(cx: &mut TestAppContext) {
         assert_eq!(opened.saved(), format!("{expected}\n"), "{command:?}");
     }
 }
+
+#[gpui::test]
+fn typing_words_keeps_the_lines_around_them(cx: &mut TestAppContext) {
+    let text = "*  one\n*  two\n\nSetext\n======\n\n+  [ ] task\n";
+    let mut opened = Opened::new(text, cx);
+    for (line, typed) in [("two", " more"), ("Setext", " x"), ("task", " y")] {
+        opened.place(line);
+        opened.cx.simulate_keystrokes("end");
+        opened.cx.simulate_input(typed);
+    }
+    assert_eq!(
+        opened.saved(),
+        "*  one\n*  two more\n\nSetext x\n======\n\n+  [ ] task y\n"
+    );
+}

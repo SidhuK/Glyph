@@ -1916,30 +1916,40 @@ fn locate_text(
         return None;
     }
     let mut prefixes = Vec::with_capacity(n);
+    let mut ends = Vec::with_capacity(n);
     let mut suffix = String::new();
     for j in 0..n {
-        let line = &lines[first + j].0;
+        let (line, end) = &lines[first + j];
         let text = &texts[j];
-        let bodies: Vec<&str> = if j + 1 == n {
-            let trimmed = line.trim_end_matches([' ', '\t']);
-            let mut bodies = vec![trimmed];
-            if kind == Some(BlockKind::Heading) {
-                let hashes = trimmed.trim_end_matches('#');
-                if hashes.len() < trimmed.len() && hashes.ends_with([' ', '\t']) {
-                    bodies.insert(0, hashes.trim_end_matches([' ', '\t']));
-                }
-            }
-            bodies
-        } else {
-            vec![line.as_str()]
+        // Spaces typed at the end of a line stand in its text until the next
+        // word joins them to it, and the file holds them.
+        let typed = text.len() - text.trim_end_matches([' ', '\t']).len();
+        let with_typed = |body: &str| {
+            let room =
+                line[body.len()..].len() - line[body.len()..].trim_start_matches([' ', '\t']).len();
+            &line[..body.len() + typed.min(room)]
         };
+        let trimmed = line.trim_end_matches([' ', '\t']);
+        let mut bodies = vec![with_typed(trimmed)];
+        if j + 1 < n {
+            bodies.insert(0, line.as_str());
+        } else if kind == Some(BlockKind::Heading) {
+            let hashes = trimmed.trim_end_matches('#');
+            if hashes.len() < trimmed.len() && hashes.ends_with([' ', '\t']) {
+                bodies.insert(0, with_typed(hashes.trim_end_matches([' ', '\t'])));
+            }
+        }
         let body = bodies.into_iter().find(|body| {
             body.ends_with(text.as_str())
                 && (j == 0 || body[..body.len() - text.len()].chars().all(is_prefix_char))
         })?;
         prefixes.push(body[..body.len() - text.len()].to_owned());
+        let rest = &line[body.len()..];
         if j + 1 == n {
-            suffix = line[body.len()..].to_owned();
+            suffix = rest.to_owned();
+            ends.push(end.clone());
+        } else {
+            ends.push(format!("{rest}{end}"));
         }
     }
     let base = prefixes[0].clone();
@@ -1947,10 +1957,7 @@ fn locate_text(
         first,
         count: n,
         prefixes,
-        ends: lines[first..first + n]
-            .iter()
-            .map(|(_, end)| end.clone())
-            .collect(),
+        ends,
         suffix,
         base,
         close: None,

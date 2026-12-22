@@ -91,4 +91,5 @@ pub const NOTES: &[(&str, &str)] = &[
         "trailing spaces",
         "one   \ntwo \n\n   three\n \t \nfour\t\n",
     ),
+    ("a space before a line break", "one \ntwo\n\n*  a \n   b\n"),
 ];
