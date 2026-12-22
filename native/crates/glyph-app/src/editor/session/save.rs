@@ -1,7 +1,10 @@
+use futures::FutureExt as _;
 use gpui::{AppContext as _, Context, Task};
 
 use super::{AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent, closing};
 use crate::editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome};
+
+const CHANGED_ON_DISK: &str = "the note changed on disk";
 
 pub(super) enum Written {
     Saved(StoredText),
@@ -58,11 +61,12 @@ impl NoteSession {
         let host = self.host.clone();
         let expected = (!std::mem::take(&mut self.forced)).then_some(self.saved.version);
         let work = cx.background_spawn(async move { write(&host, text, expected) });
-        self.saving = Some(cx.spawn(async move |this, cx| {
+        let saving = cx.spawn(async move |this, cx| {
             let result = work.await;
             this.update(cx, |session, cx| session.wrote(result, cx))
                 .ok();
-        }));
+        });
+        self.saving = Some(saving.shared());
     }
 
     fn wrote(&mut self, result: HostResult<Written>, cx: &mut Context<Self>) {
@@ -100,12 +104,30 @@ impl NoteSession {
         self.save(cx);
     }
 
-    pub fn flush(&mut self, cx: &mut Context<Self>) -> Task<()> {
-        self.save(cx);
-        match self.saving.take() {
-            Some(saving) => cx.spawn(async move |_, _| saving.await),
-            None => Task::ready(()),
+    pub fn flush(&mut self, cx: &mut Context<Self>) -> Task<Result<(), String>> {
+        if self.state == SaveState::Conflict {
+            return Task::ready(Err(CHANGED_ON_DISK.into()));
         }
+        self.save(cx);
+        let saving = self.saving.clone();
+        cx.spawn(async move |this, cx| {
+            if let Some(saving) = saving {
+                saving.await;
+            }
+            let state = this.read_with(cx, |session, _| session.state.clone());
+            match state {
+                Ok(SaveState::Failed(error)) => Err(error),
+                Ok(SaveState::Conflict) => Err(CHANGED_ON_DISK.into()),
+                Ok(SaveState::Unsaved) => {
+                    let again = this.update(cx, |session, cx| session.flush(cx));
+                    match again {
+                        Ok(again) => again.await,
+                        Err(_) => Ok(()),
+                    }
+                }
+                _ => Ok(()),
+            }
+        })
     }
 
     pub(super) fn unsaved_text(&self) -> Option<String> {

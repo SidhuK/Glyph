@@ -97,6 +97,7 @@ fn link(frame: &Frame<'_>, target: &str) -> AnyElement {
         )
         .child(
             Icon::new(IconName::WikiLinkArrowIcon)
+                .stroke(1.75)
                 .size(text * 0.72)
                 .color(fade(ink, 58.)),
         )

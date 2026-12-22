@@ -62,7 +62,7 @@ Queue `SpaceChanged` in `space_changes::SpaceChangeQueue`, wait `SPACE_CHANGE_BA
 ## Areas
 
 ### Spaces and startup
-- Commands: `initial_space_resolve` (settings, last space, file tree), `space_open`, `space_create`, `space_close`, `space_get_current`, `space_get_current_info`, `registered_spaces_list`, `registered_space_set_current`, `registered_space_remove`.
+- Commands: `initial_space_resolve` (settings, last space, file tree), `space_enter` (the same for a chosen folder, which becomes the current space), `space_open`, `space_create`, `space_close`, `space_get_current`, `space_get_current_info`, `registered_spaces_list`, `registered_space_set_current`, `registered_space_remove`.
 - Window sizes: `window_geometry_load`, `window_geometry_save`. Panel widths, recent icons and last database views: `interface_state_load`, `interface_state_update`.
 
 ### Files

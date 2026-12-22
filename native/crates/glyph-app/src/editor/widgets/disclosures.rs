@@ -57,7 +57,12 @@ impl Toggle {
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(move |_, window, cx| act(window, cx))
-            .child(Icon::new(IconName::DisclosureIcon).size(CHEVRON).turn(turn))
+            .child(
+                Icon::new(IconName::DisclosureIcon)
+                    .size(CHEVRON)
+                    .stroke(1.35)
+                    .turn(turn),
+            )
             .hinted(self.label)
             .into_any_element()
     }

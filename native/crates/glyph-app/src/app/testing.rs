@@ -1,0 +1,48 @@
+use std::path::{Path, PathBuf};
+
+use glyph_core::{AppInfo, Core, CoreConfig, api::AppSettings, settings::SettingsScope};
+use gpui::TestAppContext;
+use tempfile::TempDir;
+
+use super::Preferences;
+
+const WELCOMED: &str = ".glyph/Glyph/onboarding-note-v2.json";
+
+pub struct TestApp {
+    pub core: Core,
+    folder: TempDir,
+}
+
+impl TestApp {
+    pub fn start(cx: &mut TestAppContext) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let info = AppInfo {
+            name: "Glyph".into(),
+            version: "0.0.0".into(),
+            identifier: "com.example.glyph".into(),
+        };
+        let core = Core::new(CoreConfig::in_dir(info, folder.path())).unwrap();
+        let settings: AppSettings = glyph_core::api::settings_load(&core, &SettingsScope::Global);
+        let preferences = Preferences::new(settings, &Default::default());
+        cx.update(|cx| super::init(core.clone(), preferences, cx))
+            .unwrap();
+        cx.run_until_parked();
+        Self { core, folder }
+    }
+
+    pub fn space(&self, files: &[(&str, &str)]) -> PathBuf {
+        let space = self.folder.path().join("space");
+        std::fs::create_dir_all(&space).unwrap();
+        let space = space.canonicalize().unwrap();
+        write(&space.join(WELCOMED), "");
+        for (path, text) in files {
+            write(&space.join(path), text);
+        }
+        space
+    }
+}
+
+pub fn write(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}

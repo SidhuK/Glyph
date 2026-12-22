@@ -1,50 +1,30 @@
-use std::{collections::HashMap, path::Path};
-
 use gpui::{
-    App, Context, Entity, FocusHandle, Focusable, Global, IntoElement, Render, Subscription,
-    WeakEntity, Window, WindowId, div, prelude::*, px,
+    App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, Subscription, Window, div,
+    prelude::*, px,
 };
 
 use super::{
-    Location, Navigation, NavigationEvent, PanelId, ShellContext, ShellLayout, ShellSettings,
-    layout::SIDEBAR, slots::ViewCache,
+    PanelId, ShellContext, ShellLayout, ShellSettings,
+    indexing_notice::IndexingNotice,
+    layout::SIDEBAR,
+    layout_store::save_layout,
+    open_shells::{remember_shell, remember_space},
+    open_space::OpenSpace,
+    slots::{ViewCache, ViewKey},
 };
 use crate::{
+    app::follow_geometry,
     commands::SPACE_CONTEXT,
-    sidebar::{Sidebar, SidebarState, sidebar_without_space},
+    sidebar::sidebar_without_space,
     theme::{
         ActiveTheme as _,
         color::fade,
         motion::{Curve, SPRING_SNAPPY},
     },
-    ui::{ResizeHandle, ResizesPanes as _, animate, report_error},
+    ui::{ResizeHandle, ResizesPanes as _, animate},
 };
 
 const SIDEBAR_HANDLE: &str = "sidebar-resize";
-
-#[derive(Default)]
-struct OpenShells(HashMap<WindowId, WeakEntity<Shell>>);
-
-impl Global for OpenShells {}
-
-pub(super) fn init(cx: &mut App) {
-    cx.set_global(OpenShells::default());
-    cx.on_window_closed(|cx, id| {
-        cx.global_mut::<OpenShells>().0.remove(&id);
-    })
-    .detach();
-}
-
-pub fn shell_in(window: &Window, cx: &App) -> Option<Entity<Shell>> {
-    let shells = cx.global::<OpenShells>();
-    shells.0.get(&window.window_handle().window_id())?.upgrade()
-}
-
-struct OpenSpace {
-    context: ShellContext,
-    sidebar: Entity<Sidebar>,
-    _navigation: Subscription,
-}
 
 pub struct Shell {
     focus: FocusHandle,
@@ -52,10 +32,10 @@ pub struct Shell {
     space: Option<OpenSpace>,
     opening: bool,
     pub(super) list: ViewCache<()>,
-    pub(super) locations: ViewCache<Location>,
+    pub(super) locations: ViewCache<ViewKey>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 2],
+    _changes: [Subscription; 3],
 }
 
 impl Focusable for Shell {
@@ -66,9 +46,7 @@ impl Focusable for Shell {
 
 impl Shell {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let id = window.window_handle().window_id();
-        let shell = cx.weak_entity();
-        cx.global_mut::<OpenShells>().0.insert(id, shell);
+        remember_shell(window, cx.weak_entity(), cx);
         let sizes = ShellSettings::get(cx).layout;
         let layout = cx.new(|_| ShellLayout::new(sizes));
         let focus = cx.focus_handle();
@@ -80,6 +58,10 @@ impl Shell {
                 cx.observe_window_bounds(window, |shell, window, cx| {
                     let layout = shell.layout.clone();
                     layout.update(cx, |layout, cx| layout.follow_window(window, cx));
+                    follow_geometry(window, cx);
+                }),
+                cx.subscribe(&layout, |_, layout, _, cx| {
+                    save_layout(layout.read(cx).sizes(), cx);
                 }),
             ],
             layout,
@@ -105,44 +87,24 @@ impl Shell {
         cx.notify();
     }
 
-    pub fn open_space(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
-        let path = match path.canonicalize() {
-            Ok(path) => path,
-            Err(error) => {
-                return cx.defer_in(window, move |_, window, cx| {
-                    report_error("Could not open the folder", &error, window, cx);
-                });
-            }
-        };
-        self.reset_views();
+    pub(super) fn is_opening(&self) -> bool {
+        self.opening
+    }
+
+    pub(super) fn set_space(
+        &mut self,
+        space: OpenSpace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        remember_space(window, Some(space.context.space.clone()), cx);
+        self.space = Some(space);
         self.show_sidebar(true, cx);
-        let navigation = cx.new(|_| Navigation::default());
-        let subscription = cx.subscribe(&navigation, |shell, navigation, event, cx| {
-            let NavigationEvent::Moved(location) = event;
-            let current = location.clone();
-            shell.locations.retain(|location| match location {
-                Location::Section(_) => true,
-                Location::File(_) => Some(location) == current.as_ref(),
-            });
-            debug_assert_eq!(navigation.read(cx).current(), current.as_ref());
-            cx.notify();
-        });
-        let context = ShellContext {
-            space: path.to_string_lossy().into_owned().into(),
-            navigation,
-            layout: self.layout.clone(),
-            sidebar: cx.new(|_| SidebarState::default()),
-        };
-        let sidebar = cx.new(|cx| Sidebar::new(context.clone(), cx));
-        self.space = Some(OpenSpace {
-            context,
-            sidebar,
-            _navigation: subscription,
-        });
         cx.notify();
     }
 
-    pub fn close_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn clear_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        remember_space(window, None, cx);
         self.space = None;
         self.reset_views();
         window.focus(&self.focus, cx);
@@ -154,7 +116,7 @@ impl Shell {
             .update(cx, |layout, cx| layout.set_sidebar_collapsed(!shown, cx));
     }
 
-    fn reset_views(&mut self) {
+    pub(super) fn reset_views(&mut self) {
         self.list = ViewCache::default();
         self.locations = ViewCache::default();
         self.panels = ViewCache::default();
@@ -227,6 +189,13 @@ impl Render for Shell {
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
         let actions = self.render_window_actions(collapsed, cx);
+        let zen = ShellSettings::get(cx).zen;
+        let indexing = self.space.as_ref().filter(|_| !zen).and_then(|space| {
+            let indexing = space.indexing.read(cx);
+            indexing.is_running().then(|| IndexingNotice {
+                progress: indexing.progress().cloned(),
+            })
+        });
         let theme = cx.theme();
         let (layout, reset) = (self.layout.clone(), self.layout.clone());
         div()
@@ -262,5 +231,6 @@ impl Render for Shell {
             })
             .child(main)
             .child(actions)
+            .children(indexing)
     }
 }

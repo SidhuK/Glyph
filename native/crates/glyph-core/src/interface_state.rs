@@ -20,6 +20,13 @@ pub struct WindowFrame {
     pub height: f64,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanelWidths {
+    pub sidebar: f64,
+    pub right_panel: f64,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InterfaceState {
@@ -32,6 +39,8 @@ pub struct InterfaceState {
     pub recent_icon_ids: Vec<String>,
     #[serde(default)]
     pub window_frames: IndexMap<String, WindowFrame>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_widths: Option<PanelWidths>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -44,6 +53,7 @@ impl Default for InterfaceState {
             selected_view_ids: IndexMap::new(),
             recent_icon_ids: Vec::new(),
             window_frames: IndexMap::new(),
+            panel_widths: None,
             other: Map::new(),
         }
     }
@@ -147,12 +157,17 @@ mod tests {
         interface_state_update(&core, |state| {
             state.remember_icon("i10");
             state.select_view("db", Some("board"));
+            state.panel_widths = Some(PanelWidths {
+                sidebar: 300.0,
+                right_panel: 340.0,
+            });
         })
         .unwrap();
         let state = interface_state_load(&core).unwrap();
         assert_eq!(state.recent_icon_ids.len(), MAX_RECENT_ICONS);
         assert_eq!(state.recent_icon_ids[..2], ["i10", "i19"]);
         assert_eq!(state.selected_view_ids["db"], "board");
+        assert_eq!(state.panel_widths.unwrap().sidebar, 300.0);
     }
 
     #[test]

@@ -239,7 +239,10 @@ impl InlineRules<'_> {
             color: Some(ink),
             underline: Some(fade(colors.text_tertiary, share)),
             icon: Some((IconName::WikiLinkFileIcon.path(), colors.text_tertiary)),
-            suffix: Some((IconName::WikiLinkArrowIcon.path(), fade(ink, 58.))),
+            suffix: Some((
+                IconName::WikiLinkArrowIcon.path_with_stroke(1.75),
+                fade(ink, 58.),
+            )),
             icon_size: self.theme.scale.icon.sm,
             suffix_size: size * 0.72,
             gap: px(2.),

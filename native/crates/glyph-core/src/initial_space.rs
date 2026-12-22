@@ -5,10 +5,10 @@ use crate::file_tree_appearance::commands::file_tree_appearance_list;
 use crate::file_tree_appearance::types::FileTreeAppearance;
 use crate::pinned_files::commands::pinned_files_list;
 use crate::settings::{
-    people_mentions_as_tags_sync, settings_load, settings_load_for_window, AppSettings,
-    SettingsScope,
+    people_mentions_as_tags_sync, registered_space_set_current, settings_load,
+    settings_load_for_window, AppSettings, SettingsScope,
 };
-use crate::space::commands::{space_get_current_info, space_open};
+use crate::space::commands::{space_create, space_get_current_info, space_open};
 use crate::space::helpers::SpaceInfo;
 use crate::space_fs::list::space_list_dir;
 use crate::space_fs::types::FsEntry;
@@ -55,34 +55,59 @@ fn open_saved_space(core: &Core, window: &str) -> Result<Option<SpaceInfo>, Stri
         .transpose()
 }
 
+fn opened_space(core: &Core, window: &str, info: SpaceInfo, settings: &AppSettings) -> OpenedSpace {
+    OpenedSpace {
+        file_tree: load_file_tree(core, window),
+        session: if info.welcome_note_path.is_some() {
+            Ok(None)
+        } else {
+            restorable_workspace_session(core, window, &info.root, settings.ui.resume_last_session)
+        },
+        info,
+    }
+}
+
 pub fn initial_space_resolve(core: &Core, window: &str) -> InitialSpace {
     people_mentions_as_tags_sync(core);
     let opened = open_saved_space(core, window);
     let settings = settings_load_for_window(core, window);
-    let space = opened.map(|info| {
-        info.map(|info| OpenedSpace {
-            file_tree: load_file_tree(core, window),
-            session: if info.welcome_note_path.is_some() {
-                Ok(None)
-            } else {
-                restorable_workspace_session(
-                    core,
-                    window,
-                    &info.root,
-                    settings.ui.resume_last_session,
-                )
-            },
-            info,
-        })
-    });
+    let space = opened.map(|info| info.map(|info| opened_space(core, window, info, &settings)));
     InitialSpace { settings, space }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpaceEntry {
+    Open,
+    Create,
+}
+
+#[derive(Clone, Debug)]
+pub struct EnteredSpace {
+    pub settings: AppSettings,
+    pub space: OpenedSpace,
+}
+
+pub fn space_enter(
+    core: &Core,
+    window: &str,
+    path: &str,
+    entry: SpaceEntry,
+) -> Result<EnteredSpace, String> {
+    let info = match entry {
+        SpaceEntry::Open => space_open(core, window, path.to_string())?,
+        SpaceEntry::Create => space_create(core, window, path.to_string())?,
+    };
+    registered_space_set_current(core, &info.root)?;
+    let settings = settings_load_for_window(core, window);
+    let space = opened_space(core, window, info, &settings);
+    Ok(EnteredSpace { settings, space })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::index::people_mentions_as_tags_test_lock;
-    use crate::settings::registered_space_set_current;
+    use crate::settings::registered_spaces_list;
     use crate::test_support::TestCore;
 
     #[test]
@@ -116,5 +141,17 @@ mod tests {
         let core = TestCore::new();
         registered_space_set_current(&core, "/missing/space").unwrap();
         assert!(initial_space_resolve(&core, "main").space.is_err());
+    }
+
+    #[test]
+    fn entering_a_space_registers_it_as_the_current_one() {
+        let _lock = people_mentions_as_tags_test_lock();
+        let core = TestCore::new();
+        let path = core.dir.join("fresh").to_string_lossy().to_string();
+        let entered = space_enter(&core, "main", &path, SpaceEntry::Create).unwrap();
+        let root = entered.space.info.root;
+        assert_eq!(registered_spaces_list(&core), [root.clone()]);
+        assert_eq!(entered.settings.current_space_path, Some(root));
+        assert!(space_enter(&core, "main", "/missing/space", SpaceEntry::Open).is_err());
     }
 }

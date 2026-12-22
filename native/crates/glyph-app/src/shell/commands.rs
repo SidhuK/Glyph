@@ -1,16 +1,16 @@
 use std::path::Path;
 
+use glyph_core::api::SpaceEntry;
 use gpui::{App, Entity, Window};
 
 use super::{Location, Section, Shell, choose_space, open_space, shell_in};
 use crate::commands::{Command, OpenSpaceAt, register, register_when};
 
-const SECTIONS: [(Command, Section); 5] = [
+const SECTIONS: [(Command, Section); 4] = [
     (Command::OpenAgent, Section::Agent),
     (Command::OpenAllDocs, Section::AllNotes),
     (Command::OpenDatabases, Section::Databases),
     (Command::OpenTasks, Section::Tasks),
-    (Command::OpenLocalConnections, Section::Connections),
 ];
 
 const LINKS: [(Command, &str); 7] = [
@@ -27,10 +27,14 @@ const LINKS: [(Command, &str); 7] = [
 ];
 
 pub(super) fn init(cx: &mut App) {
-    register(Command::OpenSpace, cx, choose_space);
-    register(Command::CreateSpace, cx, choose_space);
+    register(Command::OpenSpace, cx, |window, cx| {
+        choose_space(SpaceEntry::Open, window, cx);
+    });
+    register(Command::CreateSpace, cx, |window, cx| {
+        choose_space(SpaceEntry::Create, window, cx);
+    });
     in_space(Command::CloseSpace, cx, |shell, window, cx| {
-        shell.update(cx, |shell, cx| shell.close_space(window, cx));
+        shell.update(cx, |shell, cx| shell.leave_space(window, cx));
     });
     in_space(Command::RevealSpace, cx, |shell, _, cx| {
         if let Some(context) = shell.read(cx).context() {

@@ -43,6 +43,7 @@ sys-locale = "0.3"
 tracing = "0.1"
 
 [dev-dependencies]
+tempfile = "3"
 gpui = { workspace = true, features = ["test-support"] }
 
 [build-dependencies]

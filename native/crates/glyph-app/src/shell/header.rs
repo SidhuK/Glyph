@@ -30,7 +30,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let location = context.navigation.read(cx).current().cloned();
+        let location = context.navigation.read(cx).current();
         let title = match &location {
             Some(Location::File(path)) => {
                 Some(self.render_breadcrumbs(path, cx).into_any_element())
@@ -114,14 +114,14 @@ impl Shell {
                 "←",
                 t!("tabs.goBack"),
                 Command::GoBackNote,
-                navigation.can_go_back(),
+                navigation.tabs().can_go_back(),
             ))
             .child(button(
                 "go-forward",
                 "→",
                 t!("tabs.goForward"),
                 Command::GoForwardNote,
-                navigation.can_go_forward(),
+                navigation.tabs().can_go_forward(),
             ))
     }
 

@@ -5,7 +5,9 @@ use glyph_core::{
 };
 use gpui::SharedString;
 
-use super::{DocumentHost, HostEvent, HostEvents, HostResult, StoredText, Version, WriteOutcome};
+use super::{
+    DiskHost, DocumentHost, HostEvent, HostEvents, HostResult, StoredText, Version, WriteOutcome,
+};
 use crate::editor::space::NoteSpace;
 
 const CONFLICT: &str = "conflict:";
@@ -17,6 +19,10 @@ pub struct CoreHost {
 impl CoreHost {
     pub fn new(space: NoteSpace) -> Self {
         Self { space }
+    }
+
+    fn disk(&self) -> DiskHost {
+        DiskHost::new(self.space.absolute())
     }
 }
 
@@ -92,6 +98,9 @@ impl DocumentHost for CoreHost {
 
     fn write(&self, text: &str, expected: Option<Version>) -> HostResult<WriteOutcome> {
         let space = &self.space;
+        if !space.is_open() {
+            return self.disk().write(text, expected);
+        }
         let written = space_write_text(
             space.core(),
             space.window(),
@@ -107,6 +116,9 @@ impl DocumentHost for CoreHost {
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {
+        if !self.space.is_open() {
+            return self.disk().keep_copy(text);
+        }
         free_copy(&self.space, text)
     }
 

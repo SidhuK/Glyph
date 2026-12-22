@@ -1,8 +1,17 @@
+use glyph_core::{
+    rel_path::is_same_or_inside,
+    space_changes::PathChange,
+    workspace::{
+        ACTIVITY_TIMELINE_TAB_ID, AGENT_VIEW_TAB_ID, ARCHIVE_TAB_ID, INBOX_TAB_ID,
+        RestorableSession, SPACE_CONNECTIONS_TAB_ID, TabContent, WorkspaceTabs,
+    },
+};
 use gpui::{Context, EventEmitter, SharedString};
 
 use crate::t;
 
-const HISTORY_LIMIT: usize = 100;
+const DATABASES_TAB_ID: &str = "__glyph_databases__";
+const TASKS_TAB_ID: &str = "__glyph_tasks__";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Section {
@@ -22,6 +31,16 @@ pub enum Location {
 }
 
 impl Section {
+    pub const ALL: [Self; 7] = [
+        Self::Agent,
+        Self::Inbox,
+        Self::Archive,
+        Self::AllNotes,
+        Self::Databases,
+        Self::Tasks,
+        Self::Connections,
+    ];
+
     pub fn title(self) -> SharedString {
         match self {
             Self::Agent => t!("sidebar.agent"),
@@ -33,76 +52,162 @@ impl Section {
             Self::Connections => t!("sidebar.connections"),
         }
     }
+
+    pub const fn tab_id(self) -> &'static str {
+        match self {
+            Self::Agent => AGENT_VIEW_TAB_ID,
+            Self::Inbox => INBOX_TAB_ID,
+            Self::Archive => ARCHIVE_TAB_ID,
+            Self::AllNotes => ACTIVITY_TIMELINE_TAB_ID,
+            Self::Databases => DATABASES_TAB_ID,
+            Self::Tasks => TASKS_TAB_ID,
+            Self::Connections => SPACE_CONNECTIONS_TAB_ID,
+        }
+    }
+
+    pub fn from_tab_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|section| section.tab_id() == id)
+    }
+}
+
+impl Location {
+    pub fn of(content: &TabContent) -> Option<Self> {
+        match content {
+            TabContent::Blank => None,
+            TabContent::File(path) => Some(Self::File(path.clone().into())),
+            TabContent::Special(id) => Section::from_tab_id(id).map(Self::Section),
+        }
+    }
+
+    pub fn file(&self) -> Option<&SharedString> {
+        match self {
+            Self::File(path) => Some(path),
+            Self::Section(_) => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NavigationEvent {
     Moved(Option<Location>),
+    Opened(SharedString),
+    Renamed {
+        from: SharedString,
+        to: SharedString,
+    },
+    TabsChanged,
 }
 
 #[derive(Default)]
 pub struct Navigation {
-    current: Option<Location>,
-    back: Vec<Location>,
-    forward: Vec<Location>,
+    tabs: WorkspaceTabs,
 }
 
 impl EventEmitter<NavigationEvent> for Navigation {}
 
 impl Navigation {
-    pub fn current(&self) -> Option<&Location> {
-        self.current.as_ref()
+    pub fn tabs(&self) -> &WorkspaceTabs {
+        &self.tabs
+    }
+
+    pub(super) fn restore(&mut self, session: &RestorableSession) {
+        self.tabs.restore(session);
+    }
+
+    pub fn current(&self) -> Option<Location> {
+        self.tabs
+            .active_tab()
+            .and_then(|tab| Location::of(&tab.content))
     }
 
     pub fn is_at(&self, section: Section) -> bool {
-        self.current == Some(Location::Section(section))
+        self.current() == Some(Location::Section(section))
     }
 
-    pub fn can_go_back(&self) -> bool {
-        !self.back.is_empty()
+    pub fn is_open(&self, location: &Location) -> bool {
+        let tabs = self.tabs.tabs().iter();
+        tabs.filter_map(|tab| Location::of(&tab.content))
+            .any(|open| open == *location)
     }
 
-    pub fn can_go_forward(&self) -> bool {
-        !self.forward.is_empty()
-    }
-
-    fn moved(&self, cx: &mut Context<Self>) {
-        cx.emit(NavigationEvent::Moved(self.current.clone()));
+    pub fn change<T>(
+        &mut self,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut WorkspaceTabs) -> T,
+    ) -> T {
+        let (before, revision) = (self.current(), self.tabs.revision());
+        let result = change(&mut self.tabs);
+        if let Some(path) = self.tabs.take_opened_file() {
+            cx.emit(NavigationEvent::Opened(path.into()));
+        }
+        let current = self.current();
+        if current != before {
+            cx.emit(NavigationEvent::Moved(current));
+        }
+        if self.tabs.revision() != revision {
+            cx.emit(NavigationEvent::TabsChanged);
+        }
         cx.notify();
+        result
     }
 
     pub fn open(&mut self, location: Location, cx: &mut Context<Self>) {
-        if self.current.as_ref() == Some(&location) {
-            return;
+        self.change(cx, |tabs| match location {
+            Location::File(path) => {
+                tabs.open_file(&path);
+            }
+            Location::Section(section) => tabs.open_special(section.tab_id()),
+        });
+    }
+
+    pub fn open_in_new_tab(&mut self, location: Location, cx: &mut Context<Self>) {
+        let is_open = self.is_open(&location);
+        if !is_open {
+            self.change(cx, WorkspaceTabs::open_blank);
         }
-        if let Some(previous) = self.current.replace(location) {
-            self.back.push(previous);
-            let surplus = self.back.len().saturating_sub(HISTORY_LIMIT);
-            self.back.drain(..surplus);
+        self.open(location, cx);
+    }
+
+    pub fn set_dirty(&mut self, path: &str, dirty: bool, cx: &mut Context<Self>) {
+        if self.tabs.is_dirty(path) != dirty {
+            self.tabs.set_dirty(path, dirty);
+            cx.notify();
         }
-        self.forward.clear();
-        self.moved(cx);
     }
 
     pub fn go_back(&mut self, cx: &mut Context<Self>) {
-        if let Some(location) = self.back.pop() {
-            self.forward.extend(self.current.replace(location));
-            self.moved(cx);
-        }
+        self.change(cx, WorkspaceTabs::go_back);
     }
 
     pub fn go_forward(&mut self, cx: &mut Context<Self>) {
-        if let Some(location) = self.forward.pop() {
-            self.back.extend(self.current.replace(location));
-            self.moved(cx);
-        }
+        self.change(cx, WorkspaceTabs::go_forward);
     }
 
-    pub fn close(&mut self, cx: &mut Context<Self>) {
-        if self.current.take().is_some() {
-            self.back.clear();
-            self.forward.clear();
-            self.moved(cx);
+    pub fn follow(&mut self, path_change: &PathChange, cx: &mut Context<Self>) {
+        match path_change {
+            PathChange::Remove { path, recursive } => {
+                self.change(cx, |tabs| tabs.remove_path(path, *recursive));
+            }
+            PathChange::Rename {
+                from,
+                to,
+                recursive,
+            } => {
+                let open = self.tabs.tabs().iter();
+                let moved: Vec<String> = open
+                    .filter_map(|tab| tab.content.file_path())
+                    .filter(|path| *path == from || (*recursive && is_same_or_inside(path, from)))
+                    .map(str::to_owned)
+                    .collect();
+                for old in moved {
+                    let new = format!("{to}{}", &old[from.len()..]);
+                    cx.emit(NavigationEvent::Renamed {
+                        from: old.into(),
+                        to: new.into(),
+                    });
+                }
+                self.change(cx, |tabs| tabs.rename_path(from, to, *recursive));
+            }
         }
     }
 }
@@ -113,24 +218,52 @@ mod tests {
 
     use super::*;
 
+    fn file(name: &'static str) -> Location {
+        Location::File(name.into())
+    }
+
     #[gpui::test]
-    fn history_follows_opened_places(cx: &mut TestAppContext) {
+    fn sections_and_files_share_the_tabs(cx: &mut TestAppContext) {
         let navigation = cx.new(|_| Navigation::default());
-        let file = |name: &'static str| Location::File(name.into());
         navigation.update(cx, |navigation, cx| {
             navigation.open(file("a.md"), cx);
-            navigation.open(Location::Section(Section::Tasks), cx);
-            navigation.open(Location::Section(Section::Tasks), cx);
-            navigation.go_back(cx);
-            assert_eq!(navigation.current(), Some(&file("a.md")));
-            assert!(!navigation.can_go_back());
-            navigation.go_forward(cx);
-            assert!(navigation.is_at(Section::Tasks));
-            navigation.go_back(cx);
             navigation.open(file("b.md"), cx);
-            assert!(!navigation.can_go_forward());
-            navigation.close(cx);
-            assert_eq!(navigation.current(), None);
+            navigation.go_back(cx);
+            assert_eq!(navigation.current(), Some(file("a.md")));
+            navigation.go_forward(cx);
+            assert_eq!(navigation.current(), Some(file("b.md")));
+            navigation.open_in_new_tab(Location::Section(Section::Tasks), cx);
+            assert!(navigation.is_at(Section::Tasks));
+            assert!(navigation.is_open(&file("b.md")));
+            assert_eq!(navigation.tabs().tabs().len(), 2);
         });
+    }
+
+    #[gpui::test]
+    fn open_files_follow_a_renamed_folder(cx: &mut TestAppContext) {
+        let navigation = cx.new(|_| Navigation::default());
+        let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = events.clone();
+        cx.update(|cx| {
+            cx.subscribe(&navigation, move |_, event: &NavigationEvent, _| {
+                seen.borrow_mut().push(event.clone());
+            })
+            .detach();
+        });
+        navigation.update(cx, |navigation, cx| {
+            navigation.open(file("Old/a.md"), cx);
+            let change = PathChange::Rename {
+                from: "Old".into(),
+                to: "New".into(),
+                recursive: true,
+            };
+            navigation.follow(&change, cx);
+            assert_eq!(navigation.current(), Some(file("New/a.md")));
+        });
+        let renamed = NavigationEvent::Renamed {
+            from: "Old/a.md".into(),
+            to: "New/a.md".into(),
+        };
+        assert!(events.borrow().contains(&renamed));
     }
 }

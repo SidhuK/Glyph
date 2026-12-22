@@ -7,6 +7,7 @@ mod tests;
 
 use std::time::Duration;
 
+use futures::future::Shared;
 use gpui::{Context, EventEmitter, Task};
 use markraft_core::{Node, Transaction};
 
@@ -32,10 +33,10 @@ pub struct NoteSession {
     changed_since_save: bool,
     forced: bool,
     autosave: Option<Task<()>>,
-    saving: Option<Task<()>>,
+    saving: Option<Shared<Task<()>>>,
     loading: Option<Task<()>>,
     reloading: Option<Task<()>>,
-    _events: Option<Task<()>>,
+    listening: Option<Task<()>>,
 }
 
 impl EventEmitter<SessionEvent> for NoteSession {}
@@ -58,7 +59,7 @@ impl NoteSession {
             saving: None,
             loading: None,
             reloading: None,
-            _events: host.events().map(|events| Self::listen(events, cx)),
+            listening: host.events().map(|events| Self::listen(events, cx)),
             host,
         };
         session.load(cx);
@@ -73,6 +74,12 @@ impl NoteSession {
 
     pub fn host(&self) -> &SharedHost {
         &self.host
+    }
+
+    pub fn move_to(&mut self, host: SharedHost, cx: &mut Context<Self>) {
+        self.listening = host.events().map(|events| Self::listen(events, cx));
+        self.host = host;
+        cx.notify();
     }
 
     pub fn mode(&self) -> EditorMode {

@@ -1,3 +1,4 @@
+use glyph_core::api::SpaceEntry;
 use gpui::{Context, FontWeight, IntoElement, ObjectFit, div, img, prelude::*, px};
 
 use super::{Shell, choose_space, empty_state::APP_TAGLINE};
@@ -45,7 +46,7 @@ impl Shell {
                 button
                     .cursor_pointer()
                     .hover(move |style| style.bg(colors.interactive_accent_hover))
-                    .on_click(|_, window, cx| choose_space(window, cx))
+                    .on_click(|_, window, cx| choose_space(SpaceEntry::Open, window, cx))
             });
         div()
             .id("welcome")

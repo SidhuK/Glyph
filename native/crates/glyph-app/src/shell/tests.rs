@@ -1,15 +1,16 @@
+use glyph_core::api::{SpaceEntry, registered_spaces_list, setting_write};
+use glyph_core::{settings::app_settings, workspace::workspace_session_load};
 use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
 use gpui_base::Root;
 
 use super::{Location, Section, Shell, ShellContext, shell_in};
 use crate::{
-    app::{self, Preferences},
+    app::testing::TestApp,
     commands::{Command, dispatch, unhandled_commands},
 };
 
-fn open_shell(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
-    cx.update(|cx| app::init(Preferences::default(), cx))
-        .unwrap();
+fn open_shell(cx: &mut TestAppContext) -> (TestApp, Entity<Shell>, &mut VisualTestContext) {
+    let app = TestApp::start(cx);
     let (_, cx) = cx.add_window_view(|window, cx| {
         let shell = cx.new(|cx| Shell::new(window, cx));
         Root::new(shell, window, cx)
@@ -18,12 +19,16 @@ fn open_shell(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
     let shell = cx.update(|window, cx| shell_in(window, cx)).unwrap();
-    (shell, cx)
+    (app, shell, cx)
 }
 
-fn open_space(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> ShellContext {
-    let folder = std::env::temp_dir();
-    cx.update(|window, cx| shell.update(cx, |shell, cx| shell.open_space(&folder, window, cx)));
+fn open_space(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> ShellContext {
+    let folder = app.space(&[("a/b.md", "Hello"), ("c.md", "World")]);
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.enter_space(&folder, SpaceEntry::Open, window, cx)
+        })
+    });
     cx.run_until_parked();
     shell
         .read_with(cx, |shell, _| shell.context().cloned())
@@ -37,35 +42,43 @@ fn run(command: Command, cx: &mut VisualTestContext) {
 
 #[gpui::test]
 fn commands_move_between_sections(cx: &mut TestAppContext) {
-    let (shell, cx) = open_shell(cx);
+    let (app, shell, cx) = open_shell(cx);
     run(Command::OpenTasks, cx);
-    let context = open_space(&shell, cx);
+    let context = open_space(&app, &shell, cx);
     assert!(
         context
             .navigation
             .read_with(cx, |navigation, _| navigation.current().is_none())
     );
     run(Command::OpenTasks, cx);
-    run(Command::OpenDatabases, cx);
-    run(Command::GoBackNote, cx);
-    let at_tasks = |cx: &mut VisualTestContext| {
+    let tasks_shown = |cx: &mut VisualTestContext| {
         context
             .navigation
             .read_with(cx, |navigation, _| navigation.is_at(Section::Tasks))
     };
-    assert!(at_tasks(cx));
+    assert!(tasks_shown(cx));
+    run(Command::OpenDatabases, cx);
+    assert!(!tasks_shown(cx));
+    let first = Location::File("a/b.md".into());
+    cx.update(|_, cx| context.open(first.clone(), cx));
+    cx.update(|_, cx| context.open(Location::File("c.md".into()), cx));
+    run(Command::GoBackNote, cx);
+    let current = context
+        .navigation
+        .read_with(cx, |navigation, _| navigation.current());
+    assert_eq!(current, Some(first));
     run(Command::CloseSpace, cx);
     assert!(shell.read_with(cx, |shell, _| shell.context().is_none()));
 }
 
 #[gpui::test]
 fn the_sidebar_follows_the_command_and_the_window(cx: &mut TestAppContext) {
-    let (shell, cx) = open_shell(cx);
+    let (app, shell, cx) = open_shell(cx);
     let hidden = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| shell.read(cx).layout().read(cx).sidebar_hidden(window))
     };
     assert!(hidden(cx));
-    open_space(&shell, cx);
+    open_space(&app, &shell, cx);
     assert!(!hidden(cx));
     run(Command::ToggleSidebar, cx);
     assert!(hidden(cx));
@@ -77,19 +90,19 @@ fn the_sidebar_follows_the_command_and_the_window(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn open_files_are_shown_until_replaced(cx: &mut TestAppContext) {
-    let (shell, cx) = open_shell(cx);
-    let context = open_space(&shell, cx);
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
     cx.update(|_, cx| context.open(Location::File("a/b.md".into()), cx));
     cx.run_until_parked();
     let current = context
         .navigation
-        .read_with(cx, |navigation, _| navigation.current().cloned());
+        .read_with(cx, |navigation, _| navigation.current());
     assert_eq!(current, Some(Location::File("a/b.md".into())));
 }
 
 #[gpui::test]
 fn shell_commands_are_handled(cx: &mut TestAppContext) {
-    let (_, cx) = open_shell(cx);
+    let (_app, _, cx) = open_shell(cx);
     let missing = cx.update(|_, cx| unhandled_commands(cx));
     for command in [
         Command::OpenSpace,
@@ -101,4 +114,36 @@ fn shell_commands_are_handled(cx: &mut TestAppContext) {
     ] {
         assert!(!missing.contains(&command), "{}", command.id());
     }
+}
+
+#[gpui::test]
+fn a_closed_space_leaves_the_list_and_keeps_its_tabs(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    setting_write(&app.core, &app_settings::RESUME_LAST_SESSION, &true).unwrap();
+    let context = open_space(&app, &shell, cx);
+    assert_eq!(
+        registered_spaces_list(&app.core),
+        [context.space.to_string()]
+    );
+    cx.update(|_, cx| context.open(Location::File("c.md".into()), cx));
+    run(Command::CloseSpace, cx);
+    assert!(registered_spaces_list(&app.core).is_empty());
+    let session = workspace_session_load(&app.core, &context.space).unwrap();
+    assert_eq!(session.active_tab_target.as_deref(), Some("c.md"));
+    let context = open_space(&app, &shell, cx);
+    let current = context
+        .navigation
+        .read_with(cx, |navigation, _| navigation.current());
+    assert_eq!(current, Some(Location::File("c.md".into())));
+}
+
+#[gpui::test]
+fn settings_are_followed_while_the_app_runs(cx: &mut TestAppContext) {
+    use crate::theme::ActiveTheme as _;
+    let (app, _shell, cx) = open_shell(cx);
+    setting_write(&app.core, &app_settings::FONT_SIZE, &19).unwrap();
+    cx.run_until_parked();
+    cx.update(|_, cx| {
+        assert_eq!(cx.theme().settings.ui_font_size, 19.);
+    });
 }

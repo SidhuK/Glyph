@@ -41,6 +41,7 @@ pub fn icons(frame: &Frame<'_>) -> Vec<Widget> {
                 bounds: Bounds::new(origin, size(side, side)),
                 element: Icon::new(icon(kind))
                     .size(side)
+                    .stroke(1.75)
                     .color(callout_accent(kind, &frame.facts.theme))
                     .into_any_element(),
             });

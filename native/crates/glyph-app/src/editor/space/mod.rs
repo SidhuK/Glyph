@@ -54,6 +54,11 @@ impl NoteSpace {
         self.root.join(self.path.as_ref())
     }
 
+    pub fn is_open(&self) -> bool {
+        let open = self.core.space().root_for_window(&self.window);
+        open.is_ok_and(|open| open == *self.root)
+    }
+
     pub fn settings(&self) -> AppSettings {
         settings_load_for_window(&self.core, &self.window)
     }

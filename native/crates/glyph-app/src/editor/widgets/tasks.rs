@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, Bounds, Hsla, IntoElement as _, MouseButton, Pixels, div, linear_color_stop,
-    linear_gradient, point, prelude::*, px, size,
+    AnyElement, App, Bounds, Hsla, IntoElement as _, MouseButton, Pixels, div, point, prelude::*,
+    px, size,
 };
 use markraft_gpui::Widget;
 
@@ -17,13 +17,30 @@ use crate::{
 
 const BORDER: Pixels = px(1.75);
 const RADIUS_RATIO: f32 = 0.3;
-const CANCEL_SCALE: f32 = 0.8;
+
+#[derive(Clone, Copy)]
+struct Mark {
+    icon: IconName,
+    scale: f32,
+    stroke: f32,
+}
+
+const CHECK: Mark = Mark {
+    icon: IconName::TaskCheckIcon,
+    scale: 1.,
+    stroke: 2.75,
+};
+const CANCEL: Mark = Mark {
+    icon: IconName::TaskCancelIcon,
+    scale: 0.8,
+    stroke: 2.5,
+};
 
 struct Look {
     border: Hsla,
     fill: Option<Hsla>,
     half: Option<Hsla>,
-    icon: Option<(IconName, f32)>,
+    icon: Option<Mark>,
 }
 
 fn look(mark: TaskMark, theme: &Theme) -> Look {
@@ -47,11 +64,8 @@ fn look(mark: TaskMark, theme: &Theme) -> Look {
             half: Some(colors.palette_yellow),
             icon: None,
         },
-        TaskMark::Done => filled(colors.interactive_accent, (IconName::TaskCheckIcon, 1.)),
-        TaskMark::Cancelled => filled(
-            colors.text_tertiary,
-            (IconName::TaskCancelIcon, CANCEL_SCALE),
-        ),
+        TaskMark::Done => filled(colors.interactive_accent, CHECK),
+        TaskMark::Cancelled => filled(colors.text_tertiary, CANCEL),
     }
 }
 
@@ -78,16 +92,15 @@ fn checkbox(mark: TaskMark, side: Pixels, theme: &Theme) -> gpui::Div {
                 })
         })
         .when_some(half, |box_, ink| {
-            box_.p(px(2.)).child(div().size_full().bg(linear_gradient(
-                90.,
-                linear_color_stop(gpui::transparent_black(), 0.5),
-                linear_color_stop(ink, 0.5),
-            )))
+            box_.p(px(2.))
+                .justify_end()
+                .child(div().h_full().w(gpui::relative(0.5)).bg(ink))
         })
-        .when_some(icon, |box_, (name, scale)| {
+        .when_some(icon, |box_, mark| {
             box_.child(
-                Icon::new(name)
-                    .size(side * scale)
+                Icon::new(mark.icon)
+                    .size(side * mark.scale)
+                    .stroke(mark.stroke)
                     .color(theme.colors.text_inverse),
             )
         })
