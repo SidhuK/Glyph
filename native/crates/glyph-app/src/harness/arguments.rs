@@ -7,6 +7,8 @@ pub struct Arguments {
     pub gallery: bool,
     #[cfg(debug_assertions)]
     pub command_socket: Option<PathBuf>,
+    #[cfg(debug_assertions)]
+    pub sample_areas: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +45,8 @@ impl Arguments {
                 Some("--gallery") => parsed.gallery = true,
                 Some("--space") => parsed.space = Some(path("--space")?),
                 Some("--home") => parsed.home = Some(path("--home")?),
+                #[cfg(debug_assertions)]
+                Some("--sample-areas") => parsed.sample_areas = true,
                 #[cfg(debug_assertions)]
                 Some("--command-socket") => {
                     parsed.command_socket = Some(path("--command-socket")?);

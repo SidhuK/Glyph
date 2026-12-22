@@ -1,10 +1,25 @@
 #[macro_use]
 pub mod i18n;
+pub mod ai;
 pub mod app;
+mod areas;
 pub mod assets;
+pub mod calendar;
+pub mod canvas;
 pub mod commands;
+pub mod connections;
+pub mod databases;
+pub mod editor;
 pub mod gallery;
 pub mod harness;
+pub mod home;
+pub mod palette;
 pub mod platform;
+pub mod preview;
+pub mod settings;
+pub mod shell;
+pub mod sidebar;
+pub mod tasks;
 pub mod theme;
 pub mod ui;
+pub mod windows;

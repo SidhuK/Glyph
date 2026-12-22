@@ -13,7 +13,7 @@ pub use actions::{
 pub use bindings::{EDITABLE_CONTEXTS, EDITOR_CONTEXT, SPACE_CONTEXT, ShortcutOverrides};
 pub use dispatch::{DispatchError, dispatch};
 pub use manifest::{COMMANDS, Command, CommandCategory, CommandContext, CommandInfo};
-pub use menu_bar::{MenuState, MenuText, RecentSpace, update_menu_state};
+pub use menu_bar::{APP_NAME, MenuState, MenuText, RecentSpace, update_menu_state};
 pub use registry::{register, register_when, register_in_view, unhandled_commands};
 pub use shortcut::Shortcut;
 

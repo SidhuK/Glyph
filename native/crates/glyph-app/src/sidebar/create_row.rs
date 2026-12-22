@@ -1,0 +1,97 @@
+use gpui::{App, Anchor, FontWeight, IntoElement, Window, div, prelude::*, px, rems, relative};
+
+use super::{
+    Sidebar,
+    items::{SidebarItem, Target, period_items},
+    nav_row::{NavRow, ROW_HEIGHT},
+};
+use crate::{
+    assets::IconName,
+    commands::{Command, RunCommand, shortcut_for},
+    shell::ShellSettings,
+    t,
+    theme::ActiveTheme as _,
+    ui::{DropdownMenu, IconButton, Menu, MenuItem},
+};
+
+fn create_menu(cx: &App) -> Menu {
+    let settings = ShellSettings::get(cx);
+    let item = |command, icon, label| MenuItem::command(command, cx).labelled(label).icon(icon);
+    let mut menu = Menu::new().label(t!("sidebar.createSection"));
+    if settings.sidebar_visible.contains(&SidebarItem::NewCanvas) {
+        let label = t!("sidebar.newCanvas");
+        menu = menu.item(item(Command::NewCanvas, IconName::PaintBoardIcon, label));
+    }
+    let periods = period_items(settings.periods).into_iter().filter_map(|period| {
+        match period.target {
+            Target::Run(command) => Some(item(command, period.icon, period.label)),
+            Target::Section(_) => None,
+        }
+    });
+    menu.item(item(
+        Command::CreateFromTemplate,
+        IconName::Layout01Icon,
+        t!("sidebar.fromTemplate"),
+    ))
+    .item(item(
+        Command::OpenQuickNote,
+        IconName::StickyNote03Icon,
+        t!("sidebar.quickNote"),
+    ))
+    .separator()
+    .label(t!("sidebar.periodicNotesSection"))
+    .items(periods)
+}
+
+impl Sidebar {
+    pub(super) fn render_create_row(&self, with_note: bool, cx: &App) -> impl IntoElement + use<> {
+        let theme = cx.theme();
+        let colors = theme.colors;
+        let shortcut = shortcut_for(Command::NewNote, cx).map(|shortcut| {
+            div()
+                .ml_auto()
+                .pr(px(4.))
+                .text_size(theme.scale.text.xs2)
+                .line_height(relative(1.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(colors.text_secondary)
+                .invisible()
+                .group_hover("nav-row", |style| style.visible())
+                .child(shortcut.label())
+        });
+        let new_note = with_note.then(|| {
+            let row = NavRow::new(
+                "new-note",
+                IconName::PlusSignIcon,
+                t!("sidebar.newNote"),
+                |_, window: &mut Window, cx: &mut App| {
+                    window.dispatch_action(Box::new(RunCommand(Command::NewNote)), cx)
+                },
+            )
+            .creates();
+            div().flex_1().min_w_0().child(match shortcut {
+                Some(shortcut) => row.trailing(shortcut),
+                None => row,
+            })
+        });
+        let trigger = IconButton::new("create-menu-trigger", IconName::ArrowDown01Icon)
+            .size(px(24.))
+            .icon_size(theme.scale.icon.sm)
+            .color(colors.text_secondary)
+            .hint(t!("sidebar.moreCreateOptions"));
+        div()
+            .id("create-row")
+            .flex()
+            .h(rems(ROW_HEIGHT))
+            .items_center()
+            .rounded(theme.radius.r8)
+            .hover(move |style| style.bg(colors.bg_hover))
+            .when(!with_note, |row| row.justify_end())
+            .children(new_note)
+            .child(div().flex_none().w(px(1.)).h(px(14.)).bg(colors.border_default))
+            .child(
+                DropdownMenu::new("create-menu", trigger, |_, cx| create_menu(cx))
+                    .anchor(Anchor::TopRight),
+            )
+    }
+}

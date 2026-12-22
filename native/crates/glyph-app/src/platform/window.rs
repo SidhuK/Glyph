@@ -5,7 +5,6 @@ use gpui::{
 
 pub const MAIN_WINDOW_SIZE: Size<Pixels> = size(px(800.), px(600.));
 pub const MAIN_WINDOW_MIN: Size<Pixels> = size(px(680.), px(460.));
-pub const TRAFFIC_LIGHTS_WIDTH: Pixels = if cfg!(target_os = "macos") { px(66.) } else { px(0.) };
 const TRAFFIC_LIGHTS_LEFT: Pixels = px(12.);
 const TRAFFIC_LIGHTS_TOP: Pixels = px(21.);
 const APP_ID: &str = "com.karatsidhu.glyph";

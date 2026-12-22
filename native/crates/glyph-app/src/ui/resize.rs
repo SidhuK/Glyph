@@ -6,10 +6,8 @@ use gpui::{
 };
 
 use super::button::ClickHandler;
-use crate::theme::{ActiveTheme as _, color::fade};
 
 const HIT_AREA: f32 = 8.;
-const LINE: f32 = 2.;
 
 #[derive(Clone)]
 struct PaneDrag(ElementId);
@@ -46,24 +44,22 @@ impl ResizeHandle {
 }
 
 impl RenderOnce for ResizeHandle {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let line = fade(cx.theme().colors.interactive_accent, 60.);
-        let group = "resize-handle";
-        let (area, mark) = match self.axis {
-            Axis::Horizontal => (
-                div().w(px(HIT_AREA)).h_full().ml(px(-HIT_AREA / 2.)).mr(px(-HIT_AREA / 2.)).cursor_col_resize(),
-                div().w(px(LINE)).h_full().mx_auto(),
-            ),
-            Axis::Vertical => (
-                div().h(px(HIT_AREA)).w_full().mt(px(-HIT_AREA / 2.)).mb(px(-HIT_AREA / 2.)).cursor_row_resize(),
-                div().h(px(LINE)).w_full().my(px((HIT_AREA - LINE) / 2.)),
-            ),
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let area = match self.axis {
+            Axis::Horizontal => div()
+                .w(px(HIT_AREA))
+                .h_full()
+                .mx(px(-HIT_AREA / 2.))
+                .cursor_col_resize(),
+            Axis::Vertical => div()
+                .h(px(HIT_AREA))
+                .w_full()
+                .my(px(-HIT_AREA / 2.))
+                .cursor_row_resize(),
         };
         area.id(self.id.clone())
-            .group(group)
             .flex_none()
             .occlude()
-            .child(mark.group_hover(group, move |style| style.bg(line)))
             .on_drag(PaneDrag(self.id), |drag, _, _, cx| {
                 let drag = drag.clone();
                 cx.new(|_| drag)

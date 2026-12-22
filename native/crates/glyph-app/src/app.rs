@@ -7,7 +7,7 @@ use gpui::{
 use gpui_base::Root;
 
 use crate::{
-    assets, commands, gallery, harness::Arguments, i18n::{self, Language}, theme::{AppearanceSettings, Theme}, ui,
+    areas, assets, commands, gallery, harness::Arguments, i18n::{self, Language}, shell::{self, ShellSettings}, theme::{AppearanceSettings, Theme}, ui,
 };
 
 pub struct AppPaths {
@@ -20,6 +20,7 @@ pub struct Preferences {
     pub appearance: AppearanceSettings,
     pub language: Language,
     pub shortcuts: commands::ShortcutOverrides,
+    pub shell: ShellSettings,
 }
 
 impl Default for Preferences {
@@ -28,6 +29,7 @@ impl Default for Preferences {
             appearance: AppearanceSettings::default(),
             language: i18n::detect_system_language(),
             shortcuts: commands::ShortcutOverrides::default(),
+            shell: ShellSettings::default(),
         }
     }
 }
@@ -39,6 +41,8 @@ pub fn init(preferences: Preferences, cx: &mut App) -> Result<()> {
     Theme::init(preferences.appearance, cx);
     commands::init(preferences.shortcuts, cx);
     ui::init(cx);
+    shell::init(preferences.shell, cx);
+    areas::init(cx);
     Ok(())
 }
 
@@ -71,10 +75,18 @@ pub fn start(arguments: Arguments, cx: &mut App) -> Result<()> {
     });
     init(Preferences::default(), cx)?;
     #[cfg(debug_assertions)]
+    if arguments.sample_areas {
+        crate::harness::register_sample_areas(cx);
+    }
+    #[cfg(debug_assertions)]
     if let Some(path) = &arguments.command_socket {
         crate::harness::listen(path, cx)?;
     }
-    gallery::open(cx);
+    if arguments.gallery {
+        gallery::open(cx);
+    } else {
+        shell::open_main_window(arguments.space, cx);
+    }
     cx.activate(true);
     Ok(())
 }

@@ -49,6 +49,11 @@ impl MenuItem {
         }
     }
 
+    pub fn labelled(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+
     pub fn submenu(label: impl Into<SharedString>, menu: Menu) -> Self {
         Self {
             submenu: Some(menu),

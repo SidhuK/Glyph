@@ -98,6 +98,16 @@ impl Theme {
         self.settings.window_frame == WindowFrameStyle::Framed
     }
 
+    pub fn sidebar_surface(&self) -> Hsla {
+        if self.is_framed() {
+            gpui::transparent_black()
+        } else if self.settings.translucent {
+            fade(self.colors.bg_sidebar, TRANSLUCENT_FRAME_PERCENT)
+        } else {
+            self.colors.bg_sidebar
+        }
+    }
+
     pub fn definitions(&self, appearance: Appearance) -> Vec<ThemeDefinition> {
         let builtin = BuiltinThemes::get().list(appearance).cloned();
         let custom = self.settings.custom_themes.iter();

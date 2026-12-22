@@ -4,4 +4,4 @@ mod window;
 
 #[cfg(feature = "desktop")]
 pub use launch::launch;
-pub use window::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, TRAFFIC_LIGHTS_WIDTH, window_options};
+pub use window::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options};

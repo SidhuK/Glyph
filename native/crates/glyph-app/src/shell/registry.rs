@@ -1,0 +1,220 @@
+use std::{collections::HashMap, rc::Rc};
+
+use gpui::{AnyElement, AnyView, App, Entity, Global, Render, SharedString, Window};
+
+use super::{Location, Section, ShellContext};
+use crate::{assets::IconName, commands::Command, sidebar::SidebarView, ui::Menu};
+
+type ViewBuilder = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> AnyView>;
+type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App) -> AnyView>;
+type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
+type HeaderItem = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement>>;
+pub(crate) type SidebarMenu = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Menu>;
+type Shown = Rc<dyn Fn(Option<&Location>, &App) -> bool>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PanelId {
+    Assistant,
+    NoteInfo,
+    Details,
+}
+
+#[derive(Clone)]
+pub struct Panel {
+    pub id: PanelId,
+    pub icon: IconName,
+    pub label: fn() -> SharedString,
+    pub command: Option<Command>,
+    pub shown_at: fn(Option<&Location>) -> bool,
+}
+
+#[derive(Clone)]
+struct FileKind {
+    opens: fn(&str) -> bool,
+    build: FileBuilder,
+}
+
+#[derive(Clone)]
+pub(super) struct List {
+    pub shown: Shown,
+    pub build: ViewBuilder,
+}
+
+#[derive(Default)]
+struct AreaRegistry {
+    sections: HashMap<Section, ViewBuilder>,
+    files: Vec<FileKind>,
+    sidebar: HashMap<SidebarView, ViewBuilder>,
+    sidebar_menus: HashMap<SidebarView, SidebarMenu>,
+    badges: HashMap<Section, Badge>,
+    list: Option<List>,
+    panels: Vec<(Panel, ViewBuilder)>,
+    header: Vec<(i32, HeaderItem)>,
+}
+
+impl Global for AreaRegistry {}
+
+pub(super) fn init(cx: &mut App) {
+    cx.set_global(AreaRegistry::default());
+}
+
+fn boxed<V: Render>(
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) -> ViewBuilder {
+    Rc::new(move |context, window, cx| build(context, window, cx).into())
+}
+
+pub fn register_section<V: Render>(
+    section: Section,
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let sections = &mut cx.global_mut::<AreaRegistry>().sections;
+    let previous = sections.insert(section, boxed(build));
+    assert!(previous.is_none(), "{section:?} has two views");
+}
+
+pub fn register_file_view<V: Render>(
+    opens: fn(&str) -> bool,
+    cx: &mut App,
+    build: impl Fn(&ShellContext, SharedString, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let build: FileBuilder =
+        Rc::new(move |context, path, window, cx| build(context, path, window, cx).into());
+    let files = &mut cx.global_mut::<AreaRegistry>().files;
+    files.push(FileKind { opens, build });
+}
+
+pub fn register_sidebar_view<V: Render>(
+    view: SidebarView,
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let sidebar = &mut cx.global_mut::<AreaRegistry>().sidebar;
+    let previous = sidebar.insert(view, boxed(build));
+    assert!(previous.is_none(), "{view:?} has two views");
+}
+
+pub fn register_sidebar_menu(
+    view: SidebarView,
+    cx: &mut App,
+    menu: impl Fn(&ShellContext, &mut Window, &mut App) -> Menu + 'static,
+) {
+    let menus = &mut cx.global_mut::<AreaRegistry>().sidebar_menus;
+    menus.insert(view, Rc::new(menu));
+}
+
+pub(crate) fn sidebar_menu(view: SidebarView, cx: &App) -> Option<SidebarMenu> {
+    cx.global::<AreaRegistry>().sidebar_menus.get(&view).cloned()
+}
+
+pub fn register_badge(
+    section: Section,
+    cx: &mut App,
+    badge: impl Fn(&ShellContext, &App) -> Option<SharedString> + 'static,
+) {
+    let badges = &mut cx.global_mut::<AreaRegistry>().badges;
+    badges.insert(section, Rc::new(badge));
+}
+
+pub fn register_list<V: Render>(
+    cx: &mut App,
+    shown: impl Fn(Option<&Location>, &App) -> bool + 'static,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let list = List {
+        shown: Rc::new(shown),
+        build: boxed(build),
+    };
+    let previous = cx.global_mut::<AreaRegistry>().list.replace(list);
+    assert!(previous.is_none(), "the list column has two views");
+}
+
+pub fn register_panel<V: Render>(
+    panel: Panel,
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let panels = &mut cx.global_mut::<AreaRegistry>().panels;
+    panels.push((panel, boxed(build)));
+}
+
+pub fn register_header_item(
+    order: i32,
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement> + 'static,
+) {
+    let header = &mut cx.global_mut::<AreaRegistry>().header;
+    header.push((order, Rc::new(build)));
+    header.sort_by_key(|(order, _)| *order);
+}
+
+pub(super) fn location_view(
+    location: &Location,
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let registry = cx.global::<AreaRegistry>();
+    match location {
+        Location::Section(section) => {
+            let build = registry.sections.get(section)?.clone();
+            Some(build(context, window, cx))
+        }
+        Location::File(path) => {
+            let kind = registry.files.iter().find(|kind| (kind.opens)(path))?;
+            let build = kind.build.clone();
+            Some(build(context, path.clone(), window, cx))
+        }
+    }
+}
+
+pub(crate) fn sidebar_view(
+    view: SidebarView,
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().sidebar.get(&view)?.clone();
+    Some(build(context, window, cx))
+}
+
+pub(crate) fn badge(section: Section, context: &ShellContext, cx: &App) -> Option<SharedString> {
+    let badge = cx.global::<AreaRegistry>().badges.get(&section)?;
+    badge(context, cx)
+}
+
+pub(super) fn list(cx: &App) -> Option<List> {
+    cx.global::<AreaRegistry>().list.clone()
+}
+
+pub(super) fn panels(location: Option<&Location>, cx: &App) -> Vec<Panel> {
+    let panels = cx.global::<AreaRegistry>().panels.iter();
+    panels
+        .map(|(panel, _)| panel.clone())
+        .filter(|panel| (panel.shown_at)(location))
+        .collect()
+}
+
+pub(super) fn panel_view(
+    id: PanelId,
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let mut panels = cx.global::<AreaRegistry>().panels.iter();
+    let build = panels.find(|(panel, _)| panel.id == id)?.1.clone();
+    Some(build(context, window, cx))
+}
+
+pub(super) fn header_items(
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<AnyElement> {
+    let items: Vec<_> = cx.global::<AreaRegistry>().header.iter().map(|(_, item)| item.clone()).collect();
+    items
+        .into_iter()
+        .filter_map(|item| item(context, window, cx))
+        .collect()
+}

@@ -73,6 +73,10 @@ impl Scale {
     pub fn px(&self, value: f32) -> Pixels {
         px((value * self.factor).round())
     }
+
+    pub fn leading(&self, text: Pixels, ratio: f32) -> Pixels {
+        (text * ratio).floor()
+    }
 }
 
 pub fn compact_display_boost(screen_width: f32) -> f32 {
