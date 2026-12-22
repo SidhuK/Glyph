@@ -31,7 +31,6 @@
 	--interactive-accent-hover: #f0f0f0;
 	--accent-color: #dcdcdc;
 	--link-color: var(--color-blue-300);
-	--link-color-hover: var(--color-blue-200);
 	--selection-bg-muted: rgba(255, 255, 255, 0.06);
 	--palette-red: #ff6b6b;
 	--palette-orange: #fba034;
@@ -71,7 +70,6 @@
 	--accent-color: #7cb4ff;
 	--text-selection: rgba(124, 180, 255, 0.26);
 	--link-color: #7cb4ff;
-	--link-color-hover: #a8ccff;
 	--selection-bg-muted: rgba(124, 180, 255, 0.07);
 	--palette-red: #f87171;
 	--palette-orange: #fb923c;
@@ -92,6 +90,7 @@
 	--bg-sidebar: #073642;
 	--bg-canvas: #00252e;
 	--text-primary: #93a1a1;
+	--sidebar-label-ink: 96%;
 	--text-secondary: rgba(147, 161, 161, 0.74);
 	--text-tertiary: rgba(147, 161, 161, 0.5);
 	--text-placeholder: rgba(147, 161, 161, 0.34);
@@ -106,7 +105,6 @@
 	--interactive-accent-hover: #2aa198;
 	--accent-color: #268bd2;
 	--link-color: #268bd2;
-	--link-color-hover: #2aa198;
 	--selection-bg-muted: rgba(38, 139, 210, 0.1);
 	--palette-red: #fb524a;
 	--palette-orange: #e76535;
@@ -144,7 +142,6 @@
 	--interactive-accent-hover: #8fbcbb;
 	--accent-color: #88c0d0;
 	--link-color: #81a1c1;
-	--link-color-hover: #88c0d0;
 	--selection-bg-muted: rgba(136, 192, 208, 0.1);
 	--palette-red: #e17f87;
 	--palette-orange: #d38a73;
@@ -182,7 +179,6 @@
 	--interactive-accent-hover: #7dcfff;
 	--accent-color: #7aa2f7;
 	--link-color: #7dcfff;
-	--link-color-hover: #9ece6a;
 	--selection-bg-muted: rgba(122, 162, 247, 0.1);
 	--palette-red: #f7768e;
 	--palette-orange: #ff9e64;
@@ -220,7 +216,6 @@
 	--interactive-accent-hover: #ff79c6;
 	--accent-color: #bd93f9;
 	--link-color: #8be9fd;
-	--link-color-hover: #50fa7b;
 	--selection-bg-muted: rgba(189, 147, 249, 0.1);
 	--palette-red: #ff5555;
 	--palette-orange: #ffb86c;
@@ -258,7 +253,6 @@
 	--interactive-accent-hover: #ebbcba;
 	--accent-color: #c4a7e7;
 	--link-color: #9ccfd8;
-	--link-color-hover: #3e8fb0;
 	--selection-bg-muted: rgba(196, 167, 231, 0.1);
 	--palette-red: #eb6f92;
 	--palette-orange: #ea9a97;
@@ -296,7 +290,6 @@
 	--interactive-accent-hover: #cba6f7;
 	--accent-color: #cba6f7;
 	--link-color: #89b4fa;
-	--link-color-hover: #74c7ec;
 	--selection-bg-muted: rgba(203, 166, 247, 0.1);
 	--palette-red: #f38ba8;
 	--palette-orange: #fab387;
@@ -335,7 +328,6 @@
 	--interactive-accent-hover: #8ec07c;
 	--accent-color: #fe8019;
 	--link-color: #83a598;
-	--link-color-hover: #8ec07c;
 	--selection-bg-muted: rgba(254, 128, 25, 0.1);
 	--palette-red: #ff513c;
 	--palette-orange: #fe8019;
@@ -374,7 +366,6 @@
 	--interactive-accent-hover: #deae4d;
 	--accent-color: #39bae6;
 	--link-color: #39bae6;
-	--link-color-hover: #59c8ee;
 	--selection-bg-muted: rgba(230, 180, 80, 0.1);
 	--palette-red: #f07178;
 	--palette-orange: #ff8f40;
@@ -413,7 +404,6 @@
 	--interactive-accent-hover: #ffcfa8;
 	--accent-color: #ff7300;
 	--link-color: #ffc799;
-	--link-color-hover: #ffcfa8;
 	--selection-bg-muted: rgba(255, 199, 153, 0.12);
 	--palette-red: #ff8080;
 	--palette-orange: #ffc799;
@@ -453,7 +443,6 @@
 	--interactive-accent-hover: #3aa99f;
 	--accent-color: #ce5d97;
 	--link-color: #4385be;
-	--link-color-hover: #3aa99f;
 	--selection-bg-muted: rgba(206, 93, 151, 0.1);
 	--palette-red: #dd584b;
 	--palette-orange: #da702c;
@@ -492,7 +481,6 @@
 	--interactive-accent-hover: #83c092;
 	--accent-color: #a7c080;
 	--link-color: #7fbbb3;
-	--link-color-hover: #83c092;
 	--selection-bg-muted: rgba(167, 192, 128, 0.1);
 	--palette-red: #e67e80;
 	--palette-orange: #e69875;
@@ -531,7 +519,6 @@
 	--accent-color: #e6c384;
 	--text-selection: rgba(45, 79, 103, 0.85);
 	--link-color: #7fb4ca;
-	--link-color-hover: #a3d4d5;
 	--selection-bg-muted: rgba(230, 195, 132, 0.1);
 	--palette-red: #e46876;
 	--palette-orange: #ffa066;
@@ -569,7 +556,6 @@
 	--interactive-accent-hover: #ebc06d;
 	--accent-color: #e49b5d;
 	--link-color: #89b3b6;
-	--link-color-hover: #a3a9ce;
 	--selection-bg-muted: rgba(228, 155, 93, 0.1);
 	--palette-red: #d47766;
 	--palette-orange: #e49b5d;
@@ -607,7 +593,6 @@
 	--interactive-accent-hover: #89ddff;
 	--accent-color: #5de4c7;
 	--link-color: #add7ff;
-	--link-color-hover: #89ddff;
 	--selection-bg-muted: rgba(93, 228, 199, 0.1);
 	--palette-red: #d0679d;
 	--palette-orange: #f5b38a;
@@ -645,7 +630,6 @@
 	--interactive-accent-hover: #fdb292;
 	--accent-color: #fda47f;
 	--link-color: #a1cdd8;
-	--link-color-hover: #afd4de;
 	--selection-bg-muted: rgba(253, 164, 127, 0.1);
 	--palette-red: #e85c51;
 	--palette-orange: #ff8349;
@@ -683,7 +667,6 @@
 	--interactive-accent-hover: #ec6a88;
 	--accent-color: #e95378;
 	--link-color: #fab795;
-	--link-color-hover: #fac29a;
 	--selection-bg-muted: rgba(233, 83, 120, 0.1);
 	--palette-red: #e95678;
 	--palette-orange: #f09483;
@@ -721,7 +704,6 @@
 	--interactive-accent-hover: #adadf3;
 	--accent-color: #ae81ff;
 	--link-color: #74b2ff;
-	--link-color-hover: #79dac8;
 	--selection-bg-muted: rgba(174, 129, 255, 0.1);
 	--palette-red: #ff5d5d;
 	--palette-orange: #de935f;
@@ -759,7 +741,6 @@
 	--interactive-accent-hover: #80a665;
 	--accent-color: #4d9375;
 	--link-color: #4d9375;
-	--link-color-hover: #80a665;
 	--selection-bg-muted: rgba(77, 147, 117, 0.1);
 	--palette-red: #cb7676;
 	--palette-orange: #d4976c;
@@ -797,7 +778,6 @@
 	--interactive-accent-hover: #bfebbf;
 	--accent-color: #ccdc90;
 	--link-color: #94bff3;
-	--link-color-hover: #8cd0d3;
 	--selection-bg-muted: rgba(204, 220, 144, 0.1);
 	--palette-red: #dca3a3;
 	--palette-orange: #dfaf8f;
@@ -835,7 +815,6 @@
 	--interactive-accent-hover: #ffa3e5;
 	--accent-color: #ff7edb;
 	--link-color: #36f9f6;
-	--link-color-hover: #72f1b8;
 	--selection-bg-muted: rgba(255, 126, 219, 0.12);
 	--palette-red: #ff5a65;
 	--palette-orange: #ff8b39;
@@ -876,7 +855,6 @@
 	--accent-color: #ffc600;
 	--text-selection: rgba(0, 80, 164, 0.85);
 	--link-color: #9effff;
-	--link-color-hover: #ffc600;
 	--selection-bg-muted: rgba(255, 198, 0, 0.1);
 	--palette-red: #ff6e95;
 	--palette-orange: #ff9d00;

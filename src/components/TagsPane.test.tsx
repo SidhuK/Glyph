@@ -26,14 +26,12 @@ describe("TagsPane helpers", () => {
 				label: "work",
 				totalCount: 2,
 				depth: 0,
-				isExplicit: true,
 			},
 			{
 				tag: "work/today",
 				label: "today",
 				totalCount: 1,
 				depth: 1,
-				isExplicit: true,
 			},
 		]);
 	});
@@ -62,14 +60,12 @@ describe("TagsPane helpers", () => {
 				label: "work",
 				totalCount: 5,
 				depth: 0,
-				isExplicit: false,
 			},
 			{
 				tag: "work/backend",
 				label: "backend",
 				totalCount: 7,
 				depth: 1,
-				isExplicit: true,
 			},
 		]);
 	});

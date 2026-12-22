@@ -39,10 +39,6 @@
 	flex-shrink: 0;
 }
 
-.fileTreeBreadcrumbPart:last-child {
-	flex-shrink: 0;
-}
-
 .fileTreeBreadcrumbButton {
 	display: inline-flex;
 	align-items: center;
@@ -93,29 +89,37 @@
 
 .fileTreeItem {
 	margin: 0;
-	transition: background var(--transition-fast);
+	padding-bottom: var(--sidebar-row-gap);
 }
 
 .fileTreeItem:hover > .fileTreeRowShell > .fileTreeRow {
 	background: var(--bg-hover);
-	border-radius: var(--radius-md);
 }
 
 .fileTreeItem.active > .fileTreeRowShell > .fileTreeRow {
-	background: var(--state-on);
+	background: var(--state-selected);
 	color: var(--text-primary);
-	border-radius: var(--radius-md);
+}
+
+.fileTreeItem.active:hover .fileTreeRow {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
+}
+
+.fileTreeItem > .fileTreeRowShell > .fileTreeRow[data-drop-target="true"] {
+	background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 34%, transparent);
 }
 
 .fileTreeRowShell {
 	display: flex;
 	align-items: center;
-	gap: 6px;
 	min-width: 0;
 	position: relative;
 }
 
 .fileTreeRow {
+	position: relative;
+	isolation: isolate;
 	flex: 1;
 	display: flex;
 	align-items: center;
@@ -125,7 +129,7 @@
 	height: 1.75rem;
 	padding: 0 8px;
 	text-align: left;
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-8);
 	margin: 0;
 	border: 1px solid transparent;
 	transition:
@@ -135,20 +139,29 @@
 		box-shadow var(--transition-fast);
 }
 
+.fileTreeRow::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: var(--sidebar-row-hit-inset);
+}
+
 .fileTreeRowActions {
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--transition-fast);
 	flex-shrink: 0;
 }
 
-.fileTreeRowShell:hover .fileTreeRowActions,
-.fileTreeRowShell:focus-within .fileTreeRowActions {
-	opacity: 1;
-	pointer-events: auto;
+.fileTreeRow > .fileTreeName {
+	margin-right: auto;
+}
+
+.fileTreeRowShell:not(:hover, :focus-within) .fileTreeRowActions,
+.fileTreePane[data-folder-counts="hover"]
+	.fileTreeRowShell:not(:hover, :focus-within)
+	.fileTreeCounts {
+	display: none;
 }
 
 .fileTreeRowAction {
@@ -174,7 +187,26 @@
 	outline: none;
 }
 
-/* hierarchy connector lines intentionally removed */
+.fileTreeItem::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	left: 9px;
+	width: calc(var(--file-tree-depth, 0) * (var(--icon-lg) + 8px));
+	background: repeating-linear-gradient(
+		to right,
+		transparent 0 7.5px,
+		color-mix(in srgb, var(--text-primary) 18%, transparent) 7.5px 8.5px,
+		transparent 8.5px calc(var(--icon-lg) + 8px)
+	);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--transition-fast);
+}
+
+.fileTreePane:hover .fileTreeItem::before {
+	opacity: 1;
+}
 
 /* Dragged row is promoted to the top layer as a popover, where dnd-kit reverts
    button background/border to UA defaults — both must be set explicitly.
@@ -215,19 +247,8 @@
 		0 12px 28px color-mix(in srgb, black 30%, transparent);
 }
 
-.fileTreeRow[data-drop-target="true"] {
-	background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 34%, transparent);
-	border-radius: var(--radius-md);
-}
-
 .fileTreeRow[data-draggable="true"]:not([data-dragging="true"]) {
 	cursor: pointer;
-}
-
-.fileTreeRow:disabled {
-	opacity: 0.4;
-	cursor: not-allowed;
 }
 
 .fileTreePreviewRow {
@@ -250,8 +271,6 @@
 	align-items: center;
 	color: var(--text-secondary);
 	flex-shrink: 0;
-	border-radius: var(--radius-sm);
-	transition: background var(--transition-fast);
 }
 
 .fileTreeLeadingSpacer {
@@ -259,10 +278,6 @@
 	width: var(--icon-lg);
 	height: var(--icon-lg);
 	flex-shrink: 0;
-}
-
-.fileTreeChevron:hover:not(.fileTreeFolderIcon) {
-	background: var(--bg-active);
 }
 
 /* Same box and ink as the nav row icons above, so icons and labels share one column. */
@@ -276,6 +291,19 @@
 	opacity: 1;
 }
 
+.fileTreeItem:is(:hover, .active, [data-holds-open-note]) :is(.fileTreeChevron, .fileTreeIcon),
+.fileTreeItem:is(:hover, .active, [data-holds-open-note]) .fileTreeName {
+	color: var(--text-primary);
+}
+
+.fileTreeItem.active .fileTreeName {
+	font-weight: var(--font-medium);
+}
+
+.fileTreeItem[data-holds-open-note]:not(.active) .fileTreeName {
+	font-weight: var(--font-semibold);
+}
+
 .fileTreeRow[data-has-custom-color="true"] .fileTreeChevron,
 .fileTreeRow[data-has-custom-color="true"] .fileTreeIcon {
 	color: var(--file-tree-row-icon-color);
@@ -284,7 +312,8 @@
 
 .fileTreeName {
 	font-size: var(--text-base);
-	color: var(--text-primary);
+	font-weight: var(--font-normal);
+	color: var(--sidebar-label-rest);
 	line-height: 1.3;
 	white-space: nowrap;
 	overflow: hidden;
@@ -304,7 +333,6 @@
 .fileTreeFileText .fileTreeName {
 	flex: none;
 	display: block;
-	font-weight: var(--font-normal);
 	line-height: 1.25;
 }
 
@@ -334,18 +362,6 @@
 	min-width: 18px;
 	text-align: right;
 	white-space: nowrap;
-	margin-left: auto;
-}
-
-.fileTreePane[data-folder-counts="hover"] .fileTreeCounts {
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--transition-fast);
-}
-
-.fileTreePane[data-folder-counts="hover"] .fileTreeRowShell:hover .fileTreeCounts,
-.fileTreePane[data-folder-counts="hover"] .fileTreeRowShell:focus-within .fileTreeCounts {
-	opacity: 1;
 }
 
 .fileTreeExtBadge {
@@ -404,20 +420,12 @@
 	outline-offset: 0;
 }
 
-.fileTreeItem .fileTreeChevron + .fileTreeName {
-	font-weight: var(--font-normal);
-}
-
 .fileTreeEmpty {
 	padding: var(--space-4) var(--space-3);
 	color: var(--text-tertiary);
 	font-size: var(--text-base);
 	text-align: center;
 	font-style: italic;
-}
-
-.fileTreeRow[data-file-tree-kind="dir"] {
-	position: relative;
 }
 
 .fileTreeRow[data-file-tree-kind="dir"]::after {

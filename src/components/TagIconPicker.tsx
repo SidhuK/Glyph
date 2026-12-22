@@ -1,7 +1,6 @@
 import {
 	DEFAULT_TAG_ICON_NAME,
 	TAG_ICON_OPTIONS,
-	type TagIconOption,
 	type TagIconOverrides,
 	isTagIconName,
 	normalizeTagIconKey,
@@ -12,19 +11,12 @@ import { AppearancePicker, AppearancePickerIconTrigger } from "./AppearancePicke
 interface TagIconPickerProps {
 	tag: string;
 	overrides?: TagIconOverrides | null;
-	beautifulTagsEnabled?: boolean;
 	className?: string;
-	onChange: (iconName: string | null, option: TagIconOption | null) => void;
+	onChange: (iconName: string | null) => void;
 }
 
-export function TagIconPicker({
-	tag,
-	overrides,
-	beautifulTagsEnabled = true,
-	className,
-	onChange,
-}: TagIconPickerProps) {
-	const selectedIconName = resolveTagIconName(tag, overrides, beautifulTagsEnabled);
+export function TagIconPicker({ tag, overrides, className, onChange }: TagIconPickerProps) {
+	const selectedIconName = resolveTagIconName(tag, overrides, true);
 	const displayIconName = isTagIconName(selectedIconName)
 		? selectedIconName
 		: DEFAULT_TAG_ICON_NAME;
@@ -36,11 +28,11 @@ export function TagIconPicker({
 			showDefaultIcon
 			onIconChange={(iconName, option) => {
 				if (iconName === null && option === null) {
-					onChange(null, null);
+					onChange(null);
 					return;
 				}
 				if (!iconName || !option) return;
-				onChange(iconName, option);
+				onChange(iconName);
 			}}
 			trigger={(openPicker) => (
 				<AppearancePickerIconTrigger

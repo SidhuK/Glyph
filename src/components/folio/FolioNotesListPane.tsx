@@ -23,7 +23,7 @@ import type { FileTreeSortMode } from "../../lib/settings";
 import { type FileTreeAppearance, invoke } from "../../lib/tauri";
 import { toast } from "../../lib/toast";
 import { isDeleteKey, isEditableTarget } from "../../utils/keyboard";
-import { isMarkdownPath, parentDir } from "../../utils/path";
+import { isMarkdownPath, normalizeRelPath, parentDir } from "../../utils/path";
 import { AppearancePicker } from "../AppearancePicker";
 import { EDITOR_TEXT_COLORS, type EditorTextColor, isEditorTextColor } from "../editor/textColors";
 import { isFolioFilterShortcut } from "./FolioFilterField";
@@ -44,7 +44,7 @@ interface FolioNotesListPaneProps {
 	onDuplicateFile: (path: string) => Promise<string | null>;
 }
 
-const FOLIO_NOTE_ROW_ESTIMATE = 100;
+const FOLIO_NOTE_ROW_ESTIMATE = 104;
 const FOLIO_FILE_ROW_ESTIMATE = 42;
 /** Matches --scroll-fade-size: the list's top fade covers this blank band until it scrolls. */
 const FOLIO_LIST_TOP_FADE = 12;
@@ -218,6 +218,8 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		overscan: 4,
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
+	const browsedFolder =
+		folioScope.kind === "folder" ? normalizeRelPath(folioScope.folderPrefix) : null;
 	const setListElement = useCallback(
 		(element: HTMLUListElement | null) => {
 			listRef.current = element;
@@ -298,7 +300,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	const commitRename = useCallback(
 		async (path: string, nextName: string) => {
 			if (!onRenameFile) return false;
-			const renamed = await onRenameFile?.(path, nextName);
+			const renamed = await onRenameFile(path, nextName);
 			if (renamed) {
 				setRenamingPath(null);
 				return true;
@@ -466,6 +468,8 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								onCommitRename={commitRename}
 								onCancelRename={cancelRename}
 								appearance={itemAppearance[note.note_path] ?? null}
+								showFolder={parentDir(note.note_path) !== browsedFolder}
+								folderIcon={itemAppearance[parentDir(note.note_path)]?.icon ?? null}
 								onOpenAppearancePicker={openAppearancePicker}
 								statusColors={statusColors}
 								taskSummary={

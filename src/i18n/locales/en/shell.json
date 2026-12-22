@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Collapse sidebar",
 		"expand": "Expand sidebar",
-		"devBadge": "DEV",
 		"newNote": "New note",
 		"newCanvas": "New canvas",
 		"moreCreateOptions": "More create options",
@@ -33,7 +32,9 @@
 		"files": "Files",
 		"recents": "Recents",
 		"noPinnedFiles": "No pinned files yet.",
+		"pinnedFilesHint": "Right-click a file, then choose “{{action}}”.",
 		"noRecentFiles": "No recent files yet.",
+		"tagsHint": "Type # and a word in any note to add one.",
 		"openFolderTab": "Open {{folder}}",
 		"removeFolderTab": "Remove {{folder}} from quick folders",
 		"folderTabUpdateFailed": "Could not update quick folders",

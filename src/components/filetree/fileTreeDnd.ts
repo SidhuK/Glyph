@@ -19,11 +19,11 @@ export function fileTreeEntryDragId(kind: "dir" | "file", path: string): string 
 	return `${kind}:${path}`;
 }
 
-export function fileTreeDirRowDropId(relPath: string): string {
+function fileTreeDirRowDropId(relPath: string): string {
 	return `file-tree-dir-row:${relPath}`;
 }
 
-export function fileTreeDirDropData(relPath: string): {
+function fileTreeDirDropData(relPath: string): {
 	targetDirPath: string;
 } {
 	return { targetDirPath: relPath };

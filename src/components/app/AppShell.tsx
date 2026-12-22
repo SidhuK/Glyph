@@ -903,12 +903,16 @@ export function AppShell() {
 		if (activeTabPath === INBOX_TAB_ID) return "inbox";
 		if (activeTabPath === ARCHIVE_TAB_ID) return "archive";
 		if (activeTabPath === AGENT_VIEW_TAB_ID) return "agent";
-		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID) return "all-notes";
+		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID && !folioMode) return "all-notes";
 		if (activeTabPath === SPACE_CONNECTIONS_TAB_ID) return "connections";
 		if (activeTabPath === DATABASES_TAB_ID) return "databases";
 		if (activeTabPath === TASKS_TAB_ID) return "tasks";
+		if (!folioMode) return null;
+		const visibleTabPaths = Object.values(panes).map((pane) => pane.activeTabPath);
+		if (visibleTabPaths.includes(INBOX_TAB_ID)) return "inbox";
+		if (visibleTabPaths.includes(ARCHIVE_TAB_ID)) return "archive";
 		return null;
-	}, [activeTabPath]);
+	}, [activeTabPath, folioMode, panes]);
 	const openCommandPalette = useCallback(() => {
 		openPalette("commands");
 	}, [openPalette]);

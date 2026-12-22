@@ -1,11 +1,9 @@
 import { useNoteArchive } from "../../hooks/useNoteArchive";
 import { useSetNoteStatus } from "../../hooks/useSetNoteStatus";
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useDraggable } from "@dnd-kit/react";
-import { Link01Icon, PinIcon } from "@hugeicons/core-free-icons";
+import { Folder01Icon, PinIcon } from "@hugeicons/core-free-icons";
 import { type CSSProperties, forwardRef, memo, useCallback, useMemo, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useDateDisplayFormat, useEditorContext, useSpace } from "../../contexts";
 import { useHoverPrefetch } from "../../hooks/useHoverPrefetch";
@@ -15,9 +13,9 @@ import { openMarkdownInExternalWindow } from "../../lib/externalMarkdown";
 import { normalizeInlineMarkdown } from "../../lib/markdownUtils";
 import { type NativeContextMenuEvent, showNativeContextMenu } from "../../lib/nativeContextMenu";
 import type { FileTreeAppearance, NoteTaskSummary } from "../../lib/tauri";
-import { extractFirstUrl, noteScanQueryOptions } from "../../lib/noteThumbnail";
 import { invoke } from "../../lib/tauri";
 import { basename, displayNameFromPath, parentDir, splitEditableFileName } from "../../utils/path";
+import { AppearanceIcon } from "../AppearanceIcon";
 import { InlineRenameInput } from "../InlineRenameInput";
 import { NoteThumbnail } from "../NoteThumbnail";
 import { TaskProgressIndicator } from "../checklists/TaskProgressIndicator";
@@ -61,6 +59,8 @@ interface FolioNoteListItemProps {
 	onCommitRename: (path: string, nextName: string) => Promise<boolean> | boolean;
 	onCancelRename: () => void;
 	appearance?: FileTreeAppearance | null;
+	showFolder: boolean;
+	folderIcon: string | null;
 	onOpenAppearancePicker: (path: string) => void;
 	className?: string;
 	virtualStart?: number;
@@ -85,24 +85,6 @@ function previewText(preview: string, emptyLabel: string): string {
 		if (normalized) previewLines.push(normalized);
 	}
 	return previewLines.join(" ") || emptyLabel;
-}
-
-function urlLabel(url: string): string {
-	try {
-		const parsed = new URL(url);
-		return parsed.hostname.replace(/^www\./i, "") || url;
-	} catch {
-		return url.replace(/^https?:\/\//i, "");
-	}
-}
-
-function useFolioFirstUrl(note: FolioItem): string {
-	const previewUrl = useMemo(() => extractFirstUrl(note.preview), [note.preview]);
-	const { data: scan } = useQuery({
-		...noteScanQueryOptions(note.note_path),
-		enabled: note.is_markdown,
-	});
-	return scan === undefined ? previewUrl : scan.firstUrl;
 }
 
 export const FolioNoteListItem = memo(
@@ -130,6 +112,8 @@ export const FolioNoteListItem = memo(
 			onCommitRename,
 			onCancelRename,
 			appearance = null,
+			showFolder,
+			folderIcon,
 			onOpenAppearancePicker,
 			className,
 			virtualStart,
@@ -174,8 +158,6 @@ export const FolioNoteListItem = memo(
 				})
 			: t("folio.noDate");
 		const folder = parentDir(note.note_path);
-		const firstUrl = useFolioFirstUrl(note);
-		const firstUrlLabel = firstUrl ? urlLabel(firstUrl) : "";
 		const taskProgress =
 			taskSummary && taskSummary.total_count > 0 ? (
 				<TaskProgressIndicator summary={taskSummary} className="folioNoteTaskProgress" />
@@ -300,23 +282,17 @@ export const FolioNoteListItem = memo(
 								limit={FOLIO_VISIBLE_TAG_LIMIT}
 								titleForTag={formatDatabaseTagLabel}
 							/>
-						) : firstUrl ? (
-							<a
-								href={firstUrl}
-								className="folioNoteUrl"
-								title={firstUrl}
-								onClick={(event) => {
-									event.preventDefault();
-									event.stopPropagation();
-									void openUrl(firstUrl);
-								}}
-							>
-								<HugeiconsIcon icon={Link01Icon} size="var(--icon-xs)" aria-hidden="true" />
-								{firstUrlLabel}
-							</a>
-						) : (
-							<span className="folioNoteFolder">{folder || t("folio.noFolder")}</span>
-						)}
+						) : null}
+						{showFolder && folder ? (
+							<span className="folioNoteFolder">
+								{folderIcon ? (
+									<AppearanceIcon iconName={folderIcon} size="var(--icon-xs)" />
+								) : (
+									<HugeiconsIcon icon={Folder01Icon} size="var(--icon-xs)" aria-hidden="true" />
+								)}
+								<span className="folioNoteFolderName">{basename(folder)}</span>
+							</span>
+						) : null}
 					</span>
 					<span className="folioNotePreview">{preview}</span>
 				</div>

@@ -41,7 +41,6 @@ function surfaceVariables(colors: CustomThemeColors, mode: ThemeMode): Array<[st
 		["--interactive-accent-hover", accentHover],
 		["--accent-color", accent],
 		["--link-color", link],
-		["--link-color-hover", mix(link, 80, foreground)],
 		["--text-selection", mix(selection, SELECTION_OPACITY[mode], "transparent")],
 		["--selection-bg-muted", mix(accent, 14, "transparent")],
 		["--scrollbar-thumb", mix(foreground, 16, "transparent")],

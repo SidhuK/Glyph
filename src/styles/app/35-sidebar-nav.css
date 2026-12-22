@@ -16,9 +16,7 @@
 	cursor: pointer;
 	transition:
 		background var(--transition-fast),
-		color var(--transition-fast),
-		border-color var(--transition-fast),
-		box-shadow var(--transition-fast);
+		color var(--transition-fast);
 }
 
 .sidebarQuickActionBtn:hover {
@@ -30,11 +28,6 @@
 button.sidebarCreateMenuTrigger:focus-visible {
 	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
 	outline-offset: 0;
-}
-
-.sidebarQuickActionBtn:disabled {
-	opacity: 0.5;
-	pointer-events: none;
 }
 
 .sidebarQuickActionBtn > svg {
@@ -190,8 +183,23 @@ button.sidebarCreateMenuTrigger:focus-visible,
 }
 
 .sidebarNavBtn {
+	position: relative;
 	height: 1.75rem;
+	color: var(--sidebar-label-rest);
+}
+
+.sidebarNavBtn:is(:hover, [data-active="true"], [data-kind="new-note"]) {
 	color: var(--text-primary);
+}
+
+.sidebarNavBtn:is(:hover, [data-active="true"]) > svg {
+	color: var(--text-primary);
+}
+
+.sidebarNavBtn::after {
+	content: "";
+	position: absolute;
+	inset: var(--sidebar-row-hit-inset);
 }
 
 .sidebarNavBtn[data-kind="new-note"] > svg {
@@ -199,7 +207,15 @@ button.sidebarCreateMenuTrigger:focus-visible,
 }
 
 .sidebarNavBtn[data-active="true"] {
-	background: var(--state-on);
+	background: var(--state-selected);
+}
+
+.sidebarNavBtn[data-active="true"]:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
+}
+
+.sidebarNavBtn[data-active="true"] .sidebarQuickActionLabel {
+	font-weight: var(--font-medium);
 }
 
 .sidebarNavBtn .sidebarQuickActionLabel {
@@ -229,8 +245,7 @@ button.sidebarCreateMenuTrigger:focus-visible,
 	cursor: pointer;
 	transition:
 		background var(--transition-fast),
-		border-color var(--transition-fast),
-		box-shadow var(--transition-fast);
+		border-color var(--transition-fast);
 }
 
 .sidebarSearchBar:hover {

@@ -1,7 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { useQuery } from "@tanstack/react-query";
 import {
-	Activity,
 	Children,
 	type ComponentProps,
 	type MouseEvent,
@@ -42,6 +41,7 @@ import { SIDEBAR_ITEM_ICONS } from "./sidebarItemIcons";
 import { PinnedFilesPane, RecentFilesPane } from "./RecentFilesPane";
 import { SidebarCreateMenu, enabledPeriodItems } from "./SidebarCreateMenu";
 import { type SidebarView, type SidebarViewKind, SidebarViewStrip } from "./SidebarViewStrip";
+import { SidebarViewPanel } from "./SidebarViewPanel";
 import { useSidebarPaneSlide } from "./useSidebarPaneSlide";
 import { SidebarCalendar } from "./calendar/SidebarCalendar";
 import type { OpenPeriodNoteAtDate } from "./calendar/useCalendarView";
@@ -259,12 +259,17 @@ export const SidebarContent = memo(function SidebarContent({
 		archiveEnabled,
 		settingsSpacePath,
 	} = useUILayoutContext();
+	const notesListVisible =
+		folioMode && activeTopSection !== "inbox" && activeTopSection !== "archive";
+	const shownScope = notesListVisible ? folioScope : null;
+	const shownFolderPath = shownScope?.kind === "folder" ? shownScope.folderPrefix : null;
+	const allNotesSelected =
+		activeTopSection === "all-notes" || (activeTopSection === null && shownScope?.kind === "all");
 	// Files › Inbox and the Inbox row are one place, so selecting either lights the row.
 	const inboxFolderSelected =
-		folioMode &&
+		shownFolderPath !== null &&
 		settingsSpacePath === spacePath &&
-		folioScope.kind === "folder" &&
-		folioScope.folderPrefix === defaultNewNoteFolder;
+		shownFolderPath === defaultNewNoteFolder;
 	const [renamingPath, setRenamingPath] = useState<string | null>(null);
 	const [pendingNewNotePath, setPendingNewNotePath] = useState<string | null>(null);
 	const [sidebarView, setSidebarView] = useState<SidebarView>({
@@ -280,10 +285,6 @@ export const SidebarContent = memo(function SidebarContent({
 	const newNoteShortcut = getBinding("new-note");
 	const searchShortcut = getBinding("open-command-palette") ?? getBinding("quick-open");
 	const searchShortcutLabel = searchShortcut ? formatShortcutForPlatform(searchShortcut) : "";
-	const searchPlaceholder =
-		t("sidebar.searchPlaceholder") !== "sidebar.searchPlaceholder"
-			? t("sidebar.searchPlaceholder")
-			: t("sidebar.search");
 	const newNoteTitle = newNoteFolder
 		? t("sidebar.newNoteInFolder", { folder: newNoteFolder })
 		: t("sidebar.newNoteInRoot");
@@ -511,371 +512,336 @@ export const SidebarContent = memo(function SidebarContent({
 	}
 
 	return (
-		<>
-			<div className="sidebarSection sidebarSectionGrow">
-				<div className="sidebarSectionContent">
-					<div className="sidebarTopNavigation">
-						<OrderedSidebarItems order={sidebarOrder}>
-							{aiEnabled && sidebarVisibility.agent ? (
-								<SidebarActionButton
-									key="agent"
-									data-sidebar-key="agent"
-									label={t("sidebar.agent")}
-									icon={SIDEBAR_ITEM_ICONS.agent}
-									active={activeTopSection === "agent"}
-									onClick={onOpenAgent}
+		<div className="sidebarSection sidebarSectionGrow">
+			<div className="sidebarSectionContent">
+				<div className="sidebarTopNavigation">
+					<OrderedSidebarItems order={sidebarOrder}>
+						{aiEnabled && sidebarVisibility.agent ? (
+							<SidebarActionButton
+								key="agent"
+								data-sidebar-key="agent"
+								label={t("sidebar.agent")}
+								icon={SIDEBAR_ITEM_ICONS.agent}
+								active={activeTopSection === "agent"}
+								onClick={onOpenAgent}
+							/>
+						) : null}
+						{sidebarVisibility.newNote || sidebarVisibility.newCanvas ? (
+							<div
+								key="create"
+								className="sidebarCreateRow"
+								data-sidebar-key={sidebarVisibility.newNote ? "newNote" : "newCanvas"}
+							>
+								{sidebarVisibility.newNote ? (
+									<button
+										type="button"
+										className="sidebarQuickActionBtn sidebarNavBtn sidebarNewNoteBtn"
+										data-kind="new-note"
+										aria-label={t("sidebar.newNote")}
+										onClick={onNewNote}
+										title={`${newNoteTitle}${
+											newNoteShortcut ? ` (${formatShortcutForPlatform(newNoteShortcut)})` : ""
+										}`}
+									>
+										<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.newNote} size="var(--icon-lg)" />
+										<span className="sidebarQuickActionLabel">{t("sidebar.newNote")}</span>
+										{newNoteShortcut ? (
+											<span className="sidebarQuickActionShortcut">
+												{formatShortcutForPlatform(newNoteShortcut)}
+											</span>
+										) : null}
+									</button>
+								) : null}
+								<span className="sidebarCreateDivider" aria-hidden="true" />
+								<SidebarCreateMenu
+									showCanvas={sidebarVisibility.newCanvas}
+									onNewCanvas={onNewCanvas}
+									onOpenPeriodNote={onOpenPeriodNote}
+									onOpenQuickNote={onOpenQuickNote}
+									onCreateFromTemplate={onCreateFromTemplate}
+									getBinding={getBinding}
 								/>
-							) : null}
-							{sidebarVisibility.newNote || sidebarVisibility.newCanvas ? (
-								<div
-									key="create"
-									className="sidebarCreateRow"
-									data-sidebar-key={sidebarVisibility.newNote ? "newNote" : "newCanvas"}
-								>
-									{sidebarVisibility.newNote ? (
-										<button
-											type="button"
-											className="sidebarQuickActionBtn sidebarNavBtn sidebarNewNoteBtn"
-											data-kind="new-note"
-											aria-label={t("sidebar.newNote")}
-											onClick={onNewNote}
-											title={`${newNoteTitle}${
-												newNoteShortcut ? ` (${formatShortcutForPlatform(newNoteShortcut)})` : ""
-											}`}
-										>
-											<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.newNote} size="var(--icon-lg)" />
-											<span className="sidebarQuickActionLabel">{t("sidebar.newNote")}</span>
-											{newNoteShortcut ? (
-												<span className="sidebarQuickActionShortcut">
-													{formatShortcutForPlatform(newNoteShortcut)}
-												</span>
-											) : null}
-										</button>
-									) : null}
-									<span className="sidebarCreateDivider" aria-hidden="true" />
-									<SidebarCreateMenu
-										showCanvas={sidebarVisibility.newCanvas}
-										onNewCanvas={onNewCanvas}
-										onOpenPeriodNote={onOpenPeriodNote}
-										onOpenQuickNote={onOpenQuickNote}
-										onCreateFromTemplate={onCreateFromTemplate}
-										getBinding={getBinding}
-									/>
-								</div>
-							) : null}
-							{sidebarVisibility.inbox ? (
-								<SidebarActionButton
-									key="inbox"
-									data-sidebar-key="inbox"
-									badge={<AllNotesCountBadge inbox />}
-									label={t("sidebar.inbox")}
-									icon={SIDEBAR_ITEM_ICONS.inbox}
-									onClick={onOpenInbox}
-									active={activeTopSection === "inbox" || inboxFolderSelected}
-								/>
-							) : null}
-							{sidebarVisibility.archive && archiveEnabled && settingsSpacePath === spacePath ? (
-								<SidebarActionButton
-									key="archive"
-									data-sidebar-key="archive"
-									label={t("sidebar.archive")}
-									icon={SIDEBAR_ITEM_ICONS.archive}
-									onClick={onOpenArchive}
-									active={activeTopSection === "archive"}
-								/>
-							) : null}
-							{sidebarVisibility.allNotes ? (
-								<button
-									key="allNotes"
-									type="button"
-									className="sidebarQuickActionBtn sidebarNavBtn"
-									data-sidebar-key="allNotes"
-									data-active={activeTopSection === "all-notes" ? "true" : "false"}
-									aria-label={t("sidebar.allNotes")}
-									aria-pressed={activeTopSection === "all-notes"}
-									aria-current={activeTopSection === "all-notes" ? "page" : undefined}
-									onClick={() => {
-										cancelAllDocsHoverPrefetch();
-										handleOpenAllNotes();
-									}}
-									{...allDocsHoverPrefetchProps}
-									onFocus={onPrefetchAllDocs}
-									title={t("sidebar.allNotes")}
-								>
-									<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.allNotes} size="var(--icon-lg)" />
-									<span className="sidebarQuickActionLabel">{t("sidebar.allNotes")}</span>
-									<AllNotesCountBadge />
-								</button>
-							) : null}
-							{sidebarVisibility.databases ? (
-								<button
-									key="databases"
-									type="button"
-									className="sidebarQuickActionBtn sidebarNavBtn"
-									data-sidebar-key="databases"
-									data-active={activeTopSection === "databases" ? "true" : "false"}
-									aria-label={t("sidebar.collections")}
-									aria-pressed={activeTopSection === "databases"}
-									aria-current={activeTopSection === "databases" ? "page" : undefined}
-									onClick={() => {
-										cancelDatabasesHoverPrefetch();
-										onOpenDatabases();
-									}}
-									{...databasesHoverPrefetchProps}
-									onFocus={() => onPrefetchDatabases()}
-									title={t("sidebar.collections")}
-								>
-									<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.databases} size="var(--icon-lg)" />
-									<span className="sidebarQuickActionLabel">{t("sidebar.collections")}</span>
-								</button>
-							) : null}
-							{sidebarVisibility.tasks ? (
-								<SidebarActionButton
-									key="tasks"
-									data-sidebar-key="tasks"
-									label={t("sidebar.tasks")}
-									icon={SIDEBAR_ITEM_ICONS.tasks}
-									onClick={onOpenTasks}
-									active={activeTopSection === "tasks"}
-								/>
-							) : null}
-							{sidebarVisibility.connections ? (
-								<button
-									key="connections"
-									type="button"
-									className="sidebarQuickActionBtn sidebarNavBtn"
-									data-sidebar-key="connections"
-									data-active={activeTopSection === "connections" ? "true" : "false"}
-									aria-label={t("sidebar.connections")}
-									aria-pressed={activeTopSection === "connections"}
-									aria-current={activeTopSection === "connections" ? "page" : undefined}
-									onClick={onOpenConnections}
-									title={t("sidebar.connections")}
-								>
-									<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.connections} size="var(--icon-lg)" />
-									<span className="sidebarQuickActionLabel">{t("sidebar.connections")}</span>
-								</button>
-							) : null}
-							{sidebarVisibility.search ? (
-								<button
-									key="search"
-									type="button"
-									className="sidebarSearchBar"
-									data-sidebar-key="search"
-									aria-label={t("sidebar.search")}
-									title={
-										searchShortcutLabel
-											? `${t("sidebar.search")} (${searchShortcutLabel})`
-											: t("sidebar.search")
-									}
-									onClick={onOpenSearch}
-								>
-									<HugeiconsIcon
-										icon={SIDEBAR_ITEM_ICONS.search}
-										size="var(--icon-sm)"
-										className="sidebarSearchBarIcon"
-										aria-hidden="true"
-									/>
-									<span className="sidebarSearchBarLabel">{searchPlaceholder}</span>
-									{searchShortcutLabel ? (
-										<span className="sidebarSearchBarShortcut" aria-hidden="true">
-											{searchShortcutLabel}
-										</span>
-									) : null}
-								</button>
-							) : null}
-							{sidebarVisibility.quickNote ? (
-								<SidebarActionButton
-									key="quickNote"
-									data-sidebar-key="quickNote"
-									label={t("sidebar.quickNote")}
-									icon={SIDEBAR_ITEM_ICONS.quickNote}
-									onClick={onOpenQuickNote}
-								/>
-							) : null}
-							{sidebarVisibility.templates ? (
-								<SidebarActionButton
-									key="templates"
-									data-sidebar-key="templates"
-									label={t("sidebar.templates")}
-									icon={SIDEBAR_ITEM_ICONS.templates}
-									onClick={onCreateFromTemplate}
-								/>
-							) : null}
-							{sidebarVisibility.gitSync ? (
-								<SidebarActionButton
-									key="gitSync"
-									data-sidebar-key="gitSync"
-									label={t("sidebar.gitSync")}
-									icon={SIDEBAR_ITEM_ICONS.gitSync}
-									onClick={onGitSyncNow}
-								/>
-							) : null}
-							{sidebarVisibility.periodNotes ? (
-								<div
-									key="periodNotes"
-									className="sidebarNavRow"
-									data-sidebar-key="periodNotes"
-									data-section="period-notes"
-								>
-									{enabledPeriodItems(periodNotesEnabled).map((item) => (
-										<SidebarActionButton
-											key={item.kind}
-											label={t(item.labelKey)}
-											icon={item.icon}
-											onClick={() => onOpenPeriodNote(item.kind)}
-										/>
-									))}
-								</div>
-							) : null}
-						</OrderedSidebarItems>
-						<SidebarViewStrip
-							view={activeSidebarView}
-							folderTabs={sidebarFolderTabs}
-							folderIcons={itemAppearance}
-							sortMode={fileTreeSort.sortMode}
-							onSortModeChange={(sortMode) => {
-								void fileTreeSort.setSortMode(sortMode);
-							}}
-							onSelectView={(nextView) => {
-								sidebarPaneSlide.slideTo({ kind: nextView });
-								handleSidebarViewChange(nextView);
-							}}
-							onSelectFolder={(folderPath) => {
-								sidebarPaneSlide.slideTo({ kind: "folder", path: folderPath });
-								handleSelectSidebarFolder(folderPath);
-							}}
-							onFolderContextMenu={handleFolderTabContextMenu}
-							onExpandAllDirs={() => {
-								void onExpandAllDirs();
-							}}
-							onCollapseAllDirs={onCollapseAllDirs}
-						/>
-					</div>
-					<div className="sidebarViewContent" ref={sidebarPaneSlide.paneRef}>
-						<Activity
-							mode={
-								activeSidebarView.kind === "files" || activeSidebarView.kind === "folder"
-									? "visible"
-									: "hidden"
-							}
-						>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="files"
-								id="sidebar-files-panel"
-								role="tabpanel"
-								aria-labelledby={
-									activeSidebarView.kind === "folder"
-										? `sidebar-folder-tab-${sidebarFolderTabs.indexOf(activeSidebarView.path) + 1}`
-										: "sidebar-files-tab"
+							</div>
+						) : null}
+						{sidebarVisibility.inbox ? (
+							<SidebarActionButton
+								key="inbox"
+								data-sidebar-key="inbox"
+								badge={<AllNotesCountBadge inbox />}
+								label={t("sidebar.inbox")}
+								icon={SIDEBAR_ITEM_ICONS.inbox}
+								onClick={onOpenInbox}
+								active={activeTopSection === "inbox" || inboxFolderSelected}
+							/>
+						) : null}
+						{sidebarVisibility.archive && archiveEnabled && settingsSpacePath === spacePath ? (
+							<SidebarActionButton
+								key="archive"
+								data-sidebar-key="archive"
+								label={t("sidebar.archive")}
+								icon={SIDEBAR_ITEM_ICONS.archive}
+								onClick={onOpenArchive}
+								active={activeTopSection === "archive"}
+							/>
+						) : null}
+						{sidebarVisibility.allNotes ? (
+							<button
+								key="allNotes"
+								type="button"
+								className="sidebarQuickActionBtn sidebarNavBtn"
+								data-sidebar-key="allNotes"
+								data-active={allNotesSelected ? "true" : "false"}
+								aria-label={t("sidebar.allNotes")}
+								aria-pressed={allNotesSelected}
+								aria-current={allNotesSelected ? "page" : undefined}
+								onClick={() => {
+									cancelAllDocsHoverPrefetch();
+									handleOpenAllNotes();
+								}}
+								{...allDocsHoverPrefetchProps}
+								onFocus={onPrefetchAllDocs}
+								title={t("sidebar.allNotes")}
+							>
+								<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.allNotes} size="var(--icon-lg)" />
+								<span className="sidebarQuickActionLabel">{t("sidebar.allNotes")}</span>
+								<AllNotesCountBadge />
+							</button>
+						) : null}
+						{sidebarVisibility.databases ? (
+							<button
+								key="databases"
+								type="button"
+								className="sidebarQuickActionBtn sidebarNavBtn"
+								data-sidebar-key="databases"
+								data-active={activeTopSection === "databases" ? "true" : "false"}
+								aria-label={t("sidebar.collections")}
+								aria-pressed={activeTopSection === "databases"}
+								aria-current={activeTopSection === "databases" ? "page" : undefined}
+								onClick={() => {
+									cancelDatabasesHoverPrefetch();
+									onOpenDatabases();
+								}}
+								{...databasesHoverPrefetchProps}
+								onFocus={() => onPrefetchDatabases()}
+								title={t("sidebar.collections")}
+							>
+								<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.databases} size="var(--icon-lg)" />
+								<span className="sidebarQuickActionLabel">{t("sidebar.collections")}</span>
+							</button>
+						) : null}
+						{sidebarVisibility.tasks ? (
+							<SidebarActionButton
+								key="tasks"
+								data-sidebar-key="tasks"
+								label={t("sidebar.tasks")}
+								icon={SIDEBAR_ITEM_ICONS.tasks}
+								onClick={onOpenTasks}
+								active={activeTopSection === "tasks"}
+							/>
+						) : null}
+						{sidebarVisibility.connections ? (
+							<button
+								key="connections"
+								type="button"
+								className="sidebarQuickActionBtn sidebarNavBtn"
+								data-sidebar-key="connections"
+								data-active={activeTopSection === "connections" ? "true" : "false"}
+								aria-label={t("sidebar.connections")}
+								aria-pressed={activeTopSection === "connections"}
+								aria-current={activeTopSection === "connections" ? "page" : undefined}
+								onClick={onOpenConnections}
+								title={t("sidebar.connections")}
+							>
+								<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.connections} size="var(--icon-lg)" />
+								<span className="sidebarQuickActionLabel">{t("sidebar.connections")}</span>
+							</button>
+						) : null}
+						{sidebarVisibility.search ? (
+							<button
+								key="search"
+								type="button"
+								className="sidebarSearchBar"
+								data-sidebar-key="search"
+								aria-label={t("sidebar.search")}
+								title={
+									searchShortcutLabel
+										? `${t("sidebar.search")} (${searchShortcutLabel})`
+										: t("sidebar.search")
 								}
+								onClick={onOpenSearch}
 							>
-								<FileTreePane
-									key={
-										activeSidebarView.kind === "folder"
-											? `folder:${activeSidebarView.path}`
-											: "files"
-									}
-									rootEntries={folioMode ? folioRootEntries : rootEntries}
-									childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
-									expandedDirs={expandedDirs}
-									activeFilePath={folioMode ? null : activeFilePath}
-									activeDirPath={activeDirPath}
-									onToggleDir={onToggleDir}
-									onLoadDir={onLoadDir}
-									onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
-									onOpenFile={onOpenFile}
-									onPrefetchFile={onPrefetchFile}
-									onNewFileInDir={onNewFileInDir}
-									onCreateFromTemplateInDir={onCreateFromTemplateInDir}
-									onImportFilesInDir={onImportFilesInDir}
-									onImportFolderInDir={onImportFolderInDir}
-									onImportPathsInDir={onImportPathsInDir}
-									onRequestCreateFolder={onRequestCreateFolder}
-									onDuplicateFile={onDuplicateFile}
-									onDeletePath={onDeletePath}
-									renamingPath={renamingPath}
-									onStartRename={handleStartRename}
-									onCancelRename={handleCancelRename}
-									onCommitFileRename={handleCommitFileRename}
-									onCommitDirRename={handleCommitDirRename}
-									onMovePath={onMovePath}
-									initialFocusedDirPath={
-										activeSidebarView.kind === "folder" ? activeSidebarView.path : null
-									}
-									onExitFocusedDir={
-										activeSidebarView.kind === "folder"
-											? () => handleSidebarViewChange("files")
-											: undefined
-									}
-									sidebarFolderTabs={sidebarFolderTabs}
-									onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
-									pinnedFiles={folioMode ? [] : pinnedFiles}
-									onTogglePinnedFile={togglePinnedFile}
+								<HugeiconsIcon
+									icon={SIDEBAR_ITEM_ICONS.search}
+									size="var(--icon-sm)"
+									className="sidebarSearchBarIcon"
+									aria-hidden="true"
 								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "pinned" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="pinned"
-								id="sidebar-pinned-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-pinned-tab"
+								<span className="sidebarSearchBarLabel">{t("sidebar.searchPlaceholder")}</span>
+								{searchShortcutLabel ? (
+									<span className="sidebarSearchBarShortcut" aria-hidden="true">
+										{searchShortcutLabel}
+									</span>
+								) : null}
+							</button>
+						) : null}
+						{sidebarVisibility.quickNote ? (
+							<SidebarActionButton
+								key="quickNote"
+								data-sidebar-key="quickNote"
+								label={t("sidebar.quickNote")}
+								icon={SIDEBAR_ITEM_ICONS.quickNote}
+								onClick={onOpenQuickNote}
+							/>
+						) : null}
+						{sidebarVisibility.templates ? (
+							<SidebarActionButton
+								key="templates"
+								data-sidebar-key="templates"
+								label={t("sidebar.templates")}
+								icon={SIDEBAR_ITEM_ICONS.templates}
+								onClick={onCreateFromTemplate}
+							/>
+						) : null}
+						{sidebarVisibility.gitSync ? (
+							<SidebarActionButton
+								key="gitSync"
+								data-sidebar-key="gitSync"
+								label={t("sidebar.gitSync")}
+								icon={SIDEBAR_ITEM_ICONS.gitSync}
+								onClick={onGitSyncNow}
+							/>
+						) : null}
+						{sidebarVisibility.periodNotes ? (
+							<div
+								key="periodNotes"
+								className="sidebarNavRow"
+								data-sidebar-key="periodNotes"
+								data-section="period-notes"
 							>
-								<PinnedFilesPane
-									pinnedFiles={pinnedFiles}
-									activeFilePath={activeFilePath}
-									onOpenFile={onOpenFile}
-								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "recents" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="recents"
-								id="sidebar-recents-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-recents-tab"
-							>
-								<RecentFilesPane
-									spacePath={spacePath}
-									activeFilePath={activeFilePath}
-									onOpenFile={onOpenFile}
-								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "tags" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="tags"
-								id="sidebar-tags-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-tags-tab"
-							>
-								<TagsPane
-									tags={tags}
-									people={people}
-									onSelectTag={handleSelectTag}
-									onSelectPerson={handleSelectPerson}
-									beautifulTags={beautifulTags}
-									tagAppearance={tagAppearance}
-									tagsError={tagsError}
-									onChangeTagIcon={handleChangeTagIcon}
-									onTagContextMenu={openTagMenu}
-								/>
-							</section>
-						</Activity>
-					</div>
-					{sidebarVisibility.calendar ? (
-						<SidebarCalendar
-							onOpenPeriodNoteAtDate={onOpenPeriodNoteAtDate}
+								{enabledPeriodItems(periodNotesEnabled).map((item) => (
+									<SidebarActionButton
+										key={item.kind}
+										label={t(item.labelKey)}
+										icon={item.icon}
+										onClick={() => onOpenPeriodNote(item.kind)}
+									/>
+								))}
+							</div>
+						) : null}
+					</OrderedSidebarItems>
+					<SidebarViewStrip
+						view={activeSidebarView}
+						folderTabs={sidebarFolderTabs}
+						folderIcons={itemAppearance}
+						sortMode={fileTreeSort.sortMode}
+						onSortModeChange={(sortMode) => {
+							void fileTreeSort.setSortMode(sortMode);
+						}}
+						onSelectView={(nextView) => {
+							sidebarPaneSlide.slideTo({ kind: nextView });
+							handleSidebarViewChange(nextView);
+						}}
+						onSelectFolder={(folderPath) => {
+							sidebarPaneSlide.slideTo({ kind: "folder", path: folderPath });
+							handleSelectSidebarFolder(folderPath);
+						}}
+						onFolderContextMenu={handleFolderTabContextMenu}
+						onExpandAllDirs={() => {
+							void onExpandAllDirs();
+						}}
+						onCollapseAllDirs={onCollapseAllDirs}
+					/>
+				</div>
+				<div className="sidebarViewContent" ref={sidebarPaneSlide.paneRef}>
+					<SidebarViewPanel
+						view="files"
+						isVisible={activeSidebarView.kind === "files" || activeSidebarView.kind === "folder"}
+						labelledBy={
+							activeSidebarView.kind === "folder"
+								? `sidebar-folder-tab-${sidebarFolderTabs.indexOf(activeSidebarView.path) + 1}`
+								: undefined
+						}
+					>
+						<FileTreePane
+							key={
+								activeSidebarView.kind === "folder" ? `folder:${activeSidebarView.path}` : "files"
+							}
+							rootEntries={folioMode ? folioRootEntries : rootEntries}
+							childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
+							expandedDirs={expandedDirs}
+							activeFilePath={folioMode ? null : activeFilePath}
+							openNotePath={activeFilePath}
+							activeDirPath={folioMode ? shownFolderPath : activeDirPath}
+							onToggleDir={onToggleDir}
+							onLoadDir={onLoadDir}
+							onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
+							onOpenFile={onOpenFile}
+							onPrefetchFile={onPrefetchFile}
+							onNewFileInDir={onNewFileInDir}
+							onCreateFromTemplateInDir={onCreateFromTemplateInDir}
+							onImportFilesInDir={onImportFilesInDir}
+							onImportFolderInDir={onImportFolderInDir}
+							onImportPathsInDir={onImportPathsInDir}
+							onRequestCreateFolder={onRequestCreateFolder}
+							onDuplicateFile={onDuplicateFile}
+							onDeletePath={onDeletePath}
+							renamingPath={renamingPath}
+							onStartRename={handleStartRename}
+							onCancelRename={handleCancelRename}
+							onCommitFileRename={handleCommitFileRename}
+							onCommitDirRename={handleCommitDirRename}
+							onMovePath={onMovePath}
+							initialFocusedDirPath={
+								activeSidebarView.kind === "folder" ? activeSidebarView.path : null
+							}
+							onExitFocusedDir={
+								activeSidebarView.kind === "folder"
+									? () => handleSidebarViewChange("files")
+									: undefined
+							}
+							sidebarFolderTabs={sidebarFolderTabs}
+							onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
+							pinnedFiles={folioMode ? [] : pinnedFiles}
+							onTogglePinnedFile={togglePinnedFile}
+						/>
+					</SidebarViewPanel>
+					<SidebarViewPanel view="pinned" isVisible={activeSidebarView.kind === "pinned"}>
+						<PinnedFilesPane
+							pinnedFiles={pinnedFiles}
+							activeFilePath={activeFilePath}
 							onOpenFile={onOpenFile}
 						/>
-					) : null}
+					</SidebarViewPanel>
+					<SidebarViewPanel view="recents" isVisible={activeSidebarView.kind === "recents"}>
+						<RecentFilesPane
+							spacePath={spacePath}
+							activeFilePath={activeFilePath}
+							onOpenFile={onOpenFile}
+						/>
+					</SidebarViewPanel>
+					<SidebarViewPanel view="tags" isVisible={activeSidebarView.kind === "tags"}>
+						<TagsPane
+							tags={tags}
+							people={people}
+							selectedTag={shownScope?.kind === "tag" ? shownScope.tag : null}
+							selectedPerson={shownScope?.kind === "person" ? shownScope.handle : null}
+							onSelectTag={handleSelectTag}
+							onSelectPerson={handleSelectPerson}
+							beautifulTags={beautifulTags}
+							tagAppearance={tagAppearance}
+							tagsError={tagsError}
+							onChangeTagIcon={handleChangeTagIcon}
+							onTagContextMenu={openTagMenu}
+						/>
+					</SidebarViewPanel>
 				</div>
+				{sidebarVisibility.calendar ? (
+					<SidebarCalendar
+						onOpenPeriodNoteAtDate={onOpenPeriodNoteAtDate}
+						onOpenFile={onOpenFile}
+					/>
+				) : null}
 			</div>
-		</>
+		</div>
 	);
 });

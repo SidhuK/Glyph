@@ -47,13 +47,10 @@
 	background: color-mix(in srgb, var(--bg-sidebar) 42%, transparent);
 	backdrop-filter: none;
 	-webkit-backdrop-filter: none;
-	/* border intentionally removed */
 }
 
 :root[data-translucent-sidebar="false"] .sidebarContentRoot {
 	background: var(--bg-sidebar);
-	backdrop-filter: none;
-	-webkit-backdrop-filter: none;
 }
 
 .sidebarHeader {
@@ -126,6 +123,13 @@
 	pointer-events: auto;
 	-webkit-app-region: no-drag;
 	padding-bottom: var(--space-2);
+	--sidebar-row-gap: 2px;
+	--sidebar-row-hit-inset: -1px -1px calc(-1px - var(--sidebar-row-gap));
+	--sidebar-label-rest: color-mix(
+		in srgb,
+		var(--text-primary) var(--sidebar-label-ink),
+		transparent
+	);
 }
 
 .sidebarTopNavigation {
@@ -133,7 +137,7 @@
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 0;
+	gap: var(--sidebar-row-gap);
 	padding-top: 10px;
 }
 
@@ -161,6 +165,57 @@
 	scrollbar-gutter: stable;
 	display: flex;
 	flex-direction: column;
+	padding-bottom: var(--scroll-fade-size);
+	--sidebar-fade-top: #000;
+	mask-image: linear-gradient(
+		to bottom,
+		var(--sidebar-fade-top),
+		#000 var(--scroll-fade-size),
+		#000 calc(100% - var(--scroll-fade-size)),
+		transparent
+	);
+}
+
+.sidebarViewContent > .sidebarViewPanel[data-scrolled="true"] {
+	--sidebar-fade-top: transparent;
+}
+
+.sidebarEmptyState {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 24px 20px;
+	text-align: center;
+}
+
+.sidebarEmptyStateIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+	color: var(--text-tertiary);
+}
+
+.sidebarEmptyStateTitle,
+.sidebarEmptyStateHint {
+	margin: 0;
+	line-height: 1.4;
+	text-wrap: balance;
+}
+
+.sidebarEmptyStateTitle {
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.sidebarEmptyStateHint {
+	margin-top: 2px;
+	color: var(--text-tertiary);
+	font-size: var(--text-xs);
 }
 
 .sidebarSectionContent * {
@@ -179,7 +234,7 @@
 	gap: 4px;
 	width: calc(100% - 16px);
 	height: 28px;
-	margin: 12px 8px 2px;
+	margin: 14px 8px 2px;
 	padding-left: 9px;
 	flex-shrink: 0;
 }
@@ -195,6 +250,10 @@
 	font-weight: var(--font-semibold);
 	letter-spacing: 0.01em;
 	line-height: 1.25;
+}
+
+.sidebarViewTitle:has(+ .sidebarViewTabs) {
+	margin-right: 28px;
 }
 
 /* The app's one tab style (collection view tabs, Info panel tabs): flat cells on the sidebar,
@@ -262,18 +321,14 @@ button.sidebarViewTab:focus-visible {
 	outline-offset: 0;
 }
 
-/* One overflow trigger for sort / expand / collapse; an empty slot keeps the
-   segmented control in place on views without a file tree. */
-.sidebarViewMenuTrigger {
+/* One overflow trigger for sort / expand / collapse. */
+button.sidebarViewMenuTrigger {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 24px;
 	width: 24px;
 	height: 24px;
-}
-
-button.sidebarViewMenuTrigger {
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-6);
@@ -296,15 +351,6 @@ button.sidebarViewMenuTrigger[data-popup-open] {
 	button.sidebarViewMenuTrigger {
 		transition: none;
 	}
-}
-
-.sidebarStackItem {
-	display: flex;
-	flex-direction: column;
-}
-
-.sidebarStackItemGrow {
-	flex: 0 0 auto;
 }
 
 .sidebarEmpty {

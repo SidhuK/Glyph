@@ -1,16 +1,19 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { Tag01Icon } from "@hugeicons/core-free-icons";
+import { Tag01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { m } from "motion/react";
-import { type CSSProperties, type MouseEvent, memo, useCallback, useMemo } from "react";
+import { type CSSProperties, type MouseEvent, memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type TagIconOverrides, tagIconOverridesFromAppearance } from "../lib/tagIcons";
 import type { PersonCount, TagAppearance, TagCount } from "../lib/tauri";
+import { SidebarEmptyState } from "./app/SidebarEmptyState";
 import { TagIconPicker } from "./TagIconPicker";
 import { springPresets } from "./ui/animations";
 
 interface TagsPaneProps {
 	tags: TagCount[];
 	people: PersonCount[];
+	selectedTag: string | null;
+	selectedPerson: string | null;
 	onSelectTag: (tag: string) => void;
 	onSelectPerson: (handle: string) => void;
 	beautifulTags?: boolean;
@@ -22,17 +25,11 @@ interface TagsPaneProps {
 
 const springTransition = springPresets.bouncy;
 
-export interface TagTreeRow {
+interface TagTreeRow {
 	tag: string;
 	label: string;
 	totalCount: number;
 	depth: number;
-	isExplicit: boolean;
-}
-
-export interface PeopleRow {
-	handle: string;
-	count: number;
 }
 
 export function buildTagTreeRows(tags: TagCount[]): TagTreeRow[] {
@@ -59,17 +56,26 @@ export function buildTagTreeRows(tags: TagCount[]): TagTreeRow[] {
 			label: tag.tag.split("/").pop() ?? tag.tag,
 			totalCount: tag.total_count,
 			depth: tag.depth,
-			isExplicit: tag.is_explicit,
 		}));
 }
 
-export function buildPeopleRows(people: PersonCount[]): PeopleRow[] {
+function buildPeopleRows(people: PersonCount[]): PersonCount[] {
 	return [...people].sort((left, right) => left.handle.localeCompare(right.handle));
+}
+
+function tagScope(tag: string): string {
+	return tag.startsWith("#") ? tag : `#${tag}`;
+}
+
+function personScope(handle: string): string {
+	return handle.startsWith("@") ? handle : `@${handle}`;
 }
 
 export const TagsPane = memo(function TagsPane({
 	tags,
 	people,
+	selectedTag,
+	selectedPerson,
 	onSelectTag,
 	onSelectPerson,
 	beautifulTags = false,
@@ -79,14 +85,6 @@ export const TagsPane = memo(function TagsPane({
 	tagsError = "",
 }: TagsPaneProps) {
 	const { t } = useTranslation("shell");
-	const onClick = useCallback(
-		(tag: string) => onSelectTag(tag.startsWith("#") ? tag : `#${tag}`),
-		[onSelectTag],
-	);
-	const onPersonClick = useCallback(
-		(handle: string) => onSelectPerson(handle.startsWith("@") ? handle : `@${handle}`),
-		[onSelectPerson],
-	);
 	const rows = buildTagTreeRows(tags);
 	const peopleRows = buildPeopleRows(people);
 	const tagIconOverrides = useMemo(
@@ -96,26 +94,30 @@ export const TagsPane = memo(function TagsPane({
 
 	const peopleSection = peopleRows.length ? (
 		<>
-			<div className="tagsHeader tagsSubheader">
+			<div className="tagsHeader">
 				<div className="tagsHeaderTitle">{t("tags.people")}</div>
 			</div>
 			<ul className="tagsList">
-				{peopleRows.map((person) => (
-					<li key={person.handle} className="tagsItem">
-						<button
-							type="button"
-							className="tagsButton"
-							data-explicit="true"
-							onClick={() => onPersonClick(person.handle)}
-							title={`@${person.handle} · ${person.count} note${person.count === 1 ? "" : "s"}`}
-						>
-							<span className="tagsNameWrap">
-								<span className="tagsName">@{person.handle}</span>
-							</span>
-							<span className="tagsCount">{person.count}</span>
-						</button>
-					</li>
-				))}
+				{peopleRows.map((person) => {
+					const scope = personScope(person.handle);
+					const isSelected = scope === selectedPerson;
+					return (
+						<li key={person.handle} className="tagsItem">
+							<button
+								type="button"
+								className="tagsButton"
+								data-active={isSelected ? "true" : undefined}
+								aria-current={isSelected ? "page" : undefined}
+								onClick={() => onSelectPerson(scope)}
+								title={`${scope} · ${person.count} note${person.count === 1 ? "" : "s"}`}
+							>
+								<HugeiconsIcon icon={UserIcon} className="tagsIcon" size="var(--icon-lg)" />
+								<span className="tagsName">{person.handle}</span>
+								<span className="tagsCount">{person.count}</span>
+							</button>
+						</li>
+					);
+				})}
 			</ul>
 		</>
 	) : null;
@@ -132,28 +134,21 @@ export const TagsPane = memo(function TagsPane({
 				<div className="tagsEmpty">{tagsError}</div>
 			) : rows.length ? (
 				<>
-					<m.ul
-						className="tagsList"
-						initial="hidden"
-						animate="visible"
-						variants={{
-							visible: { transition: { staggerChildren: 0.02 } },
-							hidden: {},
-						}}
-					>
+					<ul className="tagsList">
 						{rows.map((tag) => {
+							const scope = tagScope(tag.tag);
+							const isSelected = scope === selectedTag;
 							return (
-								<m.li key={tag.tag} className="tagsItem">
-									<m.div
+								<li key={tag.tag} className="tagsItem">
+									<div
 										className="tagsButton"
-										data-explicit={tag.isExplicit ? "true" : "false"}
+										data-active={isSelected ? "true" : undefined}
 										style={
 											{
 												paddingInlineStart: `${8 + tag.depth * 16}px`,
 											} as CSSProperties
 										}
 										title={`#${tag.tag} · ${tag.totalCount} note${tag.totalCount === 1 ? "" : "s"}`}
-										transition={springTransition}
 										onContextMenu={(event) => onTagContextMenu(event, tag.tag)}
 									>
 										<TagRowIcon
@@ -165,22 +160,27 @@ export const TagsPane = memo(function TagsPane({
 										<button
 											type="button"
 											className="tagsMainButton"
-											onClick={() => onClick(tag.tag)}
+											aria-current={isSelected ? "page" : undefined}
+											onClick={() => onSelectTag(scope)}
 										>
 											<span className="tagsName">{tag.label}</span>
 											<span className="tagsCount">{tag.totalCount}</span>
 										</button>
-									</m.div>
-								</m.li>
+									</div>
+								</li>
 							);
 						})}
-					</m.ul>
+					</ul>
 					{peopleSection}
 				</>
 			) : peopleSection ? (
 				peopleSection
 			) : (
-				<div className="tagsEmpty">No tags found.</div>
+				<SidebarEmptyState
+					icon={Tag01Icon}
+					title={t("tasks.properties.noTags")}
+					hint={t("sidebar.tagsHint")}
+				/>
 			)}
 		</m.section>
 	);
@@ -202,7 +202,6 @@ function TagRowIcon({
 			<TagIconPicker
 				tag={tag}
 				overrides={overrides}
-				beautifulTagsEnabled={beautifulTags}
 				className="tagsIconPicker"
 				onChange={(iconName) => {
 					if (!onChangeTagIcon) return;
@@ -214,5 +213,5 @@ function TagRowIcon({
 		);
 	}
 
-	return <HugeiconsIcon icon={Tag01Icon} className="tagsIcon" size="var(--icon-sm)" />;
+	return <HugeiconsIcon icon={Tag01Icon} className="tagsIcon" size="var(--icon-lg)" />;
 }

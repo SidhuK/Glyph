@@ -76,6 +76,26 @@ export function SidebarViewStrip({
 			<span className="sidebarViewTitle" aria-hidden="true">
 				{title}
 			</span>
+			{showsFileTree ? (
+				<FileTreeSortMenu
+					sortMode={sortMode}
+					onSortModeChange={onSortModeChange}
+					triggerClassName="sidebarViewMenuTrigger"
+					triggerLabel={t("sidebar.fileTreeOptions")}
+					triggerContent={
+						<HugeiconsIcon icon={MoreHorizontalIcon} size="var(--icon-md)" aria-hidden="true" />
+					}
+				>
+					<DropdownMenuItem onClick={onExpandAllDirs}>
+						<DropdownMenuItemIcon icon={ExpandParagraphIcon} />
+						<span className="glyphMenuItemLabel">{t("sidebar.expandAllFolders")}</span>
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={onCollapseAllDirs}>
+						<DropdownMenuItemIcon icon={ArrowShrinkIcon} />
+						<span className="glyphMenuItemLabel">{t("sidebar.collapseAllFolders")}</span>
+					</DropdownMenuItem>
+				</FileTreeSortMenu>
+			) : null}
 			<div className="sidebarViewTabs" role="tablist" aria-label={tabsLabel}>
 				<Highlight value={activeTabValue} className="sidebarViewTabsHighlight">
 					{SIDEBAR_VIEW_TABS.map((tab) => (
@@ -140,28 +160,6 @@ export function SidebarViewStrip({
 					})}
 				</Highlight>
 			</div>
-			{showsFileTree ? (
-				<FileTreeSortMenu
-					sortMode={sortMode}
-					onSortModeChange={onSortModeChange}
-					triggerClassName="sidebarViewMenuTrigger"
-					triggerLabel={t("sidebar.fileTreeOptions")}
-					triggerContent={
-						<HugeiconsIcon icon={MoreHorizontalIcon} size="var(--icon-md)" aria-hidden="true" />
-					}
-				>
-					<DropdownMenuItem onClick={onExpandAllDirs}>
-						<DropdownMenuItemIcon icon={ExpandParagraphIcon} />
-						<span className="glyphMenuItemLabel">{t("sidebar.expandAllFolders")}</span>
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={onCollapseAllDirs}>
-						<DropdownMenuItemIcon icon={ArrowShrinkIcon} />
-						<span className="glyphMenuItemLabel">{t("sidebar.collapseAllFolders")}</span>
-					</DropdownMenuItem>
-				</FileTreeSortMenu>
-			) : (
-				<span className="sidebarViewMenuTrigger" aria-hidden="true" />
-			)}
 		</div>
 	);
 }
