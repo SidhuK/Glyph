@@ -8,7 +8,7 @@ use gpui::{
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Icon},
+    ui::{FocusRing as _, Hinted as _, Icon},
 };
 
 type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -30,6 +30,7 @@ pub struct NavRow {
     creates: bool,
     badge: Option<(SharedString, BadgeStyle)>,
     trailing: Option<AnyElement>,
+    hint: Option<SharedString>,
     on_click: OnClick,
 }
 
@@ -48,6 +49,7 @@ impl NavRow {
             creates: false,
             badge: None,
             trailing: None,
+            hint: None,
             on_click: Rc::new(on_click),
         }
     }
@@ -64,6 +66,11 @@ impl NavRow {
 
     pub fn badge(mut self, badge: Option<SharedString>, style: BadgeStyle) -> Self {
         self.badge = badge.map(|text| (text, style));
+        self
+    }
+
+    pub fn hint(mut self, hint: SharedString) -> Self {
+        self.hint = Some(hint);
         self
     }
 
@@ -120,6 +127,7 @@ impl RenderOnce for NavRow {
         };
         let (accent, primary) = (self.creates, colors.text_primary);
         let on_click = self.on_click;
+        let title = self.label.clone();
         div()
             .id(self.id)
             .group("nav-row")
@@ -156,5 +164,6 @@ impl RenderOnce for NavRow {
             .children(self.badge.map(|(text, style)| badge(text, style, cx)))
             .children(self.trailing)
             .on_click(move |event, window, cx| on_click(event, window, cx))
+            .hinted(self.hint.unwrap_or(title))
     }
 }

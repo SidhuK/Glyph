@@ -1,0 +1,102 @@
+use glyph_core::rel_path::{basename, split_editable_file_name};
+use gpui::{Context, Entity, SharedString, Subscription, Window, prelude::*};
+
+use super::FileTree;
+use crate::ui::{InlineRename, InlineRenameEvent};
+
+pub(super) struct ActiveRename {
+    pub path: SharedString,
+    pub input: Entity<InlineRename>,
+    _events: Subscription,
+}
+
+impl FileTree {
+    pub(super) fn sync_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let files = self.context.files.read(cx);
+        let Some(renaming) = files.renaming().cloned() else {
+            self.rename = None;
+            return;
+        };
+        if self
+            .rename
+            .as_ref()
+            .is_some_and(|rename| rename.path == renaming.path)
+        {
+            return;
+        }
+        let Some(entry) = files.tree().entry(&renaming.path) else {
+            return;
+        };
+        let is_dir = entry.kind == "dir";
+        let name = basename(&renaming.path).to_owned();
+        let (value, placeholder) = if is_dir {
+            (name, "New Folder")
+        } else {
+            (split_editable_file_name(&name).0.to_owned(), "Untitled")
+        };
+        let input = cx.new(|cx| InlineRename::new(value, placeholder, window, cx));
+        let events = cx.subscribe_in(
+            &input,
+            window,
+            move |tree, _, event, window, cx| match event {
+                InlineRenameEvent::Cancel => {
+                    let files = tree.context.files.clone();
+                    files.update(cx, |files, cx| files.end_rename(cx));
+                }
+                InlineRenameEvent::Commit(value) => tree.commit_rename(value, is_dir, window, cx),
+            },
+        );
+        self.rename = Some(ActiveRename {
+            path: renaming.path,
+            input,
+            _events: events,
+        });
+    }
+
+    fn commit_rename(
+        &mut self,
+        value: &str,
+        is_dir: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(rename) = &self.rename else {
+            return;
+        };
+        let name = basename(&rename.path);
+        let value = value.trim();
+        let new_name = if is_dir {
+            value.to_owned()
+        } else {
+            let (stem, extension) = split_editable_file_name(name);
+            let stem = if value.is_empty() { stem } else { value };
+            format!("{stem}{extension}")
+        };
+        let new_name = if new_name.is_empty() {
+            name.to_owned()
+        } else {
+            new_name
+        };
+        let input = rename.input.clone();
+        let path = rename.path.clone();
+        self.context.rename_path(
+            &path,
+            &new_name,
+            window,
+            cx,
+            move |context, renamed, _, cx| {
+                let Some(renamed) = renamed else {
+                    return input.update(cx, |input, cx| input.reopen(cx));
+                };
+                let opens = context.files.update(cx, |files, cx| {
+                    let opens = files.renaming().is_some_and(|renaming| renaming.opens);
+                    files.end_rename(cx);
+                    opens
+                });
+                if opens && !is_dir {
+                    context.open_file(renamed, cx);
+                }
+            },
+        );
+    }
+}

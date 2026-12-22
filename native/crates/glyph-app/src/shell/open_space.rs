@@ -1,17 +1,19 @@
 use glyph_core::{
-    api::{OpenedSpace, recent_file_add},
+    api::{InitialFileTree, OpenedSpace},
     windows::MAIN_WINDOW_LABEL,
 };
 use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Window};
 
 use super::{
-    Indexing, Location, Navigation, NavigationEvent, Shell, ShellContext, SpaceChanges,
-    session::SessionSaver, slots::ViewKey,
+    AppearanceHost, Indexing, Location, Navigation, NavigationEvent, Shell, ShellContext,
+    SpaceAccess, SpaceChanges, session::SessionSaver, slots::ViewKey, spaces::show_space_error,
 };
 use crate::{
     app::{core, saves_in, show_recent_spaces},
     commands::update_menu_state,
+    files::Files,
     sidebar::{Sidebar, SidebarState},
+    tags::Tags,
     ui::report_error,
 };
 
@@ -20,7 +22,7 @@ pub(super) struct OpenSpace {
     pub sidebar: Entity<Sidebar>,
     pub indexing: Entity<Indexing>,
     _session: Entity<SessionSaver>,
-    _changes: [Subscription; 2],
+    _changes: [Subscription; 4],
 }
 
 impl Shell {
@@ -44,10 +46,25 @@ impl Shell {
             cx.new(|cx| SpaceChanges::new(label.clone(), space.clone(), navigation.clone(), cx));
         let saves = saves_in(window, cx);
         let session = cx.new(|cx| SessionSaver::new(navigation.clone(), space.clone(), &saves, cx));
+        let file_tree = opened.file_tree.unwrap_or_else(|error| {
+            show_space_error(error, window, cx);
+            InitialFileTree::default()
+        });
+        let access = SpaceAccess {
+            core: core(cx).clone(),
+            window: label.clone(),
+            space: space.clone(),
+        };
+        let files = cx.new(|cx| Files::new(access.clone(), file_tree, &changes, cx));
+        let tags = cx.new(|cx| Tags::new(access, &changes, cx));
+        let appearance = cx.new(|_| AppearanceHost::default());
         let context = ShellContext {
             core: core(cx).clone(),
             window: label.clone(),
             space,
+            files: files.clone(),
+            tags: tags.clone(),
+            appearance: appearance.clone(),
             navigation: navigation.clone(),
             layout: self.layout().clone(),
             sidebar: cx.new(|_| SidebarState::default()),
@@ -57,6 +74,10 @@ impl Shell {
         let subscriptions = [
             cx.subscribe(&navigation, Self::on_navigation),
             cx.observe(&navigation, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&files, window, |_, _, failed, window, cx| {
+                show_space_error(failed.0.clone(), window, cx);
+            }),
+            cx.observe(&appearance, |_, _, cx| cx.notify()),
         ];
         let sidebar = cx.new(|cx| Sidebar::new(context.clone(), cx));
         let indexing = cx.new(|cx| Indexing::start(label, &changes, cx));
@@ -87,8 +108,17 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         match event {
-            NavigationEvent::Moved(_) => self.follow_note_in_menu(cx),
-            NavigationEvent::Opened(path) => self.remember_file(path.clone(), cx),
+            NavigationEvent::Moved(_) => {
+                self.follow_note_in_menu(cx);
+                if let Some(context) = self.context().cloned() {
+                    context.follow_browsed(cx);
+                }
+            }
+            NavigationEvent::Opened(path) => {
+                if let Some(context) = self.context() {
+                    context.remember_recent(path, cx);
+                }
+            }
             NavigationEvent::Renamed { from, to } => {
                 let old = ViewKey::file(from.clone());
                 self.locations.rename(&old, ViewKey::file(to.clone()));
@@ -111,19 +141,5 @@ impl Shell {
             state.space_open = is_open;
             state.markdown_note_open = has_note;
         });
-    }
-
-    fn remember_file(&self, path: SharedString, cx: &mut Context<Self>) {
-        let Some(context) = self.context() else {
-            return;
-        };
-        let space = context.space.clone();
-        context
-            .run(cx, move |core, _| {
-                if let Err(error) = recent_file_add(core, &path, &space) {
-                    tracing::error!(%error, "could not update the recent files");
-                }
-            })
-            .detach();
     }
 }

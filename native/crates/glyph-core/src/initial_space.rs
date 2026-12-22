@@ -15,7 +15,7 @@ use crate::space_fs::types::FsEntry;
 use crate::workspace::{restorable_workspace_session, RestorableSession};
 use crate::Core;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct InitialFileTree {
     pub root_entries: Vec<FsEntry>,
     pub item_appearance: BTreeMap<String, FileTreeAppearance>,
