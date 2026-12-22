@@ -232,5 +232,6 @@ impl Render for Shell {
             .child(main)
             .child(actions)
             .children(indexing)
+            .children(context.map(|context| context.appearance.clone()))
     }
 }

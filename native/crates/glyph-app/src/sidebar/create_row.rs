@@ -107,6 +107,15 @@ impl RenderOnce for CreateMenuTrigger {
 impl Sidebar {
     pub(super) fn render_create_row(&self, with_note: bool, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
+        let folder = self.context.new_note_dir(cx);
+        let mut title = if folder.is_empty() {
+            t!("sidebar.newNoteInRoot")
+        } else {
+            t!("sidebar.newNoteInFolder", folder = folder)
+        };
+        if let Some(shortcut) = shortcut_for(Command::NewNote, cx) {
+            title = format!("{title} ({})", shortcut.label()).into();
+        }
         let colors = theme.colors;
         let shortcut = shortcut_for(Command::NewNote, cx).map(|shortcut| {
             div()
@@ -129,6 +138,7 @@ impl Sidebar {
                     window.dispatch_action(Box::new(RunCommand(Command::NewNote)), cx)
                 },
             )
+            .hint(title)
             .creates();
             div().flex_1().min_w_0().child(match shortcut {
                 Some(shortcut) => row.trailing(shortcut),

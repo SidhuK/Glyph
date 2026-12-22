@@ -18,7 +18,7 @@ use crate::{
 const SPACE_ERROR: &str = "glyph-space-error";
 const LABEL: &str = glyph_core::windows::MAIN_WINDOW_LABEL;
 
-fn show_space_error(error: impl Into<SharedString>, window: &mut Window, cx: &mut App) {
+pub fn show_space_error(error: impl Into<SharedString>, window: &mut Window, cx: &mut App) {
     let error = error.into();
     tracing::error!(%error, "space error");
     Toast::error(error).key(SPACE_ERROR).show(window, cx);

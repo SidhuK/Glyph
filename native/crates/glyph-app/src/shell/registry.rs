@@ -10,6 +10,7 @@ type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App)
 type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
 type HeaderItem = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement>>;
 pub(crate) type SidebarMenu = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Menu>;
+pub(crate) type NoteWindow = Rc<dyn Fn(&ShellContext, &str, &mut Window, &mut App)>;
 type Shown = Rc<dyn Fn(Option<&Location>, &App) -> bool>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -50,6 +51,8 @@ struct AreaRegistry {
     list: Option<List>,
     panels: Vec<(Panel, ViewBuilder)>,
     header: Vec<(i32, HeaderItem)>,
+    note_window: Option<NoteWindow>,
+    sidebar_calendar: Option<ViewBuilder>,
 }
 
 impl Global for AreaRegistry {}
@@ -150,6 +153,48 @@ pub fn register_header_item(
     let header = &mut cx.global_mut::<AreaRegistry>().header;
     header.push((order, Rc::new(build)));
     header.sort_by_key(|(order, _)| *order);
+}
+
+pub fn register_sidebar_calendar<V: Render>(
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let calendar = &mut cx.global_mut::<AreaRegistry>().sidebar_calendar;
+    let previous = calendar.replace(boxed(build));
+    assert!(previous.is_none(), "the sidebar calendar has two views");
+}
+
+pub(crate) fn sidebar_calendar(
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().sidebar_calendar.clone()?;
+    Some(build(context, window, cx))
+}
+
+pub fn has_section(section: Section, cx: &App) -> bool {
+    cx.global::<AreaRegistry>().sections.contains_key(&section)
+}
+
+pub fn has_list(cx: &App) -> bool {
+    cx.global::<AreaRegistry>().list.is_some()
+}
+
+pub fn has_panel(panel: PanelId, cx: &App) -> bool {
+    let panels = &cx.global::<AreaRegistry>().panels;
+    panels.iter().any(|(known, _)| known.id == panel)
+}
+
+pub fn register_note_window(
+    cx: &mut App,
+    open: impl Fn(&ShellContext, &str, &mut Window, &mut App) + 'static,
+) {
+    cx.global_mut::<AreaRegistry>().note_window = Some(Rc::new(open));
+}
+
+pub(crate) fn note_window_opener(cx: &App) -> Option<NoteWindow> {
+    cx.global::<AreaRegistry>().note_window.clone()
 }
 
 pub(super) fn location_view(
