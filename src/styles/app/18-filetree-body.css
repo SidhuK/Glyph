@@ -93,6 +93,7 @@
 
 .fileTreeItem {
 	margin: 0;
+	padding-bottom: var(--sidebar-row-gap);
 	transition: background var(--transition-fast);
 }
 
@@ -123,6 +124,8 @@
 }
 
 .fileTreeRow {
+	position: relative;
+	isolation: isolate;
 	flex: 1;
 	display: flex;
 	align-items: center;
@@ -140,6 +143,13 @@
 		color var(--transition-fast),
 		border-color var(--transition-fast),
 		box-shadow var(--transition-fast);
+}
+
+.fileTreeRow::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: var(--sidebar-row-hit-inset);
 }
 
 .fileTreeRowActions {
@@ -420,10 +430,6 @@
 	font-size: var(--text-base);
 	text-align: center;
 	font-style: italic;
-}
-
-.fileTreeRow[data-file-tree-kind="dir"] {
-	position: relative;
 }
 
 .fileTreeRow[data-file-tree-kind="dir"]::after {

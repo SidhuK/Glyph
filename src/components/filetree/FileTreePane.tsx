@@ -91,7 +91,7 @@ interface FileTreePaneProps {
 }
 
 const springTransition = springPresets.bouncy;
-const FILE_TREE_ROW_ESTIMATE = 32;
+const FILE_TREE_ROW_ESTIMATE = 30;
 const FILE_TREE_PREVIEW_ROW_ESTIMATE = 52;
 const DRAG_CLICK_SUPPRESSION_DELAY_MS = 100;
 

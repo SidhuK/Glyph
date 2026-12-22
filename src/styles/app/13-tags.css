@@ -41,6 +41,7 @@
 
 .tagsItem {
 	min-width: 0;
+	padding-bottom: var(--sidebar-row-gap);
 }
 
 .tagsButton {
@@ -97,18 +98,18 @@
 	color: inherit;
 }
 
+button.tagsButton::after,
 .tagsMainButton::after {
 	content: "";
 	position: absolute;
-	inset: -1px;
-	border-radius: var(--radius-8);
+	inset: var(--sidebar-row-hit-inset);
 }
 
 .tagsButton > .tagsMainButton:focus-visible {
 	outline: none;
 }
 
-.tagsMainButton:focus-visible::after {
+.tagsButton:has(> .tagsMainButton:focus-visible) {
 	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
 }
 

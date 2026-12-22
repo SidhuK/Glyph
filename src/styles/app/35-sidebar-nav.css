@@ -190,8 +190,15 @@ button.sidebarCreateMenuTrigger:focus-visible,
 }
 
 .sidebarNavBtn {
+	position: relative;
 	height: 1.75rem;
 	color: var(--text-primary);
+}
+
+.sidebarNavBtn::after {
+	content: "";
+	position: absolute;
+	inset: var(--sidebar-row-hit-inset);
 }
 
 .sidebarNavBtn[data-kind="new-note"] > svg {
