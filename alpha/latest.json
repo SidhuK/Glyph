@@ -1,15 +1,15 @@
 {
-  "version": "0.9.9-alpha.1",
-  "notes": "## What's Changed\n* Paint the main window in one frame on launch by @SidhuK in https://github.com/SidhuK/Glyph/pull/755\n* Delete unused code and translations that repeat English by @SidhuK in https://github.com/SidhuK/Glyph/pull/756\n* Add motion polish across Glyph and apply theme changes live by @SidhuK in https://github.com/SidhuK/Glyph/pull/757\n* Remove the activity heatmap scrub by @SidhuK in https://github.com/SidhuK/Glyph/pull/758\n* Draw straight connection links and hide graph titles by default by @SidhuK in https://github.com/SidhuK/Glyph/pull/759\n* Polish the sidebar and notes list by @SidhuK in https://github.com/SidhuK/Glyph/pull/760\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.8...v0.9.9-alpha.1",
-  "pub_date": "2026-12-22T05:42:43.250Z",
+  "version": "0.9.9-alpha.2",
+  "notes": "## What's Changed\n* Turn All notes into a folder shelf with recent cards and a year strip by @SidhuK in https://github.com/SidhuK/Glyph/pull/761\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.9-alpha.1...v0.9.9-alpha.2",
+  "pub_date": "2026-12-22T10:51:04.737Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC9VMmZ1eFljcGhrbFJXUGFFVVlTN2VGVG82bGoyUDVrNTBHeVRWVlFaZ0Q2R08yUFdodHVORWVQcTJXc0JOQThMYmE0T1RVMDZESnRNd09SUUdOeUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTE4MTU2CWZpbGU6R2x5cGguYXBwLnRhci5nego0aHpyUmlVUFZGVnhLVUdCTDVMTFBYbzNYSUtzM2xTNU03NHFLcEE3NHM2aU1JU2g0VGNsNnlSVE5iOXVCaXVLeHVOQi9BN1RBNzdORDk0OHA5YkZBUT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.1/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHdaa2J5Y1BtU0VLclhsVjc4TWlWandUR0lQWi9WNUN3RklYZDhBakF4VTNoR2k5cDRMR3htaWF4aStOeEpWQ0d0ZHlibVVQbkNxeVUreXpEQW0zY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTM2NjU2CWZpbGU6R2x5cGguYXBwLnRhci5nego3eWRCVW9PYzVTV1Jjd0hUb3hBcWxqWnZhK2NBUkcrMWxkWGhqUk1Qc2YxVXNvNk5FUXZuczd2L3pJcnFxQ2tiZUNLck1KaC9ML3lkNXkrOUkzQ0lDUT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.2/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNC9VMmZ1eFljcGhrbFJXUGFFVVlTN2VGVG82bGoyUDVrNTBHeVRWVlFaZ0Q2R08yUFdodHVORWVQcTJXc0JOQThMYmE0T1RVMDZESnRNd09SUUdOeUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTE4MTU2CWZpbGU6R2x5cGguYXBwLnRhci5nego0aHpyUmlVUFZGVnhLVUdCTDVMTFBYbzNYSUtzM2xTNU03NHFLcEE3NHM2aU1JU2g0VGNsNnlSVE5iOXVCaXVLeHVOQi9BN1RBNzdORDk0OHA5YkZBUT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.1/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHdaa2J5Y1BtU0VLclhsVjc4TWlWandUR0lQWi9WNUN3RklYZDhBakF4VTNoR2k5cDRMR3htaWF4aStOeEpWQ0d0ZHlibVVQbkNxeVUreXpEQW0zY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTM2NjU2CWZpbGU6R2x5cGguYXBwLnRhci5nego3eWRCVW9PYzVTV1Jjd0hUb3hBcWxqWnZhK2NBUkcrMWxkWGhqUk1Qc2YxVXNvNk5FUXZuczd2L3pJcnFxQ2tiZUNLck1KaC9ML3lkNXkrOUkzQ0lDUT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.2/Glyph_aarch64.app.tar.gz"
     }
   }
 }
