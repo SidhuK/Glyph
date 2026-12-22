@@ -87,15 +87,15 @@ impl NoteEditor {
             self.active_format(cx)
         };
         let found = self.trigger_at_caret(&format, cx);
+        let place = found.as_ref().map(|found| found.from);
+        self.dismissed = self.dismissed.filter(|from| Some(*from) == place);
+        if self.dismissed.is_some() {
+            return;
+        }
         let Some(found) = found.filter(|_| typed || self.menu.is_some()) else {
-            self.dismissed = None;
             self.close_menu(cx);
             return;
         };
-        if self.dismissed == Some(found.from) {
-            return;
-        }
-        self.dismissed = None;
         let same = |menu: &SuggestMenu| {
             menu.trigger == found.trigger && menu.from == found.from && menu.to == found.to
         };

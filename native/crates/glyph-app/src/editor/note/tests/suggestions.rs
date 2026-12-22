@@ -32,7 +32,7 @@ fn escape_leaves_the_typed_text(cx: &mut TestAppContext) {
     let mut opened = Opened::new("", cx);
     opened.cx.simulate_input("/hea");
     assert!(!labels(&mut opened).is_empty());
-    opened.cx.simulate_keystrokes("escape");
+    opened.cx.simulate_keystrokes("escape left right");
     opened.cx.simulate_input("d");
     assert!(labels(&mut opened).is_empty());
     assert_eq!(opened.saved().trim_end(), "/head");

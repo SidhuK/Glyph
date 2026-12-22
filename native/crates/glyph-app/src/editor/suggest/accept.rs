@@ -85,7 +85,10 @@ impl NoteEditor {
             Choice::Create(name) => self.link_to(&name, cx),
             Choice::Tag { name, .. } => self.replace_typed("", &format!("#{name} "), false, cx),
             Choice::Person { handle, .. } => {
+                let from = self.menu.as_ref().map(|menu| menu.from);
                 self.replace_typed("", &format!("@{handle}"), false, cx);
+                self.close_menu(cx);
+                self.dismissed = from;
             }
             Choice::Address(link) => {
                 self.replace_typed(")", &format!("]({})", link.insert), false, cx);

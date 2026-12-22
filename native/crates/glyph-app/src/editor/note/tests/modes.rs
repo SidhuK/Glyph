@@ -55,3 +55,12 @@ fn replacing_every_match_keeps_the_marks_around_it(cx: &mut TestAppContext) {
     opened.cx.simulate_keystrokes("secondary-enter");
     assert_eq!(opened.saved(), "a **dog** and dog\n\n|x|\n|-|\n|dog|\n");
 }
+
+#[gpui::test]
+fn raw_mode_types_over_the_brackets_it_closed(cx: &mut TestAppContext) {
+    let mut opened = Opened::in_mode("one\n", EditorMode::Raw, cx);
+    opened.place("one");
+    opened.cx.simulate_keystrokes("end");
+    opened.cx.simulate_input(" [x](y) and (a) [[b]].");
+    assert_eq!(opened.saved(), "one [x](y) and (a) [[b]].\n");
+}

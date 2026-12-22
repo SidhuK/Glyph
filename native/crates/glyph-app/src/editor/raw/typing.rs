@@ -14,6 +14,7 @@ use super::{
 };
 
 const RAW: &str = "raw-markdown";
+const CLOSING: &str = "input.type.close";
 const CONTEXT: &str = "raw_markdown";
 const KEYS: Option<&str> = Some("Markraft && raw_markdown && !modal && !suggesting");
 const ANY_MODE: Option<&str> = Some("Markraft && raw_markdown");
@@ -116,9 +117,7 @@ impl RawTyping {
         };
         if let Some(spec) = insert_text(&close.to_string())(cx.state()) {
             let caret = markraft_core::Selection::cursor(head);
-            if cx.dispatch([spec.selection(caret)]).is_some() {
-                self.closed.push(head);
-            }
+            cx.dispatch([spec.selection(caret).replace_user_event(CLOSING)]);
         }
     }
 }
@@ -140,6 +139,10 @@ impl Extension for RawTyping {
                 let moved = moved
                     .filter_map(|at| changes.map_pos(*at, 1, markraft_core::TrackMode::Around));
                 self.closed = moved.collect();
+                if transaction.is_user_event(CLOSING) {
+                    let caret = transaction.new_selection().head(transaction.new_doc());
+                    self.closed.push(caret);
+                }
             }
         }
         if update.origin().is_some() || update.composing {
