@@ -1,9 +1,11 @@
 mod dialog;
 mod hero;
 mod how_to;
+mod how_to_parts;
 mod invite;
 mod motion;
 mod page;
+mod tile_parts;
 mod tiles;
 
 #[cfg(test)]
