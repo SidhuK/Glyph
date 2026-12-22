@@ -58,7 +58,7 @@ fn sort_by(context: &ShellContext, mode: FileTreeSortMode, window: &mut Window, 
 
 pub fn sort_menu(context: &ShellContext, _: &mut Window, cx: &mut App) -> Menu {
     let current = context.settings(cx).ui.file_tree_sort_mode;
-    let mut menu = Menu::new().label(t!("sidebar.sort"));
+    let mut menu = Menu::new().quiet_icons().label(t!("sidebar.sort"));
     for (index, (mode, icon, key)) in SORT_MODES.into_iter().enumerate() {
         if index > 0 && index % 2 == 0 {
             menu = menu.separator();

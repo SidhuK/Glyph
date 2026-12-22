@@ -5,6 +5,7 @@ use gpui::{
 
 use super::{
     PanelId, ShellContext, ShellLayout, ShellSettings,
+    bloom::GlyphBloom,
     indexing_notice::IndexingNotice,
     layout::SIDEBAR,
     layout_store::save_layout,
@@ -15,6 +16,7 @@ use super::{
 use crate::{
     app::follow_geometry,
     commands::SPACE_CONTEXT,
+    community::offer_invite,
     sidebar::sidebar_without_space,
     theme::{
         ActiveTheme as _,
@@ -31,10 +33,11 @@ pub struct Shell {
     layout: Entity<ShellLayout>,
     space: Option<OpenSpace>,
     opening: bool,
+    pub(super) bloom: Entity<GlyphBloom>,
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 3],
+    _changes: [Subscription; 4],
 }
 
 impl Focusable for Shell {
@@ -54,6 +57,11 @@ impl Shell {
             focus,
             _changes: [
                 cx.observe(&layout, |_, _, cx| cx.notify()),
+                cx.observe_global_in::<ShellSettings>(window, |shell, window, cx| {
+                    if shell.space.is_some() {
+                        window.defer(cx, offer_invite);
+                    }
+                }),
                 cx.observe_window_bounds(window, |shell, window, cx| {
                     let layout = shell.layout.clone();
                     layout.update(cx, |layout, cx| layout.follow_window(window, cx));
@@ -66,6 +74,7 @@ impl Shell {
             layout,
             space: None,
             opening: false,
+            bloom: cx.new(|_| GlyphBloom::default()),
             list: ViewCache::default(),
             panels: ViewCache::default(),
             last_panel: None,
@@ -103,6 +112,7 @@ impl Shell {
         remember_space(window, Some(space.context.space.clone()), cx);
         self.space = Some(space);
         self.show_sidebar(true, cx);
+        window.defer(cx, offer_invite);
         cx.notify();
     }
 

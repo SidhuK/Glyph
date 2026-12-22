@@ -115,6 +115,7 @@ pub(super) struct LiveMenu {
 pub struct Menu {
     pub(super) entries: Vec<MenuEntry>,
     pub(super) live: Option<LiveMenu>,
+    pub(super) has_quiet_icons: bool,
 }
 
 impl Menu {
@@ -129,6 +130,7 @@ impl Menu {
     ) -> Self {
         let entity = entity.clone();
         Self {
+            has_quiet_icons: false,
             entries: Vec::new(),
             live: Some(LiveMenu {
                 build: Rc::new(build),
@@ -136,6 +138,11 @@ impl Menu {
                 opened: Rc::new(opened),
             }),
         }
+    }
+
+    pub fn quiet_icons(mut self) -> Self {
+        self.has_quiet_icons = true;
+        self
     }
 
     pub fn item(mut self, item: MenuItem) -> Self {

@@ -82,6 +82,7 @@ impl Render for TabGhost {
             .border_color(fade(accent, 72.))
             .bg(theme.colors.bg_primary)
             .shadow(shadow)
+            .font_family(theme.fonts.ui.clone())
             .text_size(theme.scale.text.sm)
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.colors.text_primary)
@@ -104,7 +105,7 @@ impl Tab {
             .items_center()
             .justify_center()
             .rounded_full()
-            .focus_ring(cx);
+            .inner_focus_ring(cx);
         if self.tab.is_pinned {
             return button
                 .group("unpin")
@@ -201,6 +202,7 @@ impl RenderOnce for Tab {
         let (width, context, content) = (self.width, self.context.clone(), self.tab.content);
         let pill = div()
             .id("tab")
+            .debug_selector(|| format!("tab:{label}"))
             .relative()
             .flex()
             .size_full()
@@ -220,7 +222,7 @@ impl RenderOnce for Tab {
             })
             .hover(move |style| style.text_color(colors.text_primary))
             .cursor_pointer()
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(text)
             .on_drag(dragged, move |tab, _, _, cx| {
                 let label = tab.label.clone();

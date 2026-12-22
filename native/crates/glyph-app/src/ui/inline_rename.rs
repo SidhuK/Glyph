@@ -139,7 +139,7 @@ impl Render for InlineRename {
                 }
             }))
             .when(self.invalid, |field| {
-                field.rounded(px(2.)).shadow(vec![ring(1., error)])
+                field.rounded(px(2.)).shadow(vec![ring(1., error).inset()])
             })
             .child(bare_input(&self.input).text_size(cx.theme().scale.text.sm))
             .when(self.invalid, |field| field.child(self.error(cx)));

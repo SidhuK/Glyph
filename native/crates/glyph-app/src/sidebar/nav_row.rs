@@ -8,7 +8,7 @@ use gpui::{
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Hinted as _, Icon},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon},
 };
 
 type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -142,9 +142,10 @@ impl RenderOnce for NavRow {
             .text_color(resting)
             .when(self.active, |row| row.bg(colors.state_selected))
             .when(!self.creates, |row| {
-                row.hover(move |style| style.bg(hover).text_color(primary))
+                row.hover(move |style| style.text_color(primary))
+                    .hover_fill(HoverFill::new(hover, theme.radius.r8))
             })
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(
                 div()
                     .flex_none()

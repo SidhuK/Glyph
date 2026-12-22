@@ -8,7 +8,10 @@ use super::{PaneArea, PaneSnapshot, crumbs::opens_crumb_menu, trail::Part};
 use crate::{
     t,
     theme::{ActiveTheme as _, motion::BASE},
-    ui::{FocusRing as _, Hinted as _, InlineRename, InlineRenameEvent, WindowDrag as _},
+    ui::{
+        FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, InlineRename, InlineRenameEvent,
+        WindowDrag as _,
+    },
 };
 
 const NOTE_EXTENSION: &str = ".md";
@@ -91,8 +94,8 @@ impl PaneArea {
             .max_w(width)
             .cursor_text()
             .tab_index(0)
-            .focus_ring(cx)
-            .hover(move |style| style.bg(colors.bg_hover))
+            .inner_focus_ring(cx)
+            .hover_fill(HoverFill::new(colors.bg_hover, cx.theme().radius.md))
             .child(label)
             .on_click(cx.listener(move |area, _, window, cx| {
                 area.edit_title(path.clone(), window, cx);

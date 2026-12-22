@@ -76,7 +76,7 @@ impl FileTree {
                         button
                             .cursor_pointer()
                             .hover(move |style| style.text_color(colors.text_primary))
-                            .focus_ring(cx)
+                            .inner_focus_ring(cx)
                             .on_click(cx.listener(move |tree, _, _, cx| {
                                 tree.go_to_crumb(part.path.clone(), cx);
                             }))

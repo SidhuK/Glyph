@@ -8,7 +8,7 @@ use super::{Icon, IconButton};
 use crate::{
     assets::IconName,
     t,
-    theme::{ActiveTheme as _, color::fade, ring},
+    theme::{ActiveTheme as _, color::fade},
 };
 
 const FOCUS_RING_WIDTH: f32 = 3.;
@@ -80,10 +80,16 @@ impl RenderOnce for TextField {
             .rounded(theme.radius.md)
             .border_1()
             .border_color(border)
+            .relative()
             .when(focused, |field| {
-                field
-                    .bg(colors.bg_primary)
-                    .shadow(vec![ring(FOCUS_RING_WIDTH, fade(border, 50.))])
+                field.bg(colors.bg_primary).child(
+                    div()
+                        .absolute()
+                        .inset(px(-FOCUS_RING_WIDTH - 1.))
+                        .rounded(theme.radius.md + px(FOCUS_RING_WIDTH))
+                        .border(px(FOCUS_RING_WIDTH))
+                        .border_color(fade(border, 50.)),
+                )
             })
             .when(self.disabled, |field| field.opacity(DISABLED_OPACITY))
             .children(self.leading)

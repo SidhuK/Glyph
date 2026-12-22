@@ -14,8 +14,8 @@ use crate::{
         motion::{Curve, SPRING_SMOOTH},
     },
     ui::{
-        DropdownMenu, FocusRing as _, Hinted as _, IconButton, Menu, MenuItem, animate,
-        appearance_glyph, show_context_menu,
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, IconButton, Menu,
+        MenuItem, animate, appearance_glyph, show_context_menu,
     },
 };
 
@@ -159,9 +159,10 @@ impl Sidebar {
                 colors.text_secondary
             })
             .when(!active, |tab| {
-                tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                tab.hover(move |style| style.text_color(colors.text_primary))
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             })
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(icon.size(theme.scale.icon.md))
             .on_click(move |_, _, cx| match &tab.folder {
                 Some(folder) => context.show_folder_tab(folder, cx),

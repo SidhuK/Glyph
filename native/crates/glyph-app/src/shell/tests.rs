@@ -1,6 +1,9 @@
 use glyph_core::api::{SpaceEntry, registered_spaces_list, setting_write};
 use glyph_core::{settings::app_settings, workspace::workspace_session_load};
-use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
+use gpui::{
+    AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, Task, TestAppContext,
+    VisualTestContext, point, px, size,
+};
 use gpui_base::Root;
 
 use super::{Location, Section, Shell, ShellContext, shell_in};
@@ -9,7 +12,9 @@ use crate::{
     commands::{Command, dispatch, unhandled_commands},
 };
 
-fn open_shell(cx: &mut TestAppContext) -> (TestApp, Entity<Shell>, &mut VisualTestContext) {
+pub(crate) fn open_shell(
+    cx: &mut TestAppContext,
+) -> (TestApp, Entity<Shell>, &mut VisualTestContext) {
     let app = TestApp::start(cx);
     let (_, cx) = cx.add_window_view(|window, cx| {
         let shell = cx.new(|cx| Shell::new(window, cx));
@@ -23,7 +28,16 @@ fn open_shell(cx: &mut TestAppContext) -> (TestApp, Entity<Shell>, &mut VisualTe
 }
 
 fn open_space(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> ShellContext {
-    let folder = app.space(&[("a/b.md", "Hello"), ("c.md", "World")]);
+    open_files(&[("a/b.md", "Hello"), ("c.md", "World")], app, shell, cx)
+}
+
+pub(crate) fn open_files(
+    files: &[(&str, &str)],
+    app: &TestApp,
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+) -> ShellContext {
+    let folder = app.space(files);
     cx.update(|window, cx| {
         shell.update(cx, |shell, cx| {
             shell.enter_space(&folder, SpaceEntry::Open, window, cx)
@@ -35,12 +49,12 @@ fn open_space(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) 
         .unwrap()
 }
 
-fn run(command: Command, cx: &mut VisualTestContext) {
+pub(crate) fn run(command: Command, cx: &mut VisualTestContext) {
     cx.update(|_, cx| dispatch(command, cx)).unwrap();
     cx.run_until_parked();
 }
 
-fn paths(context: &ShellContext, cx: &mut VisualTestContext) -> Vec<String> {
+pub(crate) fn paths(context: &ShellContext, cx: &mut VisualTestContext) -> Vec<String> {
     context.navigation.read_with(cx, |navigation, _| {
         let tabs = navigation.tabs().tabs().iter();
         tabs.map(|tab| tab.content.target().unwrap_or("-").to_owned())
@@ -226,4 +240,123 @@ fn settings_are_followed_while_the_app_runs(cx: &mut TestAppContext) {
     cx.update(|_, cx| {
         assert_eq!(cx.theme().settings.ui_font_size, 19.);
     });
+}
+
+#[gpui::test]
+fn three_clicks_on_the_welcome_icon_bloom(cx: &mut TestAppContext) {
+    let (_app, shell, cx) = open_shell(cx);
+    let icon = cx.update(|window, _| {
+        let viewport = window.viewport_size();
+        gpui::point(viewport.width / 2., viewport.height / 2. - px(120.))
+    });
+    let is_blooming = |cx: &mut VisualTestContext| {
+        shell.read_with(cx, |shell, cx| shell.bloom.read(cx).is_blooming())
+    };
+    for count in 1..=3 {
+        assert!(!is_blooming(cx));
+        cx.simulate_event(gpui::MouseDownEvent {
+            button: gpui::MouseButton::Left,
+            position: icon,
+            modifiers: gpui::Modifiers::default(),
+            click_count: count,
+            first_mouse: false,
+        });
+    }
+    assert!(is_blooming(cx));
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert!(!is_blooming(cx));
+}
+
+#[gpui::test]
+fn creating_a_space_prepares_the_folder_and_opens_it(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let folder = app.space(&[]);
+    let folder = folder.join("New space");
+    std::fs::create_dir(&folder).unwrap();
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.enter_space(&folder, SpaceEntry::Create, window, cx)
+        })
+    });
+    cx.run_until_parked();
+    let context = shell.read_with(cx, |shell, _| shell.context().cloned());
+    let context = context.unwrap();
+    assert_eq!(context.space.as_ref(), folder.to_string_lossy());
+    assert!(folder.join(".glyph").is_dir());
+    assert_eq!(
+        registered_spaces_list(&app.core),
+        [context.space.to_string()]
+    );
+}
+
+#[gpui::test]
+fn another_space_replaces_the_open_one(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let first = open_space(&app, &shell, cx);
+    cx.update(|_, cx| first.open_file("c.md", cx));
+    let second = app.space(&[("Deep/other.md", "")]).join("Deep");
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.enter_space(&second, SpaceEntry::Open, window, cx)
+        })
+    });
+    cx.run_until_parked();
+    let context = shell.read_with(cx, |shell, _| shell.context().cloned());
+    let context = context.unwrap();
+    assert_eq!(context.space.as_ref(), second.to_string_lossy());
+    assert!(!paths(&context, cx).contains(&"c.md".to_owned()));
+    assert_eq!(registered_spaces_list(&app.core).len(), 2);
+}
+
+fn drag_tab(tab: &'static str, to: Point<Pixels>, cx: &mut VisualTestContext) {
+    let start = cx.debug_bounds(tab).unwrap().center();
+    let held = Some(MouseButton::Left);
+    cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::default());
+    cx.simulate_mouse_move(start + point(px(8.), px(0.)), held, Modifiers::default());
+    cx.simulate_mouse_move(to, held, Modifiers::default());
+    cx.simulate_mouse_move(to - point(px(1.), px(0.)), held, Modifiers::default());
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn tabs_are_reordered_and_split_by_dragging(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    cx.update(|_, cx| context.open_file("a/b.md", cx));
+    run(Command::NewTab, cx);
+    cx.update(|_, cx| context.open_file("c.md", cx));
+    cx.run_until_parked();
+    let first = cx.debug_bounds("tab:b").unwrap();
+    drag_tab("tab:c", first.origin + point(px(6.), px(8.)), cx);
+    assert_eq!(paths(&context, cx), ["c.md", "a/b.md"]);
+    let pane = cx.debug_bounds("pane:editor-pane-primary").unwrap();
+    let right = pane.origin + point(pane.size.width - px(12.), pane.size.height / 2.);
+    drag_tab("tab:c", right, cx);
+    let panes = context
+        .navigation
+        .read_with(cx, |navigation, _| navigation.tabs().panes().len());
+    assert_eq!(panes, 2);
+    assert_eq!(
+        cx.update(|_, cx| context.open_path(cx)).as_deref(),
+        Some("c.md")
+    );
+}
+
+#[gpui::test]
+fn a_space_stays_open_when_a_note_cannot_be_saved(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    let failing = context
+        .saves
+        .register(|_| Task::ready(Err("The disk is full".into())));
+    let is_open =
+        |cx: &mut VisualTestContext| shell.read_with(cx, |shell, _| shell.context().is_some());
+    run(Command::CloseSpace, cx);
+    assert!(is_open(cx));
+    drop(failing);
+    run(Command::CloseSpace, cx);
+    assert!(!is_open(cx));
 }

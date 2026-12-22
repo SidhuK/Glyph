@@ -15,6 +15,9 @@ mod state;
 mod tags_pane;
 mod view_strip;
 
+#[cfg(test)]
+mod tests;
+
 use std::collections::HashMap;
 
 use glyph_core::folio::FolioScope;

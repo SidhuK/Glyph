@@ -1,4 +1,5 @@
 mod appearance;
+mod bloom;
 mod changes;
 mod chrome;
 mod commands;
@@ -20,7 +21,7 @@ mod settings;
 mod slots;
 mod spaces;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod view;
 mod welcome;
 

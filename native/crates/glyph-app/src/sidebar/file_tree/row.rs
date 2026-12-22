@@ -19,7 +19,10 @@ use crate::{
         color::{fade, mix},
         ring,
     },
-    ui::{Glyph, Hinted as _, Icon, TaskProgress, appearance_glyph, show_context_menu},
+    ui::{
+        FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, TaskProgress,
+        appearance_glyph, show_context_menu,
+    },
 };
 
 const PREVIEW_HEIGHT: f32 = 39.;
@@ -211,6 +214,7 @@ impl FileTree {
         div()
             .id(path.clone())
             .group("tree-row")
+            .debug_selector(|| format!("tree-row:{path}"))
             .track_focus(&handle)
             .relative()
             .flex()
@@ -227,20 +231,17 @@ impl FileTree {
             .when(look.is_active, |row| row.bg(colors.state_selected))
             .when(look.is_target, |row| {
                 row.bg(fade(accent, 18.))
-                    .shadow(vec![ring(1., fade(accent, 34.))])
+                    .shadow(vec![ring(1., fade(accent, 34.)).inset()])
             })
             .hover(move |style| {
-                let style = style.bg(hover);
                 if has_tone {
                     style
                 } else {
                     style.text_color(primary)
                 }
             })
-            .focus_visible(move |mut style| {
-                style.box_shadow = Some(vec![ring(1.5, fade(accent, 55.))]);
-                style
-            })
+            .inner_focus_ring(cx)
+            .hover_fill(HoverFill::new(hover, theme.radius.r8))
             .child(
                 div()
                     .flex_none()

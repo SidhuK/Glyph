@@ -7,12 +7,8 @@ use gpui::{
 
 use super::nav_row::ROW_HEIGHT;
 use crate::{
-    theme::{
-        ActiveTheme as _,
-        color::{fade, mix},
-        ring,
-    },
-    ui::{Glyph, Hinted as _},
+    theme::{ActiveTheme as _, color::mix},
+    ui::{FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _},
 };
 
 const TWO_LINES: f32 = 39.;
@@ -125,9 +121,11 @@ impl RenderOnce for ListRow {
             (None, false) => colors.text_secondary,
         };
         let on_click = self.on_click;
+        let has_detail = self.detail.is_some();
         let icon = div()
             .id("icon")
             .flex_none()
+            .when(has_detail, |icon| icon.mt(px(2.)))
             .text_color(icon_color)
             .when(self.icon_color.is_none(), |icon| {
                 icon.group_hover("list-row", move |style| style.text_color(primary))
@@ -144,9 +142,11 @@ impl RenderOnce for ListRow {
             .group("list-row")
             .flex()
             .h(rems(ROW_HEIGHT))
-            .when(self.detail.is_some(), |row| row.h(px(TWO_LINES)))
-            .min_w_0()
             .items_center()
+            .when(self.detail.is_some(), |row| {
+                row.h_auto().min_h(px(TWO_LINES)).items_start().py(px(4.))
+            })
+            .min_w_0()
             .gap(px(8.))
             .pl(px(9. + self.indent))
             .pr(px(9.))
@@ -155,11 +155,9 @@ impl RenderOnce for ListRow {
             .text_color(resting)
             .tab_index(0)
             .when(self.active, |row| row.bg(colors.state_selected))
-            .hover(move |style| style.bg(hover).text_color(primary))
-            .focus_visible(move |mut style| {
-                style.box_shadow = Some(vec![ring(1.5, fade(accent, 55.))]);
-                style
-            })
+            .hover(move |style| style.text_color(primary))
+            .hover_fill(HoverFill::new(hover, theme.radius.r8))
+            .inner_focus_ring(cx)
             .child(icon)
             .child(
                 div()
@@ -167,9 +165,11 @@ impl RenderOnce for ListRow {
                     .flex_col()
                     .flex_1()
                     .min_w_0()
+                    .gap(px(1.))
                     .child(
                         div()
                             .truncate()
+                            .when(has_detail, |label| label.line_height(relative(1.25)))
                             .when(self.active, |label| label.font_weight(FontWeight::MEDIUM))
                             .child(self.label),
                     )

@@ -193,7 +193,7 @@ impl MenuView {
     ) -> gpui::AnyElement {
         let highlighted = self.highlighted == Some(index);
         let bounds = self.row_bounds.clone();
-        row::menu_row(index, item, highlighted, cx)
+        row::menu_row(index, item, highlighted, self.menu.has_quiet_icons, cx)
             .when(highlighted, |row| {
                 row.child(
                     canvas(move |area, _, _| bounds.set(area), |_, _, _, _| {})
