@@ -2,19 +2,6 @@ import type { CSSProperties } from "react";
 import { databaseValueToneStyleForColor } from "../../lib/database/palette";
 import type { EditorTextColor } from "../editor/textColors";
 
-export const springTransition = {
-	type: "spring",
-	stiffness: 400,
-	damping: 25,
-} as const;
-
-export const rowVariants = {
-	idle: { x: 0 },
-	hover: { x: 0 },
-	active: { x: 0 },
-	tap: { x: 0 },
-};
-
 type FileTreeItemStyle = CSSProperties & Record<"--file-tree-depth", number>;
 
 export function treeItemStyle(start: number | undefined, depth: number): FileTreeItemStyle {

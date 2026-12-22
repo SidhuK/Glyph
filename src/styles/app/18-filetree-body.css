@@ -39,10 +39,6 @@
 	flex-shrink: 0;
 }
 
-.fileTreeBreadcrumbPart:last-child {
-	flex-shrink: 0;
-}
-
 .fileTreeBreadcrumbButton {
 	display: inline-flex;
 	align-items: center;
@@ -94,7 +90,6 @@
 .fileTreeItem {
 	margin: 0;
 	padding-bottom: var(--sidebar-row-gap);
-	transition: background var(--transition-fast);
 }
 
 .fileTreeItem:hover > .fileTreeRowShell > .fileTreeRow {
@@ -118,7 +113,6 @@
 .fileTreeRowShell {
 	display: flex;
 	align-items: center;
-	gap: 6px;
 	min-width: 0;
 	position: relative;
 }
@@ -157,11 +151,10 @@
 	align-items: center;
 	gap: 2px;
 	flex-shrink: 0;
-	margin-left: auto;
 }
 
-.fileTreeRowActions + .fileTreeCounts {
-	margin-left: 0;
+.fileTreeRow > .fileTreeName {
+	margin-right: auto;
 }
 
 .fileTreeRowShell:not(:hover, :focus-within) .fileTreeRowActions,
@@ -258,11 +251,6 @@
 	cursor: pointer;
 }
 
-.fileTreeRow:disabled {
-	opacity: 0.4;
-	cursor: not-allowed;
-}
-
 .fileTreePreviewRow {
 	align-items: flex-start;
 	height: auto;
@@ -283,8 +271,6 @@
 	align-items: center;
 	color: var(--text-secondary);
 	flex-shrink: 0;
-	border-radius: var(--radius-sm);
-	transition: background var(--transition-fast);
 }
 
 .fileTreeLeadingSpacer {
@@ -292,10 +278,6 @@
 	width: var(--icon-lg);
 	height: var(--icon-lg);
 	flex-shrink: 0;
-}
-
-.fileTreeChevron:hover:not(.fileTreeFolderIcon) {
-	background: var(--bg-active);
 }
 
 /* Same box and ink as the nav row icons above, so icons and labels share one column. */
@@ -330,6 +312,7 @@
 
 .fileTreeName {
 	font-size: var(--text-base);
+	font-weight: var(--font-normal);
 	color: var(--sidebar-label-rest);
 	line-height: 1.3;
 	white-space: nowrap;
@@ -350,7 +333,6 @@
 .fileTreeFileText .fileTreeName {
 	flex: none;
 	display: block;
-	font-weight: var(--font-normal);
 	line-height: 1.25;
 }
 
@@ -380,7 +362,6 @@
 	min-width: 18px;
 	text-align: right;
 	white-space: nowrap;
-	margin-left: auto;
 }
 
 .fileTreeExtBadge {
@@ -437,10 +418,6 @@
 .fileTreeRow:focus-visible {
 	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
 	outline-offset: 0;
-}
-
-.fileTreeItem .fileTreeChevron + .fileTreeName {
-	font-weight: var(--font-normal);
 }
 
 .fileTreeEmpty {

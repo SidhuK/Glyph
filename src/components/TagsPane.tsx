@@ -25,17 +25,11 @@ interface TagsPaneProps {
 
 const springTransition = springPresets.bouncy;
 
-export interface TagTreeRow {
+interface TagTreeRow {
 	tag: string;
 	label: string;
 	totalCount: number;
 	depth: number;
-	isExplicit: boolean;
-}
-
-export interface PeopleRow {
-	handle: string;
-	count: number;
 }
 
 export function buildTagTreeRows(tags: TagCount[]): TagTreeRow[] {
@@ -62,11 +56,10 @@ export function buildTagTreeRows(tags: TagCount[]): TagTreeRow[] {
 			label: tag.tag.split("/").pop() ?? tag.tag,
 			totalCount: tag.total_count,
 			depth: tag.depth,
-			isExplicit: tag.is_explicit,
 		}));
 }
 
-export function buildPeopleRows(people: PersonCount[]): PeopleRow[] {
+function buildPeopleRows(people: PersonCount[]): PersonCount[] {
 	return [...people].sort((left, right) => left.handle.localeCompare(right.handle));
 }
 
@@ -101,7 +94,7 @@ export const TagsPane = memo(function TagsPane({
 
 	const peopleSection = peopleRows.length ? (
 		<>
-			<div className="tagsHeader tagsSubheader">
+			<div className="tagsHeader">
 				<div className="tagsHeaderTitle">{t("tags.people")}</div>
 			</div>
 			<ul className="tagsList">
@@ -113,7 +106,6 @@ export const TagsPane = memo(function TagsPane({
 							<button
 								type="button"
 								className="tagsButton"
-								data-explicit="true"
 								data-active={isSelected ? "true" : undefined}
 								aria-current={isSelected ? "page" : undefined}
 								onClick={() => onSelectPerson(scope)}
@@ -142,23 +134,14 @@ export const TagsPane = memo(function TagsPane({
 				<div className="tagsEmpty">{tagsError}</div>
 			) : rows.length ? (
 				<>
-					<m.ul
-						className="tagsList"
-						initial="hidden"
-						animate="visible"
-						variants={{
-							visible: { transition: { staggerChildren: 0.02 } },
-							hidden: {},
-						}}
-					>
+					<ul className="tagsList">
 						{rows.map((tag) => {
 							const scope = tagScope(tag.tag);
 							const isSelected = scope === selectedTag;
 							return (
-								<m.li key={tag.tag} className="tagsItem">
-									<m.div
+								<li key={tag.tag} className="tagsItem">
+									<div
 										className="tagsButton"
-										data-explicit={tag.isExplicit ? "true" : "false"}
 										data-active={isSelected ? "true" : undefined}
 										style={
 											{
@@ -166,7 +149,6 @@ export const TagsPane = memo(function TagsPane({
 											} as CSSProperties
 										}
 										title={`#${tag.tag} · ${tag.totalCount} note${tag.totalCount === 1 ? "" : "s"}`}
-										transition={springTransition}
 										onContextMenu={(event) => onTagContextMenu(event, tag.tag)}
 									>
 										<TagRowIcon
@@ -184,11 +166,11 @@ export const TagsPane = memo(function TagsPane({
 											<span className="tagsName">{tag.label}</span>
 											<span className="tagsCount">{tag.totalCount}</span>
 										</button>
-									</m.div>
-								</m.li>
+									</div>
+								</li>
 							);
 						})}
-					</m.ul>
+					</ul>
 					{peopleSection}
 				</>
 			) : peopleSection ? (
@@ -220,7 +202,6 @@ function TagRowIcon({
 			<TagIconPicker
 				tag={tag}
 				overrides={overrides}
-				beautifulTagsEnabled={beautifulTags}
 				className="tagsIconPicker"
 				onChange={(iconName) => {
 					if (!onChangeTagIcon) return;

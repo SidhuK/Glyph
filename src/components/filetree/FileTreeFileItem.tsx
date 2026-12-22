@@ -3,7 +3,6 @@ import { useSetNoteStatus } from "../../hooks/useSetNoteStatus";
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { useDraggable } from "@dnd-kit/react";
 import { PaintBoardIcon, PinIcon } from "@hugeicons/core-free-icons";
-import { m } from "motion/react";
 import type { KeyboardEvent, MouseEvent, MutableRefObject, Ref } from "react";
 import { memo, useCallback } from "react";
 import { useEditorContext, useSpace } from "../../contexts";
@@ -23,12 +22,7 @@ import {
 	fileTreeEntryDragId,
 	takeDroppedPath,
 } from "./fileTreeDnd";
-import {
-	buildRowStyle,
-	rowVariants,
-	springTransition,
-	treeItemStyle,
-} from "./fileTreeItemHelpers";
+import { buildRowStyle, treeItemStyle } from "./fileTreeItemHelpers";
 import { buildFileTreeFileNativeMenu } from "./fileTreeNativeContextMenu";
 import { getFileTypeInfo } from "./fileTypeUtils";
 
@@ -242,7 +236,7 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 						/>
 					</div>
 				) : (
-					<m.button
+					<button
 						ref={setRowRef}
 						type="button"
 						className={previewText ? "fileTreeRow fileTreePreviewRow" : "fileTreeRow"}
@@ -265,11 +259,6 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 						onKeyDown={handleKeyDown}
 						style={rowStyle}
 						title={`${entry.rel_path} (${label})`}
-						variants={rowVariants}
-						whileHover="hover"
-						whileTap="tap"
-						animate={isActive ? "active" : "idle"}
-						transition={springTransition}
 						data-draggable="true"
 						data-dragging={isDragging ? "true" : undefined}
 						data-has-custom-color={customColor ? "true" : "false"}
@@ -316,7 +305,7 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 								aria-hidden="true"
 							/>
 						) : null}
-					</m.button>
+					</button>
 				)}
 			</div>
 		</li>

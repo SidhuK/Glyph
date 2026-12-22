@@ -299,7 +299,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	const commitRename = useCallback(
 		async (path: string, nextName: string) => {
 			if (!onRenameFile) return false;
-			const renamed = await onRenameFile?.(path, nextName);
+			const renamed = await onRenameFile(path, nextName);
 			if (renamed) {
 				setRenamingPath(null);
 				return true;

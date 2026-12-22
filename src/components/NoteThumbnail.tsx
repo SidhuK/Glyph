@@ -14,11 +14,11 @@ interface NoteThumbnailProps {
 
 export function NoteThumbnail({ notePath, preview, className }: NoteThumbnailProps) {
 	const previewImageRef = useMemo(() => extractFirstImageRef(preview), [preview]);
-	const { data: scan } = useQuery({
+	const { data: scannedImageRef = null } = useQuery({
 		...noteScanQueryOptions(notePath),
 		enabled: previewImageRef === null,
 	});
-	const imageRef = previewImageRef ?? scan?.imageRef ?? null;
+	const imageRef = previewImageRef ?? scannedImageRef;
 	const linkedImageRef = imageRef?.kind === "direct" ? null : imageRef;
 	const { data: linkedSrc } = useQuery(noteLinkedImageQueryOptions(notePath, linkedImageRef));
 	const [failedSrc, setFailedSrc] = useState<string | null>(null);

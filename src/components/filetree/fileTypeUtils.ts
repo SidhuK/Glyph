@@ -101,7 +101,7 @@ export function getFileTypeInfo(relPath: string, isMarkdown: boolean): FileTypeI
 	if (["psd", "ai", "sketch", "fig"].includes(ext)) {
 		return { Icon: Palette, color: "var(--palette-purple)", label: "design" };
 	}
-	if (["lock", "key", "pem", "crt", "p12"].includes(ext)) {
+	if (["lock", "pem", "crt", "p12"].includes(ext)) {
 		return { Icon: Hash, color: "var(--text-error)", label: "security" };
 	}
 	if (["md", "mdx", "markdown"].includes(ext)) {

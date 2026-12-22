@@ -90,7 +90,6 @@ interface FileTreePaneProps {
 	onToggleSidebarFolderTab?: (dirPath: string) => unknown;
 	pinnedFiles: string[];
 	onTogglePinnedFile: (path: string) => Promise<void>;
-	children?: ReactNode;
 }
 
 const springTransition = springPresets.bouncy;
@@ -614,7 +613,6 @@ export const FileTreePane = memo(function FileTreePane({
 	onToggleSidebarFolderTab = () => undefined,
 	pinnedFiles,
 	onTogglePinnedFile,
-	children,
 }: FileTreePaneProps) {
 	const { t } = useTranslation("shell");
 	const { itemAppearance, setItemAppearance, fileTreeSortMode: sortMode } = useFileTreeContext();
@@ -1099,7 +1097,6 @@ export const FileTreePane = memo(function FileTreePane({
 			) : (
 				<SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />
 			)}
-			{children}
 		</m.aside>
 	);
 });

@@ -160,7 +160,7 @@ export function noteScanQueryOptions(notePath: string) {
 		queryKey: navigationQueryKeys.noteScan(notePath),
 		queryFn: async ({ signal }) => {
 			const text = await readNoteForScan(notePath, signal);
-			return { imageRef: extractFirstImageRef(text) };
+			return extractFirstImageRef(text);
 		},
 		staleTime: NAVIGATION_STALE_TIME_MS,
 		retry: false,

@@ -1,7 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { useDraggable } from "@dnd-kit/react";
 import { ArrowRight02Icon, Folder01Icon, Folder03Icon } from "@hugeicons/core-free-icons";
-import { m } from "motion/react";
 import type { KeyboardEvent, MouseEvent, MutableRefObject, Ref } from "react";
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,12 +19,7 @@ import {
 	fileTreeEntryDragId,
 	useFileTreeDirDropTargets,
 } from "./fileTreeDnd";
-import {
-	buildRowStyle,
-	rowVariants,
-	springTransition,
-	treeItemStyle,
-} from "./fileTreeItemHelpers";
+import { buildRowStyle, treeItemStyle } from "./fileTreeItemHelpers";
 import { fileTreeAppearanceNativeMenu } from "./fileTreeNativeContextMenu";
 
 interface FileTreeDirItemProps {
@@ -223,105 +217,98 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 						/>
 					</div>
 				) : (
-					<>
-						<m.button
-							ref={setDragHandleRef}
-							type="button"
-							className="fileTreeRow"
-							onClick={() => {
-								if (onMoveClickSuppressRef.current) {
-									onMoveClickSuppressRef.current = false;
-									return;
-								}
-								onSelectDir(entry.rel_path);
-								onToggleDir(entry.rel_path);
-							}}
-							onContextMenu={handleContextMenu}
-							style={rowStyle}
-							variants={rowVariants}
-							whileHover="hover"
-							whileTap="tap"
-							animate={isActive ? "active" : "idle"}
-							transition={springTransition}
-							title={entry.rel_path || entry.name || "Folder"}
-							data-draggable="true"
-							data-dragging={isDragging ? "true" : undefined}
-							data-drop-target={isRowDropTarget || isExternalDropTarget ? "true" : undefined}
-							data-arming={isRowDropTarget && !isExpanded ? "true" : undefined}
-							onTransitionEnd={(event) => {
-								const armed = event.currentTarget.dataset.arming === "true";
-								if (!armed || event.pseudoElement !== "::after") return;
-								if (event.propertyName === "transform") onToggleDir(entry.rel_path);
-							}}
-							data-has-custom-color={customColor ? "true" : "false"}
-							data-file-tree-kind="dir"
-							data-file-tree-path={entry.rel_path}
-						>
-							{appearance?.icon ? (
-								<AppearanceIcon
-									iconName={appearance.icon}
-									size="var(--icon-lg)"
-									className="fileTreeChevron fileTreeFolderIcon"
-								/>
-							) : (
-								<HugeiconsIcon
-									icon={isExpanded ? Folder03Icon : Folder01Icon}
-									size="var(--icon-lg)"
-									className="fileTreeChevron fileTreeFolderIcon"
-								/>
-							)}
-							<span className="fileTreeName">{displayDirName}</span>
-							{onEnterDir ? (
-								<div className="fileTreeRowActions">
-									<span
-										role="button"
-										tabIndex={0}
-										className="fileTreeRowAction"
-										title={`Add file to ${displayDirName}`}
-										aria-label={`Add file to ${displayDirName}`}
-										onClick={(event) => {
+					<button
+						ref={setDragHandleRef}
+						type="button"
+						className="fileTreeRow"
+						onClick={() => {
+							if (onMoveClickSuppressRef.current) {
+								onMoveClickSuppressRef.current = false;
+								return;
+							}
+							onSelectDir(entry.rel_path);
+							onToggleDir(entry.rel_path);
+						}}
+						onContextMenu={handleContextMenu}
+						style={rowStyle}
+						title={entry.rel_path || entry.name || "Folder"}
+						data-draggable="true"
+						data-dragging={isDragging ? "true" : undefined}
+						data-drop-target={isRowDropTarget || isExternalDropTarget ? "true" : undefined}
+						data-arming={isRowDropTarget && !isExpanded ? "true" : undefined}
+						onTransitionEnd={(event) => {
+							const armed = event.currentTarget.dataset.arming === "true";
+							if (!armed || event.pseudoElement !== "::after") return;
+							if (event.propertyName === "transform") onToggleDir(entry.rel_path);
+						}}
+						data-has-custom-color={customColor ? "true" : "false"}
+						data-file-tree-kind="dir"
+						data-file-tree-path={entry.rel_path}
+					>
+						{appearance?.icon ? (
+							<AppearanceIcon
+								iconName={appearance.icon}
+								size="var(--icon-lg)"
+								className="fileTreeChevron fileTreeFolderIcon"
+							/>
+						) : (
+							<HugeiconsIcon
+								icon={isExpanded ? Folder03Icon : Folder01Icon}
+								size="var(--icon-lg)"
+								className="fileTreeChevron fileTreeFolderIcon"
+							/>
+						)}
+						<span className="fileTreeName">{displayDirName}</span>
+						{onEnterDir ? (
+							<div className="fileTreeRowActions">
+								<span
+									role="button"
+									tabIndex={0}
+									className="fileTreeRowAction"
+									title={`Add file to ${displayDirName}`}
+									aria-label={`Add file to ${displayDirName}`}
+									onClick={(event) => {
+										event.preventDefault();
+										event.stopPropagation();
+										void onNewFileInDir(entry.rel_path);
+									}}
+									onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
+										if (event.key === "Enter" || event.key === " ") {
 											event.preventDefault();
 											event.stopPropagation();
 											void onNewFileInDir(entry.rel_path);
-										}}
-										onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-											if (event.key === "Enter" || event.key === " ") {
-												event.preventDefault();
-												event.stopPropagation();
-												void onNewFileInDir(entry.rel_path);
-											}
-										}}
-									>
-										<Plus size="var(--icon-sm)" />
-									</span>
-									<span
-										role="button"
-										tabIndex={0}
-										className="fileTreeRowAction"
-										title={`Open ${displayDirName}`}
-										aria-label={`Open ${displayDirName}`}
-										onClick={(event) => {
+										}
+									}}
+								>
+									<Plus size="var(--icon-sm)" />
+								</span>
+								<span
+									role="button"
+									tabIndex={0}
+									className="fileTreeRowAction"
+									title={`Open ${displayDirName}`}
+									aria-label={`Open ${displayDirName}`}
+									onClick={(event) => {
+										event.preventDefault();
+										event.stopPropagation();
+										onEnterDir(entry.rel_path);
+									}}
+									onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
+										if (event.key === "Enter" || event.key === " ") {
 											event.preventDefault();
 											event.stopPropagation();
 											onEnterDir(entry.rel_path);
-										}}
-										onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-											if (event.key === "Enter" || event.key === " ") {
-												event.preventDefault();
-												event.stopPropagation();
-												onEnterDir(entry.rel_path);
-											}
-										}}
-									>
-										<HugeiconsIcon icon={ArrowRight02Icon} size="var(--icon-sm)" />
-									</span>
-								</div>
-							) : null}
-							{typeof fileCount === "number" ? (
-								<span className="fileTreeCounts">{fileCount}</span>
-							) : null}
-						</m.button>
-					</>
+										}
+									}}
+								>
+									<HugeiconsIcon icon={ArrowRight02Icon} size="var(--icon-sm)" />
+								</span>
+							</div>
+						) : null}
+						{typeof fileCount === "number" ? (
+							<span className="fileTreeCounts">{fileCount}</span>
+						) : null}
+					</button>
 				)}
 			</div>
 		</li>

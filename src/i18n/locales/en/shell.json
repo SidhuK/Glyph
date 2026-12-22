@@ -6,7 +6,6 @@
 	"sidebar": {
 		"collapse": "Collapse sidebar",
 		"expand": "Expand sidebar",
-		"devBadge": "DEV",
 		"newNote": "New note",
 		"newCanvas": "New canvas",
 		"moreCreateOptions": "More create options",

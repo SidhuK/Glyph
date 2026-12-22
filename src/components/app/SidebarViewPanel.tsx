@@ -19,7 +19,7 @@ export function SidebarViewPanel({
 	return (
 		<Activity mode={isVisible ? "visible" : "hidden"}>
 			<section
-				className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
+				className="sidebarViewPanel"
 				data-section={view}
 				data-scrolled={isScrolled ? "true" : undefined}
 				id={`sidebar-${view}-panel`}

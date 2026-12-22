@@ -13,11 +13,7 @@
 	z-index: 1;
 	display: flex;
 	align-items: center;
-	padding: 10px 9px 2px;
-}
-
-.tagsSubheader {
-	padding-top: var(--space-3);
+	padding: var(--space-3) 9px 2px;
 }
 
 .tagsHeaderTitle {
@@ -35,7 +31,6 @@
 	list-style: none;
 	display: flex;
 	flex-direction: column;
-	gap: 0;
 	padding: 0;
 }
 
@@ -111,10 +106,6 @@ button.tagsButton::after,
 
 .tagsButton:has(> .tagsMainButton:focus-visible) {
 	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
-}
-
-.tagsButton[data-explicit="false"] {
-	opacity: 1;
 }
 
 .tagsIcon {
