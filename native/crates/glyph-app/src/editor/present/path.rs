@@ -78,7 +78,7 @@ pub fn path_of(
         path.push(Step {
             kind: kind_of(types, ancestor),
             before: line.ancestor_before(depth),
-            index: ancestor.index,
+            index: if depth == 0 { 0 } else { ancestor.index },
         });
     }
     if let Some(own) = path.last_mut()

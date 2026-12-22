@@ -239,7 +239,7 @@ struct Edited {
 impl Edited {
     fn between(held: &Projection, projection: &Projection) -> Self {
         let (old, new) = (held.lines(), projection.lines());
-        let same = |(a, b): &(&Line, &Line)| a.same_body(b);
+        let same = |(a, b): &(&Line, &Line)| a.same_but_counted(b);
         let from = old.iter().zip(new).take_while(same).count();
         let room = old.len().min(new.len()) - from;
         let tail = old.iter().rev().zip(new.iter().rev());

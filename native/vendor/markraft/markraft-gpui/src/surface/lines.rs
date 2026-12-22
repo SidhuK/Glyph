@@ -613,7 +613,7 @@ fn focus_of(input: &ShapeInput<'_>) -> Focus {
 /// that is wrong costs a reshape, never a stale row, since a kept line is
 /// checked against the key of the line it is kept for.
 pub(crate) fn kept_ends(before: &[Line], now: &[Line]) -> KeptEnds {
-    KeptEnds::of(before, now, Line::same_body)
+    KeptEnds::of(before, now, Line::same_but_counted)
 }
 
 /// A slot whose line survived an edit at `index`, checked against the line's

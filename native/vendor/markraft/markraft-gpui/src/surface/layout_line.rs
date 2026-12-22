@@ -528,7 +528,7 @@ impl LayoutLine {
     /// the line's own start. A table cell also holds where the grid placed it,
     /// which is why a cell is never kept.
     pub(super) fn moved_to(&self, line: &Line, index: usize) -> LayoutLine {
-        debug_assert!(self.source.same_body(line) && self.table.is_none());
+        debug_assert!(self.source.same_but_counted(line) && self.table.is_none());
         LayoutLine {
             source: line.clone(),
             index,

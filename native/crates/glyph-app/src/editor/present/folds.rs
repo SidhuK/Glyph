@@ -180,7 +180,7 @@ struct Shift {
 impl Shift {
     fn between(old: &Projection, new: &Projection) -> Self {
         let (before, after) = (old.lines(), new.lines());
-        let same = |(a, b): &(&Line, &Line)| a.same_body(b);
+        let same = |(a, b): &(&Line, &Line)| a.same_but_counted(b);
         let start = before.iter().zip(after).take_while(same).count();
         let room = before.len().min(after.len()) - start;
         let tail = before.iter().rev().zip(after.iter().rev());
