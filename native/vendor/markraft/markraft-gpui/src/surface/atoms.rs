@@ -23,12 +23,61 @@ pub(super) fn place_atoms(layout: &mut LayoutLine, pending: Vec<PendingAtom>) {
             image: atom.image,
             frame: atom.frame,
             note: atom.note,
+            chip: atom.chip,
         });
     }
 }
 
 /// A line's display text, and whether it stands in for content the caret cannot
 /// enter.
+/// A stretch of a line with one mark set and one look, which is what a run of
+/// text is shaped from.
+pub(super) struct Piece {
+    pub(super) run: Run,
+    /// The run of the line it is a part of.
+    pub(super) of: usize,
+    /// The source range of the span it lies in.
+    pub(super) span: Range<usize>,
+    pub(super) look: Option<crate::SpanLook>,
+}
+
+/// The runs of `line`, cut where one of `spans` starts or ends.
+pub(super) fn pieces_of(line: &Line, spans: &[crate::Span]) -> Vec<Piece> {
+    let mut pieces = Vec::with_capacity(line.runs().len());
+    for (of, run) in line.runs().iter().enumerate() {
+        let mut at = run.char_from;
+        while at < run.char_to || (at == run.char_from && run.char_from == run.char_to) {
+            let inside = spans.iter().find(|span| span.range.contains(&at));
+            let end = match inside {
+                Some(span) => span.range.end.min(run.char_to),
+                None => spans
+                    .iter()
+                    .map(|span| span.range.start)
+                    .filter(|start| *start > at)
+                    .fold(run.char_to, usize::min),
+            };
+            let part = Run {
+                start: run.start + (at - run.char_from),
+                end: run.end - (run.char_to - end),
+                char_from: at,
+                char_to: end,
+                ..run.clone()
+            };
+            pieces.push(Piece {
+                run: part,
+                of,
+                span: inside.map_or(at..end, |span| span.range.clone()),
+                look: inside.map(|span| span.look.clone()),
+            });
+            if end <= at {
+                break;
+            }
+            at = end;
+        }
+    }
+    pieces
+}
+
 pub(super) struct DisplayText {
     pub(super) text: String,
     /// True when the text is a stand-in — a placeholder space for an empty line
@@ -44,6 +93,8 @@ pub(super) struct DisplayText {
     pub(super) objects: Vec<InlineObject>,
     /// A formula's render was still outstanding, so its source stood in.
     pub(super) math_pending: bool,
+    pub(super) pieces: Vec<Piece>,
+    pub(super) fills: Vec<(Range<usize>, crate::SpanFill)>,
 }
 
 impl DisplayText {
@@ -59,6 +110,8 @@ impl DisplayText {
             math_previews: Vec::new(),
             objects: Vec::new(),
             math_pending: false,
+            pieces: Vec::new(),
+            fills: Vec::new(),
         }
     }
 }
@@ -282,6 +335,7 @@ pub(super) struct PendingAtom {
     pub(super) image: Option<(Arc<crate::animation::Picture>, Size<Pixels>)>,
     pub(super) frame: Option<Size<Pixels>>,
     pub(super) note: bool,
+    pub(super) chip: Option<Rc<ShapedChip>>,
 }
 
 #[cfg(test)]
@@ -403,7 +457,23 @@ pub(super) fn display_text_mode(
     let mut byte = 0usize;
     let mut display = 0usize;
     let mut objects = Vec::new();
-    for (index_in_line, run) in line.runs().iter().enumerate() {
+    let spans = input
+        .presenter
+        .map(|presenter| presenter.spans(index, line, source))
+        .unwrap_or_default();
+    let fills = spans
+        .iter()
+        .filter_map(|span| match &span.look {
+            crate::SpanLook::Text {
+                fill: Some(fill), ..
+            } => Some((span.range.clone(), *fill)),
+            _ => None,
+        })
+        .collect();
+    let pieces = pieces_of(line, &spans);
+    for piece in &pieces {
+        let run = &piece.run;
+        let index_in_line = piece.of;
         let chars = run.char_to - run.char_from;
         let len: usize = source[byte..].chars().take(chars).map(char::len_utf8).sum();
         let slice = &source[byte..byte + len];
@@ -530,6 +600,66 @@ pub(super) fn display_text_mode(
             display += chars;
             continue;
         }
+        let covered = || {
+            !affinity_touches(
+                input,
+                line.offset_to_pos(piece.span.start).unwrap_or(line.from()),
+                line.offset_to_pos(piece.span.end).unwrap_or(line.to()),
+            )
+        };
+        match &piece.look {
+            Some(crate::SpanLook::Hidden) if covered() => {
+                widenings.push(Widening {
+                    source: run.char_from,
+                    source_len: chars,
+                    display,
+                    len: 0,
+                    shape: None,
+                    broken: false,
+                });
+                run_bytes.push(0);
+                continue;
+            }
+            Some(crate::SpanLook::Chip(chip)) if render_objects && covered() => {
+                if run.char_from != piece.span.start {
+                    run_bytes.push(0);
+                    continue;
+                }
+                let chip = shape_chip(chip, font_size, column, input.style, text_system);
+                push_chip(
+                    chip,
+                    piece.span.clone(),
+                    &mut text,
+                    &mut run_bytes,
+                    &mut objects,
+                    &mut atoms,
+                    &mut widenings,
+                    &mut display,
+                );
+                continue;
+            }
+            _ => {}
+        }
+        let own_atom = match &run.content {
+            RunContent::Atom(node) if render_objects && covered() => {
+                input.presenter.and_then(|presenter| presenter.atom(node))
+            }
+            _ => None,
+        };
+        if let Some(chip) = own_atom {
+            let chip = shape_chip(&chip, font_size, column, input.style, text_system);
+            push_chip(
+                chip,
+                run.char_from..run.char_to,
+                &mut text,
+                &mut run_bytes,
+                &mut objects,
+                &mut atoms,
+                &mut widenings,
+                &mut display,
+            );
+            continue;
+        }
         match atom_of(input, line, run, font_size, column, alone, text_system) {
             Some(mut atom) => {
                 if !render_objects && !atom.shape.is_own_text() {
@@ -580,6 +710,7 @@ pub(super) fn display_text_mode(
                         label: atom.label,
                         image: atom.image,
                         frame: atom.frame,
+                        chip: None,
                     });
                     count
                 };
@@ -637,6 +768,99 @@ pub(super) fn display_text_mode(
         math_previews,
         objects,
         math_pending,
+        pieces,
+        fills,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_chip(
+    chip: ShapedChip,
+    source: Range<usize>,
+    text: &mut String,
+    run_bytes: &mut Vec<usize>,
+    objects: &mut Vec<InlineObject>,
+    atoms: &mut Vec<PendingAtom>,
+    widenings: &mut Vec<Widening>,
+    display: &mut usize,
+) {
+    let width = chip.width;
+    text.push(OBJECT);
+    run_bytes.push(OBJECT.len_utf8());
+    objects.push(InlineObject {
+        display: *display..*display + 1,
+        width,
+        alignment: InlineAlignment::Center {
+            height: chip.height,
+        },
+    });
+    atoms.push(PendingAtom {
+        width,
+        chars: *display..*display + 1,
+        note: false,
+        label: chip.label.clone(),
+        image: None,
+        frame: None,
+        chip: Some(Rc::new(chip)),
+    });
+    widenings.push(Widening {
+        source: source.start,
+        source_len: source.len(),
+        display: *display,
+        len: 1,
+        shape: Some(AtomShape::Pill),
+        broken: false,
+    });
+    *display += 1;
+}
+
+/// A [`crate::Chip`], shaped to stand in a line of text at `font_size`.
+pub(super) fn shape_chip(
+    chip: &crate::Chip,
+    font_size: Pixels,
+    column: Pixels,
+    style: &EditorStyle,
+    text_system: &WindowTextSystem,
+) -> ShapedChip {
+    let mut face = font(style.font_family.clone());
+    if let Some(weight) = chip.weight {
+        face.weight = weight;
+    }
+    let ink = chip.color.unwrap_or(style.text);
+    let run = |len: usize| TextRun {
+        len,
+        font: face.clone(),
+        color: ink,
+        background_color: None,
+        underline: chip.underline.map(|color| UnderlineStyle {
+            thickness: px(1.),
+            color: Some(color),
+            wavy: false,
+        }),
+        strikethrough: None,
+    };
+    let size = chip.size.unwrap_or(font_size);
+    let icons = [&chip.icon, &chip.suffix].into_iter().flatten().count() as f32;
+    let around = chip.padding * 2. + (chip.icon_size + chip.gap) * icons;
+    let room = (column - around).max(px(16.));
+    let shaped = |text: String| {
+        let len = text.len();
+        Rc::new(text_system.shape_line(text.into(), size, &[run(len)], None))
+    };
+    let mut label = shaped(chip.text.to_string());
+    if label.width > room {
+        let mut graphemes: Vec<_> = chip.text.graphemes(true).collect();
+        while label.width > room && graphemes.len() > 1 {
+            let keep = ((graphemes.len() as f32) * (room / label.width)) as usize;
+            graphemes.truncate(keep.clamp(1, graphemes.len() - 1));
+            label = shaped(format!("{}…", graphemes.concat()));
+        }
+    }
+    ShapedChip {
+        width: (label.width + around).min(column),
+        height: chip.height.unwrap_or(px(0.)),
+        label,
+        chip: chip.clone(),
     }
 }
 
@@ -656,6 +880,10 @@ pub(super) fn reveal_of(input: &ShapeInput<'_>) -> Reveal {
 pub(crate) fn reveal_key(input: &ShapeInput<'_>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    input
+        .presenter
+        .map(|presenter| presenter.revision())
+        .hash(&mut hasher);
     let reveal = reveal_of(input);
     // Only the lines the selection or the marked text stand on, and one either
     // side of them, can be touched; a note's other lines never need a look.
@@ -688,6 +916,26 @@ pub(crate) fn reveal_key(input: &ShapeInput<'_>) -> u64 {
         // marker's spelling, a fence, a quote's marker. Asking
         // the kind only for the lines the caret actually touches keeps this to
         // a couple of calls per move.
+        if let Some(presenter) = input.presenter
+            && affinity_touches(input, line.from(), line.to())
+            && let Some(text) = input
+                .projection
+                .line_at(line.from())
+                .and_then(|index| input.projection.line_text(index))
+        {
+            let index = input.projection.line_at(line.from()).unwrap_or(0);
+            for span in presenter.spans(index, line, text) {
+                let from = line.offset_to_pos(span.range.start).unwrap_or(line.from());
+                if affinity_touches(
+                    input,
+                    from,
+                    line.offset_to_pos(span.range.end).unwrap_or(line.to()),
+                ) {
+                    from.hash(&mut hasher);
+                    3u8.hash(&mut hasher);
+                }
+            }
+        }
         if affinity_touches(input, line.from(), line.to()) && focus_chrome(input, line) {
             line.from().hash(&mut hasher);
             2u8.hash(&mut hasher);
@@ -888,7 +1136,7 @@ pub(super) fn atom_of(
     // link colour, which is what says it can be followed.
     let (face, size) = match shape {
         AtomShape::Pill => (font(UI_FONT), font_size * PILL_SCALE),
-        AtomShape::Source => (font(CODE_FONT), font_size),
+        AtomShape::Source => (font(input.style.code_font.clone()), font_size),
         // A wiki link's label and source shown as text are the row's own text,
         // so they are measured in the face the row sets them in.
         AtomShape::Link | AtomShape::Text | AtomShape::Break => {

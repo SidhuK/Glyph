@@ -151,6 +151,18 @@ pub enum Style {
     Underline,
     /// `==…==` or a paired `<mark>`…`</mark>`.
     Highlight,
+    /// A paired `<mark data-glyph-highlight="…">`…`</mark>`, with the colour it
+    /// names.
+    ColoredHighlight {
+        /// The colour's name.
+        color: String,
+    },
+    /// A paired `<span data-glyph-color="…">`…`</span>`, with the colour it
+    /// names.
+    TextColor {
+        /// The colour's name.
+        color: String,
+    },
     /// `^…^` or a paired `<sup>`…`</sup>`.
     Superscript,
     /// `~…~` or a paired `<sub>`…`</sub>`.
@@ -178,6 +190,8 @@ impl Style {
             Style::Link { .. } => md::LINK,
             Style::FootnoteReference { .. } => md::FOOTNOTE_REFERENCE,
             Style::Math { .. } => md::MATH,
+            Style::TextColor { .. } => md::TEXT_COLOR,
+            Style::ColoredHighlight { .. } => md::HIGHLIGHT,
             paired => {
                 crate::styles::by_style(paired)
                     .expect("every paired style has a row in the style table")
@@ -1367,6 +1381,21 @@ impl HtmlTag {
                 href: self.attr("href")?.to_string(),
                 title: self.attr("title").unwrap_or_default().to_string(),
             });
+        }
+        let named = |attr: &str| {
+            self.attr(attr)
+                .map(|color| color.trim().to_ascii_lowercase())
+                .filter(|color| !color.is_empty())
+        };
+        if self.name == "span" {
+            return Some(Style::TextColor {
+                color: named("data-glyph-color")?,
+            });
+        }
+        if self.name == "mark"
+            && let Some(color) = named("data-glyph-highlight")
+        {
+            return Some(Style::ColoredHighlight { color });
         }
         crate::styles::by_html_name(&self.name).map(|spec| spec.style.clone())
     }

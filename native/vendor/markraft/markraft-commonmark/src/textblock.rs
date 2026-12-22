@@ -58,15 +58,29 @@ pub(crate) fn item_marker(schema: &Schema, doc: &Node, content_start: usize) -> 
     };
     Some(match schema.node_type(item.type_id()).name() {
         md::TASK_ITEM => {
-            let checked = item
-                .attrs()
-                .get("checked")
-                .and_then(|value| value.as_bool())
-                .unwrap_or(false);
-            format!("{marker}[{}] ", if checked { 'x' } else { ' ' })
+            format!("{marker}[{}] ", task_symbol(item))
         }
         _ => marker,
     })
+}
+
+/// The character in a task item's box: a space, an `x`, or whatever other
+/// status the source holds.
+pub(crate) fn task_symbol(item: &Node) -> String {
+    let status = item
+        .attrs()
+        .get(md::TASK_STATUS_ATTR)
+        .and_then(|value| value.as_str())
+        .unwrap_or_default();
+    if !status.is_empty() {
+        return status.to_owned();
+    }
+    let checked = item
+        .attrs()
+        .get("checked")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false);
+    if checked { "x" } else { " " }.to_owned()
 }
 
 /// One position of a textblock's content.
@@ -366,6 +380,7 @@ pub(crate) fn derived_mark_types(schema: &Schema) -> Vec<MarkTypeId> {
         .map(|spec| spec.mark)
         .chain([
             md::LINK,
+            md::TEXT_COLOR,
             md::FOOTNOTE_REFERENCE,
             md::CODE,
             md::MATH,
@@ -382,6 +397,9 @@ pub(crate) fn style_mark(schema: &Schema, style: &Style) -> Option<Mark> {
         Style::Link { href, title } => attrs! {"href" => href.clone(), "title" => title.clone()},
         Style::Math { display } => attrs! {md::MATH_DISPLAY_ATTR => AttrValue::Bool(*display)},
         Style::FootnoteReference { label } => attrs! {md::FOOTNOTE_LABEL_ATTR => label.clone()},
+        Style::TextColor { color } | Style::ColoredHighlight { color } => {
+            attrs! {md::COLOR_ATTR => color.clone()}
+        }
         _ => Attrs::empty(),
     };
     let attrs = schema.build_mark_attrs(ty, &given).ok()?;

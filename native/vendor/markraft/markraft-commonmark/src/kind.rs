@@ -57,6 +57,7 @@ pub fn commonmark_doc_type_names() -> DocTypeNames {
         underline: Some(schema::UNDERLINE),
         keyboard: Some(schema::KEYBOARD),
         highlight: Some(schema::HIGHLIGHT),
+        text_color: Some(schema::TEXT_COLOR),
         superscript: Some(schema::SUPERSCRIPT),
         subscript: Some(schema::SUBSCRIPT),
         math: Some(schema::MATH),

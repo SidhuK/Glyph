@@ -1404,7 +1404,7 @@ fn same_shape(schema: &Schema, old: &Node, new: &Node) -> bool {
 fn prefix_attrs(schema: &Schema, node: &Node) -> &'static [&'static str] {
     let ty = Some(node.type_id());
     if schema.node_id(crate::schema::TASK_ITEM) == ty {
-        &[TASK_CHECKED_ATTR]
+        &[TASK_CHECKED_ATTR, crate::schema::TASK_STATUS_ATTR]
     } else if schema.node_id(crate::schema::HEADING) == ty {
         &[HEADING_LEVEL_ATTR]
     } else if schema.node_id(crate::schema::BLOCKQUOTE) == ty {
@@ -2178,26 +2178,29 @@ fn patch_block(
 /// `prefix`, the block's first line's, with the box of each task item the
 /// block opens with ticked or unticked as `now` has it.
 fn patch_boxes(mut prefix: String, was: &[&Node], now: &[&Node]) -> Option<String> {
-    let checked = |item: &Node| {
-        item.attrs()
-            .get(TASK_CHECKED_ATTR)
-            .and_then(|value| value.as_bool())
-    };
     if was.len() != now.len() {
         return None;
     }
     let boxes: Vec<usize> = prefix
         .match_indices('[')
-        .filter(|(at, _)| matches!(prefix.get(at + 1..at + 3), Some(" ]" | "x]" | "X]")))
+        .filter(|(at, _)| {
+            let mut inside = prefix[at + 1..].chars();
+            inside.next().is_some() && inside.next() == Some(']')
+        })
         .map(|(at, _)| at)
         .collect();
     if boxes.len() < was.len() {
         return None;
     }
-    for (nth, (a, b)) in was.iter().zip(now).enumerate() {
-        if checked(a) != checked(b) {
+    for (nth, (a, b)) in was.iter().zip(now).enumerate().rev() {
+        let (before, after) = (
+            crate::textblock::task_symbol(a),
+            crate::textblock::task_symbol(b),
+        );
+        if before != after {
             let at = boxes[nth] + 1;
-            prefix.replace_range(at..at + 1, if checked(b) == Some(true) { "x" } else { " " });
+            let end = at + prefix[at..].chars().next()?.len_utf8();
+            prefix.replace_range(at..end, &after);
         }
     }
     Some(prefix)

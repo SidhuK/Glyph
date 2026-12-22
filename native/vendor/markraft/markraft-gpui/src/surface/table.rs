@@ -23,7 +23,10 @@ pub(super) fn shape_table(
     // The table is one block, so only its last cell carries a gap below it.
     let gap = {
         let last = cells.last().expect("a non-empty slice has a last cell");
-        gap_below(input, last.index, &last.source, None, false, &None)
+        match input.presenter {
+            Some(presenter) => presenter.line(last.index).below,
+            None => gap_below(input, last.index, &last.source, None, false, &None),
+        }
     };
 
     // How many quote levels the grid draws its own bars for; a cell carries no
@@ -34,14 +37,24 @@ pub(super) fn shape_table(
         .min(visible_levels(input.style, max_indent(input.style, width)));
     let tones = quote_tones(input.types, &first.source, quotes, input.style);
 
-    let (preferred, minimum) = column_demands(cells, &grid, columns);
-    let widths = column_widths(&preferred, &minimum, (width - left).max(CELL_MIN_WIDTH));
+    let (preferred, minimum) =
+        column_demands(cells, &grid, columns, input.style.cell_padding.width);
+    let inset_right = input
+        .presenter
+        .map_or(px(0.), |presenter| presenter.line(first.index).inset_right);
+    let available = (width - left - inset_right).max(CELL_MIN_WIDTH);
+    let widths = if input.style.fill_tables {
+        vec![(available / columns as f32).max(CELL_MIN_WIDTH); columns]
+    } else {
+        column_widths(&preferred, &minimum, available)
+    };
+    let padding = input.style.cell_padding;
     // Taken before the reshape, which replaces each cell's width with the
     // column's: this is what an alignment offsets inside the column.
     let natural: Vec<Pixels> = cells.iter().map(|cell| cell.width).collect();
 
     for (index, cell) in cells.iter_mut().enumerate() {
-        let content = (widths[grid[index].1] - CELL_PADDING_X * 2.).max(px(1.));
+        let content = (widths[grid[index].1] - padding.width * 2.).max(px(1.));
         *cell = shape_line(
             input,
             cell.index,
@@ -56,7 +69,7 @@ pub(super) fn shape_table(
         heights[grid[index].0] = heights[grid[index].0].max(cell.text_height());
     }
     for height in &mut heights {
-        *height += CELL_PADDING_Y * 2.;
+        *height += padding.height * 2.;
     }
     place_table(
         cells,
@@ -68,6 +81,7 @@ pub(super) fn shape_table(
         &alignments,
         left,
         gap,
+        padding,
     );
     for line in cells.iter_mut() {
         if let Some(cell) = &mut line.table {
@@ -97,12 +111,13 @@ pub(super) fn column_demands(
     cells: &[LayoutLine],
     grid: &[(usize, usize)],
     columns: usize,
+    padding: Pixels,
 ) -> (Vec<Pixels>, Vec<Pixels>) {
     let mut preferred = vec![CELL_MIN_WIDTH; columns];
     let mut minimum = vec![CELL_MIN_WIDTH; columns];
     for (cell, (_, column)) in cells.iter().zip(grid) {
-        preferred[*column] = preferred[*column].max(cell.width.ceil() + CELL_PADDING_X * 2.);
-        minimum[*column] = minimum[*column].max(cell.min_width.ceil() + CELL_PADDING_X * 2.);
+        preferred[*column] = preferred[*column].max(cell.width.ceil() + padding * 2.);
+        minimum[*column] = minimum[*column].max(cell.min_width.ceil() + padding * 2.);
     }
     (preferred, minimum)
 }
@@ -185,6 +200,7 @@ pub(super) fn place_table(
     alignments: &[ColumnAlignment],
     left: Pixels,
     gap: Pixels,
+    padding: Size<Pixels>,
 ) {
     let (rows, columns) = (heights.len(), widths.len());
     let mut offsets = Vec::with_capacity(columns);
@@ -195,7 +211,7 @@ pub(super) fn place_table(
     }
     for (index, cell) in cells.iter_mut().enumerate() {
         let (row, column) = grid[index];
-        let content = (widths[column] - CELL_PADDING_X * 2.).max(px(0.));
+        let content = (widths[column] - padding.width * 2.).max(px(0.));
         let slack = (content - natural[index]).max(px(0.));
         let shift = match alignments[column] {
             ColumnAlignment::Center => slack * 0.5,
@@ -204,8 +220,8 @@ pub(super) fn place_table(
         };
         let last_of_row = grid.get(index + 1).map(|(next, _)| *next) != Some(row);
         cell.origin = point(
-            left + offsets[column] + CELL_PADDING_X + shift,
-            CELL_PADDING_Y,
+            left + offsets[column] + padding.width + shift,
+            padding.height,
         );
         // The text starts where the alignment put it and the cell still ends at
         // its own right edge, so End and a wrapped row's fill both stop there.
@@ -227,7 +243,7 @@ pub(super) fn place_table(
             // ancestors.
             quotes: 0,
             tones: [None; QUOTE_TONES],
-            offset: point(-(CELL_PADDING_X + shift), -CELL_PADDING_Y),
+            offset: point(-(padding.width + shift), -padding.height),
             size: size(widths[column], heights[row]),
         });
     }

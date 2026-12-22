@@ -31,6 +31,7 @@ pub(crate) struct Shaping {
     /// nowhere is not drawn as one that leads somewhere. Absent until the host
     /// says, and then every link is drawn as followable.
     wiki: Option<WikiResolver>,
+    presenter: Option<crate::SharedPresenter>,
     /// How the host fetches remote images; absent, none is fetched.
     remote_images: Option<crate::RemoteImageFetcher>,
     asset_loader: Option<crate::AssetLoader>,
@@ -174,6 +175,21 @@ impl Shaping {
             self.lines.get_mut().forget_pictures();
         }
         changed
+    }
+
+    pub(crate) fn presenter(&self) -> Option<&crate::SharedPresenter> {
+        self.presenter.as_ref()
+    }
+
+    pub(crate) fn set_presenter(&mut self, presenter: Option<crate::SharedPresenter>) {
+        self.presenter = presenter;
+        self.changed();
+    }
+
+    /// Shape every line again, for a presenter that changed its mind about
+    /// text that did not.
+    pub(crate) fn refresh_presentation(&mut self) {
+        self.changed();
     }
 
     pub(crate) fn wiki(&self) -> Option<&WikiResolver> {

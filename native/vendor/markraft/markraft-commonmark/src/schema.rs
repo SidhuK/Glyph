@@ -253,6 +253,14 @@ pub const STRIKETHROUGH: &str = "strikethrough";
 pub const UNDERLINE: &str = "underline";
 /// Highlighted text: `==…==`, or a paired `<mark>`…`</mark>`.
 pub const HIGHLIGHT: &str = "highlight";
+/// Coloured text: a paired `<span data-glyph-color="…">`…`</span>`.
+pub const TEXT_COLOR: &str = "text_color";
+/// The attribute of [`TEXT_COLOR`] and [`HIGHLIGHT`] naming their colour, empty
+/// where the source names none.
+pub const COLOR_ATTR: &str = "color";
+/// The attribute of [`TASK_ITEM`] holding what stands in a box that is neither
+/// empty nor ticked.
+pub const TASK_STATUS_ATTR: &str = "status";
 /// Superscript: `^…^`, or a paired `<sup>`…`</sup>`.
 pub const SUPERSCRIPT: &str = "superscript";
 /// Subscript: `~…~`, or a paired `<sub>`…`</sub>`. A single tilde is
@@ -393,7 +401,10 @@ pub fn commonmark_schema_spec() -> SchemaSpec {
                     TASK_CHECKED_ATTR,
                     AttrKind::Bool,
                     AttrValue::Bool(false),
-                )),
+                ))
+                // What a box that is neither empty nor ticked holds, as in
+                // `[/]`; empty otherwise.
+                .attr(str_attr(TASK_STATUS_ATTR, "")),
         )
         .node(
             NodeTypeSpec::leaf(HORIZONTAL_RULE)
@@ -484,7 +495,18 @@ pub fn commonmark_schema_spec() -> SchemaSpec {
                 .attr(AttrSpec::required(FOOTNOTE_LABEL_ATTR, AttrKind::Str)),
         )
         .mark(MarkTypeSpec::new(UNDERLINE).rank(20).group(STYLE_GROUP))
-        .mark(MarkTypeSpec::new(HIGHLIGHT).rank(25).group(STYLE_GROUP))
+        .mark(
+            MarkTypeSpec::new(TEXT_COLOR)
+                .rank(22)
+                .group(STYLE_GROUP)
+                .attr(str_attr(COLOR_ATTR, "")),
+        )
+        .mark(
+            MarkTypeSpec::new(HIGHLIGHT)
+                .rank(25)
+                .group(STYLE_GROUP)
+                .attr(str_attr(COLOR_ATTR, "")),
+        )
         .mark(MarkTypeSpec::new(STRIKETHROUGH).rank(30).group(STYLE_GROUP))
         .mark(MarkTypeSpec::new(STRONG).rank(40).group(STYLE_GROUP))
         .mark(MarkTypeSpec::new(EM).rank(50).group(STYLE_GROUP))

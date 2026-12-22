@@ -72,7 +72,6 @@ const BLOCK_CARET_ALPHA: f32 = 0.42;
 const EMPTY_BLOCK_CARET_RATIO: f32 = 0.4;
 const CARET_THICKNESS: Pixels = px(2.);
 
-const INLINE_CODE_SCALE: f32 = 0.86;
 /// How large superscript and subscript are drawn, and how far a superscript's
 /// row is raised and a subscript's lowered, as shares of the line's font size.
 const SUPERSCRIPT_SCALE: f32 = 0.72;
@@ -94,8 +93,6 @@ const LOADING_FRAME_MAX_HEIGHT: Pixels = px(320.);
 /// The widest a picture still being fetched is held open for. Its own size is not
 /// known until it arrives, so the frame only has to read as a picture's place.
 const LOADING_FRAME_MAX_WIDTH: Pixels = px(480.);
-// SF Mono; Menlo is wider and heavier at this size.
-const CODE_FONT: &str = ".AppleSystemUIFontMonospaced";
 /// The face of the editor's own chrome — a pill's label, an emoji atom —,
 /// which stays the system's whatever [`EditorStyle::font_family`] the note's
 /// text is set in.
@@ -127,8 +124,6 @@ const INLINE_IMAGE_INSET: Pixels = px(2.);
 /// min-content width, and the grid as a whole is content-sized rather than
 /// stretched to the editor's width; a grid that still does not fit scrolls
 /// sideways within the note.
-const CELL_PADDING_X: Pixels = px(8.);
-const CELL_PADDING_Y: Pixels = px(6.);
 const CELL_MIN_WIDTH: Pixels = px(56.);
 /// How much of one unbreakable unit a column reserves room for. Past this a
 /// very long word — a bare URL, a path — is left to wrap at whatever
@@ -277,6 +272,8 @@ pub(crate) struct SurfacePrepaint {
     /// The part of each scrolling grid the reader can see.
     strips: Vec<(usize, Bounds<Pixels>)>,
     table_scrollbars: Vec<AnyElement>,
+    placed: Vec<crate::PlacedLine>,
+    widgets: Vec<AnyElement>,
 }
 impl Element for EditorSurface {
     type RequestLayoutState = ();
@@ -492,11 +489,34 @@ impl Element for EditorSurface {
             .map(|(_, bounds)| window.insert_hitbox(bounds, HitboxBehavior::Normal))
             .collect();
         let table_scrollbars = table_scrollbars(&self.editor, &strips, window, cx);
+        let presenter = self.editor.read(cx).presenter();
+        let placed = if presenter.is_some() {
+            crate::present::placed(&rows, bounds)
+        } else {
+            Vec::new()
+        };
+        let widgets = presenter
+            .map(|presenter| presenter.widgets(&placed, bounds, &self.editor, window, cx))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|widget| {
+                let mut element = widget.element;
+                element.prepaint_as_root(
+                    widget.bounds.origin,
+                    widget.bounds.size.map(AvailableSpace::Definite),
+                    window,
+                    cx,
+                );
+                element
+            })
+            .collect();
         SurfacePrepaint {
             rows,
             task_hitboxes,
             strips,
             table_scrollbars,
+            placed,
+            widgets,
         }
     }
     fn paint(
@@ -520,6 +540,8 @@ impl Element for EditorSurface {
                 .borrow()
                 .bind_controls(&self.editor, window);
         }
+        let presenter = editor.presenter();
+        let read_only = editor.read_only();
         let projection = editor.projection();
         let state = editor.state();
         let doc = state.doc();
@@ -579,10 +601,22 @@ impl Element for EditorSurface {
         window.with_content_mask(mask, |window| {
             // The grids first: their bands and lines sit under everything a cell
             // draws, including the selection.
-            paint_tables(rows, &style, caret_pos, &scroll, window);
+            match &presenter {
+                Some(presenter) => {
+                    for quad in presenter.underlay(&prepaint.placed, bounds, window) {
+                        window.paint_quad(quad);
+                    }
+                }
+                None => paint_tables(rows, &style, caret_pos, &scroll, window),
+            }
             let painted = painted_lines(rows);
             for (row, inert) in &painted {
                 let (row, inert): (&LayoutLine, bool) = (row, *inert);
+                paint_labels(row, bounds.left(), window, cx);
+                if row.replaced.is_some() {
+                    continue;
+                }
+                paint_fills(row, window);
                 paint_formulas(row, window, cx);
                 for atom in &row.atoms {
                     paint_atom(row, atom, &style, window, cx);
@@ -884,11 +918,11 @@ impl Element for EditorSurface {
                     for mut rect in row.rectangles(from..to, false) {
                         rect.origin.y += rect.size.height - px(2.);
                         rect.size.height = px(1.5);
-                        window.paint_quad(fill(rect, style.marker));
+                        window.paint_quad(fill(rect, style.caret));
                     }
                 }
-                if focused && a == b && !inert && row.contains(caret_pos) {
-                    let mut color = style.marker;
+                if focused && !read_only && a == b && !inert && row.contains(caret_pos) {
+                    let mut color = style.caret;
                     if caret_shape == CaretShape::Block {
                         color.a = BLOCK_CARET_ALPHA;
                     }
@@ -950,6 +984,9 @@ impl Element for EditorSurface {
         });
         for scrollbar in &mut prepaint.table_scrollbars {
             scrollbar.paint(window, cx);
+        }
+        for widget in &mut prepaint.widgets {
+            widget.paint(window, cx);
         }
         match handoff {
             caret::Handoff::None => {}

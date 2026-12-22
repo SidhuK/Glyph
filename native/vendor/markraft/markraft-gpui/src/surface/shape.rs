@@ -6,6 +6,8 @@ use super::*;
 
 /// Everything shaping needs that is not the window.
 pub(crate) struct ShapeInput<'a> {
+    /// What the host adds to how lines are drawn.
+    pub presenter: Option<&'a dyn crate::Presenter>,
     pub messages: &'a crate::EditorMessages,
     pub images: &'a crate::images::Images,
     pub maths: Option<&'a crate::maths::Maths>,
@@ -90,7 +92,7 @@ pub(crate) fn shape(
 /// (whose file is read off the disk on every shaping). A formula keeps its key:
 /// the index's answer for it is part of the key, and a finished render
 /// forgets the lines that asked for it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct LineKey {
     /// The first line has no gap above a heading.
     pub(super) first: bool,
@@ -113,6 +115,8 @@ pub(super) struct LineKey {
     /// line: its number and resolved references change with other lines.
     /// A finished render forgets the line on its own; see `forget_math`.
     pub(super) equations: Vec<Option<markraft_core::kind::equations::Equation>>,
+    /// What the host's presenter says of the line.
+    pub(super) look: Option<crate::LineLook>,
 }
 
 /// The key the line at `index` is shaped under, or `None` where it has to be
@@ -165,6 +169,7 @@ pub(super) fn line_key(input: &ShapeInput<'_>, index: usize) -> Option<LineKey> 
         callout_header: crate::callout::header_of(types, line, above, input.messages).is_some(),
         links,
         equations,
+        look: input.presenter.map(|presenter| presenter.line(index)),
     })
 }
 
@@ -191,9 +196,16 @@ pub(super) fn shape_line(
         ..
     } = *input;
     let line = &projection.lines()[index];
+    let look = input.presenter.map(|presenter| presenter.line(index));
+    if look.as_ref().is_some_and(|look| look.hidden) {
+        return LayoutLine::folded(line, index);
+    }
     let heading = types.heading_level(line);
     let code = types.is_code_block(line);
-    let font_size = style.font_size(heading, code);
+    let font_size = look
+        .as_ref()
+        .and_then(|look| look.text.size)
+        .unwrap_or_else(|| style.font_size(heading, code));
     let max_indent = max_indent(style, width);
     let number = ordered_marker(doc, types, line, style, font_size, text_system);
     // A footnote's label takes the place an ordinal would, unless a list inside
@@ -223,6 +235,15 @@ pub(super) fn shape_line(
         .map(|(_, width)| *width + NUMBER_GAP);
     let indent = indent_of(types, line, style, marker_reserve).min(max_indent);
     let quote_bars = quote_bar_distances(types, line, style, marker_reserve);
+    let (marker, decoration, indent, quote_bars) = match &look {
+        Some(look) => (None, None, look.indent, Vec::new()),
+        None => (marker, decoration, indent, quote_bars),
+    };
+    let inset_right = match &look {
+        Some(look) => look.inset_right,
+        None if code => CODE_PADDING,
+        None => px(0.),
+    };
     let marker_inset = if matches!(marker, Some(Marker::Footnote(_))) {
         px(0.)
     } else {
@@ -234,10 +255,13 @@ pub(super) fn shape_line(
         // The measuring pass is unconstrained, but an atom still needs a nominal
         // column to size itself against.
         Some(CellWidth::Natural) => (width - indent).max(px(40.)),
-        None => (width - indent - if code { CODE_PADDING } else { px(0.) }).max(px(40.)),
+        None => (width - indent - inset_right).max(px(40.)),
     };
     let unwrapped = single_line || cell == Some(CellWidth::Natural);
-    let line_height = font_size * style.line_height_ratio;
+    let line_height = look
+        .as_ref()
+        .and_then(|look| look.text.line_height)
+        .unwrap_or(font_size * style.line_height_ratio);
     let mut render_objects = true;
     let (text, runs, rows) = loop {
         let text = display_text_mode(
@@ -250,7 +274,7 @@ pub(super) fn shape_line(
             text_system,
             render_objects,
         );
-        let runs = text_runs(input, line, &text, heading, code, style);
+        let runs = text_runs(input, line, &text, heading, code, style, look.as_ref());
         let shaped = text_system
             .shape_text(
                 text.text.clone().into(),
@@ -328,12 +352,21 @@ pub(super) fn shape_line(
         measure_rows(&rows, &text.objects, line_height)
     };
 
-    let gap = gap_below(input, index, line, heading, code, &marker);
+    let gap = look.as_ref().map_or_else(
+        || gap_below(input, index, line, heading, code, &marker),
+        |look| look.below,
+    );
     // A code block's panel reaches above its text, at the top of the document
     // as anywhere else. Everything else starts flush and only a heading claims
     // space.
-    let code_inset = if code { CODE_INSET } else { px(0.) };
-    let top_gap = if code {
+    let code_inset = if code && look.is_none() {
+        CODE_INSET
+    } else {
+        px(0.)
+    };
+    let top_gap = if let Some(look) = &look {
+        look.above
+    } else if code {
         code_inset
     } else if index == 0 {
         px(0.)
@@ -344,7 +377,7 @@ pub(super) fn shape_line(
     };
     // The language box, as a tag: the block's language as written, or
     // what the language picker calls none.
-    let code_language = (code && focused).then(|| {
+    let code_language = (code && focused && look.is_none()).then(|| {
         let language = line
             .ancestors()
             .last()
@@ -355,7 +388,7 @@ pub(super) fn shape_line(
             .unwrap_or_else(|| input.messages.text(crate::EditorMessage::PlainText));
         shape_source_label(
             &language,
-            font(CODE_FONT),
+            font(style.code_font.clone()),
             font_size - px(1.),
             style.muted_text,
             text_system,
@@ -388,8 +421,9 @@ pub(super) fn shape_line(
     // block it opens. The line is chrome: it holds no caret stop, so it lives
     // in the room the block reserves above itself rather than in the text.
     let above = index.checked_sub(1).map(|above| &projection.lines()[above]);
-    let callout_header =
-        crate::callout::header_of(types, line, above, input.messages).map(|head| CalloutHeader {
+    let callout_header = crate::callout::header_of(types, line, above, input.messages)
+        .filter(|_| look.is_none())
+        .map(|head| CalloutHeader {
             label: callout_label(
                 &head.label,
                 style.callout_tone(head.tone),
@@ -440,6 +474,13 @@ pub(super) fn shape_line(
         rendered: None,
         row_shifts: Vec::new(),
         align: Align::Start,
+        fills: text.fills,
+        labels: look
+            .iter()
+            .flat_map(|look| &look.labels)
+            .map(|label| shape_label(label, text_system))
+            .collect(),
+        replaced: look.as_ref().and_then(|look| look.replaced),
     };
     if single_line && let Some(row) = layout.rows.first() {
         layout.width = row.line.size(line_height).width.max(wrap_width);
@@ -455,6 +496,10 @@ pub(super) fn shape_line(
             .fold(px(0.), |widest, width| widest.max(width));
         layout.min_width = min_content_width(&layout, &runs.code);
     }
+    if let Some(height) = layout.replaced {
+        layout.height = height + gap;
+        return layout;
+    }
     layout.height = layout.text_height()
         + layout.code_inset
         + layout
@@ -462,7 +507,13 @@ pub(super) fn shape_line(
             .as_ref()
             .map_or(px(0.), |(_, size)| PREVIEW_GAP + size.height)
         + gap;
-    shape_inline_code(&mut layout, &runs.code, font_size, text_system);
+    shape_inline_code(
+        &mut layout,
+        &runs.code,
+        style.inline_code_scale,
+        font_size,
+        text_system,
+    );
     place_atoms(&mut layout, text.atoms);
     place_formulas(&mut layout, text.formulas, text.math_previews, font_size);
     // A verbatim line the kind can render — an HTML block — is drawn as its page
@@ -495,6 +546,7 @@ fn shape_rendered(
     text_system: &WindowTextSystem,
 ) -> RenderedLayout {
     let page = ShapeInput {
+        presenter: None,
         messages: input.messages,
         images: input.images,
         maths: input.maths,
@@ -647,6 +699,7 @@ pub(super) fn min_content_width(layout: &LayoutLine, code: &[Repaint]) -> Pixels
 pub(super) fn shape_inline_code(
     layout: &mut LayoutLine,
     code_ranges: &[Repaint],
+    code_scale: f32,
     font_size: Pixels,
     text_system: &WindowTextSystem,
 ) {
@@ -709,7 +762,7 @@ pub(super) fn shape_inline_code(
             (SUPERSCRIPT_SCALE, (font_size * SUPERSCRIPT_LIFT).round())
         } else {
             (
-                ((reserved - padding) / reserved.max(px(1.))).clamp(INLINE_CODE_SCALE, 1.),
+                ((reserved - padding) / reserved.max(px(1.))).clamp(code_scale, 1.),
                 px(0.),
             )
         };

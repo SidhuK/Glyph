@@ -116,6 +116,14 @@ impl AtomShape {
 }
 
 /// One painted inline atom, once shaping says which slot it landed in.
+/// A [`crate::Chip`], shaped.
+pub(super) struct ShapedChip {
+    pub(super) chip: crate::Chip,
+    pub(super) label: Rc<ShapedLine>,
+    pub(super) width: Pixels,
+    pub(super) height: Pixels,
+}
+
 #[derive(Clone)]
 pub(super) struct InlineAtom {
     /// Relative to the line's origin.
@@ -132,6 +140,8 @@ pub(super) struct InlineAtom {
     pub(super) frame: Option<Size<Pixels>>,
     /// The pill stands for a note rather than a picture, so it wears a page.
     pub(super) note: bool,
+    /// A presenter's chip, drawn in place of the atom's own look.
+    pub(super) chip: Option<Rc<ShapedChip>>,
 }
 
 /// A formula image or diagnostic, positioned relative to its paragraph.
@@ -368,9 +378,24 @@ pub(crate) struct LayoutLine {
     pub(super) row_shifts: Vec<Pixels>,
     /// The alignment `row_shifts` were measured for.
     pub(super) align: Align,
+    /// Fills a presenter puts behind runs of the source, by character offset.
+    pub(super) fills: Vec<(Range<usize>, crate::SpanFill)>,
+    /// A presenter's labels around the line.
+    pub(super) labels: Vec<PlacedLabel>,
+    /// The height the line stands at while nothing of its text is drawn.
+    pub(super) replaced: Option<Pixels>,
 }
 
 /// A verbatim line's source rendered and laid out; see [`LayoutLine::rendered`].
+/// A [`crate::Label`], shaped.
+#[derive(Clone)]
+pub(super) struct PlacedLabel {
+    pub(super) line: Rc<ShapedLine>,
+    pub(super) x: Pixels,
+    pub(super) ends: bool,
+    pub(super) row: Option<(Pixels, Pixels)>,
+}
+
 pub(crate) struct RenderedLayout {
     /// Its lines, each placed relative to the page's top.
     pub(super) lines: Vec<(Point<Pixels>, LayoutLine)>,
@@ -408,6 +433,69 @@ pub(crate) fn selection_anchor_row(
 }
 
 impl LayoutLine {
+    /// A line folded away.
+    pub(super) fn folded(line: &Line, index: usize) -> LayoutLine {
+        LayoutLine {
+            source: line.clone(),
+            index,
+            from: line.from(),
+            char_len: line.len(),
+            rows: Vec::new(),
+            origin: point(px(0.), px(0.)),
+            line_height: px(1.),
+            visuals: Vec::new(),
+            height: px(0.),
+            width: px(0.),
+            min_width: px(0.),
+            top_gap: px(0.),
+            code_pos: None,
+            marker: None,
+            decoration: None,
+            code_language: None,
+            code_inset: px(0.),
+            marker_inset: px(0.),
+            preview: None,
+            quote_bars: Vec::new(),
+            callout_header: None,
+            widenings: Vec::new(),
+            atoms: Vec::new(),
+            formulas: Vec::new(),
+            table: None,
+            reuse: None,
+            math_pending: false,
+            rendered: None,
+            row_shifts: Vec::new(),
+            align: Align::Start,
+            fills: Vec::new(),
+            labels: Vec::new(),
+            replaced: None,
+        }
+    }
+
+    /// Whether the line is folded away.
+    pub(super) fn is_folded(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    /// How tall what is drawn of the line itself is, without the gap below.
+    pub(crate) fn shown_height(&self) -> Pixels {
+        match (&self.replaced, &self.rendered) {
+            (Some(height), _) => *height,
+            (None, Some(page)) => page.top + page.height,
+            (None, None) => self
+                .formulas
+                .iter()
+                .filter(|formula| formula.visual.is_none())
+                .map(|formula| formula.bounds.bottom())
+                .chain(
+                    self.preview
+                        .iter()
+                        .map(|(_, size)| self.text_height() + PREVIEW_GAP + size.height),
+                )
+                .fold(self.text_height(), Pixels::max),
+        }
+    }
+
     /// Resolved references use their painted bounds, including in live previews.
     pub(crate) fn equation_target_at(&self, position: Point<Pixels>) -> Option<usize> {
         let local = position - self.origin;
@@ -532,6 +620,7 @@ impl LayoutLine {
     /// and every row of it counts again.
     pub(crate) fn navigable_rows(&self) -> usize {
         match &self.rendered {
+            _ if self.replaced.is_some() => 1,
             Some(page) if !page.under_source() => 1,
             _ => self.visual_rows(),
         }

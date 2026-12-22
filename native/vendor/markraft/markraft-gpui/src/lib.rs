@@ -30,6 +30,7 @@ mod math_edit;
 mod math_spans;
 mod maths;
 mod messages;
+mod present;
 mod replace;
 mod scrollbar;
 mod search;
@@ -59,6 +60,10 @@ pub use markraft_core::commands::ColumnAlignment;
 pub use markraft_core::kind::{CalloutAttrs, DocTypes, DocumentKind, Formatting, PlainKind};
 use markraft_core::kind::{chains, conceal, reorder};
 pub use messages::{EditorMessage, EditorMessages};
+pub use present::{
+    Chip, Label, LineLook, PlacedCell, PlacedLine, Presenter, Scene, SharedPresenter, Span,
+    SpanFill, SpanLook, TextLook, Widget,
+};
 pub use scrollbar::Scrollbar;
 pub use search::FindQuery;
 pub use style::EditorStyle;
@@ -702,6 +707,9 @@ pub struct EditorView {
     pub(crate) rehover: std::cell::Cell<bool>,
     /// Whether releasing the view drops its frames from the window's atlas.
     release_hooked: bool,
+    /// Whether the document only reads: nothing edits it, no caret is drawn
+    /// and no source is revealed.
+    read_only: bool,
 }
 
 impl EventEmitter<EditorEvent> for EditorView {}
@@ -812,6 +820,7 @@ impl EditorView {
             pointer: None,
             rehover: std::cell::Cell::new(false),
             release_hooked: false,
+            read_only: false,
             shaping,
         }
     }
@@ -1171,6 +1180,97 @@ impl EditorView {
         &self.state
     }
 
+    /// The host's presenter, which decides how lines are laid out and what is
+    /// drawn around them.
+    pub fn presenter(&self) -> Option<SharedPresenter> {
+        self.shaping.presenter().cloned()
+    }
+
+    /// Hand the drawing of blocks to `presenter`.
+    pub fn set_presenter(&mut self, presenter: Option<SharedPresenter>, cx: &mut Context<Self>) {
+        self.shaping.set_presenter(presenter);
+        cx.notify();
+    }
+
+    /// Shape every line again: the presenter changed its mind about text that
+    /// did not change.
+    pub fn refresh_presentation(&mut self, cx: &mut Context<Self>) {
+        self.shaping.refresh_presentation();
+        cx.notify();
+    }
+
+    /// Whether the document only reads.
+    pub fn read_only(&self) -> bool {
+        self.read_only
+    }
+
+    /// Make the document one that only reads, or one that can be edited.
+    pub fn set_read_only(&mut self, read_only: bool, cx: &mut Context<Self>) {
+        if self.read_only != read_only {
+            self.read_only = read_only;
+            self.shaping.refresh_presentation();
+            cx.notify();
+        }
+    }
+
+    /// The lines the last frame drew, in window coordinates.
+    pub fn placed_text(&self) -> Vec<PlacedLine> {
+        present::placed(self.frame.rows(), self.frame.content_bounds())
+    }
+
+    /// The window rectangle of the text between two positions on the first
+    /// line it touches, when that line was drawn.
+    pub fn bounds_of(&self, range: std::ops::Range<usize>) -> Option<Bounds<Pixels>> {
+        let row = self
+            .frame
+            .rows()
+            .iter()
+            .find(|row| row.contains(range.start))?;
+        let from = row.pos_to_offset(range.start);
+        let to = row.pos_to_offset(range.end.max(range.start));
+        if from == to {
+            let caret = row.caret(from, false);
+            return Some(Bounds::new(caret, size(px(0.), row.line_height)));
+        }
+        row.rectangles(from..to, false)
+            .into_iter()
+            .reduce(|all, next| all.union(&next))
+    }
+
+    /// The document position nearest a point in the window.
+    pub fn position_at(&self, point: Point<Pixels>) -> usize {
+        self.hit(point)
+    }
+
+    /// How far down the document the view is scrolled.
+    pub fn scroll_offset(&self) -> Pixels {
+        -self.scroll.offset().y
+    }
+
+    /// Scroll the view to `offset` pixels down the document.
+    pub fn set_scroll_offset(&mut self, offset: Pixels, cx: &mut Context<Self>) {
+        self.scroll.set_offset(point(px(0.), -offset.max(px(0.))));
+        cx.notify();
+    }
+
+    /// Where the line at `index` starts, measured down the document.
+    pub fn line_top(&self, index: usize) -> Pixels {
+        self.style().padding + self.style().top_overlay + self.shaping.lines().top(index)
+    }
+
+    fn sync_presenter(&self) {
+        let Some(presenter) = self.shaping.presenter() else {
+            return;
+        };
+        let input = self.shape_input();
+        presenter.sync(&Scene {
+            doc: input.doc,
+            projection: self.projection_arc(),
+            types: input.types,
+            selection: input.selection.clone(),
+        });
+    }
+
     /// Where finding stands: the query, which hit is current, and how many
     /// there are. Cursor-based find decorates all hits; ordinary find selects
     /// the current hit and decorates the others.
@@ -1525,6 +1625,7 @@ impl EditorView {
         let doc = self.state.doc();
         let selection = self.state.selection();
         ShapeInput {
+            presenter: self.shaping.presenter().map(|presenter| &**presenter),
             doc,
             types: &self.types,
             projection: self.analysis.projection(),
@@ -1537,7 +1638,11 @@ impl EditorView {
             scale_factor: self.shaping.scale_factor(),
             wiki: self.shaping.wiki(),
             spelling: self.spelling.as_deref(),
-            selection: selection.from(doc)..selection.to(doc),
+            selection: if self.read_only {
+                usize::MAX..usize::MAX
+            } else {
+                selection.from(doc)..selection.to(doc)
+            },
             composition: markraft_core::composition::composition_range(&self.state)
                 .map(|range| range.from..range.to),
         }
@@ -1670,11 +1775,20 @@ impl EditorView {
         specs: impl IntoIterator<Item = TransactionSpec>,
         isolated_depth: Option<usize>,
     ) -> Option<Vec<Transaction>> {
+        let read_only = self.read_only.then(|| -> TransactionGuard {
+            Box::new(|transactions: &[Transaction]| {
+                if transactions.iter().any(Transaction::doc_changed) {
+                    Err(EditRejection::ReadOnly(String::new()))
+                } else {
+                    Ok(())
+                }
+            })
+        });
         let transactions = match apply_guarded_transactions_with_groups(
             &mut self.state,
             specs,
             self.document_guard.as_ref(),
-            self.transaction_guard.as_ref(),
+            read_only.as_ref().or(self.transaction_guard.as_ref()),
             isolated_depth,
         ) {
             Ok(transactions) => transactions,

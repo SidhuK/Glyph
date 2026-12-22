@@ -1109,7 +1109,7 @@ fn task_items_carry_their_check_box_in_the_list_marker() {
     assert_eq!(round("- [ ] todo\n- [x] done"), "- [ ] todo\n- [x] done");
     assert_eq!(
         shape("- [x] done"),
-        r#"doc(bullet_list[bullet_char=Str("-"),tight=Bool(true)](task_item[checked=Bool(true)](paragraph("done"))))"#
+        r#"doc(bullet_list[bullet_char=Str("-"),tight=Bool(true)](task_item[checked=Bool(true),status=Str("")](paragraph("done"))))"#
     );
     assert_eq!(round("1. [ ] todo"), "1. [ ] todo");
 }
@@ -1132,26 +1132,30 @@ fn a_task_item_may_start_with_a_heading_or_a_quote() {
     }
     assert_eq!(
         shape("- [x] ## done"),
-        r#"doc(bullet_list[bullet_char=Str("-"),tight=Bool(true)](task_item[checked=Bool(true)](heading[level=Int(2)]("done"))))"#
+        r#"doc(bullet_list[bullet_char=Str("-"),tight=Bool(true)](task_item[checked=Bool(true),status=Str("")](heading[level=Int(2)]("done"))))"#
     );
-    assert!(shape("- [ ] > a").contains("task_item[checked=Bool(false)](blockquote["));
+    assert!(
+        shape("- [ ] > a").contains(r#"task_item[checked=Bool(false),status=Str("")](blockquote["#)
+    );
     assert!(shape("- [ ]\t# tab").contains(r#"(heading[level=Int(1)]("tab"))"#));
     // A box inside the quote a box opens is read the same way, however deep
     // the quotes go on the line; one before text inside it is GFM's own.
+    assert!(shape("- [ ] > - [x] # nested").contains(
+        r#"task_item[checked=Bool(true),status=Str("")](heading[level=Int(1)]("nested"))"#
+    ));
+    assert!(shape("- [ ] > - [x] > 1. [ ] # deep").contains(
+        r#"task_item[checked=Bool(false),status=Str("")](heading[level=Int(1)]("deep"))"#
+    ));
     assert!(
-        shape("- [ ] > - [x] # nested")
-            .contains(r#"task_item[checked=Bool(true)](heading[level=Int(1)]("nested"))"#)
-    );
-    assert!(
-        shape("- [ ] > - [x] > 1. [ ] # deep")
-            .contains(r#"task_item[checked=Bool(false)](heading[level=Int(1)]("deep"))"#)
-    );
-    assert!(
-        shape("- [ ] > - [x] text").contains(r#"task_item[checked=Bool(true)](paragraph("text"))"#)
+        shape("- [ ] > - [x] text")
+            .contains(r#"task_item[checked=Bool(true),status=Str("")](paragraph("text"))"#)
     );
     // What opens neither stays the paragraph's text.
     assert!(shape("- [ ] #a").contains("paragraph(\"#a\")"));
-    assert!(shape("- [ ] \\# a").contains("task_item[checked=Bool(false)](paragraph("));
+    assert!(
+        shape("- [ ] \\# a")
+            .contains(r#"task_item[checked=Bool(false),status=Str("")](paragraph("#)
+    );
 }
 
 #[test]

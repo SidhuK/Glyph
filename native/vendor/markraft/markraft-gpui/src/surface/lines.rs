@@ -185,7 +185,10 @@ impl Lines {
                     index += 1;
                     continue;
                 }
-                match table_cell(input, index) {
+                let folded = input
+                    .presenter
+                    .is_some_and(|presenter| presenter.line(index).hidden);
+                match table_cell(input, index).filter(|_| !folded) {
                     Some((table, _, _)) => {
                         let cells = self.table_at(input, index, table);
                         self.lay_out_table(input, table, cells.clone(), text_system);
@@ -355,7 +358,9 @@ impl Lines {
         let mut out = Vec::new();
         for range in &self.shown {
             for index in range.clone() {
-                if let Some(line) = self.slots.get(index).and_then(|slot| slot.line.clone()) {
+                if let Some(line) = self.slots.get(index).and_then(|slot| slot.line.clone())
+                    && !line.is_folded()
+                {
                     out.push((self.tops[index], line));
                 }
             }
@@ -718,10 +723,23 @@ pub(super) fn estimate_height(
         RunContent::Atom(node) => picture_source(types, node).is_some(),
         _ => false,
     });
+    let look = input.presenter.map(|presenter| presenter.line(index));
+    if look.as_ref().is_some_and(|look| look.hidden) {
+        return (px(0.), picture);
+    }
+    if let Some((look, height)) = look.as_ref().and_then(|look| Some((look, look.replaced?))) {
+        return (look.above + height + look.below, picture);
+    }
     let heading = types.heading_level(line);
     let code = types.is_code_block(line);
-    let font_size = style.font_size(heading, code);
-    let line_height = font_size * style.line_height_ratio;
+    let font_size = look
+        .as_ref()
+        .and_then(|look| look.text.size)
+        .unwrap_or_else(|| style.font_size(heading, code));
+    let line_height = look
+        .as_ref()
+        .and_then(|look| look.text.line_height)
+        .unwrap_or(font_size * style.line_height_ratio);
     let text = projection.line_text(index).unwrap_or_default();
 
     if let Some((table, row, _)) = types.table_cell_of(line) {
@@ -735,16 +753,27 @@ pub(super) fn estimate_height(
         }
         let rows = text.split('\n').count().max(1) as f32;
         let last_row = next_cell.is_none_or(|(at, _, _)| at != table);
-        let gap = if last_row {
+        let gap = if let Some(look) = &look {
+            look.below
+        } else if last_row {
             gap_below(input, index, line, None, false, &None)
         } else {
             px(0.)
         };
-        return (line_height * rows + CELL_PADDING_Y * 2. + gap, picture);
+        return (
+            line_height * rows + style.cell_padding.height * 2. + gap,
+            picture,
+        );
     }
 
-    let indent = indent_of(types, line, style, None).min(max_indent(style, width));
-    let wrap = (width - indent - if code { CODE_PADDING } else { px(0.) }).max(px(40.));
+    let (indent, inset_right) = match &look {
+        Some(look) => (look.indent, look.inset_right),
+        None => (
+            indent_of(types, line, style, None).min(max_indent(style, width)),
+            if code { CODE_PADDING } else { px(0.) },
+        ),
+    };
+    let wrap = (width - indent - inset_right).max(px(40.));
     let advance = |c: char| -> f32 {
         if is_wide(c) {
             1.
@@ -773,6 +802,9 @@ pub(super) fn estimate_height(
         // A picture alone on its line is drawn as tall as it is; until it
         // arrives, as tall as the frame that holds its place.
         text_height = text_height.max(loading_frame(wrap).height);
+    }
+    if let Some(look) = &look {
+        return (look.above + text_height + look.below, picture);
     }
     let marker = chrome_marker(types, line, None);
     let gap = gap_below(input, index, line, heading, code, &marker);
@@ -844,6 +876,7 @@ $w$";
         let images = crate::images::Images::default();
         let style = EditorStyle::notes();
         let input = ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: None,
@@ -1009,6 +1042,7 @@ $w$";
         let images = crate::images::Images::default();
         let style = EditorStyle::notes();
         let input = ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: Some(&maths),
@@ -1078,6 +1112,7 @@ $w$";
         let text_system =
             WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
         let input_at = |caret: usize| ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: Some(&maths),

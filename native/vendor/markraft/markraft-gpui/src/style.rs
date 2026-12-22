@@ -1,8 +1,14 @@
-use gpui::{Hsla, Pixels, SharedString, px, rgb, rgba};
+use gpui::{Hsla, Pixels, SharedString, Size, px, rgb, rgba, size};
 
 /// The system UI face, which a note's text is set in unless the host picks
 /// another.
 const DEFAULT_FONT_FAMILY: &str = ".SystemUIFont";
+
+/// SF Mono; Menlo is wider and heavier at this size.
+const CODE_FONT_FAMILY: &str = ".AppleSystemUIFontMonospaced";
+
+/// The smallest share of the text around it inline code is drawn at.
+const INLINE_CODE_SCALE: f32 = 0.86;
 
 /// Editor presentation, independent of document semantics and host window policy.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,6 +94,25 @@ pub struct EditorStyle {
     pub popup_selected: Hsla,
     /// The row the pointer is over.
     pub popup_hover: Hsla,
+    /// The font family of code and of source shown as text.
+    pub code_font: SharedString,
+    /// The font family of headings.
+    pub heading_font: SharedString,
+    /// How large inline code is, as a share of the text around it.
+    pub inline_code_scale: f32,
+    /// The caret.
+    pub caret: Hsla,
+    /// The line under a link, `None` for the link's own color.
+    pub link_underline: Option<Hsla>,
+    /// The colors a `color` mark names, by name.
+    pub text_colors: Vec<(SharedString, Hsla)>,
+    /// The colors a `highlight` mark names, by name; one without a name takes
+    /// [`EditorStyle::highlight`].
+    pub highlight_colors: Vec<(SharedString, Hsla)>,
+    /// The room a table cell leaves around its text.
+    pub cell_padding: Size<Pixels>,
+    /// Whether a table spans the column with columns of one width.
+    pub fill_tables: bool,
 }
 
 impl Default for EditorStyle {
@@ -138,6 +163,15 @@ impl Default for EditorStyle {
             popup_border: rgb(0xd9d7d0).into(),
             popup_selected: rgb(0xedece7).into(),
             popup_hover: rgb(0xf4f3ef).into(),
+            code_font: CODE_FONT_FAMILY.into(),
+            heading_font: DEFAULT_FONT_FAMILY.into(),
+            inline_code_scale: INLINE_CODE_SCALE,
+            caret: rgb(0x74766e).into(),
+            link_underline: None,
+            text_colors: Vec::new(),
+            highlight_colors: Vec::new(),
+            cell_padding: size(px(8.), px(6.)),
+            fill_tables: false,
         }
     }
 }
@@ -201,6 +235,15 @@ impl EditorStyle {
             popup_border: rgb(0xdcdcdc).into(),
             popup_selected: rgb(0xe2e2e2).into(),
             popup_hover: rgb(0xededed).into(),
+            code_font: CODE_FONT_FAMILY.into(),
+            heading_font: DEFAULT_FONT_FAMILY.into(),
+            inline_code_scale: INLINE_CODE_SCALE,
+            caret: rgb(0x1f63d6).into(),
+            link_underline: None,
+            text_colors: Vec::new(),
+            highlight_colors: Vec::new(),
+            cell_padding: size(px(8.), px(6.)),
+            fill_tables: false,
         }
     }
 
@@ -235,6 +278,7 @@ impl EditorStyle {
             popup_border: rgb(0x383a40).into(),
             popup_selected: rgb(0x414246).into(),
             popup_hover: rgb(0x38393d).into(),
+            caret: rgb(0x4c9bff).into(),
             ..Self::notes()
         }
     }

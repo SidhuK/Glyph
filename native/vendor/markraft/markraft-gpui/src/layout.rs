@@ -50,6 +50,7 @@ impl EditorView {
     ) -> (Pixels, bool) {
         let text_system = window.text_system().clone();
         *self.text_system.borrow_mut() = Some(text_system.clone());
+        self.sync_presenter();
         let input = self.shape_input();
         let shaping = self.shaping();
         let mut lines = shaping.lines();

@@ -184,7 +184,7 @@ fn a_check_box_turns_a_bullet_item_into_a_task() {
         assert_eq!(
             schema.describe(task.doc()),
             format!(
-                "doc(bullet_list[bullet_char=Str(\"-\"),tight=Bool(true)](task_item[checked=Bool({checked})](paragraph())))"
+                "doc(bullet_list[bullet_char=Str(\"-\"),tight=Bool(true)](task_item[checked=Bool({checked}),status=Str(\"\")](paragraph())))"
             ),
             "{marker:?}"
         );

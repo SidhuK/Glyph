@@ -350,7 +350,15 @@ fn list_attrs(target: ParseTarget<'_>) -> Attrs {
 
 fn task_attrs(target: ParseTarget<'_>) -> Attrs {
     match &*target.value() {
-        NodeValue::TaskItem(task) => attrs! {"checked" => task.symbol.is_some()},
+        NodeValue::TaskItem(task) => {
+            let checked = matches!(task.symbol, Some('x' | 'X'));
+            let status = task
+                .symbol
+                .filter(|_| !checked)
+                .map(String::from)
+                .unwrap_or_default();
+            attrs! {"checked" => checked, md::TASK_STATUS_ATTR => status}
+        }
         _ => Attrs::empty(),
     }
 }

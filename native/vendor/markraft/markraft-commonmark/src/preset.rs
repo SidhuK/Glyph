@@ -523,15 +523,10 @@ fn item_marker(node: &Node, index: usize, marker: &str) -> String {
     let Some(child) = node.maybe_child(index) else {
         return marker.to_string();
     };
-    let checked = child
-        .attrs()
-        .get("checked")
-        .and_then(|value| value.as_bool());
-    match checked {
-        Some(true) => format!("{marker}[x] "),
-        Some(false) => format!("{marker}[ ] "),
-        None => marker.to_string(),
+    if child.attrs().get("checked").is_none() {
+        return marker.to_string();
     }
+    format!("{marker}[{}] ", crate::textblock::task_symbol(child))
 }
 
 fn bullet_list(state: &mut SerializerState<'_>, node: &Node, _: Option<&Node>, _: usize) {
