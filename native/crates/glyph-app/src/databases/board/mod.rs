@@ -13,6 +13,8 @@ mod lane_menu;
 mod laying_out;
 mod render;
 
+pub use covers::read_picture;
+
 use std::{rc::Rc, sync::Arc};
 
 use glyph_core::{

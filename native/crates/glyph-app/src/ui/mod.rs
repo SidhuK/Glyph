@@ -67,7 +67,7 @@ pub use popover::popover;
 pub use priority::{Priority, PriorityGlyph, PriorityValue};
 pub use resize::{ResizeHandle, ResizesPanes};
 pub use segmented::{Segment, SegmentedControl};
-pub use select::{Select, SelectOption};
+pub use select::{Select, SelectOption, SelectTrigger};
 pub use sheet::{SheetFrame, open_sheet};
 pub use slider::{Slider, SliderRange};
 pub use split::Split;

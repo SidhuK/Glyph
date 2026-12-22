@@ -2,7 +2,7 @@ use gpui::SharedString;
 
 use super::manifest::DefaultShortcut;
 
-const SHIFTED_SYMBOLS: [(&str, &str); 11] = [
+const SHIFTED_SYMBOLS: [(&str, &str); 21] = [
     ("[", "{"),
     ("]", "}"),
     (",", "<"),
@@ -14,7 +14,24 @@ const SHIFTED_SYMBOLS: [(&str, &str); 11] = [
     ("-", "_"),
     ("=", "+"),
     ("`", "~"),
+    ("1", "!"),
+    ("2", "@"),
+    ("3", "#"),
+    ("4", "$"),
+    ("5", "%"),
+    ("6", "^"),
+    ("7", "&"),
+    ("8", "*"),
+    ("9", "("),
+    ("0", ")"),
 ];
+
+pub fn shifted_digit(symbol: &str) -> Option<&'static str> {
+    SHIFTED_SYMBOLS
+        .iter()
+        .filter(|(plain, _)| plain.starts_with(|key: char| key.is_ascii_digit()))
+        .find_map(|(digit, shifted)| (*shifted == symbol).then_some(*digit))
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut {
@@ -94,7 +111,7 @@ impl Shortcut {
         let canonical = self.keystroke(self.shift, &self.key_name());
         let shifted = SHIFTED_SYMBOLS
             .iter()
-            .find(|(plain, _)| self.shift && self.key == *plain)
+            .find(|(plain, shifted)| self.shift && (self.key == *plain || self.key == *shifted))
             .map(|(_, shifted)| self.keystroke(false, shifted));
         shifted.into_iter().chain([canonical]).collect()
     }
@@ -145,6 +162,8 @@ mod tests {
     fn builds_keystrokes_including_shifted_symbols() {
         assert_eq!(shortcut("ma", "1").keystrokes(), ["cmd-alt-1"]);
         assert_eq!(shortcut("ms", "[").keystrokes(), ["cmd-{", "cmd-shift-["]);
+        assert_eq!(shortcut("ms", "{").keystrokes()[0], "cmd-{");
+        assert_eq!(shortcut("ms", "1").keystrokes()[0], "cmd-!");
         assert_eq!(shortcut("m", "arrowup").keystrokes(), ["cmd-up"]);
     }
 }

@@ -78,8 +78,12 @@ impl AttachmentFilters {
 
     pub fn selected<'a>(&self, attachments: &'a [AttachmentEntry]) -> Vec<&'a AttachmentEntry> {
         let mut visible = self.visible(attachments);
-        visible.retain(|entry| entry.is_unused() && self.selection.contains(&entry.rel_path));
+        visible.retain(|entry| self.is_selected(entry));
         visible
+    }
+
+    pub fn is_selected(&self, entry: &AttachmentEntry) -> bool {
+        entry.is_unused() && self.selection.contains(&entry.rel_path)
     }
 
     pub fn toggle(&mut self, rel_path: &str) {
