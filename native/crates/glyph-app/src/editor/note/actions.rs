@@ -41,6 +41,10 @@ impl NoteEditor {
         self.can_edit() && self.mode == EditorMode::Edit
     }
 
+    pub fn shows_tools(&self, cx: &App) -> bool {
+        self.can_format(cx) && !self.settings.zen && self.options.surface.has_ribbon()
+    }
+
     pub fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         match command {
             Command::SaveNote => self.session.update(cx, |session, cx| session.save(cx)),

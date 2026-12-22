@@ -52,10 +52,7 @@ impl NoteEditor {
     }
 
     pub(super) fn shows_ribbon(&self, cx: &App) -> bool {
-        self.can_format(cx)
-            && !self.settings.zen
-            && self.settings.format_bar
-            && self.options.surface.has_ribbon()
+        self.shows_tools(cx) && self.settings.format_bar
     }
 }
 

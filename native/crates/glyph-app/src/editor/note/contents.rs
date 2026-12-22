@@ -70,7 +70,10 @@ impl NoteEditor {
             (newest, _) => newest.is_some(),
         };
         if behind {
-            cx.on_next_frame(window, |_, _, cx| cx.notify());
+            let note = cx.weak_entity();
+            window.on_next_frame(move |_, cx| {
+                note.update(cx, |_, cx| cx.notify()).ok();
+            });
         }
         self.contents.headings.clone()
     }

@@ -149,8 +149,8 @@ fn axis_controls(frame: &Frame<'_>, grids: &[Grid]) -> Option<Vec<Widget>> {
     Some(widgets)
 }
 
-pub fn controls(frame: &Frame<'_>) -> Vec<Widget> {
-    if !frame.facts.is_editing() {
+pub fn controls(frame: &Frame<'_>, cx: &App) -> Vec<Widget> {
+    if !frame.note.read(cx).shows_tools(cx) {
         return Vec::new();
     }
     let grids = grids(frame);

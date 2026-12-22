@@ -87,7 +87,7 @@ impl WidgetSource for NoteWidgets {
         widgets.extend(embeds::cards(&frame, &self.excerpts, window, cx));
         widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
         widgets.extend(code::controls(&frame));
-        widgets.extend(tables::controls(&frame));
+        widgets.extend(tables::controls(&frame, cx));
         widgets.extend(move_buttons(&frame, cx));
         widgets.extend(images::handles(&frame, window, cx));
         widgets.extend(previews::cards(

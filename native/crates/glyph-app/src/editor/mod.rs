@@ -23,6 +23,8 @@ mod session;
 mod settings;
 mod space;
 mod suggest;
+#[cfg(test)]
+mod tests;
 mod text;
 mod widgets;
 

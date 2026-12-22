@@ -44,6 +44,8 @@ impl NoteEditor {
             }
             (None, None) => None,
         };
+        let shows_tools = self.shows_tools(cx);
+        let target = target.filter(|target| shows_tools || !matches!(target, Target::Formula(_)));
         let Some(target) = target else {
             return;
         };

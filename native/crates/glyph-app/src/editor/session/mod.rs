@@ -1,4 +1,4 @@
-mod closing;
+pub(super) mod closing;
 mod events;
 mod load;
 mod save;

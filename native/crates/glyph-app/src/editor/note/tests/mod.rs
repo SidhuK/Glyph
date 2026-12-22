@@ -1,3 +1,4 @@
+mod closing;
 mod spelling;
 
 use std::{sync::Arc, time::Duration};
