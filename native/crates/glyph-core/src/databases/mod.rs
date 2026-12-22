@@ -1,5 +1,6 @@
 pub mod board;
 pub mod board_order;
+pub mod board_sync;
 #[cfg(test)]
 mod board_tests;
 pub mod board_values;
