@@ -9,6 +9,7 @@ use crate::{
 pub(super) const APP_TAGLINE: &str = "Write. Reflect. Discover.";
 const SHORTCUT_MARK: &str = "\u{0}";
 const BLOCK_WIDTH: f32 = 420.;
+const PROMPT_HEIGHT: f32 = 32.;
 
 #[derive(IntoElement)]
 pub(super) struct MainEmptyState;
@@ -60,6 +61,7 @@ impl RenderOnce for MainEmptyState {
                     .on_click(|_, window, cx| open_palette(window, cx));
                 div()
                     .flex()
+                    .h(px(PROMPT_HEIGHT))
                     .items_center()
                     .gap(px(8.))
                     .child(before.trim().to_owned())
@@ -91,11 +93,13 @@ impl RenderOnce for MainEmptyState {
                         .w_full()
                         .max_w(px(BLOCK_WIDTH))
                         .text_size(theme.scale.text.base)
+                        .line_height(theme.scale.leading(theme.scale.text.base, 1.5))
                         .text_color(colors.text_secondary)
                         .child(prompt)
                         .child(
                             div()
                                 .text_size(theme.scale.text.xs)
+                                .line_height(theme.scale.leading(theme.scale.text.xs, 1.5))
                                 .text_color(colors.text_tertiary)
                                 .child(APP_TAGLINE),
                         ),

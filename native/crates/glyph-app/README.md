@@ -1,0 +1,191 @@
+# glyph-app
+
+The GPUI version of Glyph: design system, window shell, commands and the area folders that hold each feature. Run cargo from `native/`.
+
+```bash
+cargo run -p glyph-app -- --space ~/Notes
+cargo run -p glyph-app -- --gallery
+cargo test -p glyph-app
+```
+
+## How it fits together
+
+`main.rs` parses the arguments and calls `platform::launch`, which starts GPUI and calls `app::start`. `app::init` then runs, in this order: fonts, gpui-component, language, `Theme`, commands, `ui`, `shell`, and finally `areas::init`, which calls `init(cx)` of each area.
+
+| Folder | Holds |
+| --- | --- |
+| `theme/` | Tokens, palettes, sizes, corner styles, motion, custom themes, live switching |
+| `ui/` | Buttons, fields, menus, dialogs, pickers and other shared parts |
+| `i18n/` | Translations, plurals, dates |
+| `commands/` | Command ids, shortcuts, menu bar, handlers |
+| `shell/` | Main window, columns, header, navigation, area registry, welcome screen |
+| `sidebar/` | Navigation rows, New note row, view strip, licence card |
+| `platform/` | Window options, and start-up behind the `desktop` feature |
+| `harness/` | Command line flags and the debug command socket |
+| `gallery/` | The window that shows every shared part |
+| `editor/ palette/ databases/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+
+## Add an area
+
+An area only edits files in its own folder. Its `init(cx)` registers what it offers, and the shell picks it up. `harness/sample_areas.rs` fills every slot and is the shortest working example.
+
+```rust
+pub fn init(cx: &mut App) {
+    register_section(Section::Databases, cx, |context, window, cx| {
+        let context = context.clone();
+        cx.new(|cx| DatabasesView::new(context, window, cx))
+    });
+    register_badge(Section::Databases, cx, |context, cx| database_count(context, cx));
+    commands::register_when(
+        Command::NewDatabase,
+        cx,
+        |window, cx| shell_in(window, cx).is_some_and(|shell| shell.read(cx).context().is_some()),
+        |window, cx| create_database(window, cx),
+    );
+}
+```
+
+| Slot | Function in `shell` |
+| --- | --- |
+| Main area for a sidebar section | `register_section(Section, …)` |
+| Main area for a file | `register_file_view(\|path\| path.ends_with(".md"), …)`. The first match wins |
+| Sidebar body for Files, Pinned, Tags or Recents | `register_sidebar_view(SidebarView, …)` |
+| The `…` menu beside those tabs | `register_sidebar_menu(SidebarView, …)`. The button only shows when a menu is registered |
+| Count beside a navigation row | `register_badge(Section, …)` |
+| Column between the sidebar and main area | `register_list(shown, build)`. There is one, and `shown` says at which locations it appears |
+| Right-hand panel and its header button | `register_panel(Panel { id, icon, label, command, shown_at }, …)` |
+| Extra header button | `register_header_item(order, …)`. Return `None` to hide it |
+
+Two views for the same section, sidebar view or list stop the app at start-up. Views are built once for each window and slot, and dropped when the space closes.
+
+`ShellContext` is passed to each builder:
+
+- `space` is the open folder. It is per window, and there is no global one.
+- `navigation` holds the history. Call `context.open(Location::File(path), cx)` or `Location::Section(section)`. Observe it, or subscribe to `NavigationEvent`.
+- `layout` holds column widths, the sidebar state and the open panel. It emits `LayoutEvent::Changed` when something worth saving changes.
+- `sidebar` says which view is shown. Subscribe to `SidebarEvent::Reveal(folder)` to scroll to a folder. Call `set_browsed(Some(section))` when a list keeps a row highlighted while a file is open.
+
+Start a list column with `ListHeader::new(title, &context)`. It lines up with the main header and leaves room for the traffic lights when the sidebar is hidden.
+
+The title bar is transparent, so headers move the window: add `.drags_window()` to the bar, and `.keeps_window_still()` to anything inside it that takes clicks. `Button`, `IconButton` and `DropdownMenu` already do this.
+
+## Commands
+
+`src/shared/appCommandManifest.json` generates the `Command` enum at build time (127 entries), with labels, default shortcuts and contexts. The menu bar and key bindings come from the same list.
+
+- `commands::register(command, cx, handler)` handles a command in any window.
+- `commands::register_when(command, cx, enabled, handler)` also greys out the menu item when `enabled` is false.
+- `commands::register_in_view(&[Command::Bold], cx)` marks commands that a focused view handles itself, with `.on_action(cx.listener(|view, action: &RunCommand, window, cx| …))`. Call `cx.propagate()` for commands the view does not handle.
+- `window.dispatch_action(Box::new(command.action()), cx)` runs one from a button.
+- `commands::set_shortcuts(overrides, cx)` applies the user's shortcuts live. `shortcut_for(command, cx)` gives the current one.
+- `commands::update_menu_state(cx, …)` updates check marks and recent spaces in the menu bar.
+- `commands::unhandled_commands(cx)` lists commands that nobody registered.
+
+Key contexts: `SPACE_CONTEXT` is set while a space is open. A note editor sets `EDITOR_CONTEXT`. A custom text surface sets `GlyphEditable`, so that plain-key shortcuts leave its typing alone.
+
+## Theme
+
+```rust
+let theme = cx.theme();
+div()
+    .bg(theme.colors.bg_secondary)
+    .text_color(theme.colors.text_primary)
+    .text_size(theme.scale.text.sm)
+    .line_height(theme.scale.leading(theme.scale.text.sm, 1.5))
+    .rounded(theme.radius.md)
+```
+
+Import `theme::ActiveTheme` for `cx.theme()`.
+
+- `theme.colors` has the same names as the CSS variables, in snake case.
+- `theme.scale` follows the UI font size and the display boost. Use `scale.px(v)` where the CSS uses a scaled size, `rems` for rem sizes and `px` for fixed ones. `leading` rounds down as WebKit does.
+- `TagTone`, `Status`, `Priority`, `TextColor`, `HighlightColor`, `CodeColors` and `HeadingPalette` give the other palettes.
+- `Theme::update_settings(cx, |settings| …)` changes mode, themes, fonts, sizes, corners, frame style or custom themes in every open window.
+- `CustomTheme::parse(&json)` reads the format in `src/lib/customThemes.ts`.
+- `ui::animate` moves a value to a target with a duration and curve from `theme::motion`.
+
+## Text
+
+```rust
+t!("sidebar.expand")
+t!("editor:rollover.nestedCount", count = total)
+t!("editor:linkSuggest.create", name = name)
+```
+
+The JSON in `src/i18n/locales` is embedded at build time. `editor:` names the JSON file, and a key without one is looked up in `shell.json`. `count` picks the plural form, and a missing key falls back to English. A test fails when a literal key is not in the English files. `app::change_language` switches live. `i18n::format_date` gives the same dates as the old app.
+
+## Shared parts
+
+Look in the gallery first, then in `gallery/` for how each is called.
+
+- Tooltips: `.hinted("Label")`, or `.hint(Hint::command(Command::ToggleSidebar))` on buttons to add its shortcut.
+- Menus: build one `Menu`, then use `DropdownMenu::new(id, trigger, …)` or `show_context_menu(menu, position, window, cx)`. Context menus are native on macOS and drawn by GPUI elsewhere.
+- A dropdown trigger must implement `Selectable`. It must not have its own `on_click`.
+- Dialogs: `DialogSpec` for any content, `ConfirmDialog` for yes or no.
+- Errors from something the user did: `report_error(title, &error, window, cx)`.
+- Long lists: `virtual_rows(id, count, &scroll, render)`.
+- Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container. `Split` does both.
+
+## Settings
+
+The app does not read settings from disk yet. `app::Preferences` is the one place to pass them in: `appearance`, `language`, `shortcuts` and `shell`. Use `Theme::update_settings`, `ShellSettings::update`, `commands::set_shortcuts` and `app::change_language` for later changes. `app::AppPaths` holds the `--home` folder.
+
+The licence card shows when `ShellSettings::license` is set.
+
+## Flags
+
+| Flag | Effect |
+| --- | --- |
+| `--space PATH` | Open this folder |
+| `--home DIR` | Use this folder in place of the user's home. It is stored in `AppPaths`, and nothing reads it yet |
+| `--gallery` | Open the gallery in place of the main window |
+| `--sample-areas` | Fill every slot with sample views. Debug builds only |
+| `--command-socket PATH` | Listen for requests on a Unix socket. Debug builds only |
+
+The socket takes one request per line and answers `ok`, a result or `error …`:
+
+```
+toggle-sidebar          run a command by its id
+unhandled               list commands without a handler
+open Daily/note.md      open a file
+theme nord-dark         switch theme, and light or dark with it
+corners sharp           default, sharp or round
+frame framed            framed or frameless
+language de             switch language
+```
+
+`ok` for a command means that it was sent. A command that is not enabled at that moment does nothing.
+
+## Compare with the old app
+
+The port's scratch folder has two scripts, in `tools/` beside `old-app.sh`. They are not part of the repository.
+
+```bash
+SPACE=/path/to/space tools/new-app.sh 92 --sample-areas
+tools/glyph-command.py 92 open-all-docs
+```
+
+`new-app.sh DISPLAY [flags]` starts Xvfb, a window manager and the debug build on that display. It reads `SPACE`, `BIN`, `SOCKET` and `SIZE` from the environment, and `SPACE=` with no value shows the welcome screen.
+
+## Check for macOS from Linux
+
+```bash
+cargo check -p glyph-app --lib --no-default-features --target aarch64-apple-darwin
+```
+
+`desktop` is the feature that brings in `gpui_platform`, whose Metal shaders need a Mac. Without it, everything but start-up is checked. The C code in Oniguruma needs a compiler that accepts `-arch arm64`; set `CC_aarch64_apple_darwin` to one.
+
+## Generated assets
+
+`build.rs` embeds `assets/`, the locales and the command manifest, and creates `IconName` from `assets/icons`. The paths to the old `src/` folder are in `build/sources.rs`; change them there when those files move.
+
+The scripts in `tools/` made the contents of `assets/`. They read the old app's `src/` and `node_modules`:
+
+| Script | Makes |
+| --- | --- |
+| `export-themes.cjs` | `themes/builtin.json`, by loading the real CSS in Chromium |
+| `export-icons.cjs` | `icons/` and `icon-catalog.json` |
+| `export-fonts.py` | `fonts/` |
+| `export-dates.cjs` | `date-formats.json` |
+
+Add an icon by running `export-icons.cjs`, or by placing `NameIcon.svg` in `assets/icons` with `currentColor` strokes.

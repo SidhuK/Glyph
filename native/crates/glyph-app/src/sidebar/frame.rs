@@ -33,6 +33,7 @@ pub(crate) fn sidebar_without_space(cx: &App) -> impl IntoElement + use<> {
         .child(
             div()
                 .text_size(theme.scale.text.base)
+                .line_height(theme.scale.leading(theme.scale.text.base, 1.5))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(colors.text_primary)
                 .child("No space open"),
@@ -40,6 +41,7 @@ pub(crate) fn sidebar_without_space(cx: &App) -> impl IntoElement + use<> {
         .child(
             div()
                 .text_size(theme.scale.text.sm)
+                .line_height(theme.scale.leading(theme.scale.text.sm, 1.5))
                 .text_color(colors.text_tertiary)
                 .child("Open or create a space to get started."),
         );

@@ -16,6 +16,10 @@ pub(super) fn answer(line: &str, cx: &mut App) -> String {
 }
 
 fn run(line: &str, cx: &mut App) -> Result<String, String> {
+    if let Some(path) = line.strip_prefix("open ") {
+        open_file(path.trim(), cx)?;
+        return Ok("ok".into());
+    }
     let words: Vec<&str> = line.split_whitespace().collect();
     match words.as_slice() {
         ["unhandled"] => {
@@ -23,7 +27,6 @@ fn run(line: &str, cx: &mut App) -> Result<String, String> {
             let ids: Vec<_> = commands.into_iter().map(Command::id).collect();
             return Ok(ids.join(" "));
         }
-        ["open", path] => open_file(path, cx)?,
         ["theme", id] => set_theme(id, cx)?,
         ["corners", id] => {
             let corners = CornerStyle::from_id(id).ok_or("unknown corner style")?;

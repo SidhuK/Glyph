@@ -34,6 +34,10 @@ impl Shell {
         let theme = cx.theme();
         let framed = theme.is_framed();
         let corner = if framed { theme.radius.lg } else { px(0.) };
+        let surface = match context.navigation.read(cx).current() {
+            Some(_) => theme.colors.bg_primary,
+            None => theme.colors.bg_canvas,
+        };
         let canvas = div()
             .flex()
             .size_full()
@@ -50,7 +54,7 @@ impl Shell {
                     .flex_1()
                     .min_w_0()
                     .h_full()
-                    .bg(theme.colors.bg_primary)
+                    .bg(surface)
                     .rounded_r(corner)
                     .when(!has_list, |main| main.rounded_l(corner))
                     .child(header)
