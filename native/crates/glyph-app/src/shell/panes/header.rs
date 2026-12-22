@@ -1,4 +1,6 @@
-use gpui::{AnyElement, AnyView, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, AnyView, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px,
+};
 
 use super::{PaneArea, PaneSnapshot};
 use crate::{

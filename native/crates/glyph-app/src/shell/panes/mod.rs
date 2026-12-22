@@ -13,8 +13,8 @@ use std::collections::HashMap;
 
 use glyph_core::workspace::{SplitBranch, SplitDirection, SplitNode, TabId, WorkspaceTab};
 use gpui::{
-    AnyElement, AnyView, App, Context, IntoElement, Pixels, Render, SharedString, Subscription, Window, div,
-    prelude::*, px, relative,
+    AnyElement, AnyView, App, Context, IntoElement, Pixels, Render, SharedString, Subscription,
+    Window, div, prelude::*, px, relative,
 };
 
 pub(super) use self::header::{FRAME_GAP, header_band};

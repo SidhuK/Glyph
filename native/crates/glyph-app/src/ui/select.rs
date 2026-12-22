@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, IntoElement, MouseButton, RenderOnce, SharedString, StyleRefinement, Styled,
-    Window, div, prelude::*, px,
+    App, ElementId, Hsla, IntoElement, MouseButton, RenderOnce, SharedString, StyleRefinement,
+    Styled, Window, div, prelude::*, px,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
@@ -13,12 +13,21 @@ use crate::{
 };
 
 const DISABLED_OPACITY: f32 = 0.5;
+const OUTLINED_HEIGHT: f32 = 26.;
 
 #[derive(Clone)]
 pub struct SelectOption<T> {
     value: T,
     label: SharedString,
     icon: Option<Glyph>,
+    disabled: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Outline {
+    border: Hsla,
+    hovered: Hsla,
+    fill: Hsla,
 }
 
 impl<T> SelectOption<T> {
@@ -27,7 +36,13 @@ impl<T> SelectOption<T> {
             value,
             label: label.into(),
             icon: None,
+            disabled: false,
         }
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
     }
 
     pub fn icon(mut self, icon: impl Into<Glyph>) -> Self {
@@ -44,6 +59,7 @@ pub struct Select<T: Clone + PartialEq + 'static> {
     value: T,
     options: Vec<SelectOption<T>>,
     disabled: bool,
+    outline: Option<Outline>,
     style: StyleRefinement,
     on_change: ChangeHandler<T>,
 }
@@ -60,6 +76,7 @@ impl<T: Clone + PartialEq + 'static> Select<T> {
             value,
             options,
             disabled: false,
+            outline: None,
             style: StyleRefinement::default(),
             on_change: Rc::new(on_change),
         }
@@ -67,6 +84,15 @@ impl<T: Clone + PartialEq + 'static> Select<T> {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub fn outlined(mut self, border: Hsla, hovered: Hsla, fill: Hsla) -> Self {
+        self.outline = Some(Outline {
+            border,
+            hovered,
+            fill,
+        });
         self
     }
 }
@@ -89,6 +115,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for Select<T> {
                 .unwrap_or_default(),
             icon: selected.and_then(|option| option.icon.clone()),
             disabled: self.disabled,
+            outline: self.outline,
             open: false,
         };
         if self.disabled {
@@ -101,7 +128,8 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for Select<T> {
                 let item = MenuItem::new(option.label.clone(), move |window, cx| {
                     on_change(chosen.clone(), window, cx)
                 })
-                .checked(option.value == value);
+                .checked(option.value == value)
+                .disabled(option.disabled);
                 match option.icon.clone() {
                     Some(icon) => item.icon(icon),
                     None => item,
@@ -119,6 +147,7 @@ struct SelectTrigger {
     label: SharedString,
     icon: Option<Glyph>,
     disabled: bool,
+    outline: Option<Outline>,
     open: bool,
 }
 
@@ -164,6 +193,21 @@ impl RenderOnce for SelectTrigger {
                 colors.text_secondary
             })
             .text_size(theme.scale.text.sm)
+            .when_some(self.outline, |trigger, outline| {
+                let border = if self.open {
+                    outline.hovered
+                } else {
+                    outline.border
+                };
+                trigger
+                    .h(px(OUTLINED_HEIGHT))
+                    .pl(px(8.))
+                    .pr(px(6.))
+                    .border_1()
+                    .border_color(border)
+                    .bg(outline.fill)
+                    .text_color(colors.text_primary)
+            })
             .children(self.icon.map(|icon| div().flex_none().child(icon)))
             .child(div().flex_1().min_w_0().truncate().child(self.label))
             .child(
@@ -178,7 +222,10 @@ impl RenderOnce for SelectTrigger {
                 trigger
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .hover(move |style| style.bg(colors.bg_active).text_color(colors.text_primary))
+                    .hover(move |style| match self.outline {
+                        Some(outline) => style.border_color(outline.hovered),
+                        None => style.bg(colors.bg_active).text_color(colors.text_primary),
+                    })
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             })
     }

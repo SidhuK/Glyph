@@ -43,8 +43,9 @@ pub use plain_note::register_plain_notes;
 pub use registry::{
     NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
     register_calendar_palette, register_file_view, register_header_item, register_list,
-    register_note_preview, register_note_window, register_panel, register_section, register_section_header,
-    register_sidebar_calendar, register_sidebar_menu, register_sidebar_view,
+    register_note_preview, register_note_window, register_panel, register_section,
+    register_section_header, register_sidebar_calendar, register_sidebar_menu,
+    register_sidebar_view,
 };
 pub(crate) use registry::{
     ask_ai, badge, calendar_palette, note_preview, note_window_opener, sidebar_calendar,

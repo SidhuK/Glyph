@@ -14,7 +14,9 @@ use super::{
 };
 use crate::{
     commands::{Command, RunCommand},
-    shell::{DatabaseRequest, SearchJump, Section, ShellContext, ShellSettings, ask_ai, calendar_palette},
+    shell::{
+        DatabaseRequest, SearchJump, Section, ShellContext, ShellSettings, ask_ai, calendar_palette,
+    },
 };
 
 fn run_entry(

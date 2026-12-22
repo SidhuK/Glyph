@@ -35,7 +35,7 @@ impl TagTone {
         Self::ALL[(hash.unsigned_abs() % Self::ALL.len() as u64) as usize]
     }
 
-    fn base(self, theme: &Theme) -> Hsla {
+    pub fn base(self, theme: &Theme) -> Hsla {
         let colors = &theme.colors;
         match self {
             Self::Red => colors.palette_red,
