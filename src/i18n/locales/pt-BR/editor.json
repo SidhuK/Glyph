@@ -431,5 +431,10 @@
 		"replaceAll": "Substituir tudo",
 		"notReplaced_one": "Não foi possível substituir {{count}} ocorrência",
 		"notReplaced_other": "Não foi possível substituir {{count}} ocorrências"
+	},
+	"vim": {
+		"notFound": "Padrão não encontrado: {{pattern}}",
+		"invalidPattern": "Padrão inválido: {{pattern}}",
+		"unknownCommand": "Não é um comando do editor: {{command}}"
 	}
 }

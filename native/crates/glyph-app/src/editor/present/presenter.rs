@@ -7,7 +7,9 @@ use std::{
 
 use gpui::{App, Bounds, Entity, Hsla, PaintQuad, Pixels, Window, px};
 use markraft_core::{Node, projection::Line};
-use markraft_gpui::{Chip, EditorView, LineLook, PlacedLine, Presenter, Scene, Span, Widget};
+use markraft_gpui::{
+    Chip, EditorView, LineLook, PlacedLine, Presenter, Scene, Span, SpanLook, Widget,
+};
 use markraft_syntax::Tone;
 
 use super::{
@@ -15,6 +17,7 @@ use super::{
     boxes::{block_boxes, bullets, rules},
     facts::Facts,
     flow::Flow,
+    focus::{FADED, Writing},
     folds::{Folded, Outline},
     grids::{embed_panel, tables},
     html::HtmlBlock,
@@ -24,7 +27,7 @@ use super::{
     metrics::Metrics,
 };
 use crate::{
-    editor::{space::Embed, text::markdown},
+    editor::{EditorMode, space::Embed, text::markdown},
     theme::Theme,
 };
 
@@ -59,6 +62,7 @@ impl GlyphPresenter {
                 folded: Folded::default(),
                 selection: usize::MAX..usize::MAX,
                 projection: None,
+                lit: Vec::new(),
                 unresolved: HashSet::new(),
                 embeds: HashMap::new(),
             }),
@@ -119,6 +123,25 @@ impl GlyphPresenter {
     }
 }
 
+fn fade_span(look: &mut SpanLook) {
+    let fade = |color: &mut Hsla| *color = color.opacity(FADED);
+    match look {
+        SpanLook::Chip(chip) => {
+            chip.color.iter_mut().for_each(fade);
+            chip.background.iter_mut().for_each(fade);
+            chip.border.iter_mut().for_each(fade);
+            chip.lead.iter_mut().for_each(|(_, color, _)| fade(color));
+        }
+        SpanLook::Text { fill, .. } => {
+            for fill in fill {
+                fade(&mut fill.color);
+                fill.edge.iter_mut().for_each(fade);
+            }
+        }
+        SpanLook::Hidden => {}
+    }
+}
+
 fn mode_quads(facts: &Facts, lines: &[PlacedLine], column: Bounds<Pixels>) -> Vec<PaintQuad> {
     let theme = &facts.theme;
     let mut quads = block_boxes(lines, column, facts);
@@ -152,6 +175,17 @@ impl Presenter for GlyphPresenter {
         let mut facts = self.facts.borrow_mut();
         let facts = &mut *facts;
         facts.selection = scene.selection.clone();
+        facts.lit = if facts.metrics.mode == EditorMode::Edit {
+            let writing = Writing {
+                doc: scene.doc,
+                projection: scene.projection,
+                types: scene.types,
+                mode: facts.metrics.settings.focus,
+            };
+            writing.active(&scene.selection)
+        } else {
+            Vec::new()
+        };
         let held = facts.projection.as_ref();
         if held.is_some_and(|held| Arc::ptr_eq(held, scene.projection)) {
             return;
@@ -193,7 +227,16 @@ impl Presenter for GlyphPresenter {
                 None => self.replaced(&facts, index),
             },
         };
-        rules.look(index, flow, replaced)
+        let line = projection.line(index).filter(|_| !facts.lit.is_empty());
+        let fades = line.map(|line| facts.fades(line, facts.line_text(index).chars().count()));
+        LineLook {
+            faded: fades
+                .into_iter()
+                .flatten()
+                .map(|range| (range, FADED))
+                .collect(),
+            ..rules.look(index, flow, replaced)
+        }
     }
 
     fn spans(&self, index: usize, line: &Line, text: &str) -> Vec<Span> {
@@ -214,9 +257,18 @@ impl Presenter for GlyphPresenter {
             types: markdown::types(),
             people: facts.metrics.settings.people_mentions,
         };
-        rules.spans(&LineText { line, text, size }, |from, to| {
+        let mut spans = rules.spans(&LineText { line, text, size }, |from, to| {
             facts.touches(line.from() + from, line.from() + to)
-        })
+        });
+        if !facts.lit.is_empty() {
+            let fades = facts.fades(line, text.chars().count());
+            for span in &mut spans {
+                if fades.iter().any(|range| range.contains(&span.range.start)) {
+                    fade_span(&mut span.look);
+                }
+            }
+        }
+        spans
     }
 
     fn atom(&self, node: &Node) -> Option<Chip> {

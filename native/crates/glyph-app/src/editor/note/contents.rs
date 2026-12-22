@@ -175,7 +175,13 @@ impl NoteEditor {
             .w(MARK_WIDTH)
             .h(PITCH)
             .cursor_pointer()
-            .child(div().w(px(width * grown)).h(px(2.)).rounded(px(2.)).bg(color))
+            .child(
+                div()
+                    .w(px(width * grown))
+                    .h(px(2.))
+                    .rounded(px(2.))
+                    .bg(color),
+            )
             .on_hover(cx.listener(move |note, inside: &bool, _, cx| {
                 note.contents_hovered(inside.then_some(index), cx);
             }))

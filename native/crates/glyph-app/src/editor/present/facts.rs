@@ -12,6 +12,7 @@ use markraft_core::{
 use super::{
     blocks::kind_of,
     flow::{Flow, FlowLine, Rules},
+    focus::faded,
     folds::{Folded, Outline},
     html::{Details, HtmlBlock},
     inline::link_name,
@@ -58,6 +59,7 @@ pub struct Facts {
     pub folded: Folded,
     pub selection: Range<usize>,
     pub projection: Option<Arc<Projection>>,
+    pub(super) lit: Vec<Range<usize>>,
     pub(super) unresolved: HashSet<String>,
     pub embeds: HashMap<String, Embed>,
 }
@@ -76,6 +78,10 @@ impl Facts {
         projection
             .and_then(|projection| projection.line_text(index))
             .unwrap_or_default()
+    }
+
+    pub(super) fn fades(&self, line: &Line, length: usize) -> Vec<Range<usize>> {
+        faded(&self.lit, line.from(), length)
     }
 
     pub fn touches(&self, from: usize, to: usize) -> bool {

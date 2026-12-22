@@ -2486,6 +2486,7 @@ dependencies = [
  "tempfile",
  "tracing",
  "ttf-parser",
+ "unicode-segmentation",
  "url",
 ]
 

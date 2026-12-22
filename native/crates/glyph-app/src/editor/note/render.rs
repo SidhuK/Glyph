@@ -52,7 +52,10 @@ impl NoteEditor {
     }
 
     pub(super) fn shows_ribbon(&self, cx: &App) -> bool {
-        self.can_format(cx) && !self.settings.zen && self.settings.format_bar && self.options.surface.has_ribbon()
+        self.can_format(cx)
+            && !self.settings.zen
+            && self.settings.format_bar
+            && self.options.surface.has_ribbon()
     }
 }
 
@@ -72,10 +75,11 @@ impl Render for NoteEditor {
         let find = self.find_bar(window, cx);
         let rollover = self.rollover_button(window, cx);
         let contents = self.contents(window, cx);
+        let vim = self.vim_bar(window, cx);
         let menu = self.suggestions(window, cx);
         let popup = self.popup(cx);
         let height = self.fitted_height(window, cx);
-        div()
+        let frame = div()
             .key_context(EDITOR_CONTEXT)
             .track_focus(&self.focus)
             .relative()
@@ -89,7 +93,8 @@ impl Render for NoteEditor {
                 note.open_find(true, window, cx);
             }))
             .on_action(cx.listener(|note, _: &FindNext, _, cx| note.step_match(true, cx)))
-            .on_action(cx.listener(|note, _: &FindPrevious, _, cx| note.step_match(false, cx)))
+            .on_action(cx.listener(|note, _: &FindPrevious, _, cx| note.step_match(false, cx)));
+        self.vim_keys(frame, cx)
             .children(self.notice(cx))
             .children(self.view.clone().map(|view| {
                 div()
@@ -107,6 +112,7 @@ impl Render for NoteEditor {
                     .children(front)
             }))
             .children(bar)
+            .children(vim)
             .children(rollover)
             .children(contents)
             .children(find)

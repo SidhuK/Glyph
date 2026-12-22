@@ -518,5 +518,10 @@
 		"replaceAll": "Replace all",
 		"notReplaced_one": "{{count}} match could not be replaced",
 		"notReplaced_other": "{{count}} matches could not be replaced"
+	},
+	"vim": {
+		"notFound": "Pattern not found: {{pattern}}",
+		"invalidPattern": "Invalid pattern: {{pattern}}",
+		"unknownCommand": "Not an editor command: {{command}}"
 	}
 }

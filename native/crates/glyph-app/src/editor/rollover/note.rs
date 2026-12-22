@@ -180,10 +180,7 @@ impl NoteEditor {
         });
     }
 
-    pub(in crate::editor) fn rollover_banner(
-        &self,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    pub(in crate::editor) fn rollover_banner(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let count = self.rollover.overdue.len();
         if count == 0 || self.mode != EditorMode::Edit || self.settings.zen {
             return None;
@@ -264,7 +261,12 @@ impl RenderOnce for OutlineButton {
 
 pub fn move_buttons(frame: &Frame<'_>, cx: &mut gpui::App) -> Vec<Widget> {
     let note = frame.note.read(cx);
-    let Some(daily) = note.rollover.note.clone().filter(|_| frame.facts.is_editing()) else {
+    let Some(daily) = note
+        .rollover
+        .note
+        .clone()
+        .filter(|_| frame.facts.is_editing())
+    else {
         return Vec::new();
     };
     let view = frame.view.read(cx);

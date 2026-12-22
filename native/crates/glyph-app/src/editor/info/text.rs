@@ -10,11 +10,9 @@ use glyph_core::{
 use regex::Regex;
 
 static FENCE: LazyLock<Regex> = LazyLock::new(|| pattern(r"^\s*(`{3,}|~{3,})(.*)$"));
-static TASK: LazyLock<Regex> =
-    LazyLock::new(|| pattern(r"^\s*(?:[-*+]|\d{1,9}[.)]) \[([ xX])\] "));
-static LINK: LazyLock<Regex> = LazyLock::new(|| {
-    pattern(r#"\[([^\]\n]+)\]\(((?:\\.|[^)\\\n])*?)(?:\s+"[^"\n]*")?\)"#)
-});
+static TASK: LazyLock<Regex> = LazyLock::new(|| pattern(r"^\s*(?:[-*+]|\d{1,9}[.)]) \[([ xX])\] "));
+static LINK: LazyLock<Regex> =
+    LazyLock::new(|| pattern(r#"\[([^\]\n]+)\]\(((?:\\.|[^)\\\n])*?)(?:\s+"[^"\n]*")?\)"#));
 const OUTSIDE: [&str; 5] = ["#", "http://", "https://", "mailto:", "tel:"];
 
 fn pattern(source: &str) -> Regex {
@@ -116,7 +114,14 @@ pub fn linked_notes(markdown: &str, path: &str) -> Vec<LinkedNote> {
     for link in wiki_link_spans(markdown).filter_map(|(_, raw)| WikiLink::parse(raw)) {
         let label = label_or_name(link.alias.as_deref(), &link.target);
         let (target, kind) = (link.target, LinkedKind::Wiki);
-        keep(&mut found, LinkedNote { target, label, kind });
+        keep(
+            &mut found,
+            LinkedNote {
+                target,
+                label,
+                kind,
+            },
+        );
     }
     for link in LINK.captures_iter(markdown) {
         let href = link[2].trim().replace("\\(", "(").replace("\\)", ")");
@@ -129,7 +134,14 @@ pub fn linked_notes(markdown: &str, path: &str) -> Vec<LinkedNote> {
         }
         let label = label_or_name(Some(&link[1]), target);
         let (target, kind) = (target.to_owned(), LinkedKind::Markdown);
-        keep(&mut found, LinkedNote { target, label, kind });
+        keep(
+            &mut found,
+            LinkedNote {
+                target,
+                label,
+                kind,
+            },
+        );
     }
     let here = normalize_rel_path(path);
     found.retain(|link| {
@@ -188,7 +200,8 @@ mod tests {
 
     #[test]
     fn links_to_other_notes_are_listed_once() {
-        let text = "[[A/B|Bee]] [[A/B]] ![[Here]] [see](x/y.md#part) [w](https://a.b) [t](z.md \"q\")";
+        let text =
+            "[[A/B|Bee]] [[A/B]] ![[Here]] [see](x/y.md#part) [w](https://a.b) [t](z.md \"q\")";
         let found = linked_notes(text, "Here");
         let shown: Vec<_> = found
             .iter()

@@ -283,6 +283,71 @@ pub(super) fn text_runs(
     }
 }
 
+/// Draw the `faded` characters of the line fainter, each range by its opacity.
+pub(super) fn fade_runs(runs: &mut Runs, text: &DisplayText, faded: &[(Range<usize>, f32)]) {
+    let byte_of = |at: usize| {
+        let mut byte = 0;
+        for (piece, len) in text.pieces.iter().zip(&text.run_bytes) {
+            let run = &piece.run;
+            if at < run.char_to {
+                let shown = &text.text[byte..byte + len];
+                let into = at.saturating_sub(run.char_from);
+                let same = shown.chars().count() == run.char_to - run.char_from;
+                return byte + if same { char_to_byte(shown, into) } else { 0 };
+            }
+            byte += len;
+        }
+        text.text.len()
+    };
+    for (range, opacity) in faded {
+        let range = byte_of(range.start)..byte_of(range.end);
+        let mut split = Vec::with_capacity(runs.runs.len() + 2);
+        let mut byte = 0;
+        for run in &runs.runs {
+            let own = byte..byte + run.len;
+            byte = own.end;
+            let start = range.start.clamp(own.start, own.end);
+            let end = range.end.clamp(start, own.end);
+            for (part, inside) in [
+                (own.start..start, false),
+                (start..end, true),
+                (end..own.end, false),
+            ] {
+                if part.is_empty() {
+                    continue;
+                }
+                let mut run = TextRun {
+                    len: part.len(),
+                    ..run.clone()
+                };
+                if inside {
+                    fade_run(&mut run, *opacity);
+                }
+                split.push(run);
+            }
+        }
+        runs.runs = split;
+        for repaint in &mut runs.code {
+            if range.contains(&repaint.range.start) {
+                for (_, _, ink) in &mut repaint.runs {
+                    *ink = ink.opacity(*opacity);
+                }
+            }
+        }
+    }
+}
+
+fn fade_run(run: &mut TextRun, opacity: f32) {
+    run.color = run.color.opacity(opacity);
+    run.background_color = run.background_color.map(|color| color.opacity(opacity));
+    if let Some(line) = &mut run.underline {
+        line.color = line.color.map(|color| color.opacity(opacity));
+    }
+    if let Some(line) = &mut run.strikethrough {
+        line.color = line.color.map(|color| color.opacity(opacity));
+    }
+}
+
 /// Join contiguous inline-code byte ranges into one pill, and contiguous superscript
 /// into one raised run. Each part keeps its own face and ink as a run of the
 /// merged span.

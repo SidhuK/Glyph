@@ -274,7 +274,10 @@ pub(super) fn shape_line(
             text_system,
             render_objects,
         );
-        let runs = text_runs(input, line, &text, heading, code, style, look.as_ref());
+        let mut runs = text_runs(input, line, &text, heading, code, style, look.as_ref());
+        if let Some(look) = &look {
+            fade_runs(&mut runs, &text, &look.faded);
+        }
         let shaped = text_system
             .shape_text(
                 text.text.clone().into(),

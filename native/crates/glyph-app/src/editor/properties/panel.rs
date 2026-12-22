@@ -7,7 +7,8 @@ use glyph_core::{
     dates::DateDisplayFormat,
 };
 use gpui::{
-    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Task, Window, div, prelude::*, px,
+    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Task, Window, div,
+    prelude::*, px,
 };
 
 use super::{

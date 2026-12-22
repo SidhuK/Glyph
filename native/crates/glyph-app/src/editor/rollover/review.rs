@@ -105,7 +105,10 @@ impl Review {
             Step::Item(day, item) => self.choices.days[day].1[item].text.clone().into(),
             Step::Destination => {
                 let count = self.choices.taken.len();
-                t!("editor:rollover.chooseDestinationDescription", count = count)
+                t!(
+                    "editor:rollover.chooseDestinationDescription",
+                    count = count
+                )
             }
         }
     }
@@ -116,7 +119,10 @@ impl Review {
         };
         let candidate = &self.choices.days[day].1[item];
         (candidate.nested_count > 0).then(|| {
-            let nested = t!("editor:rollover.nestedCount", count = candidate.nested_count);
+            let nested = t!(
+                "editor:rollover.nestedCount",
+                count = candidate.nested_count
+            );
             let open = candidate.unfinished_nested_count;
             let unfinished = t!("editor:rollover.unfinishedCount", count = open);
             t!(

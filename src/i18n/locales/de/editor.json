@@ -422,5 +422,10 @@
 		"replaceAll": "Alle ersetzen",
 		"notReplaced_one": "{{count}} Treffer konnte nicht ersetzt werden",
 		"notReplaced_other": "{{count}} Treffer konnten nicht ersetzt werden"
+	},
+	"vim": {
+		"notFound": "Muster nicht gefunden: {{pattern}}",
+		"invalidPattern": "Ungültiges Muster: {{pattern}}",
+		"unknownCommand": "Kein Editorbefehl: {{command}}"
 	}
 }

@@ -52,11 +52,7 @@ impl InfoPanel {
         })
     }
 
-    pub(super) fn outline_tab(
-        &self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    pub(super) fn outline_tab(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let (entries, active) = self.outline_entries(window, cx);
         let theme = cx.theme().clone();
         let colors = theme.colors;

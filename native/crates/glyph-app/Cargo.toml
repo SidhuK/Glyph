@@ -48,6 +48,7 @@ serde_yaml = "0.9"
 sys-locale = "0.3"
 tracing = "0.1"
 ttf-parser = "0.25"
+unicode-segmentation = "1"
 
 [dev-dependencies]
 tempfile = "3"

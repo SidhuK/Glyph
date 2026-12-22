@@ -428,5 +428,10 @@
 		"replaceAll": "Tout remplacer",
 		"notReplaced_one": "{{count}} résultat n’a pas pu être remplacé",
 		"notReplaced_other": "{{count}} résultats n’ont pas pu être remplacés"
+	},
+	"vim": {
+		"notFound": "Motif introuvable : {{pattern}}",
+		"invalidPattern": "Motif non valide : {{pattern}}",
+		"unknownCommand": "Commande inconnue de l'éditeur : {{command}}"
 	}
 }

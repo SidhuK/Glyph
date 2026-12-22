@@ -295,6 +295,7 @@ impl LineRules<'_> {
             text: self.text(flow),
             replaced,
             opacity: None,
+            faded: Vec::new(),
             labels: self.labels(line, flow),
         }
     }

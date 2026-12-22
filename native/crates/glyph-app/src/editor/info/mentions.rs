@@ -1,5 +1,7 @@
 use glyph_core::{
-    api::{UnlinkedMention, UnlinkedMentionsResult, space_link_unlinked_mentions, unlinked_mentions},
+    api::{
+        UnlinkedMention, UnlinkedMentionsResult, space_link_unlinked_mentions, unlinked_mentions,
+    },
     index::unlinked_mentions::LinkUnlinkedMentionsResult,
 };
 use gpui::{
@@ -38,7 +40,8 @@ impl InfoPanel {
         self.mentions.loading = self.mentions.found.is_empty();
         self.mentions.work = Some(cx.spawn(async move |this, cx| {
             let found = work.await;
-            this.update(cx, |panel, cx| panel.mentions_loaded(found, cx)).ok();
+            this.update(cx, |panel, cx| panel.mentions_loaded(found, cx))
+                .ok();
         }));
     }
 
@@ -71,7 +74,8 @@ impl InfoPanel {
         });
         self.mentions.work = Some(cx.spawn(async move |this, cx| {
             let linked = work.await;
-            this.update(cx, |panel, cx| panel.mentions_linked(linked, cx)).ok();
+            this.update(cx, |panel, cx| panel.mentions_linked(linked, cx))
+                .ok();
         }));
         cx.notify();
     }
@@ -119,11 +123,14 @@ impl InfoPanel {
                     })),
             )
             .when(!folded && count > 0, |header| {
-                header.child(self.link_button("link-all", cx).px(px(13.)).child(t!(
-                    "editor:unlinkedMentions.linkAll"
-                )).on_click(cx.listener(|panel, _, _, cx| {
-                    panel.link_mentions(panel.mentions.found.clone(), cx);
-                })))
+                header.child(
+                    self.link_button("link-all", cx)
+                        .px(px(13.))
+                        .child(t!("editor:unlinkedMentions.linkAll"))
+                        .on_click(cx.listener(|panel, _, _, cx| {
+                            panel.link_mentions(panel.mentions.found.clone(), cx);
+                        })),
+                )
             })
     }
 
@@ -145,9 +152,7 @@ impl InfoPanel {
             .text_color(theme.colors.interactive_accent)
             .when(self.mentions.linking, |button| button.opacity(0.5))
             .when(!self.mentions.linking, |button| {
-                button
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
+                button.cursor_pointer().hover(move |style| style.bg(hover))
             })
     }
 

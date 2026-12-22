@@ -85,7 +85,8 @@ mod tests {
 
     fn at(text: &str) -> Option<(usize, usize)> {
         let state = state(text);
-        let TaskPlace { index, total, .. } = task_at(state.doc(), state.selection().head(state.doc()))?;
+        let TaskPlace { index, total, .. } =
+            task_at(state.doc(), state.selection().head(state.doc()))?;
         Some((index, total))
     }
 

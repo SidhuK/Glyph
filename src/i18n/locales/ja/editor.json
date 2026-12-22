@@ -435,5 +435,10 @@
 		"replaceAll": "すべて置換",
 		"notReplaced_one": "{{count}} 件を置換できませんでした",
 		"notReplaced_other": "{{count}} 件を置換できませんでした"
+	},
+	"vim": {
+		"notFound": "パターンが見つかりません: {{pattern}}",
+		"invalidPattern": "無効なパターン: {{pattern}}",
+		"unknownCommand": "エディターのコマンドではありません: {{command}}"
 	}
 }

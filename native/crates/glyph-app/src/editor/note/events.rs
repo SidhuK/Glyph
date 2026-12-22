@@ -303,6 +303,7 @@ impl NoteEditor {
             self.keep_folded_branches(window, cx);
             self.suggest(*text_input, window, cx);
         }
+        self.vim_event(event);
         if let EditorEvent::FilesPasted(item) = event {
             self.paste_files(item, window, cx);
         }

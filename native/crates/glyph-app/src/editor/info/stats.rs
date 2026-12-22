@@ -140,9 +140,8 @@ impl InfoPanel {
                 .child(div().flex_none().w(label_column(&theme)).child(left))
                 .child(div().flex_1().min_w_0().child(right))
         };
-        let cell = |value: String, label: SharedString| {
-            number(value, label, &theme).into_any_element()
-        };
+        let cell =
+            |value: String, label: SharedString| number(value, label, &theme).into_any_element();
         let numbers = div()
             .flex()
             .flex_col()
@@ -150,20 +149,14 @@ impl InfoPanel {
             .pt(px(6.))
             .pb(px(4.))
             .child(row(
-                cell(
-                    grouped(stats.words),
-                    t!("editor:infoSidebar.stats.words"),
-                ),
+                cell(grouped(stats.words), t!("editor:infoSidebar.stats.words")),
                 cell(
                     grouped(stats.characters),
                     t!("editor:infoSidebar.stats.characters"),
                 ),
             ))
             .child(row(
-                cell(
-                    grouped(stats.lines),
-                    t!("editor:infoSidebar.stats.lines"),
-                ),
+                cell(grouped(stats.lines), t!("editor:infoSidebar.stats.lines")),
                 cell(
                     stats.reading_time(),
                     t!("editor:infoSidebar.stats.readingTime"),

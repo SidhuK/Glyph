@@ -435,5 +435,10 @@
 		"replaceAll": "모두 바꾸기",
 		"notReplaced_one": "결과 {{count}}개를 바꿀 수 없습니다",
 		"notReplaced_other": "결과 {{count}}개를 바꿀 수 없습니다"
+	},
+	"vim": {
+		"notFound": "패턴을 찾을 수 없음: {{pattern}}",
+		"invalidPattern": "잘못된 패턴: {{pattern}}",
+		"unknownCommand": "편집기 명령이 아님: {{command}}"
 	}
 }

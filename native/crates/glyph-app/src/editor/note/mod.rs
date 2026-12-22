@@ -18,6 +18,7 @@ mod surface;
 mod target;
 mod templates;
 mod upkeep;
+mod vim;
 
 use std::rc::Rc;
 
@@ -29,7 +30,8 @@ use markraft_gpui::EditorView;
 
 use super::{
     EditorMode, EditorSettings, SharedHost, commands::note_focused, find::FindBar, popups::Popup,
-    present::GlyphPresenter, rollover::Rollover, session::NoteSession, settings::ActiveSettings, suggest::SuggestMenu,
+    present::GlyphPresenter, rollover::Rollover, session::NoteSession, settings::ActiveSettings,
+    suggest::SuggestMenu,
 };
 
 pub use actions::Paint;
@@ -42,6 +44,8 @@ use raw::RawView;
 use render::LookKey;
 pub use surface::Surface;
 use upkeep::Mentions;
+use vim::VimBar;
+pub(super) use vim::bind_keys as bind_vim_keys;
 
 #[derive(Clone, Debug)]
 pub struct EditorOptions {
@@ -95,6 +99,7 @@ pub struct NoteEditor {
     pub(super) find: Option<FindBar>,
     front: Option<FrontPanel>,
     contents: Contents,
+    vim: VimBar,
     pub(super) rollover: Rollover,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
@@ -154,6 +159,7 @@ impl NoteEditor {
             find: None,
             front: None,
             contents: Contents::default(),
+            vim: VimBar::default(),
             rollover: Rollover::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,

@@ -94,6 +94,8 @@ pub struct LineLook {
     pub replaced: Option<Pixels>,
     /// How opaque the line is, `None` for fully.
     pub opacity: Option<f32>,
+    /// Characters drawn fainter than the rest, and how opaque they are.
+    pub faded: Vec<(Range<usize>, f32)>,
     /// Labels around it.
     pub labels: Vec<Label>,
 }

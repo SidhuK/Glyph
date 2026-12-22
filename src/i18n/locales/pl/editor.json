@@ -514,5 +514,10 @@
 		"replaceAll": "Zamień wszystko",
 		"notReplaced_one": "Nie udało się zamienić {{count}} wystąpienia",
 		"notReplaced_other": "Nie udało się zamienić {{count}} wystąpień"
+	},
+	"vim": {
+		"notFound": "Nie znaleziono wzorca: {{pattern}}",
+		"invalidPattern": "Nieprawidłowy wzorzec: {{pattern}}",
+		"unknownCommand": "To nie jest polecenie edytora: {{command}}"
 	}
 }
