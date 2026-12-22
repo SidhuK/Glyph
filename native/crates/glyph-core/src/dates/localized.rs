@@ -97,6 +97,12 @@ pub fn format_localized_range(
     .expect("date patterns for every app language are compiled in")
 }
 
+pub fn format_weekday_short_date(date: NaiveDate, language: AppLanguage) -> String {
+    let written = |style| format_localized(date, language, style);
+    let short_date = written(DateStyle::MonthDay);
+    written(DateStyle::LongWeekdayMonthDay).replace(&written(DateStyle::LongMonthDay), &short_date)
+}
+
 pub fn narrow_weekday(date: NaiveDate, language: AppLanguage) -> char {
     let days = match language {
         AppLanguage::En => ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
@@ -141,6 +147,24 @@ fn formatted(number: &Decimal, language: AppLanguage) -> String {
 mod tests {
     use super::*;
     use crate::dates::parse_iso_date;
+
+    #[test]
+    fn short_dates_keep_the_whole_weekday() {
+        let day = NaiveDate::from_ymd_opt(2026, 8, 20).unwrap();
+        let cases = [
+            (AppLanguage::En, "Thursday, Aug 20"),
+            (AppLanguage::Es, "jueves, 20 ago"),
+            (AppLanguage::Ja, "8月20日木曜日"),
+            (AppLanguage::De, "Donnerstag, 20. Aug."),
+            (AppLanguage::Fr, "jeudi 20 août"),
+            (AppLanguage::Ko, "8월 20일 목요일"),
+            (AppLanguage::PtBr, "quinta-feira, 20 de ago."),
+            (AppLanguage::Pl, "czwartek, 20 sie"),
+        ];
+        for (language, expected) in cases {
+            assert_eq!(format_weekday_short_date(day, language), expected);
+        }
+    }
 
     #[test]
     fn dates_follow_the_app_language() {
