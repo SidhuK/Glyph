@@ -52,7 +52,7 @@ impl NoteEditor {
     }
 
     pub(super) fn shows_ribbon(&self, cx: &App) -> bool {
-        self.can_format(cx) && self.settings.format_bar && self.options.surface.has_ribbon()
+        self.can_format(cx) && !self.settings.zen && self.settings.format_bar && self.options.surface.has_ribbon()
     }
 }
 
@@ -70,6 +70,7 @@ impl Render for NoteEditor {
         });
         let front = self.front_panel(window, cx);
         let find = self.find_bar(window, cx);
+        let contents = self.contents(window, cx);
         let menu = self.suggestions(window, cx);
         let popup = self.popup(cx);
         let height = self.fitted_height(window, cx);
@@ -105,6 +106,7 @@ impl Render for NoteEditor {
                     .children(front)
             }))
             .children(bar)
+            .children(contents)
             .children(find)
             .children(menu)
             .children(popup)

@@ -190,6 +190,6 @@ impl Render for NoteFile {
 }
 
 pub fn follow_settings(cx: &mut App) {
-    let stored = app::settings(cx).editor.clone();
+    let stored = app::settings(cx).clone();
     ActiveSettings::follow(&stored, cx);
 }

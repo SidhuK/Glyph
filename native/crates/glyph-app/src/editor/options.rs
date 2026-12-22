@@ -53,6 +53,8 @@ pub struct EditorSettings {
     pub spell_check: bool,
     pub vim: bool,
     pub raw_live_preview: bool,
+    pub contents: bool,
+    pub zen: bool,
     pub width: WidthMode,
     pub mode: EditorMode,
 }
@@ -72,6 +74,8 @@ impl Default for EditorSettings {
             spell_check: true,
             vim: false,
             raw_live_preview: false,
+            contents: true,
+            zen: false,
             width: WidthMode::default(),
             mode: EditorMode::default(),
         }

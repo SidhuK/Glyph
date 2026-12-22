@@ -129,6 +129,8 @@ impl PropertiesPanel {
         if let Some(editing) = self.editing(id, Part::Text) {
             let field = div()
                 .relative()
+                .flex()
+                .items_center()
                 .w_full()
                 .h(px(ROW))
                 .child(bare_input(&editing.state).text_size(theme.scale.text.sm))

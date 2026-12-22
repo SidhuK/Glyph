@@ -1,4 +1,5 @@
 mod actions;
+mod contents;
 mod events;
 mod extract;
 mod files;
@@ -31,6 +32,7 @@ use super::{
 };
 
 pub use actions::Paint;
+use contents::Contents;
 pub use format::Format;
 use front::FrontPanel;
 pub use links::EXAMPLE_ADDRESS;
@@ -91,6 +93,7 @@ pub struct NoteEditor {
     pub(super) popup: Option<Popup>,
     pub(super) find: Option<FindBar>,
     front: Option<FrontPanel>,
+    contents: Contents,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -148,6 +151,7 @@ impl NoteEditor {
             popup: None,
             find: None,
             front: None,
+            contents: Contents::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,
         }

@@ -5,7 +5,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use super::{EditorMode, NoteEditor, NoteEvent, open_note};
+use super::{ActiveSettings, EditorMode, NoteEditor, NoteEvent, open_note};
 use crate::{
     assets::IconName,
     shell::{ShellContext, register_header_item},
@@ -140,6 +140,9 @@ pub fn init(cx: &mut App) {
         HEADER_ORDER,
         cx,
         |context: &ShellContext, window: &mut Window, cx: &mut App| {
+            if ActiveSettings::get(cx).zen {
+                return None;
+            }
             let note = open_note(context, cx)?;
             let key = ("mode-switch", note.entity_id());
             let switch = window.use_keyed_state(key, cx, |_, cx| ModeSwitch::new(note, cx));

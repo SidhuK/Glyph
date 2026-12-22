@@ -1,4 +1,4 @@
-use glyph_core::settings::EditorSettings as Stored;
+use glyph_core::settings::AppSettings;
 use gpui::{App, Global};
 
 use super::{EditorMode, EditorSettings, FocusMode, WidthMode};
@@ -22,14 +22,15 @@ impl ActiveSettings {
         }
     }
 
-    pub fn follow(stored: &Stored, cx: &mut App) {
+    pub fn follow(stored: &AppSettings, cx: &mut App) {
         let settings = EditorSettings::from(stored);
         Self::update(cx, |held| *held = settings);
     }
 }
 
-impl From<&Stored> for EditorSettings {
-    fn from(stored: &Stored) -> Self {
+impl From<&AppSettings> for EditorSettings {
+    fn from(settings: &AppSettings) -> Self {
+        let stored = &settings.editor;
         Self {
             colorful_headings: stored.colorful_headings,
             heading_palette: HeadingPalette::from_id(stored.heading_palette_id.as_str())
@@ -44,6 +45,8 @@ impl From<&Stored> for EditorSettings {
             spell_check: stored.spell_check,
             vim: stored.raw_markdown_vim_mode,
             raw_live_preview: stored.raw_markdown_live_preview,
+            contents: settings.ui.show_toc,
+            zen: stored.zen_mode,
             width: WidthMode::from_id(stored.editor_width_mode.as_str()).unwrap_or_default(),
             mode: EditorMode::from_id(stored.default_editor_mode.as_str()).unwrap_or_default(),
         }
