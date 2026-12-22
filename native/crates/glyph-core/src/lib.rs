@@ -44,6 +44,7 @@ pub(crate) mod string_enum;
 pub mod system_fonts;
 pub mod tag_appearance;
 pub mod tag_refactor;
+pub mod tasks;
 pub mod templates;
 #[cfg(test)]
 pub(crate) mod test_support;

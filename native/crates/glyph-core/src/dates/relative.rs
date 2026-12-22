@@ -1,3 +1,5 @@
+use crate::language::AppLanguage;
+
 const MINUTE_MS: i64 = 60 * 1_000;
 const HOUR_MS: i64 = 60 * MINUTE_MS;
 const DAY_MS: i64 = 24 * HOUR_MS;
@@ -16,17 +18,138 @@ pub enum RelativeTime {
     CalendarDate,
 }
 
+type UnitForms = (&'static str, &'static str);
+
+struct RelativeWording {
+    prefix: &'static str,
+    suffix: &'static str,
+    minutes: UnitForms,
+    hours: UnitForms,
+    days: UnitForms,
+    weeks: UnitForms,
+    months: UnitForms,
+}
+
+const fn wording(
+    prefix: &'static str,
+    suffix: &'static str,
+    [minutes, hours, days, weeks, months]: [UnitForms; 5],
+) -> RelativeWording {
+    RelativeWording {
+        prefix,
+        suffix,
+        minutes,
+        hours,
+        days,
+        weeks,
+        months,
+    }
+}
+
+const fn same(unit: &'static str) -> UnitForms {
+    (unit, unit)
+}
+
+fn wording_for(language: AppLanguage) -> RelativeWording {
+    match language {
+        AppLanguage::En => wording(
+            "",
+            " ago",
+            [same("m"), same("h"), same("d"), same("w"), same("mo")],
+        ),
+        AppLanguage::Es => wording(
+            "hace ",
+            "",
+            [
+                same(" min"),
+                same(" h"),
+                same(" d"),
+                same(" sem."),
+                same(" m"),
+            ],
+        ),
+        AppLanguage::Ja => wording(
+            "",
+            "前",
+            [
+                same("分"),
+                same("時間"),
+                same("日"),
+                same("週間"),
+                same("か月"),
+            ],
+        ),
+        AppLanguage::De => wording(
+            "vor ",
+            "",
+            [
+                same(" m"),
+                same(" Std."),
+                (" Tag", " Tagen"),
+                same(" Wo."),
+                (" Monat", " Monaten"),
+            ],
+        ),
+        AppLanguage::Fr => wording(
+            "-",
+            "",
+            [
+                same(" min"),
+                same(" h"),
+                same(" j"),
+                same(" sem."),
+                same(" m."),
+            ],
+        ),
+        AppLanguage::Ko => wording(
+            "",
+            " 전",
+            [
+                same("분"),
+                same("시간"),
+                same("일"),
+                same("주"),
+                same("개월"),
+            ],
+        ),
+        AppLanguage::PtBr => wording(
+            "há ",
+            "",
+            [
+                same(" min."),
+                same(" h"),
+                (" dia", " dias"),
+                same(" sem."),
+                (" mês", " meses"),
+            ],
+        ),
+        AppLanguage::Pl => wording(
+            "",
+            " temu",
+            [
+                same(" min"),
+                same(" g."),
+                (" dzień", " dni"),
+                (" tydz.", " tyg."),
+                same(" mies."),
+            ],
+        ),
+    }
+}
+
 impl RelativeTime {
-    pub fn english_label(self) -> Option<String> {
-        Some(match self {
-            Self::JustNow => "just now".to_string(),
-            Self::Minutes(count) => format!("{count}m ago"),
-            Self::Hours(count) => format!("{count}h ago"),
-            Self::Days(count) => format!("{count}d ago"),
-            Self::Weeks(count) => format!("{count}w ago"),
-            Self::Months(count) => format!("{count}mo ago"),
-            Self::CalendarDate => return None,
-        })
+    pub fn label(self, language: AppLanguage) -> Option<String> {
+        let words = wording_for(language);
+        let (count, (one, many)) = match self {
+            Self::Minutes(count) => (count, words.minutes),
+            Self::Hours(count) => (count, words.hours),
+            Self::Days(count) => (count, words.days),
+            Self::Weeks(count) => (count, words.weeks),
+            Self::Months(count) => (count, words.months),
+            Self::JustNow | Self::CalendarDate => return None,
+        };
+        let unit = if count == 1 { one } else { many };
+        Some(format!("{}{count}{unit}{}", words.prefix, words.suffix))
     }
 }
 
@@ -56,6 +179,18 @@ mod tests {
         assert_eq!(ago(29 * DAY_MS), RelativeTime::Weeks(4));
         assert_eq!(ago(89 * DAY_MS), RelativeTime::Months(2));
         assert_eq!(ago(90 * DAY_MS), RelativeTime::CalendarDate);
-        assert_eq!(ago(2 * HOUR_MS).english_label().unwrap(), "2h ago");
+    }
+
+    #[test]
+    fn labels_follow_the_app_language() {
+        let label = |time: RelativeTime, language| time.label(language).unwrap();
+        assert_eq!(label(RelativeTime::Hours(2), AppLanguage::En), "2h ago");
+        assert_eq!(label(RelativeTime::Days(1), AppLanguage::De), "vor 1 Tag");
+        assert_eq!(
+            label(RelativeTime::Weeks(3), AppLanguage::Pl),
+            "3 tyg. temu"
+        );
+        assert_eq!(label(RelativeTime::Minutes(5), AppLanguage::Ja), "5分前");
+        assert_eq!(RelativeTime::JustNow.label(AppLanguage::En), None);
     }
 }
