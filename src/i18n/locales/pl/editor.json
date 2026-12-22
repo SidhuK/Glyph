@@ -370,7 +370,12 @@
 		"copyAsCsv": "Kopiuj jako CSV",
 		"copyAsTsv": "Kopiuj jako zwykły tekst (rozdzielany tabulatorami)",
 		"copied": "Skopiowano tabelę",
-		"copyFailed": "Nie udało się skopiować tabeli"
+		"copyFailed": "Nie udało się skopiować tabeli",
+		"alignment": "Wyrównanie kolumny",
+		"alignDefault": "Domyślne",
+		"alignLeft": "Do lewej",
+		"alignCenter": "Do środka",
+		"alignRight": "Do prawej"
 	},
 	"sidePeek": {
 		"dialogLabel": "Podgląd notatki",

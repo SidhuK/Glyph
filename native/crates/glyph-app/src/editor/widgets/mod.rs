@@ -7,6 +7,7 @@ mod disclosures;
 mod embeds;
 mod excerpts;
 mod previews;
+mod tables;
 mod tasks;
 
 use gpui::{App, Bounds, Entity, Pixels, WeakEntity, Window};
@@ -84,6 +85,7 @@ impl WidgetSource for NoteWidgets {
         widgets.extend(embeds::cards(&frame, &self.excerpts, window, cx));
         widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
         widgets.extend(code::controls(&frame));
+        widgets.extend(tables::controls(&frame));
         widgets.extend(previews::cards(
             &frame,
             &self.previews,

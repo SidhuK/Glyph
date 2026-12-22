@@ -250,7 +250,12 @@
 		"copyAsCsv": "Copiar como CSV",
 		"copyAsTsv": "Copiar como texto simples (separado por tabulações)",
 		"copied": "Tabela copiada",
-		"copyFailed": "Não foi possível copiar a tabela"
+		"copyFailed": "Não foi possível copiar a tabela",
+		"alignment": "Alinhamento da coluna",
+		"alignDefault": "Padrão",
+		"alignLeft": "Esquerda",
+		"alignCenter": "Centro",
+		"alignRight": "Direita"
 	},
 	"sidePeek": {
 		"dialogLabel": "Peek da nota",

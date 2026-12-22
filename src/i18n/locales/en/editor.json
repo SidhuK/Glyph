@@ -372,7 +372,12 @@
 		"copyAsCsv": "Copy as CSV",
 		"copyAsTsv": "Copy as plain text (tab-separated)",
 		"copied": "Copied table",
-		"copyFailed": "Couldn't copy the table"
+		"copyFailed": "Couldn't copy the table",
+		"alignment": "Column alignment",
+		"alignDefault": "Default",
+		"alignLeft": "Left",
+		"alignCenter": "Center",
+		"alignRight": "Right"
 	},
 	"sidePeek": {
 		"dialogLabel": "Note peek",

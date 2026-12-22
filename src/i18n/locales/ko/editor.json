@@ -253,7 +253,12 @@
 		"copyAsCsv": "CSV로 복사",
 		"copyAsTsv": "일반 텍스트(탭으로 구분)로 복사",
 		"copied": "표를 복사했습니다",
-		"copyFailed": "표를 복사할 수 없습니다"
+		"copyFailed": "표를 복사할 수 없습니다",
+		"alignment": "열 정렬",
+		"alignDefault": "기본값",
+		"alignLeft": "왼쪽",
+		"alignCenter": "가운데",
+		"alignRight": "오른쪽"
 	},
 	"sidePeek": {
 		"dialogLabel": "노트 피크",

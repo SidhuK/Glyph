@@ -243,7 +243,12 @@
 		"copyAsCsv": "Als CSV kopieren",
 		"copyAsTsv": "Als Klartext kopieren (tabulatorgetrennt)",
 		"copied": "Tabelle kopiert",
-		"copyFailed": "Tabelle konnte nicht kopiert werden"
+		"copyFailed": "Tabelle konnte nicht kopiert werden",
+		"alignment": "Spaltenausrichtung",
+		"alignDefault": "Standard",
+		"alignLeft": "Links",
+		"alignCenter": "Zentriert",
+		"alignRight": "Rechts"
 	},
 	"sidePeek": {
 		"dialogLabel": "Notiz-Peek",

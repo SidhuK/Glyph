@@ -253,7 +253,12 @@
 		"copyAsCsv": "CSVとしてコピー",
 		"copyAsTsv": "プレーンテキスト（タブ区切り）としてコピー",
 		"copied": "表をコピーしました",
-		"copyFailed": "表をコピーできませんでした"
+		"copyFailed": "表をコピーできませんでした",
+		"alignment": "列の配置",
+		"alignDefault": "デフォルト",
+		"alignLeft": "左揃え",
+		"alignCenter": "中央揃え",
+		"alignRight": "右揃え"
 	},
 	"sidePeek": {
 		"dialogLabel": "ノートのプレビュー",

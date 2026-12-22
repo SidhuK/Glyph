@@ -246,7 +246,12 @@
 		"copyAsCsv": "Copier en CSV",
 		"copyAsTsv": "Copier en texte brut (séparé par des tabulations)",
 		"copied": "Tableau copié",
-		"copyFailed": "Impossible de copier le tableau"
+		"copyFailed": "Impossible de copier le tableau",
+		"alignment": "Alignement de la colonne",
+		"alignDefault": "Par défaut",
+		"alignLeft": "Gauche",
+		"alignCenter": "Centré",
+		"alignRight": "Droite"
 	},
 	"sidePeek": {
 		"dialogLabel": "Aperçu de note",
