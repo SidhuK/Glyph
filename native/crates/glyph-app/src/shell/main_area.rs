@@ -2,7 +2,7 @@ use gpui::{Context, IntoElement, Window, div, prelude::*, px};
 
 use super::{
     Shell, ShellContext, empty_state::MainEmptyState, header::FRAME_GAP, layout::ShellLayout,
-    registry,
+    registry, slots::ViewKey,
 };
 use crate::{
     theme::{
@@ -95,7 +95,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
-        let location = context.navigation.read(cx).current().cloned();
+        let location = context.navigation.read(cx).current();
         let list = registry::list(cx).filter(|list| (list.shown)(location.as_ref(), cx))?;
         let view = self
             .list
@@ -139,12 +139,20 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let Some(location) = context.navigation.read(cx).current().cloned() else {
+        let Some(location) = context.navigation.read(cx).current() else {
             return MainEmptyState.into_any_element();
         };
-        let view = self.locations.get(location.clone(), || {
-            registry::location_view(&location, context, window, cx)
-        });
+        let pane = context
+            .navigation
+            .read(cx)
+            .tabs()
+            .focused_pane_id()
+            .to_owned();
+        let view = self
+            .locations
+            .get(ViewKey::new(location.clone(), &pane), || {
+                registry::location_view(&location, context, window, cx)
+            });
         div()
             .flex()
             .flex_col()
@@ -160,7 +168,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let location = context.navigation.read(cx).current().cloned();
+        let location = context.navigation.read(cx).current();
         let layout: &ShellLayout = context.layout.read(cx);
         let width = layout.sizes().panel_width;
         let open = layout.panel().filter(|open| {

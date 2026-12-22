@@ -10,7 +10,7 @@ cargo test -p glyph-app
 
 ## How it fits together
 
-`main.rs` parses the arguments and calls `platform::launch`, which starts GPUI and calls `app::start`. `app::init` then runs, in this order: fonts, gpui-component, language, `Theme`, commands, `ui`, `shell`, and finally `areas::init`, which calls `init(cx)` of each area.
+`main.rs` parses the arguments and calls `platform::launch`, which starts GPUI and calls `app::start`. `app::start` creates the one `Core`, loads the settings, and calls `app::init`, which runs in this order: fonts, gpui-component, language, `Theme`, commands, `ui`, the core and its events, settings, `shell`, saves, quit, and finally `areas::init`, which calls `init(cx)` of each area.
 
 | Folder | Holds |
 | --- | --- |
@@ -18,6 +18,7 @@ cargo test -p glyph-app
 | `ui/` | Buttons, fields, menus, dialogs, pickers and other shared parts |
 | `i18n/` | Translations, plurals, dates |
 | `commands/` | Command ids, shortcuts, menu bar, handlers |
+| `app/` | The core and its events, settings, saves before quit, window position, interface state, licence |
 | `shell/` | Main window, columns, header, navigation, area registry, welcome screen |
 | `sidebar/` | Navigation rows, New note row, view strip, licence card |
 | `platform/` | Window options, and start-up behind the `desktop` feature |
@@ -60,10 +61,42 @@ Two views for the same section, sidebar view or list stop the app at start-up. V
 
 `ShellContext` is passed to each builder:
 
-- `space` is the open folder. It is per window, and there is no global one.
-- `navigation` holds the history. Call `context.open(Location::File(path), cx)` or `Location::Section(section)`. Observe it, or subscribe to `NavigationEvent`.
+- `core`, `window` and `space` are what core calls need. Run every core call with `context.run(cx, |core, window| …)`, which returns a `Task` that runs off the UI thread. Do not call `Core::run_blocking`, because tests with a fake clock cannot wait for it.
+- `navigation` holds the panes, tabs and history (`glyph_core::workspace::WorkspaceTabs`). Call `context.open(Location::File(path), cx)` or `Location::Section(section)`. Read with `navigation.read(cx).tabs()` and `current()`, and edit with `change(cx, |tabs| …)`. Subscribe to `NavigationEvent`.
+- `changes` tells views to reload. See below.
+- `saves` holds what must be written before the window closes. See below.
 - `layout` holds column widths, the sidebar state and the open panel. It emits `LayoutEvent::Changed` when something worth saving changes.
 - `sidebar` says which view is shown. Subscribe to `SidebarEvent::Reveal(folder)` to scroll to a folder. Call `set_browsed(Some(section))` when a list keeps a row highlighted while a file is open.
+- `settings(cx)` gives the current `AppSettings`.
+
+### Follow changes in the space
+
+```rust
+cx.subscribe(&context.changes, |view, _, event, cx| match event {
+    SpaceEvent::Changed(refresh) if refresh.is_stale(&view.path) => view.load(cx),
+    SpaceEvent::Changed(_) => {}
+    SpaceEvent::Indexed => view.load(cx),
+})
+```
+
+Changes from this app, the file watcher and other processes arrive in one batch every 50 ms. `Indexed` comes once, when the index caught up after the space was opened. By then `navigation` has followed renames and closed the tabs of deleted files, and `NavigationEvent::Renamed { from, to }` was sent. The view of an open file is kept through a rename, so it must change its own path. Listen to `app::core_events(cx)` for every other `CoreEvent`.
+
+### Save before closing
+
+```rust
+let editor = cx.weak_entity();
+let saves = context.saves.register(move |cx| {
+    editor
+        .update(cx, |editor, cx| editor.save_now(cx))
+        .unwrap_or_else(|_| Task::ready(Ok(())))
+});
+```
+
+Keep the returned `SaveRegistration` in the view. Quit, closing the window, and opening or closing a space wait for all of them, and stop with an error message if one fails. A file view is dropped when its last tab closes, so an editor must also save in `cx.on_release`. Call `navigation.set_dirty(…)` for the mark on the tab.
+
+### Until there is an editor
+
+`shell/plain_note.rs` shows `.md` files as plain text. To replace it, delete that file, its two lines in `shell/mod.rs`, and the call to `register_plain_notes` in `areas.rs`.
 
 Start a list column with `ListHeader::new(title, &context)`. It lines up with the main header and leaves room for the traffic lights when the sidebar is hidden.
 
@@ -126,18 +159,24 @@ Look in the gallery first, then in `gallery/` for how each is called.
 - Long lists: `virtual_rows(id, count, &scroll, render)`.
 - Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container. `Split` does both.
 
-## Settings
+## Settings and state
 
-The app does not read settings from disk yet. `app::Preferences` is the one place to pass them in: `appearance`, `language`, `shortcuts` and `shell`. Use `Theme::update_settings`, `ShellSettings::update`, `commands::set_shortcuts` and `app::change_language` for later changes. `app::AppPaths` holds the `--home` folder.
+`app::settings(cx)` gives the loaded `AppSettings`. Write one with `glyph_core::api::setting_write` on the background executor. The `SettingsUpdated` event then reloads them, and `app/preferences.rs` maps them to `Theme`, the language, shortcuts and `ShellSettings`. Add a mapping there when a setting changes the look, and observe `ShellSettings` or `LoadedSettings` for the rest.
 
-The licence card shows when `ShellSettings::license` is set.
+`app::update_interface_state(cx, |state| …)` changes the state file for things that are not settings, such as panel widths and recent icons. The licence card follows `app::refresh_license(cx)`.
+
+`shell::open_space(path, window, cx)` opens a folder, or brings forward the window that already shows it. `shell::choose_space(SpaceEntry::Open, window, cx)` asks for the folder first.
+
+## Tests
+
+`app::testing::TestApp::start(cx)` gives a GPUI test the whole app on a temporary home folder. `.space(&[("a/b.md", "Text")])` makes a space in it. See `shell/tests.rs`.
 
 ## Flags
 
 | Flag | Effect |
 | --- | --- |
 | `--space PATH` | Open this folder |
-| `--home DIR` | Use this folder in place of the user's home. It is stored in `AppPaths`, and nothing reads it yet |
+| `--home DIR` | Use this folder in place of the user's home for settings, index and cache |
 | `--gallery` | Open the gallery in place of the main window |
 | `--sample-areas` | Fill every slot with sample views. Debug builds only |
 | `--command-socket PATH` | Listen for requests on a Unix socket. Debug builds only |

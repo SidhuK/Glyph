@@ -1,7 +1,7 @@
 use gpui::App;
 
 use crate::{
-    ai, calendar, canvas, connections, databases, editor, home, palette, preview, settings,
+    ai, calendar, canvas, connections, databases, editor, home, palette, preview, settings, shell,
     sidebar, tasks, windows,
 };
 
@@ -25,4 +25,5 @@ pub fn init(cx: &mut App) {
     for area in AREAS {
         area(cx);
     }
+    shell::register_plain_notes(cx);
 }
