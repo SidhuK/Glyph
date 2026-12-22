@@ -39,9 +39,7 @@ impl PaneArea {
         let crumbs = file.map(|path| self.render_crumbs(pane, &path, window, cx));
         let strip = self.render_strip(pane, window, cx);
         let history = self.render_history(pane, cx);
-        let navigation = self.context.navigation.read(cx);
-        let is_focused = navigation.tabs().focused_pane_id() == pane.id;
-        let actions = is_focused.then(|| self.render_actions(pane, window, cx));
+        let actions = self.render_actions(pane, window, cx);
         let after_sidebar = self.context.layout.read(cx).sidebar_hidden(window)
             && !registry::shows_list(&self.context, cx);
         let theme = cx.theme();
@@ -69,7 +67,7 @@ impl PaneArea {
             .children(crumbs)
             .children(strip)
             .child(div().flex_1())
-            .children(actions)
+            .child(actions)
             .into_any_element()
     }
 

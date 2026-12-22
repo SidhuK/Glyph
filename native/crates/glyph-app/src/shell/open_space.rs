@@ -122,7 +122,10 @@ impl Shell {
                     context.remember_recent(path, cx);
                 }
             }
-            NavigationEvent::Renamed { .. } | NavigationEvent::TabsChanged => {}
+            NavigationEvent::Renamed { .. }
+            | NavigationEvent::TabsChanged
+            | NavigationEvent::JumpRequested(_)
+            | NavigationEvent::DatabaseRequested => {}
         }
     }
 

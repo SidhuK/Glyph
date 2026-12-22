@@ -222,5 +222,6 @@ The scripts in `tools/` made the contents of `assets/`. They read the old app's 
 | `export-icons.cjs` | `icons/` and `icon-catalog.json` |
 | `export-fonts.py` | `fonts/` |
 | `export-dates.cjs` | `date-formats.json` |
+| `export-relative-times.cjs` | `relative-times.json` |
 
 Add an icon by running `export-icons.cjs`, or by placing `NameIcon.svg` in `assets/icons` with `currentColor` strokes.

@@ -94,7 +94,9 @@ impl PaneArea {
                 self.follow_strips(cx);
             }
             NavigationEvent::Moved(_) => self.title = None,
-            NavigationEvent::Opened(_) => {}
+            NavigationEvent::Opened(_)
+            | NavigationEvent::JumpRequested(_)
+            | NavigationEvent::DatabaseRequested => {}
         }
         cx.notify();
     }

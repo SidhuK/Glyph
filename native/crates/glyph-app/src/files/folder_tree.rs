@@ -8,6 +8,7 @@ use glyph_core::{
     file_tree::entries::{is_visible_entry, normalize_entries, sort_entries},
     rel_path::{basename, is_same_or_inside, parent_dir},
     settings::FileTreeSortMode,
+    text_order::compare_alphabetic,
 };
 
 #[derive(Clone, Debug)]
@@ -79,6 +80,17 @@ impl FolderTree {
 
     pub fn loaded(&self) -> impl Iterator<Item = &String> {
         self.folders.keys()
+    }
+
+    pub fn known_folders(&self) -> Vec<String> {
+        let entries = self.folders.values().flatten();
+        let mut folders: Vec<String> = entries
+            .filter(|entry| entry.kind == "dir")
+            .map(|entry| entry.rel_path.clone())
+            .collect();
+        folders.sort_by(|left, right| compare_alphabetic(left, right));
+        folders.dedup();
+        folders
     }
 
     pub fn sort(&self) -> FileTreeSortMode {
