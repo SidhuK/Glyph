@@ -924,8 +924,10 @@ impl SourceDocument {
     /// resolves against. So the blocks it changed are read with an untouched
     /// block either side, against the whole document's definitions; when
     /// that stretch reads as the document's same stretch and the edit neither
-    /// added nor removed a definition, the whole file reads back too. Anything
-    /// else is read whole.
+    /// added nor removed a definition, the whole file reads back too. Where it
+    /// does not, a stretch reaching [`WIDE`] blocks further either way settles
+    /// it in a long file, since a block that still reads otherwise that far on
+    /// is not the edge's doing. Anything else is read whole.
     fn validate_near(
         &self,
         schema: &Schema,
@@ -933,14 +935,49 @@ impl SourceDocument {
         source: String,
         changed: &Changed,
     ) -> Result<String, SourceError> {
-        let window = self.window(changed);
-        // The edit only moved what follows it by what it added or took away.
-        let stop = (window.end + source.len()).checked_sub(self.source.len());
-        let stretch = stop.and_then(|stop| source.get(window.start..stop));
-        if stretch.is_some_and(|stretch| self.stretch_reads(schema, target, stretch, changed)) {
+        let reads = |changed: &Changed| {
+            let window = self.window(changed);
+            // The edit only moved what follows it by what it added or took away.
+            let stop = (window.end + source.len()).checked_sub(self.source.len());
+            let stretch = stop.and_then(|stop| source.get(window.start..stop));
+            !self.edits_definition(schema, target, changed)
+                && stretch.is_some_and(|text| self.stretch_reads(schema, target, text, changed))
+        };
+        if reads(changed) {
             return Ok(source);
         }
-        self.validate(schema, target, source)
+        match self.widened(changed) {
+            Some(wider) if reads(&wider) => Ok(source),
+            Some(wider) if !self.edits_definition(schema, target, &wider) => {
+                Err(SourceError::UnsupportedEdit)
+            }
+            _ => self.validate(schema, target, source),
+        }
+    }
+
+    /// `changed` with [`WIDE`] untouched blocks more either side, when far more
+    /// than that lie outside it.
+    fn widened(&self, changed: &Changed) -> Option<Changed> {
+        let before = changed.old.start.min(WIDE);
+        let after = (self.blocks.len() - changed.old.end).min(WIDE);
+        let wider = Changed {
+            old: changed.old.start - before..changed.old.end + after,
+            new: changed.new.start - before..changed.new.end + after,
+        };
+        (self.blocks.len() - wider.old.len() > FAR).then_some(wider)
+    }
+
+    /// Whether the edit added, removed or changed a definition, which any link
+    /// in the file may read.
+    fn edits_definition(&self, schema: &Schema, target: &Node, changed: &Changed) -> bool {
+        let old = self.document.children().skip(changed.old.start);
+        let new = target.children().skip(changed.new.start);
+        old.take(changed.old.len())
+            .chain(new.take(changed.new.len()))
+            .any(|block| {
+                let alone = target.copy(Fragment::from_nodes([block.clone()]));
+                !crate::textblock::definition_candidates(schema, &alone).is_empty()
+            })
     }
 
     /// The baseline's bytes an edit of the blocks `changed` is checked in:
@@ -961,8 +998,7 @@ impl SourceDocument {
 
     /// Whether `stretch`, the candidate's text in place of the baseline's
     /// [`SourceDocument::window`] of `changed`, reads as the edited document's
-    /// same blocks. `false` too when the edit added, removed or changed a
-    /// definition, which any link in the file may read.
+    /// same blocks.
     fn stretch_reads(
         &self,
         schema: &Schema,
@@ -970,24 +1006,10 @@ impl SourceDocument {
         stretch: &str,
         changed: &Changed,
     ) -> bool {
-        let old: Vec<&Node> = self.document.children().collect();
         let new: Vec<&Node> = target.children().collect();
-        let defines = |block: &&Node| {
-            !crate::textblock::definition_candidates(
-                schema,
-                &target.copy(Fragment::from_nodes([(*block).clone()])),
-            )
-            .is_empty()
-        };
-        if old[changed.old.clone()]
-            .iter()
-            .chain(&new[changed.new.clone()])
-            .any(defines)
-        {
-            return false;
-        }
+        let count = self.document.child_count();
         let from = changed.new.start - usize::from(changed.old.start > 0);
-        let to = (changed.new.end + usize::from(changed.old.end < old.len())).min(new.len());
+        let to = (changed.new.end + usize::from(changed.old.end < count)).min(new.len());
         let expected = target.copy(Fragment::from_nodes(
             new[from..to].iter().map(|&n| n.clone()),
         ));
@@ -1120,7 +1142,8 @@ impl SourceDocument {
                 &self.source[window.start..range.start],
                 &self.source[range.end..window.end]
             );
-            self.stretch_reads(schema, document, &stretch, changed)
+            !self.edits_definition(schema, document, changed)
+                && self.stretch_reads(schema, document, &stretch, changed)
         })
     }
 }
@@ -1305,6 +1328,14 @@ impl SourceTrack {
 /// search costs its square; an edit that changes more blocks at once is
 /// written as one, as a keystroke never does.
 const ISLAND_REACH: usize = 64;
+
+/// How many untouched blocks either side of an edit a second reading takes in
+/// when the first, with one, does not tell; see [`SourceDocument::validate_near`].
+const WIDE: usize = 16;
+
+/// How many blocks have to lie outside that for reading them all to cost more
+/// than it is worth.
+const FAR: usize = 256;
 
 /// The islands of top-level blocks `new` changed from `old`, in order: each
 /// the blocks between two runs of equal blocks, joined with the next when
