@@ -17,6 +17,7 @@ pub struct IconButton {
     id: ElementId,
     glyph: Glyph,
     size: Pixels,
+    width: Option<Pixels>,
     icon_size: Option<Pixels>,
     color: Option<Hsla>,
     round: bool,
@@ -32,6 +33,7 @@ impl IconButton {
             id: id.into(),
             glyph: glyph.into(),
             size: px(28.),
+            width: None,
             icon_size: None,
             color: None,
             round: false,
@@ -44,6 +46,11 @@ impl IconButton {
 
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = size;
+        self
+    }
+
+    pub fn width(mut self, width: Pixels) -> Self {
+        self.width = Some(width);
         self
     }
 
@@ -106,6 +113,7 @@ impl RenderOnce for IconButton {
             .flex()
             .flex_none()
             .size(self.size)
+            .when_some(self.width, |button, width| button.w(width))
             .items_center()
             .justify_center()
             .rounded(radius)

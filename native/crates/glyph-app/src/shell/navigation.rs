@@ -8,7 +8,7 @@ use glyph_core::{
 };
 use gpui::{Context, EventEmitter, SharedString};
 
-use crate::t;
+use crate::{assets::IconName, t};
 
 const DATABASES_TAB_ID: &str = "__glyph_databases__";
 const TASKS_TAB_ID: &str = "__glyph_tasks__";
@@ -50,6 +50,18 @@ impl Section {
             Self::Databases => t!("tabs.collections"),
             Self::Tasks => t!("sidebar.tasks"),
             Self::Connections => t!("sidebar.connections"),
+        }
+    }
+
+    pub fn icon(self) -> IconName {
+        match self {
+            Self::Agent => IconName::AiBrain04Icon,
+            Self::Inbox => IconName::InboxIcon,
+            Self::Archive => IconName::Archive03Icon,
+            Self::AllNotes => IconName::NoteIcon,
+            Self::Databases => IconName::LibraryIcon,
+            Self::Tasks => IconName::CheckmarkSquare02Icon,
+            Self::Connections => IconName::ChartRelationshipIcon,
         }
     }
 
@@ -172,6 +184,12 @@ impl Navigation {
         if self.tabs.is_dirty(path) != dirty {
             self.tabs.set_dirty(path, dirty);
             cx.notify();
+        }
+    }
+
+    pub fn focus_pane(&mut self, pane: &str, cx: &mut Context<Self>) {
+        if self.tabs.focused_pane_id() != pane {
+            self.change(cx, |tabs| tabs.focus_pane(pane));
         }
     }
 

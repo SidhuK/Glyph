@@ -10,7 +10,7 @@ use super::{
     layout_store::save_layout,
     open_shells::{remember_shell, remember_space},
     open_space::OpenSpace,
-    slots::{ViewCache, ViewKey},
+    slots::ViewCache,
 };
 use crate::{
     app::follow_geometry,
@@ -32,7 +32,6 @@ pub struct Shell {
     space: Option<OpenSpace>,
     opening: bool,
     pub(super) list: ViewCache<()>,
-    pub(super) locations: ViewCache<ViewKey>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
     _changes: [Subscription; 3],
@@ -68,7 +67,6 @@ impl Shell {
             space: None,
             opening: false,
             list: ViewCache::default(),
-            locations: ViewCache::default(),
             panels: ViewCache::default(),
             last_panel: None,
         }
@@ -76,6 +74,11 @@ impl Shell {
 
     pub fn context(&self) -> Option<&ShellContext> {
         self.space.as_ref().map(|space| &space.context)
+    }
+
+    #[cfg(test)]
+    pub(super) fn panes(&self) -> Option<&Entity<super::panes::PaneArea>> {
+        self.space.as_ref().map(|space| &space.panes)
     }
 
     pub fn layout(&self) -> &Entity<ShellLayout> {
@@ -118,17 +121,8 @@ impl Shell {
 
     pub(super) fn reset_views(&mut self) {
         self.list = ViewCache::default();
-        self.locations = ViewCache::default();
         self.panels = ViewCache::default();
         self.last_panel = None;
-    }
-
-    pub(super) fn reveal_folder(&mut self, folder: gpui::SharedString, cx: &mut Context<Self>) {
-        self.show_sidebar(true, cx);
-        if let Some(space) = &self.space {
-            let sidebar = space.context.sidebar.clone();
-            sidebar.update(cx, |sidebar, cx| sidebar.reveal(folder, cx));
-        }
     }
 
     fn render_sidebar(
@@ -182,9 +176,10 @@ impl Render for Shell {
         let collapsed = self.layout.read(cx).sidebar_hidden(window);
         let sidebar = self.render_sidebar(collapsed, window, cx);
         let context = self.context().cloned();
-        let main = match &context {
-            Some(context) => self
-                .render_main_area(context, collapsed, window, cx)
+        let panes = self.space.as_ref().map(|space| space.panes.clone());
+        let main = match context.as_ref().zip(panes) {
+            Some((context, panes)) => self
+                .render_main_area(context, panes, window, cx)
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };

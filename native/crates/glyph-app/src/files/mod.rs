@@ -1,5 +1,6 @@
 mod actions;
 mod archive;
+mod commands;
 mod details;
 mod folder_tree;
 mod import;
@@ -22,6 +23,7 @@ use glyph_core::{
 };
 use gpui::{Context, Entity, EventEmitter, SharedString, Subscription, Task};
 
+pub use commands::init;
 pub use folder_tree::{FolderTree, RowOptions, TreeRow, holder_of};
 pub use kinds::{file_glyph, kind_label};
 pub use menus::{FileMenuPlace, copy_path_items};

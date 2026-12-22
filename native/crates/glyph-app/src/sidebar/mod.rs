@@ -120,7 +120,7 @@ impl Sidebar {
             Target::Section(section) => {
                 let context = self.context.clone();
                 NavRow::new(id, item.icon, item.label, move |_, _, cx| {
-                    context.open(Location::Section(section), cx)
+                    context.open_section(section, cx)
                 })
                 .active(self.is_active(section, cx))
                 .badge(self.badge(section, cx), BadgeStyle::Count)

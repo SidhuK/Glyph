@@ -26,6 +26,8 @@ impl TestApp {
         let preferences = Preferences::new(settings, &Default::default());
         cx.update(|cx| super::init(core.clone(), preferences, cx))
             .unwrap();
+        cx.update(|cx| cx.set_reduce_motion(true));
+        cx.executor().allow_parking();
         cx.run_until_parked();
         Self { core, folder }
     }

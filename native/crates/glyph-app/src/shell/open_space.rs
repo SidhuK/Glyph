@@ -6,7 +6,7 @@ use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Window}
 
 use super::{
     AppearanceHost, Indexing, Location, Navigation, NavigationEvent, Shell, ShellContext,
-    SpaceAccess, SpaceChanges, session::SessionSaver, slots::ViewKey, spaces::show_space_error,
+    SpaceAccess, SpaceChanges, panes::PaneArea, session::SessionSaver, spaces::show_space_error,
 };
 use crate::{
     app::{core, saves_in, show_recent_spaces},
@@ -20,6 +20,7 @@ use crate::{
 pub(super) struct OpenSpace {
     pub context: ShellContext,
     pub sidebar: Entity<Sidebar>,
+    pub panes: Entity<PaneArea>,
     pub indexing: Entity<Indexing>,
     _session: Entity<SessionSaver>,
     _changes: [Subscription; 4],
@@ -80,6 +81,7 @@ impl Shell {
             cx.observe(&appearance, |_, _, cx| cx.notify()),
         ];
         let sidebar = cx.new(|cx| Sidebar::new(context.clone(), cx));
+        let panes = cx.new(|cx| PaneArea::new(context.clone(), cx));
         let indexing = cx.new(|cx| Indexing::start(label, &changes, cx));
         cx.observe(&indexing, |_, _, cx| cx.notify()).detach();
         let welcome_note = opened.info.welcome_note_path;
@@ -87,6 +89,7 @@ impl Shell {
             OpenSpace {
                 context: context.clone(),
                 sidebar,
+                panes,
                 indexing,
                 _session: session,
                 _changes: subscriptions,
@@ -103,7 +106,7 @@ impl Shell {
 
     fn on_navigation(
         &mut self,
-        navigation: Entity<Navigation>,
+        _: Entity<Navigation>,
         event: &NavigationEvent,
         cx: &mut Context<Self>,
     ) {
@@ -119,14 +122,7 @@ impl Shell {
                     context.remember_recent(path, cx);
                 }
             }
-            NavigationEvent::Renamed { from, to } => {
-                let old = ViewKey::file(from.clone());
-                self.locations.rename(&old, ViewKey::file(to.clone()));
-            }
-            NavigationEvent::TabsChanged => {
-                let open = ViewKey::open_in(navigation.read(cx).tabs());
-                self.locations.retain(|key| open.contains(key));
-            }
+            NavigationEvent::Renamed { .. } | NavigationEvent::TabsChanged => {}
         }
     }
 

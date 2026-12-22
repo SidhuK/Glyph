@@ -255,3 +255,88 @@ pub fn holder_of(rows: &[TreeRow], open: &str) -> Option<String> {
         .rev()
         .find(|dir| shown.contains(dir.as_str()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(path: &str, kind: &str) -> FsEntry {
+        FsEntry {
+            name: basename(path).to_owned(),
+            rel_path: path.to_owned(),
+            kind: kind.to_owned(),
+            is_markdown: path.ends_with(".md"),
+            created: None,
+            updated: None,
+        }
+    }
+
+    fn tree() -> FolderTree {
+        let mut tree = FolderTree::new(FileTreeSortMode::default());
+        tree.set_entries(
+            "",
+            vec![
+                entry("Work", "dir"),
+                entry("b.md", "file"),
+                entry("a.zip", "file"),
+            ],
+        );
+        tree.set_entries(
+            "Work",
+            vec![entry("Work/Old", "dir"), entry("Work/plan.md", "file")],
+        );
+        tree
+    }
+
+    fn shown(tree: &FolderTree, folders_only: bool, other_files: bool) -> Vec<(String, usize)> {
+        let hidden = HashSet::new();
+        let options = RowOptions {
+            root: "",
+            folders_only,
+            other_files,
+            hidden: &hidden,
+            flattened: None,
+        };
+        let rows = tree.rows(&options).into_iter();
+        rows.map(|row| (row.path().to_owned(), row.depth)).collect()
+    }
+
+    #[test]
+    fn rows_follow_open_folders_and_the_shown_kinds() {
+        let mut tree = tree();
+        let paths = |rows: Vec<(String, usize)>| -> Vec<String> {
+            rows.into_iter().map(|(path, _)| path).collect()
+        };
+        assert_eq!(paths(shown(&tree, false, true)), ["Work", "a.zip", "b.md"]);
+        assert_eq!(paths(shown(&tree, false, false)), ["Work", "b.md"]);
+        tree.expand(["Work".to_owned()]);
+        assert_eq!(
+            shown(&tree, false, false),
+            [
+                ("Work".to_owned(), 0),
+                ("Work/Old".to_owned(), 1),
+                ("Work/plan.md".to_owned(), 1),
+                ("b.md".to_owned(), 0),
+            ]
+        );
+        assert_eq!(paths(shown(&tree, true, false)), ["Work", "Work/Old"]);
+    }
+
+    #[test]
+    fn a_renamed_folder_stays_open_with_its_content() {
+        let mut tree = tree();
+        tree.expand(["Work".to_owned()]);
+        tree.rename("Work", "Jobs");
+        assert!(tree.is_expanded("Jobs"));
+        assert_eq!(tree.entry("Jobs/plan.md").unwrap().name, "plan.md");
+        assert!(tree.entry("Work").is_none());
+        tree.remove("Jobs");
+        assert_eq!(tree.loaded().count(), 1);
+    }
+
+    #[test]
+    fn ancestors_run_from_the_top() {
+        assert_eq!(ancestors("a/b/c.md"), ["a", "a/b"]);
+        assert!(ancestors("c.md").is_empty());
+    }
+}

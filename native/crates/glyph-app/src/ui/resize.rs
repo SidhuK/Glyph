@@ -22,6 +22,7 @@ impl Render for PaneDrag {
 pub struct ResizeHandle {
     id: ElementId,
     axis: Axis,
+    hit_area: Pixels,
     on_reset: Option<ClickHandler>,
 }
 
@@ -30,8 +31,14 @@ impl ResizeHandle {
         Self {
             id: id.into(),
             axis,
+            hit_area: px(HIT_AREA),
             on_reset: None,
         }
+    }
+
+    pub fn hit_area(mut self, hit_area: Pixels) -> Self {
+        self.hit_area = hit_area;
+        self
     }
 
     pub fn on_reset(
@@ -45,17 +52,10 @@ impl ResizeHandle {
 
 impl RenderOnce for ResizeHandle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (width, overlap) = (self.hit_area, -self.hit_area / 2.);
         let area = match self.axis {
-            Axis::Horizontal => div()
-                .w(px(HIT_AREA))
-                .h_full()
-                .mx(px(-HIT_AREA / 2.))
-                .cursor_col_resize(),
-            Axis::Vertical => div()
-                .h(px(HIT_AREA))
-                .w_full()
-                .my(px(-HIT_AREA / 2.))
-                .cursor_row_resize(),
+            Axis::Horizontal => div().w(width).h_full().mx(overlap).cursor_col_resize(),
+            Axis::Vertical => div().h(width).w_full().my(overlap).cursor_row_resize(),
         };
         area.id(self.id.clone())
             .flex_none()

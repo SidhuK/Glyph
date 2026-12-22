@@ -1,8 +1,10 @@
-use gpui::{Context, IntoElement, Window, div, prelude::*, px};
+use gpui::{Context, Entity, IntoElement, Window, div, prelude::*, px};
 
 use super::{
-    Shell, ShellContext, empty_state::MainEmptyState, header::FRAME_GAP, layout::ShellLayout,
-    registry, slots::ViewKey,
+    Shell, ShellContext,
+    layout::ShellLayout,
+    panes::{FRAME_GAP, PaneArea},
+    registry,
 };
 use crate::{
     theme::{
@@ -20,24 +22,15 @@ impl Shell {
     pub(super) fn render_main_area(
         &mut self,
         context: &ShellContext,
-        sidebar_collapsed: bool,
+        panes: Entity<PaneArea>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let list = self.render_list(context, window, cx);
-        let has_list = list.is_some();
-        let header = self
-            .render_header(context, sidebar_collapsed && !has_list, window, cx)
-            .into_any_element();
-        let content = self.render_location(context, window, cx).into_any_element();
         let panel = self.render_panel(context, window, cx).into_any_element();
         let theme = cx.theme();
         let framed = theme.is_framed();
         let corner = if framed { theme.radius.lg } else { px(0.) };
-        let surface = match context.navigation.read(cx).current() {
-            Some(_) => theme.colors.bg_primary,
-            None => theme.colors.bg_canvas,
-        };
         let canvas = div()
             .flex()
             .size_full()
@@ -47,19 +40,7 @@ impl Shell {
                 canvas.rounded(corner).shadow(theme.canvas_shadow())
             })
             .children(list)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .bg(surface)
-                    .rounded_r(corner)
-                    .when(!has_list, |main| main.rounded_l(corner))
-                    .child(header)
-                    .child(content),
-            );
+            .child(panes);
         let (list_layout, panel_layout) = (context.layout.clone(), context.layout.clone());
         div()
             .id("main-area")
@@ -131,35 +112,6 @@ impl Shell {
                     ),
                 ),
         )
-    }
-
-    fn render_location(
-        &mut self,
-        context: &ShellContext,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let Some(location) = context.navigation.read(cx).current() else {
-            return MainEmptyState.into_any_element();
-        };
-        let pane = context
-            .navigation
-            .read(cx)
-            .tabs()
-            .focused_pane_id()
-            .to_owned();
-        let view = self
-            .locations
-            .get(ViewKey::new(location.clone(), &pane), || {
-                registry::location_view(&location, context, window, cx)
-            });
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .children(view)
-            .into_any_element()
     }
 
     fn render_panel(

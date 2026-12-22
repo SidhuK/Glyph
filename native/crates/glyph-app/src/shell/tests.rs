@@ -40,6 +40,86 @@ fn run(command: Command, cx: &mut VisualTestContext) {
     cx.run_until_parked();
 }
 
+fn paths(context: &ShellContext, cx: &mut VisualTestContext) -> Vec<String> {
+    context.navigation.read_with(cx, |navigation, _| {
+        let tabs = navigation.tabs().tabs().iter();
+        tabs.map(|tab| tab.content.target().unwrap_or("-").to_owned())
+            .collect()
+    })
+}
+
+#[gpui::test]
+fn tab_commands_follow_the_focused_pane(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    cx.update(|_, cx| context.open_file("a/b.md", cx));
+    run(Command::NewTab, cx);
+    cx.update(|_, cx| context.open_file("c.md", cx));
+    assert_eq!(paths(&context, cx), ["a/b.md", "c.md"]);
+    run(Command::ActivateTab1, cx);
+    let current = |cx: &mut VisualTestContext| cx.update(|_, cx| context.open_path(cx));
+    assert_eq!(current(cx).as_deref(), Some("a/b.md"));
+    run(Command::SplitEditorRight, cx);
+    let panes = context
+        .navigation
+        .read_with(cx, |navigation, _| navigation.tabs().panes().len());
+    assert_eq!(panes, 2);
+    assert_eq!(current(cx), None);
+    run(Command::CloseActiveTab, cx);
+    assert_eq!(paths(&context, cx), ["a/b.md", "c.md"]);
+    cx.update(|_, cx| context.open_file("a/b.md", cx));
+    run(Command::TogglePinActiveTab, cx);
+    run(Command::CloseActiveTab, cx);
+    run(Command::CloseAllTabs, cx);
+    assert_eq!(paths(&context, cx), ["a/b.md"]);
+}
+
+#[gpui::test]
+fn the_title_renames_the_open_note(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    cx.update(|_, cx| context.open_file("a/b.md", cx));
+    cx.run_until_parked();
+    let panes = shell
+        .read_with(cx, |shell, _| shell.panes().cloned())
+        .unwrap();
+    cx.update(|window, cx| {
+        panes.update(cx, |panes, cx| {
+            panes.edit_title("a/b.md".into(), window, cx)
+        });
+    });
+    cx.run_until_parked();
+    cx.simulate_input("Goals");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(paths(&context, cx), ["a/Goals.md"]);
+    assert!(context.absolute("a/Goals.md").exists());
+}
+
+#[gpui::test]
+fn new_notes_land_in_the_selected_folder_and_are_named_in_the_tree(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    setting_write(&app.core, &app_settings::FOLIO_MODE, &false).unwrap();
+    let context = open_space(&app, &shell, cx);
+    cx.update(|_, cx| {
+        context
+            .files
+            .update(cx, |files, cx| files.select_dir(Some("a".into()), cx));
+    });
+    run(Command::NewNote, cx);
+    assert_eq!(paths(&context, cx), ["a/Untitled.md"]);
+    let renaming = context
+        .files
+        .read_with(cx, |files, _| files.renaming().cloned());
+    assert_eq!(renaming.unwrap().path, "a/Untitled.md");
+    cx.simulate_input("Plan");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(paths(&context, cx), ["a/Plan.md"]);
+    assert!(context.absolute("a/Plan.md").exists());
+}
+
 #[gpui::test]
 fn commands_move_between_sections(cx: &mut TestAppContext) {
     let (app, shell, cx) = open_shell(cx);

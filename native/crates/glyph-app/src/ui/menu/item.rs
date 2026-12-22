@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{App, SharedString, Window};
+use gpui::{App, Context, Entity, SharedString, Subscription, Window};
 
+use super::view::MenuView;
 use crate::{
     commands::{self, Command},
     ui::Glyph,
@@ -100,14 +101,41 @@ impl MenuItem {
     }
 }
 
+type MenuSource = Rc<dyn Fn(&App) -> Menu>;
+type MenuWatch = Rc<dyn Fn(&mut Context<MenuView>) -> Subscription>;
+
+#[derive(Clone)]
+pub(super) struct LiveMenu {
+    pub(super) build: MenuSource,
+    pub(super) watch: MenuWatch,
+    pub(super) opened: Rc<dyn Fn(&mut App)>,
+}
+
 #[derive(Clone, Default)]
 pub struct Menu {
     pub(super) entries: Vec<MenuEntry>,
+    pub(super) live: Option<LiveMenu>,
 }
 
 impl Menu {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn following<T: 'static>(
+        entity: &Entity<T>,
+        opened: impl Fn(&mut App) + 'static,
+        build: impl Fn(&App) -> Self + 'static,
+    ) -> Self {
+        let entity = entity.clone();
+        Self {
+            entries: Vec::new(),
+            live: Some(LiveMenu {
+                build: Rc::new(build),
+                watch: Rc::new(move |cx| cx.observe(&entity, |menu, _, cx| menu.rebuild(cx))),
+                opened: Rc::new(opened),
+            }),
+        }
     }
 
     pub fn item(mut self, item: MenuItem) -> Self {

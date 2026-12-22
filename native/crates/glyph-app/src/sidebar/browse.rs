@@ -56,6 +56,13 @@ impl ShellContext {
         self.browse(scope, cx);
     }
 
+    pub fn open_section(&self, section: Section, cx: &mut App) {
+        if section == Section::AllNotes {
+            self.browse(FolioScope::All, cx);
+        }
+        self.open(Location::Section(section), cx);
+    }
+
     pub fn browse(&self, scope: FolioScope, cx: &mut App) {
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.set_scope(scope, cx));

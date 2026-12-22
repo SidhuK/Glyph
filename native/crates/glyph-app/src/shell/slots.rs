@@ -27,6 +27,10 @@ impl ViewKey {
         }
     }
 
+    pub fn is_file(&self) -> bool {
+        matches!(self.location, Location::File(_))
+    }
+
     pub fn open_in(tabs: &WorkspaceTabs) -> Vec<Self> {
         let tabs = tabs.tabs().iter();
         tabs.filter_map(|tab| Some(Self::new(Location::of(&tab.content)?, &tab.pane_id)))

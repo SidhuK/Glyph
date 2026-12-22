@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use glyph_core::{Core, api::AppSettings, rel_path::is_workspace_document_path};
+use glyph_core::{Core, api::AppSettings, rel_path::is_workspace_document_path, workspace::TabId};
 use gpui::{App, AppContext as _, Entity, SharedString, Task, Window};
 
 use super::{AppearanceHost, Location, Navigation, ShellLayout, SpaceChanges, show_space_error};
@@ -69,6 +69,33 @@ impl ShellContext {
         self.navigation.update(cx, |navigation, cx| {
             navigation.open_in_new_tab(Location::File(path), cx);
         });
+    }
+
+    pub fn close_tab(&self, id: TabId, window: &mut Window, cx: &mut App) {
+        let navigation = self.navigation.read(cx);
+        let path = navigation
+            .tabs()
+            .tab(id)
+            .and_then(|tab| tab.content.file_path());
+        let is_dirty = path.is_some_and(|path| navigation.tabs().is_dirty(path));
+        let close = move |context: &Self, cx: &mut App| {
+            context.navigation.update(cx, |navigation, cx| {
+                navigation.change(cx, |tabs| tabs.close(id));
+            });
+        };
+        if !is_dirty {
+            return close(self, cx);
+        }
+        let saved = self.saves.flush(cx);
+        self.finish(
+            saved,
+            window,
+            cx,
+            move |context, saved, window, cx| match saved {
+                Ok(()) => close(context, cx),
+                Err(error) => show_space_error(error, window, cx),
+            },
+        );
     }
 
     pub fn open_externally(&self, path: &str, cx: &App) {
