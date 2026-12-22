@@ -535,9 +535,10 @@ pub async fn all_docs_count(
     excluded_folder_prefix: Option<String>,
     tag: Option<String>,
     person: Option<String>,
+    archived: Option<bool>,
 ) -> Result<u32, String> {
     let root = state.root_for_window(&window)?;
-    let scope = NoteScope::new(None, folder_prefix, excluded_folder_prefix, tag, person);
+    let scope = NoteScope::new(archived, folder_prefix, excluded_folder_prefix, tag, person);
     tauri::async_runtime::spawn_blocking(move || -> Result<u32, String> {
         let conn = open_db(&root)?;
         let mut filters = Vec::new();

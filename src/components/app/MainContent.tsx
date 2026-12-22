@@ -1,4 +1,3 @@
-import { INBOX_TAB_ID, ARCHIVE_TAB_ID, isNotesHome } from "../../lib/activityTimeline";
 import { m } from "motion/react";
 import {
 	type CSSProperties,
@@ -27,11 +26,11 @@ import type { SplitEditorNode } from "../../lib/splitEditor";
 import type { FsEntry } from "../../lib/tauri";
 import { toast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
-import { isWorkspaceDocumentPath } from "../../utils/path";
 import { AIFloatingHost } from "../ai/AIFloatingHost";
 import { useAiPanelSession } from "../ai/aiPanelSession";
 import type { CreateMarkdownFileOptions } from "../editor/types";
 import { FolioWorkspace } from "../folio/FolioWorkspace";
+import type { FolioListScope } from "../folio/folioScopes";
 import { EditorPaneCanvas } from "./EditorPaneCanvas";
 import { SplitEditorLayout } from "./SplitEditorLayout";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -44,15 +43,6 @@ const NoteSidePeek = lazy(() =>
 		default: module.NoteSidePeek,
 	})),
 );
-
-function showsFolioNotesList(panes: Record<string, WorkspaceEditorPane>): boolean {
-	const visiblePaths = Object.values(panes).map((pane) => pane.activeTabPath);
-	if (visiblePaths.some((path) => path === INBOX_TAB_ID || path === ARCHIVE_TAB_ID)) return false;
-	return (
-		!visiblePaths.some((path) => isNotesHome(path, true)) ||
-		visiblePaths.some((path) => path !== null && isWorkspaceDocumentPath(path))
-	);
-}
 
 function EmptyStateCommandPaletteHint({
 	onOpenCommandPalette,
@@ -125,6 +115,7 @@ interface MainContentProps {
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenFolioFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenCommandPalette: () => void;
+	folioListScope: FolioListScope;
 	renamingNotePath: string | null;
 	onRenamingNotePathChange: (path: string | null) => void;
 	panes: Record<string, WorkspaceEditorPane>;
@@ -169,6 +160,7 @@ export const MainContent = memo(function MainContent({
 	onOpenFileInNewTab,
 	onOpenFolioFileInNewTab,
 	onOpenCommandPalette,
+	folioListScope,
 	renamingNotePath,
 	onRenamingNotePathChange,
 	panes,
@@ -414,7 +406,7 @@ export const MainContent = memo(function MainContent({
 				<div className="canvasWrapper">
 					{folioMode ? (
 						<FolioWorkspace
-							showsNotesList={showsFolioNotesList(panes)}
+							listScope={folioListScope}
 							activeTabPath={activeTabPath}
 							onOpenFile={onOpenFolioFile}
 							onOpenFileInNewTab={onOpenFolioFileInNewTab}

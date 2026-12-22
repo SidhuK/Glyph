@@ -259,10 +259,9 @@ export const SidebarContent = memo(function SidebarContent({
 		archiveEnabled,
 		settingsSpacePath,
 	} = useUILayoutContext();
-	const notesListVisible =
-		folioMode && activeTopSection !== "inbox" && activeTopSection !== "archive";
 	const browsesNotes = folioMode || activeTopSection === "all-notes";
-	const shownScope = notesListVisible || activeTopSection === "all-notes" ? folioScope : null;
+	const browsesCollection = activeTopSection === "inbox" || activeTopSection === "archive";
+	const shownScope = browsesNotes && !browsesCollection ? folioScope : null;
 	const shownFolderPath = shownScope?.kind === "folder" ? shownScope.folderPrefix : null;
 	const allNotesSelected =
 		(activeTopSection === null || activeTopSection === "all-notes") && shownScope?.kind === "all";

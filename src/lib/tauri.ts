@@ -1300,6 +1300,7 @@ interface TauriCommands {
 			excluded_folder_prefix?: string | null;
 			tag?: string;
 			person?: string;
+			archived?: boolean;
 		},
 		number
 	>;

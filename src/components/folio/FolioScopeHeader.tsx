@@ -9,9 +9,10 @@ import { FileTreeSortMenu } from "../filetree/FileTreeSortMenu";
 import { FolioFilterField } from "./FolioFilterField";
 import { keepKeysOutOfFolioList } from "./folioListKeys";
 import { folioScopeName } from "./folioScopeName";
-import type { FolioScope } from "./folioScopes";
+import type { FolioListScope } from "./folioScopes";
 
 interface FolioScopeHeaderProps {
+	scope: FolioListScope;
 	count: number | null;
 	searchInputRef: RefObject<HTMLInputElement | null>;
 	searchQuery: string;
@@ -27,7 +28,8 @@ function sortFieldLabel(sortMode: FileTreeSortMode, t: TFunction<"shell">): stri
 	return t("folio.sortBy.modified");
 }
 
-function scopeTitle(scope: FolioScope, inboxFolder: string, t: TFunction<"shell">): string {
+function scopeTitle(scope: FolioListScope, inboxFolder: string, t: TFunction<"shell">): string {
+	if (scope.kind === "archive") return t("sidebar.archive");
 	if (scope.kind === "folder" && scope.folderPrefix && scope.folderPrefix === inboxFolder) {
 		return t("sidebar.inbox");
 	}
@@ -35,6 +37,7 @@ function scopeTitle(scope: FolioScope, inboxFolder: string, t: TFunction<"shell"
 }
 
 export const FolioScopeHeader = memo(function FolioScopeHeader({
+	scope,
 	count,
 	searchInputRef,
 	searchQuery,
@@ -45,9 +48,9 @@ export const FolioScopeHeader = memo(function FolioScopeHeader({
 }: FolioScopeHeaderProps) {
 	const { t } = useTranslation("shell");
 	const { spacePath } = useSpace();
-	const { folioScope, defaultNewNoteFolder, settingsSpacePath } = useUILayoutContext();
+	const { defaultNewNoteFolder, settingsSpacePath } = useUILayoutContext();
 	const inboxFolder = settingsSpacePath === spacePath ? (defaultNewNoteFolder ?? "") : "";
-	const newNoteFolder = folioScope.kind === "folder" ? folioScope.folderPrefix : inboxFolder;
+	const newNoteFolder = scope.kind === "folder" ? scope.folderPrefix : inboxFolder;
 	const newNoteTitle = newNoteFolder
 		? t("sidebar.newNoteInFolder", { folder: newNoteFolder })
 		: t("sidebar.newNoteInRoot");
@@ -56,7 +59,7 @@ export const FolioScopeHeader = memo(function FolioScopeHeader({
 		<header className="folioNotesHeader">
 			<div className="folioNotesTitleRow">
 				<h2 className="folioNotesTitle">
-					<span className="folioNotesTitleText">{scopeTitle(folioScope, inboxFolder, t)}</span>
+					<span className="folioNotesTitleText">{scopeTitle(scope, inboxFolder, t)}</span>
 					{count === null ? null : (
 						<span className="folioNotesCount">{count.toLocaleString()}</span>
 					)}

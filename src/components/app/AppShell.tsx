@@ -74,6 +74,7 @@ import { onWindowDragMouseDown } from "../../utils/window";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
 import { CommunityInviteDialog } from "../community/CommunityInviteDialog";
 import { useCommunityInviteLaunch } from "../community/useCommunityInvite";
+import { useFolioListScope } from "../folio/useFolioListScope";
 import { prefetchNotesHome } from "../home/homeQueries";
 import { SettingsDialog } from "../settings/SettingsDialog";
 import { CalendarPaletteController, preloadCalendarPalette } from "./CalendarPaletteController";
@@ -914,22 +915,32 @@ export function AppShell() {
 	);
 	useSpaceChangePropagation(spaceChangeHost);
 
+	const {
+		listScope: folioListScope,
+		collection: folioCollection,
+		browseCollection,
+	} = useFolioListScope(activeTabPath);
+	const openInboxTab = useCallback(() => {
+		browseCollection("inbox");
+		openSpecialTab(INBOX_TAB_ID);
+	}, [browseCollection, openSpecialTab]);
+	const openArchiveTab = useCallback(() => {
+		browseCollection("archive");
+		openSpecialTab(ARCHIVE_TAB_ID);
+	}, [browseCollection, openSpecialTab]);
 	const activeTopSection = useMemo<
 		"agent" | "all-notes" | "inbox" | "archive" | "connections" | "databases" | "tasks" | null
 	>(() => {
-		if (activeTabPath === INBOX_TAB_ID) return "inbox";
-		if (activeTabPath === ARCHIVE_TAB_ID) return "archive";
 		if (activeTabPath === AGENT_VIEW_TAB_ID) return "agent";
-		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID && !folioMode) return "all-notes";
 		if (activeTabPath === SPACE_CONNECTIONS_TAB_ID) return "connections";
 		if (activeTabPath === DATABASES_TAB_ID) return "databases";
 		if (activeTabPath === TASKS_TAB_ID) return "tasks";
-		if (!folioMode) return null;
-		const visibleTabPaths = Object.values(panes).map((pane) => pane.activeTabPath);
-		if (visibleTabPaths.includes(INBOX_TAB_ID)) return "inbox";
-		if (visibleTabPaths.includes(ARCHIVE_TAB_ID)) return "archive";
+		if (folioMode) return folioCollection;
+		if (activeTabPath === INBOX_TAB_ID) return "inbox";
+		if (activeTabPath === ARCHIVE_TAB_ID) return "archive";
+		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID) return "all-notes";
 		return null;
-	}, [activeTabPath, folioMode, panes]);
+	}, [activeTabPath, folioCollection, folioMode]);
 	const openCommandPalette = useCallback(() => {
 		openPalette("commands");
 	}, [openPalette]);
@@ -1346,8 +1357,8 @@ export function AppShell() {
 						spacePath={spacePath}
 						onOpenAllDocs={openAllDocsTab}
 						onOpenTasks={openTasksTab}
-						onOpenInbox={() => openSpecialTab(INBOX_TAB_ID)}
-						onOpenArchive={() => openSpecialTab(ARCHIVE_TAB_ID)}
+						onOpenInbox={openInboxTab}
+						onOpenArchive={openArchiveTab}
 						onOpenConnections={openConnectionsView}
 						onOpenAgent={openAgentView}
 						onOpenDatabases={(databaseId) => openDatabasesTab(databaseId)}
@@ -1390,6 +1401,7 @@ export function AppShell() {
 				onOpenFileInNewTab={openWorkspaceFileInNewTab}
 				onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
 				onOpenCommandPalette={openCommandPalette}
+				folioListScope={folioListScope}
 				renamingNotePath={renamingNotePath}
 				onRenamingNotePathChange={setRenamingNotePath}
 				panes={panes}

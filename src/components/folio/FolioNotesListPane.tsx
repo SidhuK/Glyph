@@ -27,9 +27,11 @@ import { EDITOR_TEXT_COLORS, type EditorTextColor, isEditorTextColor } from "../
 import { isFolioFilterShortcut } from "./FolioFilterField";
 import { FolioNoteListItem } from "./FolioNoteListItem";
 import { FolioScopeHeader } from "./FolioScopeHeader";
+import type { FolioListScope } from "./folioScopes";
 import { type FolioItem, useFolioNotes } from "./useFolioNotes";
 
 interface FolioNotesListPaneProps {
+	scope: FolioListScope;
 	activeTabPath: string | null;
 	onOpenFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
@@ -124,6 +126,7 @@ function compareNotes(
 }
 
 export const FolioNotesListPane = memo(function FolioNotesListPane({
+	scope,
 	activeTabPath,
 	onOpenFile,
 	onOpenFileInNewTab,
@@ -139,14 +142,13 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 }: FolioNotesListPaneProps) {
 	const { t } = useTranslation("shell");
 	const { spacePath } = useSpace();
-	const { folioScope, folioSortMode, setFolioScope, setFolioSortMode, templateFolder } =
-		useUILayoutContext();
+	const { folioSortMode, setFolioScope, setFolioSortMode, templateFolder } = useUILayoutContext();
 	const { itemAppearance, pinnedFiles, setActiveDirPath, setItemAppearance, togglePinnedFile } =
 		useFileTreeContext();
 	const [searchQuery, setSearchQuery] = useState("");
 	const deferredSearchQuery = useDeferredValue(searchQuery);
 	const navigationQueryIdentity = JSON.stringify([
-		folioScope,
+		scope,
 		folioSortMode,
 		searchQuery.trim(),
 		deferredSearchQuery.trim(),
@@ -165,7 +167,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		isFetchingNextPage,
 		isLoading,
 		fetchNextPage,
-	} = useFolioNotes(folioScope, folioSortMode, deferredSearchQuery, pinnedFiles, templateFolder);
+	} = useFolioNotes(scope, folioSortMode, deferredSearchQuery, pinnedFiles, templateFolder);
 	const [appearancePickerTarget, setAppearancePickerTarget] = useState<{
 		path: string;
 		anchor: Element | null;
@@ -211,8 +213,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		overscan: 4,
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
-	const browsedFolder =
-		folioScope.kind === "folder" ? normalizeRelPath(folioScope.folderPrefix) : null;
+	const browsedFolder = scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) : null;
 	const setListElement = useCallback(
 		(element: HTMLUListElement | null) => {
 			listRef.current = element;
@@ -263,12 +264,12 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			const path = await onNewFileInDir(dirPath);
 			if (!path) return;
 			await onOpenFile(path);
-			if (onRenameFile && (folioScope.kind === "all" || folioScope.kind === "folder")) {
+			if (onRenameFile && (scope.kind === "all" || scope.kind === "folder")) {
 				setSearchQuery("");
 				onRenamingPathChange(path);
 			}
 		},
-		[folioScope.kind, onNewFileInDir, onOpenFile, onRenameFile, onRenamingPathChange],
+		[onNewFileInDir, onOpenFile, onRenameFile, onRenamingPathChange, scope.kind],
 	);
 	const openNoteInNewTab = useCallback(
 		(path: string) => {
@@ -541,6 +542,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 				onReset={() => updatePickerAppearance({ icon: null, color: null })}
 			/>
 			<FolioScopeHeader
+				scope={scope}
 				count={totalCount}
 				searchInputRef={searchInputRef}
 				searchQuery={searchQuery}

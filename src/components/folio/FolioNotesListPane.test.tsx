@@ -105,7 +105,6 @@ vi.mock("../../contexts", () => ({
 	useDateDisplayFormat: () => "friendly",
 	useEditorContext: () => ({ getEditorState: () => null, saveCurrentEditor: vi.fn() }),
 	useUILayoutContext: () => ({
-		folioScope: scopeRef.current,
 		folioSortMode: sortModeRef.current,
 		setFolioScope: vi.fn(),
 		setFolioSortMode: setFolioSortModeMock,
@@ -243,6 +242,7 @@ describe("FolioNotesListPane", () => {
 		root.render(
 			<QueryClientProvider client={queryClient}>
 				<FolioNotesListPane
+					scope={scopeRef.current}
 					activeTabPath={activeTabPath}
 					onOpenFile={onOpenFile}
 					onOpenFileInNewTab={onOpenFileInNewTab}
