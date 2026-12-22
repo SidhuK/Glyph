@@ -1,9 +1,18 @@
-use gpui::{App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px, relative};
+use gpui::{
+    App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px, relative,
+};
 
-use super::{animate, property_value::{custom_label, normalized}};
+use super::{
+    animate,
+    property_value::{custom_label, normalized},
+};
 use crate::{
     i18n::translate,
-    theme::{ActiveTheme as _, TextColor, Theme, motion::{BASE, Curve}, tone_text},
+    theme::{
+        ActiveTheme as _, TextColor, Theme,
+        motion::{BASE, Curve},
+        tone_text,
+    },
 };
 
 const VIEW_BOX: f32 = 14.;

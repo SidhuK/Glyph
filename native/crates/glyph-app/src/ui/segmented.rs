@@ -82,40 +82,50 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
         let colors = theme.colors;
-        let segments = self.segments.into_iter().enumerate().map(|(index, segment)| {
-            let selected = segment.value == self.value;
-            let (value, on_change) = (segment.value, self.on_change.clone());
-            div()
-                .id(index)
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .gap(px(8.))
-                .min_w_0()
-                .p(px(4.))
-                .rounded(theme.radius.md)
-                .border_1()
-                .border_color(gpui::transparent_black())
-                .tab_index(0)
-                .focus_ring(cx)
-                .when(selected, |item| item.bg(colors.bg_active))
-                .when(!selected, |item| item.hover(move |style| style.bg(colors.bg_hover)))
-                .children(segment.preview)
-                .children(segment.label.map(|label| {
-                    div()
-                        .text_size(theme.scale.text.xs)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(if selected { colors.text_primary } else { colors.text_secondary })
-                        .child(label)
-                }))
-                .on_click(move |_, window, cx| {
-                    if !selected {
-                        on_change(value.clone(), window, cx);
-                    }
-                })
-                .when_some(segment.hint, |item, hint| item.hinted(hint))
-        });
+        let segments = self
+            .segments
+            .into_iter()
+            .enumerate()
+            .map(|(index, segment)| {
+                let selected = segment.value == self.value;
+                let (value, on_change) = (segment.value, self.on_change.clone());
+                div()
+                    .id(index)
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(8.))
+                    .min_w_0()
+                    .p(px(4.))
+                    .rounded(theme.radius.md)
+                    .border_1()
+                    .border_color(gpui::transparent_black())
+                    .tab_index(0)
+                    .focus_ring(cx)
+                    .when(selected, |item| item.bg(colors.bg_active))
+                    .when(!selected, |item| {
+                        item.hover(move |style| style.bg(colors.bg_hover))
+                    })
+                    .children(segment.preview)
+                    .children(segment.label.map(|label| {
+                        div()
+                            .text_size(theme.scale.text.xs)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(if selected {
+                                colors.text_primary
+                            } else {
+                                colors.text_secondary
+                            })
+                            .child(label)
+                    }))
+                    .on_click(move |_, window, cx| {
+                        if !selected {
+                            on_change(value.clone(), window, cx);
+                        }
+                    })
+                    .when_some(segment.hint, |item, hint| item.hinted(hint))
+            });
         div()
             .id(self.id)
             .flex()

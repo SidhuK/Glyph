@@ -93,7 +93,11 @@ impl Command {
     }
 
     fn text(self, field: &str) -> SharedString {
-        translate(&format!("commands:commands.{}.{field}", self.id()), None, &[])
+        translate(
+            &format!("commands:commands.{}.{field}", self.id()),
+            None,
+            &[],
+        )
     }
 }
 
@@ -113,6 +117,12 @@ mod tests {
                 assert!(!label.contains("commands."), "{}", info.id);
             }
         }
-        assert_eq!(COMMANDS.iter().filter(|info| info.menu_id.is_some()).count(), 74);
+        assert_eq!(
+            COMMANDS
+                .iter()
+                .filter(|info| info.menu_id.is_some())
+                .count(),
+            74
+        );
     }
 }

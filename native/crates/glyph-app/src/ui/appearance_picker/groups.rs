@@ -56,13 +56,17 @@ fn option(id: &str, mode: PickerMode) -> Option<PickerOption> {
 
 fn sections(mode: PickerMode) -> Vec<(SharedString, Vec<PickerOption>)> {
     let catalog = AppearanceCatalog::get();
-    let text = |group: &str, id: &str| translate(&format!("appearancePicker.{group}.{id}"), None, &[]);
+    let text =
+        |group: &str, id: &str| translate(&format!("appearancePicker.{group}.{id}"), None, &[]);
     match mode {
         PickerMode::Icons => catalog
             .categories
             .iter()
             .map(|category| {
-                let icons = catalog.icons.iter().filter(|icon| icon.category == *category);
+                let icons = catalog
+                    .icons
+                    .iter()
+                    .filter(|icon| icon.category == *category);
                 let options = icons.map(|icon| PickerOption {
                     id: icon.id.clone(),
                     label: icon.label.clone(),
@@ -134,6 +138,10 @@ mod tests {
         let found = picker_groups(PickerMode::Emoji, "Rocket", &recents);
         assert_eq!(found.len(), 1);
         assert!(found[0].options.iter().any(|option| option.id == "🚀"));
-        assert!(picker_groups(PickerMode::Icons, "zzzz", &[])[0].options.is_empty());
+        assert!(
+            picker_groups(PickerMode::Icons, "zzzz", &[])[0]
+                .options
+                .is_empty()
+        );
     }
 }

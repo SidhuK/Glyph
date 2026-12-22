@@ -33,13 +33,14 @@ impl Shell {
         let panel = self.render_panel(context, window, cx).into_any_element();
         let theme = cx.theme();
         let framed = theme.is_framed();
+        let corner = if framed { theme.radius.lg } else { px(0.) };
         let canvas = div()
             .flex()
             .size_full()
             .overflow_hidden()
             .bg(theme.colors.bg_canvas)
             .when(framed, |canvas| {
-                canvas.rounded(theme.radius.lg).shadow(theme.canvas_shadow())
+                canvas.rounded(corner).shadow(theme.canvas_shadow())
             })
             .children(list)
             .child(
@@ -50,6 +51,8 @@ impl Shell {
                     .min_w_0()
                     .h_full()
                     .bg(theme.colors.bg_primary)
+                    .rounded_r(corner)
+                    .when(!has_list, |main| main.rounded_l(corner))
                     .child(header)
                     .child(content),
             );
@@ -61,7 +64,8 @@ impl Shell {
             .min_w_0()
             .h_full()
             .when(!framed && theme.settings.translucent, |area| {
-                area.border_l_1().border_color(fade(theme.colors.border_light, 62.))
+                area.border_l_1()
+                    .border_color(fade(theme.colors.border_light, 62.))
             })
             .on_pane_resize(LIST_HANDLE, move |position, _, _, cx| {
                 list_layout.update(cx, |layout, cx| layout.resize_list(position.x, cx));
@@ -108,15 +112,20 @@ impl Shell {
                         .h_full()
                         .overflow_hidden()
                         .bg(theme.colors.bg_primary)
+                        .when(theme.is_framed(), |list| list.rounded_l(theme.radius.lg))
                         .border_r_1()
                         .border_color(theme.colors.border_default)
                         .child(view),
                 )
-                .child(ResizeHandle::new(LIST_HANDLE, gpui::Axis::Horizontal).on_reset(
-                    move |_, _, cx| {
-                        layout.update(cx, |layout, cx| layout.resize_list(super::layout::LIST.initial, cx));
-                    },
-                )),
+                .child(
+                    ResizeHandle::new(LIST_HANDLE, gpui::Axis::Horizontal).on_reset(
+                        move |_, _, cx| {
+                            layout.update(cx, |layout, cx| {
+                                layout.resize_list(super::layout::LIST.initial, cx)
+                            });
+                        },
+                    ),
+                ),
         )
     }
 
@@ -151,7 +160,9 @@ impl Shell {
         let layout: &ShellLayout = context.layout.read(cx);
         let width = layout.sizes().panel_width;
         let open = layout.panel().filter(|open| {
-            registry::panels(location.as_ref(), cx).iter().any(|panel| panel.id == *open)
+            registry::panels(location.as_ref(), cx)
+                .iter()
+                .any(|panel| panel.id == *open)
         });
         let shown = animate(
             "right-panel",
@@ -164,38 +175,37 @@ impl Shell {
             self.last_panel = Some(open);
         }
         let view = self.last_panel.filter(|_| shown > 0.).and_then(|id| {
-            self.panels.get(id, || registry::panel_view(id, context, window, cx))
+            self.panels
+                .get(id, || registry::panel_view(id, context, window, cx))
         });
         let theme = cx.theme();
         let framed = theme.is_framed();
         let layout = context.layout.clone();
-        div()
-            .flex()
-            .flex_none()
-            .h_full()
-            .children(view.map(|view| {
-                div()
-                    .flex()
-                    .h_full()
-                    .child(ResizeHandle::new(PANEL_HANDLE, gpui::Axis::Horizontal).on_reset(
+        div().flex().flex_none().h_full().children(view.map(|view| {
+            div()
+                .flex()
+                .h_full()
+                .child(
+                    ResizeHandle::new(PANEL_HANDLE, gpui::Axis::Horizontal).on_reset(
                         move |_, _, cx| {
                             let initial = super::layout::PANEL.initial;
                             layout.update(cx, |layout, cx| layout.resize_panel(initial, cx));
                         },
-                    ))
-                    .child(
-                        div()
-                            .w(width * shown)
-                            .h_full()
-                            .overflow_hidden()
-                            .when(!framed, |panel| {
-                                panel
-                                    .bg(theme.colors.bg_primary)
-                                    .border_l_1()
-                                    .border_color(theme.colors.border_light)
-                            })
-                            .child(div().w(width).h_full().child(view)),
-                    )
-            }))
+                    ),
+                )
+                .child(
+                    div()
+                        .w(width * shown)
+                        .h_full()
+                        .overflow_hidden()
+                        .when(!framed, |panel| {
+                            panel
+                                .bg(theme.colors.bg_primary)
+                                .border_l_1()
+                                .border_color(theme.colors.border_light)
+                        })
+                        .child(div().w(width).h_full().child(view)),
+                )
+        }))
     }
 }

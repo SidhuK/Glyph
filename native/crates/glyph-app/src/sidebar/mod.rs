@@ -1,4 +1,5 @@
 mod create_row;
+mod frame;
 mod items;
 mod license_card;
 mod nav_row;
@@ -8,17 +9,22 @@ mod view_strip;
 
 use std::collections::HashMap;
 
-use gpui::{AnyElement, AnyView, Context, IntoElement, Render, Subscription, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, AnyView, Context, IntoElement, Render, Subscription, Window, div, prelude::*, px,
+};
 
-use self::items::{NavItem, Target, nav_items};
+pub(crate) use frame::sidebar_without_space;
 pub use items::SidebarItem;
 pub use nav_row::{BadgeStyle, NavRow};
 pub use state::{SidebarEvent, SidebarState, SidebarView};
 
+use self::{
+    frame::sidebar_frame,
+    items::{NavItem, Target, nav_items},
+};
 use crate::{
     commands::RunCommand,
-    shell::{DragsWindow as _, Location, Section, ShellContext, ShellSettings, badge, sidebar_view},
-    theme::ActiveTheme as _,
+    shell::{Location, Section, ShellContext, ShellSettings, badge, sidebar_view},
 };
 
 pub fn init(_: &mut gpui::App) {}
@@ -83,7 +89,9 @@ impl Sidebar {
             .flat_map(|item| match item {
                 SidebarItem::NewNote => vec![self.render_create_row(true, cx).into_any_element()],
                 SidebarItem::NewCanvas if creates_note => Vec::new(),
-                SidebarItem::NewCanvas => vec![self.render_create_row(false, cx).into_any_element()],
+                SidebarItem::NewCanvas => {
+                    vec![self.render_create_row(false, cx).into_any_element()]
+                }
                 SidebarItem::Agent if !settings.ai_enabled => Vec::new(),
                 SidebarItem::Archive if !settings.archive_enabled => Vec::new(),
                 SidebarItem::Search => vec![self.render_search_row(cx).into_any_element()],
@@ -107,20 +115,11 @@ impl Render for Sidebar {
             .entry(active)
             .or_insert_with(|| sidebar_view(active, &context, window, cx))
             .clone();
-        let license = self.render_license(cx);
-        let theme = cx.theme();
-        div()
+        let content = div()
             .flex()
             .flex_col()
-            .size_full()
-            .child(
-                div()
-                    .id("sidebar-header")
-                    .drags_window()
-                    .flex_none()
-                    .w_full()
-                    .h(theme.scale.px(48.) - px(6.)),
-            )
+            .flex_1()
+            .min_h_0()
             .child(
                 div()
                     .flex()
@@ -133,7 +132,15 @@ impl Render for Sidebar {
                     .children(navigation),
             )
             .child(strip)
-            .child(div().flex().flex_col().flex_1().min_h_0().overflow_hidden().children(view))
-            .children(license)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_hidden()
+                    .children(view),
+            );
+        sidebar_frame(content, cx)
     }
 }

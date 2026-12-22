@@ -1,139 +1,19 @@
-use std::{rc::Rc, time::Duration};
-
 use gpui::{
-    Animation, AnimationExt as _, App, Context, FontWeight, Hsla, IntoElement, Render, SharedString,
-    Task, Window, div, prelude::*, px,
+    Animation, AnimationExt as _, Context, FontWeight, IntoElement, Render, Task, Window, div,
+    prelude::*, px,
 };
 
-use super::{Icon, layer::UiLayer};
+use super::Toast;
 use crate::{
     assets::IconName,
-    theme::{ActiveTheme as _, Theme, color::fade, motion},
+    theme::{ActiveTheme as _, color::fade, motion},
+    ui::Icon,
 };
 
-const DEFAULT_DURATION: Duration = Duration::from_millis(5200);
 const WIDTH: f32 = 350.;
 const WINDOW_GAP: f32 = 32.;
 const TOP: f32 = 10.;
 const RISE: f32 = 12.;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ToastKind {
-    Success,
-    Error,
-    Info,
-    Warning,
-    Action,
-}
-
-impl ToastKind {
-    fn color(self, theme: &Theme) -> Hsla {
-        let colors = &theme.colors;
-        match self {
-            Self::Success => colors.toast_success,
-            Self::Error => colors.toast_error,
-            Self::Info => colors.toast_info,
-            Self::Warning => colors.toast_warning,
-            Self::Action => colors.toast_action,
-        }
-    }
-
-    const fn icon(self) -> IconName {
-        match self {
-            Self::Success => IconName::Tick02Icon,
-            Self::Error => IconName::Cancel01Icon,
-            Self::Info => IconName::InformationCircleIcon,
-            Self::Warning => IconName::Alert02Icon,
-            Self::Action => IconName::ArrowRight01Icon,
-        }
-    }
-}
-
-type ActionHandler = Rc<dyn Fn(&mut Window, &mut App)>;
-
-#[derive(Clone)]
-pub struct Toast {
-    kind: ToastKind,
-    title: SharedString,
-    description: Option<SharedString>,
-    action: Option<(SharedString, ActionHandler)>,
-    duration: Option<Duration>,
-    key: Option<SharedString>,
-}
-
-impl Toast {
-    pub fn new(kind: ToastKind, title: impl Into<SharedString>) -> Self {
-        Self {
-            kind,
-            title: title.into(),
-            description: None,
-            action: None,
-            duration: Some(DEFAULT_DURATION),
-            key: None,
-        }
-    }
-
-    pub fn success(title: impl Into<SharedString>) -> Self {
-        Self::new(ToastKind::Success, title)
-    }
-
-    pub fn error(title: impl Into<SharedString>) -> Self {
-        Self::new(ToastKind::Error, title)
-    }
-
-    pub fn info(title: impl Into<SharedString>) -> Self {
-        Self::new(ToastKind::Info, title)
-    }
-
-    pub fn warning(title: impl Into<SharedString>) -> Self {
-        Self::new(ToastKind::Warning, title)
-    }
-
-    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    pub fn action(
-        mut self,
-        label: impl Into<SharedString>,
-        run: impl Fn(&mut Window, &mut App) + 'static,
-    ) -> Self {
-        self.action = Some((label.into(), Rc::new(run)));
-        self
-    }
-
-    pub fn duration(mut self, duration: Duration) -> Self {
-        self.duration = Some(duration);
-        self
-    }
-
-    pub fn persistent(mut self) -> Self {
-        self.duration = None;
-        self
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = Some(key.into());
-        self
-    }
-
-    pub fn show(self, window: &mut Window, cx: &mut App) {
-        match UiLayer::toasts(window, cx) {
-            Some(stack) => stack.update(cx, |stack, cx| stack.push(self, cx)),
-            None => tracing::error!(title = %self.title, "toasts need a window with the ui layer"),
-        }
-    }
-}
-
-pub fn dismiss_toast(key: &str, window: &mut Window, cx: &mut App) {
-    if let Some(stack) = UiLayer::toasts(window, cx) {
-        stack.update(cx, |stack, cx| {
-            stack.toasts.retain(|shown| shown.toast.key.as_deref() != Some(key));
-            cx.notify();
-        });
-    }
-}
 
 struct ShownToast {
     id: usize,
@@ -152,7 +32,13 @@ impl ToastStack {
         self.toasts.is_empty()
     }
 
-    fn push(&mut self, toast: Toast, cx: &mut Context<Self>) {
+    pub(super) fn dismiss(&mut self, key: &str, cx: &mut Context<Self>) {
+        self.toasts
+            .retain(|shown| shown.toast.key.as_deref() != Some(key));
+        cx.notify();
+    }
+
+    pub(super) fn push(&mut self, toast: Toast, cx: &mut Context<Self>) {
         let id = self.next_id;
         self.next_id += 1;
         if toast.key.is_some() {
@@ -211,7 +97,12 @@ impl ToastStack {
                             .justify_center()
                             .rounded(px(12.))
                             .bg(fade(tone, 16.))
-                            .child(Icon::new(toast.kind.icon()).stroke(2.).size(px(16.)).color(tone)),
+                            .child(
+                                Icon::new(toast.kind.icon())
+                                    .stroke(2.)
+                                    .size(px(16.))
+                                    .color(tone),
+                            ),
                     )
                     .child(
                         div()
@@ -267,7 +158,9 @@ impl ToastStack {
                 Animation::new(motion::SPRING_SMOOTH)
                     .with_easing(|progress| motion::Curve::SpringSmooth.sample(progress)),
                 |surface, progress| {
-                    surface.opacity(progress.min(1.)).mt(px(-RISE * (1. - progress)))
+                    surface
+                        .opacity(progress.min(1.))
+                        .mt(px(-RISE * (1. - progress)))
                 },
             )
     }
@@ -299,10 +192,4 @@ impl Render for ToastStack {
                     .children(toasts),
             )
     }
-}
-
-pub fn report_error(title: impl Into<SharedString>, error: &dyn std::fmt::Display, window: &mut Window, cx: &mut App) {
-    let title = title.into();
-    tracing::error!(%error, %title, "action failed");
-    Toast::error(title).description(error.to_string()).show(window, cx);
 }

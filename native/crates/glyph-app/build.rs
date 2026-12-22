@@ -10,7 +10,8 @@ mod sources;
 use std::{env, fs, path::PathBuf};
 
 fn main() {
-    let crate_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets the crate dir"));
+    let crate_dir =
+        PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets the crate dir"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets the output dir"));
     let sources = sources::Sources::new(&crate_dir);
     for path in sources.all() {
@@ -27,5 +28,8 @@ fn main() {
         "command_table.rs",
         commands::command_table(&sources.command_manifest),
     );
-    write("icon_names.rs", icons::icon_enum(&sources.assets.join("icons")));
+    write(
+        "icon_names.rs",
+        icons::icon_enum(&sources.assets.join("icons")),
+    );
 }

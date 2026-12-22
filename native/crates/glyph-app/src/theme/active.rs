@@ -6,9 +6,7 @@ use super::{
     color::fade,
     colors::Colors,
     component_theme,
-    scale::{
-        MAX_EDITOR_FONT_SIZE, MIN_EDITOR_FONT_SIZE, Radii, Scale, compact_display_boost,
-    },
+    scale::{MAX_EDITOR_FONT_SIZE, MIN_EDITOR_FONT_SIZE, Radii, Scale, compact_display_boost},
     settings::{AppearanceSettings, ThemeMode, WindowFrameStyle},
 };
 

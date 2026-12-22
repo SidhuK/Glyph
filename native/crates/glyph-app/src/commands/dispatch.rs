@@ -17,7 +17,11 @@ impl fmt::Display for DispatchError {
             Self::NoHandler(command) => write!(formatter, "{} has no handler", command.id()),
             Self::NoWindow(command) => write!(formatter, "{} needs a window", command.id()),
             Self::OutsideItsView(command) => {
-                write!(formatter, "{} is only handled by a focused view", command.id())
+                write!(
+                    formatter,
+                    "{} is only handled by a focused view",
+                    command.id()
+                )
             }
         }
     }

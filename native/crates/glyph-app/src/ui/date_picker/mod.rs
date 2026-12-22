@@ -123,7 +123,10 @@ impl DatePicker {
                 DateStyle::Year,
             ),
             PresetKind::Today => (t!("editor:taskDatePicker.today"), DateStyle::WeekdayShort),
-            PresetKind::Tomorrow => (t!("editor:taskDatePicker.tomorrow"), DateStyle::WeekdayShort),
+            PresetKind::Tomorrow => (
+                t!("editor:taskDatePicker.tomorrow"),
+                DateStyle::WeekdayShort,
+            ),
             PresetKind::NextWeek => (
                 t!("editor:taskDatePicker.nextWeek"),
                 DateStyle::WeekdayShortDay,

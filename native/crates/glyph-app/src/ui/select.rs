@@ -79,9 +79,14 @@ impl<T: Clone + PartialEq + 'static> Styled for Select<T> {
 
 impl<T: Clone + PartialEq + 'static> RenderOnce for Select<T> {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let selected = self.options.iter().find(|option| option.value == self.value);
+        let selected = self
+            .options
+            .iter()
+            .find(|option| option.value == self.value);
         let trigger = SelectTrigger {
-            label: selected.map(|option| option.label.clone()).unwrap_or_default(),
+            label: selected
+                .map(|option| option.label.clone())
+                .unwrap_or_default(),
             icon: selected.and_then(|option| option.icon.clone()),
             disabled: self.disabled,
             open: false,
@@ -148,8 +153,16 @@ impl RenderOnce for SelectTrigger {
             .pl(px(10.))
             .pr(px(8.))
             .rounded(theme.radius.md)
-            .bg(if self.open { colors.bg_active } else { colors.search_field_bg })
-            .text_color(if self.open { colors.text_primary } else { colors.text_secondary })
+            .bg(if self.open {
+                colors.bg_active
+            } else {
+                colors.search_field_bg
+            })
+            .text_color(if self.open {
+                colors.text_primary
+            } else {
+                colors.text_secondary
+            })
             .text_size(theme.scale.text.sm)
             .children(self.icon.map(|icon| div().flex_none().child(icon)))
             .child(div().flex_1().min_w_0().truncate().child(self.label))

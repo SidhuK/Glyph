@@ -33,7 +33,7 @@ pub fn open(cx: &mut App) {
     });
 }
 
-pub(self) fn section(
+fn section(
     title: impl Into<SharedString>,
     content: impl IntoElement,
     cx: &App,
@@ -53,7 +53,7 @@ pub(self) fn section(
         .child(content)
 }
 
-pub(self) fn row() -> gpui::Div {
+fn row() -> gpui::Div {
     div().flex().flex_wrap().items_center().gap(px(10.))
 }
 
@@ -62,7 +62,9 @@ impl Gallery {
         let theme = cx.theme();
         let appearance = theme.appearance;
         let themes = theme.definitions(appearance).into_iter();
-        let options = themes.map(|theme| SelectOption::new(theme.id, theme.label)).collect();
+        let options = themes
+            .map(|theme| SelectOption::new(theme.id, theme.label))
+            .collect();
         let modes = [ThemeMode::Light, ThemeMode::Dark, ThemeMode::System];
         row()
             .child(
@@ -85,7 +87,9 @@ impl Gallery {
             .child(SegmentedControl::new(
                 "corners",
                 theme.settings.corners,
-                CornerStyle::ALL.map(|style| Segment::new(style, style.id())).into(),
+                CornerStyle::ALL
+                    .map(|style| Segment::new(style, style.id()))
+                    .into(),
                 |style, _, cx| Theme::update_settings(cx, |settings| settings.corners = style),
             ))
     }

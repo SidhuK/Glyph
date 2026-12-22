@@ -7,7 +7,12 @@ use gpui::{
 use gpui_base::Root;
 
 use crate::{
-    areas, assets, commands, gallery, harness::Arguments, i18n::{self, Language}, shell::{self, ShellSettings}, theme::{AppearanceSettings, Theme}, ui,
+    areas, assets, commands, gallery,
+    harness::Arguments,
+    i18n::{self, Language},
+    shell::{self, ShellSettings},
+    theme::{AppearanceSettings, Theme},
+    ui,
 };
 
 pub struct AppPaths {

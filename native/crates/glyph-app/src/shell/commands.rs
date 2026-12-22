@@ -15,7 +15,10 @@ const SECTIONS: [(Command, Section); 5] = [
 
 const LINKS: [(Command, &str); 7] = [
     (Command::OpenGlyphWebsite, "https://glyphformac.com"),
-    (Command::OpenGlyphChangelog, "https://glyphformac.com/changelog"),
+    (
+        Command::OpenGlyphChangelog,
+        "https://glyphformac.com/changelog",
+    ),
     (Command::OpenGlyphPrivacy, "https://glyphformac.com/privacy"),
     (Command::OpenGlyphTerms, "https://glyphformac.com/terms"),
     (Command::OpenGlyphDiscord, "https://discord.gg/cNqrBfFx7D"),
@@ -34,12 +37,19 @@ pub(super) fn init(cx: &mut App) {
             cx.reveal_path(Path::new(context.space.as_ref()));
         }
     });
-    in_space(Command::ToggleSidebar, cx, |shell, _, cx| {
-        let layout = shell.read(cx).layout().clone();
-        layout.update(cx, |layout, cx| layout.toggle_sidebar(cx));
+    let in_shell = |window: &Window, cx: &App| shell_in(window, cx).is_some();
+    register_when(Command::ToggleSidebar, cx, in_shell, |window, cx| {
+        if let Some(shell) = shell_in(window, cx) {
+            let layout = shell.read(cx).layout().clone();
+            layout.update(cx, |layout, cx| layout.toggle_sidebar(window, cx));
+        }
     });
-    navigation(Command::GoBackNote, cx, |navigation, cx| navigation.go_back(cx));
-    navigation(Command::GoForwardNote, cx, |navigation, cx| navigation.go_forward(cx));
+    navigation(Command::GoBackNote, cx, |navigation, cx| {
+        navigation.go_back(cx)
+    });
+    navigation(Command::GoForwardNote, cx, |navigation, cx| {
+        navigation.go_forward(cx)
+    });
     for (command, section) in SECTIONS {
         navigation(command, cx, move |navigation, cx| {
             navigation.open(Location::Section(section), cx);
@@ -53,8 +63,9 @@ pub(super) fn init(cx: &mut App) {
         let window = cx.active_window();
         cx.defer(move |cx| match window {
             Some(window) => {
-                let opened = window
-                    .update(cx, |_, window, cx| open_space(Path::new(path.as_ref()), window, cx));
+                let opened = window.update(cx, |_, window, cx| {
+                    open_space(Path::new(path.as_ref()), window, cx)
+                });
                 if let Err(error) = opened {
                     tracing::warn!(%error, "the window closed before its space opened");
                 }
@@ -88,7 +99,9 @@ fn navigation(
     in_space(command, cx, move |shell, _, cx| {
         let context = shell.read(cx).context().cloned();
         if let Some(context) = context {
-            context.navigation.update(cx, |navigation, cx| act(navigation, cx));
+            context
+                .navigation
+                .update(cx, |navigation, cx| act(navigation, cx));
         }
     });
 }

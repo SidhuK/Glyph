@@ -137,10 +137,22 @@ impl AppearancePicker {
         }
     }
 
-    fn render_modes(&self, reset: Option<Button>, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn render_modes(
+        &self,
+        reset: Option<Button>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let modes = [
-            (PickerMode::Icons, "icons", t!("appearancePicker.modes.icons")),
-            (PickerMode::Emoji, "emoji", t!("appearancePicker.modes.emoji")),
+            (
+                PickerMode::Icons,
+                "icons",
+                t!("appearancePicker.modes.icons"),
+            ),
+            (
+                PickerMode::Emoji,
+                "emoji",
+                t!("appearancePicker.modes.emoji"),
+            ),
         ]
         .map(|(mode, id, label)| {
             let theme = cx.theme();
@@ -152,12 +164,22 @@ impl AppearancePicker {
                 .h(px(34.))
                 .items_center()
                 .border_b_2()
-                .border_color(if selected { colors.text_primary } else { gpui::transparent_black() })
-                .text_color(if selected { colors.text_primary } else { colors.text_tertiary })
+                .border_color(if selected {
+                    colors.text_primary
+                } else {
+                    gpui::transparent_black()
+                })
+                .text_color(if selected {
+                    colors.text_primary
+                } else {
+                    colors.text_tertiary
+                })
                 .hover(move |style| style.text_color(colors.text_primary))
                 .font_weight(gpui::FontWeight::MEDIUM)
                 .child(label)
-                .on_click(cx.listener(move |picker, _, window, cx| picker.set_mode(mode, window, cx)))
+                .on_click(
+                    cx.listener(move |picker, _, window, cx| picker.set_mode(mode, window, cx)),
+                )
         });
         div()
             .flex()
@@ -212,7 +234,9 @@ impl Render for AppearancePicker {
                 .size(ButtonSize::ExtraSmall)
                 .on_click(cx.listener(|picker, _, _, cx| picker.reset(cx)))
         });
-        let modes = self.allow_emoji.then(|| self.render_modes(reset.take(), cx));
+        let modes = self
+            .allow_emoji
+            .then(|| self.render_modes(reset.take(), cx));
         let search = self.render_search(reset, cx);
         let grid = self.render_grid(cx).into_any_element();
         let colors = self.show_colors.then(|| self.render_colors(cx));

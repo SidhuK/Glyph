@@ -1,4 +1,6 @@
-use gpui::{App, FontWeight, Hsla, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px};
+use gpui::{
+    App, FontWeight, Hsla, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px,
+};
 
 use crate::{
     commands::{self, Command},

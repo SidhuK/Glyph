@@ -48,8 +48,13 @@ fn day_number(word: &str) -> Option<u32> {
 
 fn next_weekday(today: NaiveDate, target: Weekday) -> Option<NaiveDate> {
     let today_index = i64::from(today.weekday().num_days_from_monday());
-    let distance = (i64::from(target.num_days_from_monday()) - today_index).rem_euclid(DAYS_IN_WEEK);
-    let days = if distance == 0 { DAYS_IN_WEEK } else { distance };
+    let distance =
+        (i64::from(target.num_days_from_monday()) - today_index).rem_euclid(DAYS_IN_WEEK);
+    let days = if distance == 0 {
+        DAYS_IN_WEEK
+    } else {
+        distance
+    };
     today.checked_add_days(Days::new(days as u64))
 }
 

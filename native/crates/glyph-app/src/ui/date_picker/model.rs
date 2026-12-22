@@ -31,9 +31,8 @@ pub struct PickerView {
 }
 
 pub fn presets(today: NaiveDate, query: &str) -> Vec<Preset> {
-    let entry = |kind, phrase: &str| {
-        parse_natural_date(phrase, today).map(|date| Preset { kind, date })
-    };
+    let entry =
+        |kind, phrase: &str| parse_natural_date(phrase, today).map(|date| Preset { kind, date });
     [
         entry(PresetKind::Query, query),
         entry(PresetKind::Today, "today"),
@@ -109,7 +108,11 @@ impl Navigation<'_> {
     pub fn step(&self, key: &str, view: PickerView) -> Option<PickerView> {
         let on_day = |date: NaiveDate| PickerView {
             focus: PickerFocus::Day(date),
-            month: if is_same_month(date, view.month) { view.month } else { date },
+            month: if is_same_month(date, view.month) {
+                view.month
+            } else {
+                date
+            },
         };
         let on_preset = |index| PickerView {
             focus: PickerFocus::Preset(index),
@@ -152,10 +155,16 @@ mod tests {
             today,
             first_weekday: Weekday::Mon,
         };
-        let last = PickerView { focus: PickerFocus::Preset(2), month: today };
+        let last = PickerView {
+            focus: PickerFocus::Preset(2),
+            month: today,
+        };
         let grid = navigation.step("down", last).unwrap();
         assert_eq!(grid.focus, PickerFocus::Day(today));
-        let first_row = PickerView { focus: PickerFocus::Day(date(2026, 7, 1)), month: today };
+        let first_row = PickerView {
+            focus: PickerFocus::Day(date(2026, 7, 1)),
+            month: today,
+        };
         assert_eq!(navigation.step("up", first_row), Some(last));
         let next = navigation.step("pagedown", grid).unwrap();
         assert_eq!(next.month, date(2026, 8, 29));

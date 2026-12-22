@@ -62,8 +62,7 @@ fn translate_in(
     values: &[(&str, String)],
 ) -> SharedString {
     let key = qualified(key);
-    let text =
-        lookup(language, &key, count).or_else(|| lookup(Language::English, &key, count));
+    let text = lookup(language, &key, count).or_else(|| lookup(Language::English, &key, count));
     let Some(text) = text else {
         tracing::error!(key, "missing translation");
         return key.into();

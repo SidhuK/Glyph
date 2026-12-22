@@ -19,7 +19,13 @@ pub fn parse_hex(value: &str) -> Option<Hsla> {
 }
 
 pub fn mix(color: Hsla, percent: f32, into: Hsla) -> Hsla {
-    mix_channels(color, percent, into, |rgba| [rgba.r, rgba.g, rgba.b], |rgb| rgb)
+    mix_channels(
+        color,
+        percent,
+        into,
+        |rgba| [rgba.r, rgba.g, rgba.b],
+        |rgb| rgb,
+    )
 }
 
 pub fn mix_oklab(color: Hsla, percent: f32, into: Hsla) -> Hsla {

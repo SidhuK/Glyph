@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_base::Selectable;
 
+use super::window_drag::WindowDrag as _;
 use super::{FocusRing as _, Glyph, Hint, Hinted as _, button::ClickHandler};
 use crate::theme::ActiveTheme as _;
 
@@ -95,7 +96,11 @@ impl RenderOnce for IconButton {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
         let colors = theme.colors;
-        let radius = if self.round { self.size } else { theme.radius.md };
+        let radius = if self.round {
+            self.size
+        } else {
+            theme.radius.md
+        };
         div()
             .id(self.id)
             .flex()
@@ -108,7 +113,10 @@ impl RenderOnce for IconButton {
             .when(self.selected, |button| {
                 button.bg(colors.bg_active).text_color(colors.text_primary)
             })
-            .child(self.glyph.size(self.icon_size.unwrap_or(theme.scale.icon.md)))
+            .child(
+                self.glyph
+                    .size(self.icon_size.unwrap_or(theme.scale.icon.md)),
+            )
             .map(|button| {
                 if self.disabled {
                     return button.opacity(DISABLED_OPACITY);
@@ -122,12 +130,11 @@ impl RenderOnce for IconButton {
                         })
                     })
                     .active(move |style| style.bg(colors.bg_active))
-                    .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                        window.prevent_default();
-                        cx.stop_propagation();
-                    })
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {
-                        button.on_click(move |event, window, cx| handler(event, window, cx))
+                        button
+                            .keeps_window_still()
+                            .on_click(move |event, window, cx| handler(event, window, cx))
                     })
             })
             .when_some(self.hint, |button, hint| button.hinted(hint))

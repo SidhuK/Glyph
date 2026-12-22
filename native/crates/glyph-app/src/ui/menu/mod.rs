@@ -1,3 +1,4 @@
+#[cfg(not(target_os = "macos"))]
 mod context;
 mod dropdown;
 mod item;
@@ -8,6 +9,7 @@ mod view;
 
 use gpui::{App, Pixels, Point, Window};
 
+#[cfg(not(target_os = "macos"))]
 pub use context::ContextMenuHost;
 pub use dropdown::DropdownMenu;
 pub use item::{Menu, MenuEntry, MenuItem};

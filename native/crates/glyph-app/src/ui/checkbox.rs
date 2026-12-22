@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{App, ElementId, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px};
+use gpui::{
+    App, ElementId, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px,
+};
 
 use super::{FocusRing as _, Icon};
 use crate::{assets::IconName, theme::ActiveTheme as _};
@@ -87,7 +89,9 @@ impl RenderOnce for Checkbox {
                         }
                         mark.border(px(BORDER))
                             .border_color(colors.text_tertiary)
-                            .group_hover(group, move |style| style.border_color(colors.text_secondary))
+                            .group_hover(group, move |style| {
+                                style.border_color(colors.text_secondary)
+                            })
                     }),
             )
             .children(self.label)

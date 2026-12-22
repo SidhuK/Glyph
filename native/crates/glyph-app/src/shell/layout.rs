@@ -35,7 +35,6 @@ const COLLAPSE_BELOW: Pixels = px(760.);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LayoutSettings {
     pub sidebar_width: Pixels,
-    pub sidebar_collapsed: bool,
     pub list_width: Pixels,
     pub panel_width: Pixels,
 }
@@ -44,7 +43,6 @@ impl Default for LayoutSettings {
     fn default() -> Self {
         Self {
             sidebar_width: SIDEBAR.initial,
-            sidebar_collapsed: false,
             list_width: LIST.initial,
             panel_width: PANEL.initial,
         }
@@ -58,6 +56,7 @@ pub enum LayoutEvent {
 
 pub struct ShellLayout {
     sizes: LayoutSettings,
+    sidebar_collapsed: bool,
     panel: Option<PanelId>,
 }
 
@@ -70,8 +69,8 @@ impl ShellLayout {
                 sidebar_width: SIDEBAR.clamp(sizes.sidebar_width),
                 list_width: LIST.clamp(sizes.list_width),
                 panel_width: PANEL.clamp(sizes.panel_width),
-                ..sizes
             },
+            sidebar_collapsed: true,
             panel: None,
         }
     }
@@ -85,7 +84,7 @@ impl ShellLayout {
     }
 
     pub fn sidebar_hidden(&self, window: &Window) -> bool {
-        self.sizes.sidebar_collapsed || window.viewport_size().width <= COLLAPSE_BELOW
+        self.sidebar_collapsed || window.viewport_size().width <= COLLAPSE_BELOW
     }
 
     fn change(&mut self, change: impl FnOnce(&mut LayoutSettings), cx: &mut Context<Self>) {
@@ -97,12 +96,23 @@ impl ShellLayout {
         }
     }
 
-    pub fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
-        self.change(|sizes| sizes.sidebar_collapsed = !sizes.sidebar_collapsed, cx);
+    pub fn set_sidebar_collapsed(&mut self, collapsed: bool, cx: &mut Context<Self>) {
+        if self.sidebar_collapsed != collapsed {
+            self.sidebar_collapsed = collapsed;
+            cx.notify();
+        }
     }
 
-    pub fn show_sidebar(&mut self, cx: &mut Context<Self>) {
-        self.change(|sizes| sizes.sidebar_collapsed = false, cx);
+    pub fn toggle_sidebar(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if window.viewport_size().width > COLLAPSE_BELOW {
+            self.set_sidebar_collapsed(!self.sidebar_collapsed, cx);
+        }
+    }
+
+    pub fn follow_window(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if window.viewport_size().width <= COLLAPSE_BELOW {
+            self.set_sidebar_collapsed(true, cx);
+        }
     }
 
     pub fn resize_sidebar(&mut self, width: Pixels, cx: &mut Context<Self>) {

@@ -54,9 +54,8 @@ mod tests {
         let mut missing = Vec::new();
         for source in &sources {
             for (index, _) in source.match_indices(opening) {
-                let called_macro = source[..index].ends_with(|character: char| {
-                    !character.is_alphanumeric() && character != '_'
-                });
+                let called_macro = source[..index]
+                    .ends_with(|character: char| !character.is_alphanumeric() && character != '_');
                 let key = source[index + opening.len()..].split('"').next().unwrap();
                 if called_macro && !is_known_key(key) {
                     missing.push(key.to_owned());

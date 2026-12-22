@@ -92,10 +92,17 @@ impl MenuView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(menu) = self.menu.selectable(index).and_then(|item| item.submenu.clone()) else {
+        let Some(menu) = self
+            .menu
+            .selectable(index)
+            .and_then(|item| item.submenu.clone())
+        else {
             return;
         };
-        let open = self.submenu.as_ref().filter(|submenu| submenu.index == index);
+        let open = self
+            .submenu
+            .as_ref()
+            .filter(|submenu| submenu.index == index);
         let view = open.map(|submenu| submenu.view.clone()).unwrap_or_else(|| {
             let (dismiss, parent) = (self.dismiss.clone(), self.focus.clone());
             cx.new(|cx| {
@@ -162,7 +169,12 @@ impl MenuView {
         }
     }
 
-    fn render_item(&self, index: usize, item: &MenuItem, cx: &mut Context<Self>) -> gpui::AnyElement {
+    fn render_item(
+        &self,
+        index: usize,
+        item: &MenuItem,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
         let highlighted = self.highlighted == Some(index);
         let bounds = self.row_bounds.clone();
         row::menu_row(index, item, highlighted, cx)
@@ -182,11 +194,14 @@ impl MenuView {
 impl Render for MenuView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let entries = self.menu.entries.clone();
-        let rows = entries.iter().enumerate().map(|(index, entry)| match entry {
-            MenuEntry::Item(item) => self.render_item(index, item, cx),
-            MenuEntry::Label(label) => row::menu_label(label.clone(), index == 0, cx),
-            MenuEntry::Separator => row::menu_separator(cx).into_any_element(),
-        });
+        let rows = entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| match entry {
+                MenuEntry::Item(item) => self.render_item(index, item, cx),
+                MenuEntry::Label(label) => row::menu_label(label.clone(), index == 0, cx),
+                MenuEntry::Separator => row::menu_separator(cx).into_any_element(),
+            });
         let rows: Vec<_> = rows.collect();
         let submenu = self.submenu.as_ref().map(|submenu| submenu.view.clone());
         let max_height = window.viewport_size().height - px(EDGE_MARGIN * 2.);

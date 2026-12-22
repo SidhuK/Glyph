@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{Context, FontWeight, IntoElement, Pixels, ScrollStrategy, Size, div, prelude::*, px, size};
+use gpui::{
+    Context, FontWeight, IntoElement, Pixels, ScrollStrategy, Size, div, prelude::*, px, size,
+};
 use gpui_base::v_virtual_list;
 
 use super::{AppearancePicker, appearance_glyph, groups::PickerOption};
@@ -38,9 +40,11 @@ impl AppearancePicker {
             .iter()
             .flat_map(|group| {
                 let label = group.label.clone().map(GridRow::Label);
-                let options = group.options.chunks(COLUMNS).enumerate().map(|(row, chunk)| {
-                    GridRow::Options(first + row * COLUMNS, chunk.to_vec())
-                });
+                let options = group
+                    .options
+                    .chunks(COLUMNS)
+                    .enumerate()
+                    .map(|(row, chunk)| GridRow::Options(first + row * COLUMNS, chunk.to_vec()));
                 let rows: Vec<_> = label.into_iter().chain(options).collect();
                 first += group.options.len();
                 rows
@@ -147,10 +151,16 @@ impl AppearancePicker {
                     .iter()
                     .enumerate()
                     .map(|(column, option)| {
-                        self.render_option(first + column, option, cx).into_any_element()
+                        self.render_option(first + column, option, cx)
+                            .into_any_element()
                     })
                     .collect();
-                div().flex().w_full().gap(px(GAP)).pb(px(GAP)).children(cells)
+                div()
+                    .flex()
+                    .w_full()
+                    .gap(px(GAP))
+                    .pb(px(GAP))
+                    .children(cells)
             }
         }
     }
@@ -164,7 +174,10 @@ impl AppearancePicker {
         let theme = cx.theme();
         let colors = theme.colors;
         let selected = self.icon.as_ref() == Some(&option.id);
-        let tint = self.color.filter(|_| selected).map(|color| color.resolve(theme));
+        let tint = self
+            .color
+            .filter(|_| selected)
+            .map(|color| color.resolve(theme));
         let highlighted = self.highlighted == Some(index);
         let id = option.id.clone();
         div()
@@ -176,7 +189,9 @@ impl AppearancePicker {
             .justify_center()
             .rounded(theme.radius.md)
             .when(highlighted, |cell| cell.bg(colors.bg_hover))
-            .when(selected, |cell| cell.bg(colors.bg_active).text_color(colors.text_primary))
+            .when(selected, |cell| {
+                cell.bg(colors.bg_active).text_color(colors.text_primary)
+            })
             .when_some(tint, |cell, tint| cell.text_color(tint))
             .hover(move |style| style.bg(colors.bg_hover))
             .children(appearance_glyph(&option.id).map(|glyph| glyph.size(theme.scale.icon.lg)))

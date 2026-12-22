@@ -90,7 +90,10 @@ impl RenderOnce for Switch {
         let travel = width - height;
         let off_track = fade(colors.text_primary, if theme.is_dark() { 22. } else { 26. });
         let (thumb_off, thumb_on) = if theme.is_dark() {
-            (mix(colors.text_primary, 62., colors.bg_primary), colors.bg_primary)
+            (
+                mix(colors.text_primary, 62., colors.bg_primary),
+                colors.bg_primary,
+            )
         } else {
             (gpui::white(), gpui::white())
         };
@@ -109,7 +112,11 @@ impl RenderOnce for Switch {
                     .w(px(width))
                     .h(px(height))
                     .rounded(px(height / 2.))
-                    .bg(mix(colors.accent_color, progress.clamp(0., 1.) * 100., off_track))
+                    .bg(mix(
+                        colors.accent_color,
+                        progress.clamp(0., 1.) * 100.,
+                        off_track,
+                    ))
                     .child(
                         div()
                             .absolute()

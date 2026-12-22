@@ -36,7 +36,13 @@ impl Sidebar {
             .active(move |style| style.bg(pressed))
             .focus_ring(cx)
             .child(Icon::new(IconName::SearchIcon).size(theme.scale.icon.sm))
-            .child(div().flex_1().min_w_0().truncate().child(t!("sidebar.searchPlaceholder")))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(t!("sidebar.searchPlaceholder")),
+            )
             .children(shortcut.map(|shortcut| {
                 div()
                     .flex()

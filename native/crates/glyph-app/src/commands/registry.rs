@@ -28,11 +28,7 @@ pub(super) fn init(cx: &mut App) {
     cx.set_global(CommandRegistry::default());
 }
 
-pub fn register(
-    command: Command,
-    cx: &mut App,
-    handler: impl Fn(&mut Window, &mut App) + 'static,
-) {
+pub fn register(command: Command, cx: &mut App, handler: impl Fn(&mut Window, &mut App) + 'static) {
     register_when(command, cx, |_, _| true, handler);
 }
 
@@ -58,7 +54,10 @@ pub fn register_in_view(commands: &[Command], cx: &mut App) {
 }
 
 pub(super) fn registration(command: Command, cx: &App) -> Option<Registration> {
-    cx.global::<CommandRegistry>().handlers.get(&command).cloned()
+    cx.global::<CommandRegistry>()
+        .handlers
+        .get(&command)
+        .cloned()
 }
 
 pub(super) fn is_view_command(command: Command, cx: &App) -> bool {

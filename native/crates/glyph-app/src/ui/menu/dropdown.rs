@@ -7,6 +7,7 @@ use gpui::{
 use gpui_base::{Selectable, StyledExt as _};
 
 use super::{item::Menu, view::MenuView};
+use crate::ui::WindowDrag as _;
 use crate::ui::popover;
 
 type MenuBuilder = Rc<dyn Fn(&mut Window, &mut App) -> Menu>;
@@ -63,6 +64,7 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
         let measured = bounds.clone();
         let (build, match_trigger) = (self.build, self.match_trigger);
         div()
+            .keeps_window_still()
             .relative()
             .refine_style(&self.style)
             .child(
@@ -78,7 +80,11 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
                                     popover.update(cx, |popover, cx| popover.dismiss(window, cx));
                                 }
                             });
-                            let width = if match_trigger { bounds.get().size.width } else { px(0.) };
+                            let width = if match_trigger {
+                                bounds.get().size.width
+                            } else {
+                                px(0.)
+                            };
                             let menu = build(window, cx);
                             let view = MenuView::new(menu, dismiss, cx).min_width(width);
                             cx.on_next_frame(window, |view: &mut MenuView, window, cx| {

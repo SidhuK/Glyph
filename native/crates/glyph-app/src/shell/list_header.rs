@@ -1,10 +1,10 @@
-use gpui::{AnyElement, App, Entity, FontWeight, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px};
-
-use super::{
-    ShellContext, ShellLayout,
-    chrome::{COLLAPSED_RESERVE, DragsWindow as _},
+use gpui::{
+    AnyElement, App, Entity, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
+    prelude::*, px,
 };
-use crate::theme::ActiveTheme as _;
+
+use super::{ShellContext, ShellLayout, chrome::COLLAPSED_RESERVE, header::header_band};
+use crate::{theme::ActiveTheme as _, ui::WindowDrag as _};
 
 const LEFT: f32 = 20.;
 
@@ -45,14 +45,15 @@ impl RenderOnce for ListHeader {
             px(LEFT)
         };
         let theme = cx.theme();
+        let (height, top) = header_band(theme);
         div()
             .id("list-header")
             .drags_window()
             .flex()
             .flex_none()
-            .h(theme.scale.px(48.))
+            .h(height)
             .items_center()
-            .pt(px(6.))
+            .pt(top)
             .pl(left)
             .pr(px(12.))
             .child(
@@ -69,10 +70,18 @@ impl RenderOnce for ListHeader {
                             .text_color(theme.colors.text_primary)
                             .child(self.title),
                     )
-                    .children(self.count.map(|count| {
-                        div().text_color(theme.colors.text_tertiary).child(count)
-                    })),
+                    .children(
+                        self.count
+                            .map(|count| div().text_color(theme.colors.text_tertiary).child(count)),
+                    ),
             )
-            .child(div().flex().flex_none().items_center().gap(px(2.)).children(self.actions))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(2.))
+                    .children(self.actions),
+            )
     }
 }

@@ -105,7 +105,10 @@ pub fn register_sidebar_menu(
 }
 
 pub(crate) fn sidebar_menu(view: SidebarView, cx: &App) -> Option<SidebarMenu> {
-    cx.global::<AreaRegistry>().sidebar_menus.get(&view).cloned()
+    cx.global::<AreaRegistry>()
+        .sidebar_menus
+        .get(&view)
+        .cloned()
 }
 
 pub fn register_badge(
@@ -212,7 +215,12 @@ pub(super) fn header_items(
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<AnyElement> {
-    let items: Vec<_> = cx.global::<AreaRegistry>().header.iter().map(|(_, item)| item.clone()).collect();
+    let items: Vec<_> = cx
+        .global::<AreaRegistry>()
+        .header
+        .iter()
+        .map(|(_, item)| item.clone())
+        .collect();
     items
         .into_iter()
         .filter_map(|item| item(context, window, cx))

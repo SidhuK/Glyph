@@ -71,7 +71,13 @@ mod tests {
         let parsed = parse(&["--space", "/notes", "--gallery"]).unwrap();
         assert_eq!(parsed.space, Some("/notes".into()));
         assert!(parsed.gallery);
-        assert_eq!(parse(&["--home"]), Err(ArgumentError::MissingValue("--home")));
-        assert_eq!(parse(&["--nope"]), Err(ArgumentError::Unknown("--nope".into())));
+        assert_eq!(
+            parse(&["--home"]),
+            Err(ArgumentError::MissingValue("--home"))
+        );
+        assert_eq!(
+            parse(&["--nope"]),
+            Err(ArgumentError::Unknown("--nope".into()))
+        );
     }
 }

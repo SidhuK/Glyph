@@ -41,7 +41,11 @@ impl PluralCategory {
         }
         let few_units = matches!(count % 10, 2..=4);
         let teen = matches!(count % 100, 12..=14);
-        if few_units && !teen { Self::Few } else { Self::Many }
+        if few_units && !teen {
+            Self::Few
+        } else {
+            Self::Many
+        }
     }
 }
 

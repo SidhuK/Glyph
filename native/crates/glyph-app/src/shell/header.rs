@@ -1,17 +1,26 @@
-use gpui::{Context, FontWeight, IntoElement, Window, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px};
 
-use super::{Location, Shell, ShellContext, chrome::{COLLAPSED_RESERVE, DragsWindow as _}, registry};
+use super::{Location, Shell, ShellContext, chrome::COLLAPSED_RESERVE, registry};
 use crate::{
     commands::{Command, RunCommand},
     t,
-    theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Hint, Hinted as _, IconButton, Selectable as _},
+    theme::{ActiveTheme as _, Theme, color::fade},
+    ui::{FocusRing as _, Hint, Hinted as _, IconButton, Selectable as _, WindowDrag as _},
 };
 
 pub(super) const FRAME_GAP: f32 = 6.;
 const ACTIONS_RIGHT: f32 = 13.;
 const ARROW_FONT: &str = ".SystemUIFont";
 const FILE_BAND: f32 = 8.;
+
+pub(super) fn header_band(theme: &Theme) -> (Pixels, Pixels) {
+    let height = theme.scale.px(48.);
+    if theme.is_framed() {
+        (height - px(FRAME_GAP), px(0.))
+    } else {
+        (height, px(FRAME_GAP))
+    }
+}
 
 impl Shell {
     pub(super) fn render_header(
@@ -23,15 +32,16 @@ impl Shell {
     ) -> impl IntoElement + use<> {
         let location = context.navigation.read(cx).current().cloned();
         let title = match &location {
-            Some(Location::File(path)) => Some(self.render_breadcrumbs(path, cx).into_any_element()),
+            Some(Location::File(path)) => {
+                Some(self.render_breadcrumbs(path, cx).into_any_element())
+            }
             Some(Location::Section(_)) | None => None,
         };
         let is_file = title.is_some();
         let controls = location.is_some().then(|| self.render_history(context, cx));
         let actions = self.render_header_actions(context, location.as_ref(), window, cx);
         let theme = cx.theme();
-        let top = if theme.is_framed() { 0. } else { FRAME_GAP };
-        let height = theme.scale.px(48.) - px(FRAME_GAP - top);
+        let (height, top) = header_band(theme);
         let inset = theme.scale.px(12.) + px(1.);
         let left = if after_collapsed_sidebar {
             inset.max(COLLAPSED_RESERVE)
@@ -47,7 +57,7 @@ impl Shell {
             .h(height)
             .items_center()
             .gap(px(8.))
-            .pt(px(top))
+            .pt(top)
             .pl(left)
             .pr(px(ACTIONS_RIGHT))
             .when(is_file, |header| header.mb(px(FILE_BAND)))
@@ -64,7 +74,11 @@ impl Shell {
         let theme = cx.theme();
         let colors = theme.colors;
         let button = |id: &'static str, arrow: &'static str, label, command, enabled: bool| {
-            let ink = if enabled { colors.text_tertiary } else { fade(colors.text_primary, 40.) };
+            let ink = if enabled {
+                colors.text_tertiary
+            } else {
+                fade(colors.text_primary, 40.)
+            };
             div()
                 .id(id)
                 .flex()
@@ -78,10 +92,12 @@ impl Shell {
                 .text_color(ink)
                 .child(arrow)
                 .focus_ring(cx)
-                .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .keeps_window_still()
                 .when(enabled, |button| {
                     button
-                        .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                        .hover(move |style| {
+                            style.bg(colors.bg_hover).text_color(colors.text_primary)
+                        })
                         .active(move |style| style.bg(colors.bg_active))
                         .on_click(move |_, window, cx| {
                             window.dispatch_action(Box::new(RunCommand(command)), cx)

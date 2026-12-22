@@ -6,7 +6,7 @@ use crate::{
     commands::Command,
     ui::{
         Button, ButtonSize, ButtonVariant, Checkbox, Hint, IconButton, InputState, KeyHint,
-        SearchField, Segment, SegmentedControl, Selectable as _, Select, SelectOption, Slider,
+        SearchField, Segment, SegmentedControl, Select, SelectOption, Selectable as _, Slider,
         SliderRange, Switch, TextField,
     },
 };
@@ -55,7 +55,9 @@ impl Controls {
                 variants.map(|(label, variant)| Button::new(label, label).variant(variant)),
             ))
             .child(row().children(sizes.map(|(label, size)| {
-                Button::new(label, label).size(size).icon(IconName::PlusSignIcon)
+                Button::new(label, label)
+                    .size(size)
+                    .icon(IconName::PlusSignIcon)
             })))
             .child(row().child(Button::new("disabled", "Disabled").disabled(true)))
     }
@@ -66,7 +68,11 @@ impl Controls {
                 IconButton::new("new-note", IconName::PencilEdit02Icon)
                     .hint(Hint::command(Command::NewNote)),
             )
-            .child(IconButton::new("selected", IconName::Folder01Icon).selected(true).hint("Selected"))
+            .child(
+                IconButton::new("selected", IconName::Folder01Icon)
+                    .selected(true)
+                    .hint("Selected"),
+            )
             .child(IconButton::new("off", IconName::PinIcon).disabled(true))
             .child(KeyHint::new(vec!["⌘".into(), "⇧".into(), "K".into()]))
     }
@@ -95,9 +101,15 @@ impl Render for Controls {
                 cx.notify();
             })
         };
-        let range = SliderRange { min: 0., max: 100., step: 5. };
+        let range = SliderRange {
+            min: 0.,
+            max: 100.,
+            step: 5.,
+        };
         let segments = ["List", "Board", "Table"].into_iter().enumerate();
-        let options = segments.clone().map(|(value, label)| SelectOption::new(value, label));
+        let options = segments
+            .clone()
+            .map(|(value, label)| SelectOption::new(value, label));
         let segments = segments.map(|(value, label)| Segment::new(value, label));
         div()
             .flex()
@@ -106,7 +118,11 @@ impl Render for Controls {
             .child(section("Buttons", Self::buttons(), cx))
             .child(section("Icon buttons", Self::icon_buttons(), cx))
             .child(section("Text field", TextField::new(&self.text), cx))
-            .child(section("Invalid", TextField::new(&self.invalid).invalid(true), cx))
+            .child(section(
+                "Invalid",
+                TextField::new(&self.invalid).invalid(true),
+                cx,
+            ))
             .child(section("Search field", SearchField::new(&self.search), cx))
             .child(section(
                 "Select",
@@ -115,7 +131,8 @@ impl Render for Controls {
             ))
             .child(section(
                 "Segmented control",
-                SegmentedControl::new("segments", self.choice, segments.collect(), choose).compact(),
+                SegmentedControl::new("segments", self.choice, segments.collect(), choose)
+                    .compact(),
                 cx,
             ))
             .child(section(
@@ -127,6 +144,10 @@ impl Render for Controls {
                     .child(Checkbox::new("checkbox", self.enabled, toggle).label("Checkbox")),
                 cx,
             ))
-            .child(section("Slider", Slider::new("slider", self.amount, range, slide), cx))
+            .child(section(
+                "Slider",
+                Slider::new("slider", self.amount, range, slide),
+                cx,
+            ))
     }
 }

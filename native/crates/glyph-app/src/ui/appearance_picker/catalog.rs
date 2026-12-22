@@ -66,7 +66,7 @@ impl CatalogIcon {
 }
 
 pub fn is_emoji(id: &str) -> bool {
-    id.chars().any(|character| !character.is_ascii())
+    !id.is_ascii()
 }
 
 pub fn appearance_glyph(id: &str) -> Option<Glyph> {

@@ -11,6 +11,8 @@ mod registry;
 mod settings;
 mod slots;
 mod spaces;
+#[cfg(test)]
+mod tests;
 mod view;
 mod welcome;
 
@@ -18,24 +20,22 @@ use std::path::PathBuf;
 
 use gpui::{App, AppContext as _, Entity, SharedString};
 
-pub use chrome::DragsWindow;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};
 pub use list_header::ListHeader;
 pub use navigation::{Location, Navigation, NavigationEvent, Section};
-pub(crate) use registry::{badge, sidebar_menu, sidebar_view};
 pub use registry::{
     Panel, PanelId, register_badge, register_file_view, register_header_item, register_list,
-    register_panel, register_section, register_sidebar_menu,
-    register_sidebar_view,
+    register_panel, register_section, register_sidebar_menu, register_sidebar_view,
 };
+pub(crate) use registry::{badge, sidebar_menu, sidebar_view};
 pub use settings::{EnabledPeriods, LicenseNotice, ShellSettings};
 pub use spaces::{choose_space, open_space};
 pub use view::{Shell, shell_in};
 
 use crate::{
     app,
-    sidebar::SidebarState,
     platform::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options},
+    sidebar::SidebarState,
 };
 
 #[derive(Clone)]

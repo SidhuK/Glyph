@@ -1,6 +1,11 @@
 use gpui::SharedString;
 
-use crate::{assets::IconName, commands::Command, shell::{EnabledPeriods, Section}, t};
+use crate::{
+    assets::IconName,
+    commands::Command,
+    shell::{EnabledPeriods, Section},
+    t,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SidebarItem {
@@ -103,9 +108,24 @@ fn run(icon: IconName, label: SharedString, command: Command) -> Vec<NavItem> {
 
 pub(super) fn period_items(enabled: EnabledPeriods) -> Vec<NavItem> {
     let items = [
-        (true, IconName::Calendar03Icon, t!("sidebar.dailyNote"), Command::OpenDailyNote),
-        (enabled.week, IconName::Calendar02Icon, t!("sidebar.weeklyNote"), Command::OpenWeeklyNote),
-        (enabled.month, IconName::Calendar01Icon, t!("sidebar.monthlyNote"), Command::OpenMonthlyNote),
+        (
+            true,
+            IconName::Calendar03Icon,
+            t!("sidebar.dailyNote"),
+            Command::OpenDailyNote,
+        ),
+        (
+            enabled.week,
+            IconName::Calendar02Icon,
+            t!("sidebar.weeklyNote"),
+            Command::OpenWeeklyNote,
+        ),
+        (
+            enabled.month,
+            IconName::Calendar01Icon,
+            t!("sidebar.monthlyNote"),
+            Command::OpenMonthlyNote,
+        ),
         (
             enabled.quarter,
             IconName::Calendar04Icon,
@@ -124,32 +144,46 @@ pub(super) fn nav_items(item: SidebarItem, periods: EnabledPeriods) -> Vec<NavIt
     match item {
         SidebarItem::Agent => section(IconName::AiBrain04Icon, t!("sidebar.agent"), Section::Agent),
         SidebarItem::Inbox => section(IconName::InboxIcon, t!("sidebar.inbox"), Section::Inbox),
-        SidebarItem::AllNotes => {
-            section(IconName::Files02Icon, t!("sidebar.allNotes"), Section::AllNotes)
-        }
-        SidebarItem::Databases => {
-            section(IconName::Database01Icon, t!("sidebar.collections"), Section::Databases)
-        }
-        SidebarItem::Tasks => {
-            section(IconName::CheckmarkSquare02Icon, t!("sidebar.tasks"), Section::Tasks)
-        }
+        SidebarItem::AllNotes => section(
+            IconName::Files02Icon,
+            t!("sidebar.allNotes"),
+            Section::AllNotes,
+        ),
+        SidebarItem::Databases => section(
+            IconName::Database01Icon,
+            t!("sidebar.collections"),
+            Section::Databases,
+        ),
+        SidebarItem::Tasks => section(
+            IconName::CheckmarkSquare02Icon,
+            t!("sidebar.tasks"),
+            Section::Tasks,
+        ),
         SidebarItem::Connections => section(
             IconName::ChartRelationshipIcon,
             t!("sidebar.connections"),
             Section::Connections,
         ),
-        SidebarItem::Archive => {
-            section(IconName::Archive03Icon, t!("sidebar.archive"), Section::Archive)
-        }
-        SidebarItem::QuickNote => {
-            run(IconName::StickyNote03Icon, t!("sidebar.quickNote"), Command::OpenQuickNote)
-        }
-        SidebarItem::Templates => {
-            run(IconName::Layout01Icon, t!("sidebar.templates"), Command::CreateFromTemplate)
-        }
-        SidebarItem::GitSync => {
-            run(IconName::Refresh04Icon, t!("sidebar.gitSync"), Command::GitSyncNow)
-        }
+        SidebarItem::Archive => section(
+            IconName::Archive03Icon,
+            t!("sidebar.archive"),
+            Section::Archive,
+        ),
+        SidebarItem::QuickNote => run(
+            IconName::StickyNote03Icon,
+            t!("sidebar.quickNote"),
+            Command::OpenQuickNote,
+        ),
+        SidebarItem::Templates => run(
+            IconName::Layout01Icon,
+            t!("sidebar.templates"),
+            Command::CreateFromTemplate,
+        ),
+        SidebarItem::GitSync => run(
+            IconName::Refresh04Icon,
+            t!("sidebar.gitSync"),
+            Command::GitSyncNow,
+        ),
         SidebarItem::PeriodNotes => period_items(periods),
         SidebarItem::NewNote
         | SidebarItem::NewCanvas

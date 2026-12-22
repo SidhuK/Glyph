@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_base::Selectable;
 
+use super::window_drag::WindowDrag as _;
 use super::{FocusRing as _, Glyph, Hint, Hinted as _};
 use crate::theme::{ActiveTheme as _, Theme, color::fade};
 
@@ -185,7 +186,11 @@ impl RenderOnce for Button {
             .rounded(theme.radius.md)
             .border_1()
             .border_color(colors.border)
-            .bg(if self.selected { colors.fill_hover } else { colors.fill })
+            .bg(if self.selected {
+                colors.fill_hover
+            } else {
+                colors.fill
+            })
             .text_color(colors.text)
             .text_size(text)
             .line_height(rems(1.25))
@@ -206,7 +211,9 @@ impl RenderOnce for Button {
                     })
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {
-                        button.on_click(move |event, window, cx| handler(event, window, cx))
+                        button
+                            .keeps_window_still()
+                            .on_click(move |event, window, cx| handler(event, window, cx))
                     })
             })
             .when_some(self.hint, |button, hint| button.hinted(hint))

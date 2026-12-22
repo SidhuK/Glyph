@@ -52,7 +52,11 @@ impl Theme {
     }
 
     pub fn canvas_shadow(&self) -> Vec<BoxShadow> {
-        let (line, drop) = if self.is_dark() { (88., 28.) } else { (72., 6.) };
+        let (line, drop) = if self.is_dark() {
+            (88., 28.)
+        } else {
+            (72., 6.)
+        };
         vec![
             ring(1., fade(self.colors.border_default, line)),
             shadow(1., 3., 0., black(drop)),

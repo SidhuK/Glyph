@@ -25,17 +25,22 @@ impl RenderOnce for MainEmptyState {
         let inset = theme.scale.px(20.);
         let prompt = match shortcut {
             Some(shortcut) => {
-                let text = t!("emptyState.commandPalettePrompt").replace("<shortcut/>", SHORTCUT_MARK);
+                let text =
+                    t!("emptyState.commandPalettePrompt").replace("<shortcut/>", SHORTCUT_MARK);
                 let (before, after) = text.split_once(SHORTCUT_MARK).unwrap_or((&text, ""));
-                let parts = shortcut.parts().into_iter().enumerate().map(|(index, part)| {
-                    div()
-                        .flex()
-                        .gap(px(3.))
-                        .when(index > 0, |key| {
-                            key.child(div().text_color(colors.text_tertiary).child("+"))
-                        })
-                        .child(part)
-                });
+                let parts = shortcut
+                    .parts()
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, part)| {
+                        div()
+                            .flex()
+                            .gap(px(3.))
+                            .when(index > 0, |key| {
+                                key.child(div().text_color(colors.text_tertiary).child("+"))
+                            })
+                            .child(part)
+                    });
                 let badge = div()
                     .id("open-palette")
                     .flex()

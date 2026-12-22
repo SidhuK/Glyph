@@ -15,9 +15,8 @@ pub(super) struct Values {
 impl Values {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
-            date: cx.new(|cx| {
-                DatePicker::new(NaiveDate::from_ymd_opt(2026, 12, 24), cx).removable()
-            }),
+            date: cx
+                .new(|cx| DatePicker::new(NaiveDate::from_ymd_opt(2026, 12, 24), cx).removable()),
             rename: cx.new(|cx| InlineRename::new("Untitled note", "Name", window, cx)),
         }
     }
@@ -25,7 +24,15 @@ impl Values {
 
 impl Render for Values {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tags = ["ideas", "work", "home", "planning", "sample", "area/health", "travel"];
+        let tags = [
+            "ideas",
+            "work",
+            "home",
+            "planning",
+            "sample",
+            "area/health",
+            "travel",
+        ];
         let tags = tags.map(|tag| Chip::tag(tag, tag, cx).on_click(|_, _, _| {}));
         div()
             .flex()
@@ -39,7 +46,9 @@ impl Render for Values {
                     .flex_col()
                     .gap(px(8.))
                     .child(row().children(Status::ALL.map(|status| StatusValue::new(status.id()))))
-                    .child(row().children(Status::ALL.map(|status| StatusGlyph::new(Some(status))))),
+                    .child(
+                        row().children(Status::ALL.map(|status| StatusGlyph::new(Some(status)))),
+                    ),
                 cx,
             ))
             .child(section(
@@ -48,9 +57,11 @@ impl Render for Values {
                     .flex()
                     .flex_col()
                     .gap(px(8.))
-                    .child(row().children(
-                        Priority::ALL.map(|priority| PriorityValue::new(priority.id())),
-                    ))
+                    .child(
+                        row().children(
+                            Priority::ALL.map(|priority| PriorityValue::new(priority.id())),
+                        ),
+                    )
                     .child(row().children(
                         Priority::ALL.map(|priority| PriorityGlyph::new(Some(priority))),
                     )),

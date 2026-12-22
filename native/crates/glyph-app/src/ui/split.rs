@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, ElementId, IntoElement, RenderOnce, Window, div, prelude::*, px, relative,
+    AnyElement, App, Axis, ElementId, IntoElement, RenderOnce, Window, div, prelude::*, px,
+    relative,
 };
 
 use super::{ResizeHandle, ResizesPanes as _};
@@ -53,11 +54,24 @@ impl RenderOnce for Split {
         let handle: ElementId = (self.id.clone(), "handle").into();
         let line = cx.theme().colors.border_default;
         let (resize, reset) = (self.on_resize.clone(), self.on_resize);
-        let first = div().flex_none().min_w_0().min_h_0().overflow_hidden().child(self.first);
+        let first = div()
+            .flex_none()
+            .min_w_0()
+            .min_h_0()
+            .overflow_hidden()
+            .child(self.first);
         let divider = div().flex_none().bg(line);
         let (first, divider, column) = match axis {
-            Axis::Horizontal => (first.w(relative(self.ratio)).h_full(), divider.w(px(1.)), false),
-            Axis::Vertical => (first.h(relative(self.ratio)).w_full(), divider.h(px(1.)), true),
+            Axis::Horizontal => (
+                first.w(relative(self.ratio)).h_full(),
+                divider.w(px(1.)),
+                false,
+            ),
+            Axis::Vertical => (
+                first.h(relative(self.ratio)).w_full(),
+                divider.h(px(1.)),
+                true,
+            ),
         };
         div()
             .id(self.id)
@@ -77,6 +91,13 @@ impl RenderOnce for Split {
                 ResizeHandle::new(handle, axis)
                     .on_reset(move |_, window, cx| reset(DEFAULT_RATIO, window, cx)),
             )
-            .child(div().flex_1().min_w_0().min_h_0().overflow_hidden().child(self.second))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .min_h_0()
+                    .overflow_hidden()
+                    .child(self.second),
+            )
     }
 }

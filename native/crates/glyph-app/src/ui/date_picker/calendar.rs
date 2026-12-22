@@ -130,7 +130,9 @@ impl DatePicker {
                     .cursor_pointer()
                     .when(selected, |day| day.bg(colors.text_primary))
                     .when(!selected && active, |day| day.bg(colors.bg_hover))
-                    .when(!selected, |day| day.hover(move |style| style.bg(colors.bg_active)))
+                    .when(!selected, |day| {
+                        day.hover(move |style| style.bg(colors.bg_active))
+                    })
                     .child(date.day().to_string())
                     .on_mouse_move(cx.listener(move |picker, _, _, cx| {
                         picker.focus_on(PickerFocus::Day(date), cx)

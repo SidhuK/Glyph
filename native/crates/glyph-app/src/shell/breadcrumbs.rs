@@ -5,7 +5,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{Button, ButtonVariant, DropdownMenu, Icon, Menu, MenuItem},
+    ui::{Button, ButtonVariant, DropdownMenu, Icon, Menu, MenuItem, WindowDrag as _},
 };
 
 const FULL_PATH_LIMIT: usize = 4;
@@ -41,7 +41,11 @@ impl Trail {
             .enumerate()
             .map(|(index, segment)| {
                 let is_file = index + 1 == segments.len();
-                let label = if is_file { display_name(segment) } else { segment };
+                let label = if is_file {
+                    display_name(segment)
+                } else {
+                    segment
+                };
                 Part {
                     label: label.to_owned().into(),
                     path: segments[..=index].join("/").into(),
@@ -137,7 +141,8 @@ impl Shell {
                         .text_color(colors.text_primary)
                         .font_weight(FontWeight::MEDIUM);
                 }
-                item.text_color(colors.text_tertiary)
+                item.keeps_window_still()
+                    .text_color(colors.text_tertiary)
                     .cursor_pointer()
                     .on_click(cx.listener(move |shell, _, _, cx| {
                         shell.reveal_folder(folder.clone(), cx);

@@ -6,13 +6,16 @@ use gpui_base::{Root, RootPlugin, TooltipDefaults, TooltipOverlay};
 
 use super::{
     hint::{SHOW_DELAY, WARM_PERIOD},
-    menu::ContextMenuHost,
     toast::ToastStack,
 };
+
+#[cfg(not(target_os = "macos"))]
+use super::menu::ContextMenuHost;
 
 pub struct UiLayer {
     tooltips: Entity<TooltipOverlay>,
     toasts: Entity<ToastStack>,
+    #[cfg(not(target_os = "macos"))]
     context_menu: Entity<ContextMenuHost>,
 }
 
@@ -29,6 +32,7 @@ impl UiLayer {
         Self {
             tooltips: cx.new(|_| TooltipOverlay::new()),
             toasts: cx.new(|_| ToastStack::default()),
+            #[cfg(not(target_os = "macos"))]
             context_menu: cx.new(|_| ContextMenuHost::default()),
         }
     }
@@ -45,6 +49,7 @@ impl UiLayer {
         Some(Self::of(window, cx)?.read(cx).toasts.clone())
     }
 
+    #[cfg(not(target_os = "macos"))]
     pub(super) fn context_menu(window: &Window, cx: &App) -> Option<Entity<ContextMenuHost>> {
         Some(Self::of(window, cx)?.read(cx).context_menu.clone())
     }
@@ -71,16 +76,20 @@ impl UiLayer {
 
 impl RootPlugin for UiLayer {
     fn has_open_layers(&self, cx: &App) -> bool {
-        !self.toasts.read(cx).is_empty() || self.context_menu.read(cx).is_open()
+        #[cfg(not(target_os = "macos"))]
+        if self.context_menu.read(cx).is_open() {
+            return true;
+        }
+        !self.toasts.read(cx).is_empty()
     }
 }
 
 impl Render for UiLayer {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .absolute()
-            .inset_0()
-            .child(self.context_menu.clone())
+        let layer = div().absolute().inset_0();
+        #[cfg(not(target_os = "macos"))]
+        let layer = layer.child(self.context_menu.clone());
+        layer
             .child(self.toasts.clone())
             .child(self.tooltips.clone())
             .child(self.dismiss_hints())

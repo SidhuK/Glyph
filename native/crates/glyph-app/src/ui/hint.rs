@@ -60,7 +60,9 @@ impl Hint {
     }
 
     fn view(&self, cx: &mut App) -> AnyView {
-        let shortcut = self.command.and_then(|command| commands::shortcut_for(command, cx));
+        let shortcut = self
+            .command
+            .and_then(|command| commands::shortcut_for(command, cx));
         let keys = shortcut.map_or_else(|| self.keys.clone(), |shortcut| shortcut.parts());
         let label = self.label.clone();
         cx.new(|_| HintView { label, keys }).into()
@@ -123,7 +125,9 @@ pub trait Hinted: StatefulInteractiveElement + ParentElement + Sized {
                 })
                 .with_placement(hint.placement)
                 .with_offset(px(TRIGGER_GAP));
-                tooltips.update(cx, |tooltips, cx| tooltips.request_show(request, window, cx));
+                tooltips.update(cx, |tooltips, cx| {
+                    tooltips.request_show(request, window, cx)
+                });
             } else {
                 tooltips.update(cx, |tooltips, cx| tooltips.request_hide(window, cx));
             }

@@ -77,9 +77,8 @@ pub struct BuiltinThemes {
 static BUILTIN: LazyLock<BuiltinThemes> = LazyLock::new(|| {
     let json = embedded("themes/builtin.json").expect("theme dump is embedded");
     let dump: Dump = serde_json::from_slice(json).expect("theme dump is valid");
-    let base = |appearance, tokens| {
-        ThemeDefinition::from_tokens("".into(), "".into(), appearance, tokens)
-    };
+    let base =
+        |appearance, tokens| ThemeDefinition::from_tokens("".into(), "".into(), appearance, tokens);
     BuiltinThemes {
         light_base: base(Appearance::Light, &dump.bases.light),
         dark_base: base(Appearance::Dark, &dump.bases.dark),
@@ -131,6 +130,9 @@ mod tests {
         assert_eq!(themes.list(Appearance::Light).count(), 20);
         assert_eq!(themes.list(Appearance::Dark).count(), 22);
         let nord = themes.find(Appearance::Dark, "nord-dark").unwrap();
-        assert_eq!(nord.colors.token("bg-primary"), Some(nord.colors.bg_primary));
+        assert_eq!(
+            nord.colors.token("bg-primary"),
+            Some(nord.colors.bg_primary)
+        );
     }
 }

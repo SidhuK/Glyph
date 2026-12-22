@@ -105,7 +105,11 @@ impl Sidebar {
             .justify_center()
             .rounded(theme.radius.md)
             .cursor_pointer()
-            .text_color(if active { colors.text_primary } else { colors.text_secondary })
+            .text_color(if active {
+                colors.text_primary
+            } else {
+                colors.text_secondary
+            })
             .when(!active, |tab| {
                 tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
             })

@@ -1,9 +1,8 @@
 use gpui::{
-    App, BoxShadow, FontWeight, IntoElement, SharedString, Stateful, Div, div, linear_color_stop,
+    App, BoxShadow, Div, FontWeight, IntoElement, SharedString, Stateful, div, linear_color_stop,
     linear_gradient, point, prelude::*, px, relative, white,
 };
 
-use super::Sidebar;
 use crate::{
     commands::{Command, RunCommand},
     shell::{LicenseNotice, ShellSettings},
@@ -123,10 +122,19 @@ fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
         )
 }
 
-fn trial(url: SharedString, remaining: SharedString, urgent: bool, cx: &App) -> impl IntoElement + use<> {
+fn trial(
+    url: SharedString,
+    remaining: SharedString,
+    urgent: bool,
+    cx: &App,
+) -> impl IntoElement + use<> {
     let theme = cx.theme();
     let colors = theme.colors;
-    let ink = if urgent { colors.status_warning_fg } else { colors.text_tertiary };
+    let ink = if urgent {
+        colors.status_warning_fg
+    } else {
+        colors.text_tertiary
+    };
     div()
         .flex()
         .flex_none()
@@ -176,17 +184,13 @@ fn trial(url: SharedString, remaining: SharedString, urgent: bool, cx: &App) -> 
         )
 }
 
-impl Sidebar {
-    pub(super) fn render_license(&self, cx: &App) -> Option<impl IntoElement + use<>> {
-        Some(match ShellSettings::get(cx).license.clone()? {
-            LicenseNotice::Community { purchase_url } => {
-                community(purchase_url, cx).into_any_element()
-            }
-            LicenseNotice::Trial {
-                purchase_url,
-                remaining,
-                urgent,
-            } => trial(purchase_url, remaining, urgent, cx).into_any_element(),
-        })
-    }
+pub(super) fn license_card(cx: &App) -> Option<impl IntoElement + use<>> {
+    Some(match ShellSettings::get(cx).license.clone()? {
+        LicenseNotice::Community { purchase_url } => community(purchase_url, cx).into_any_element(),
+        LicenseNotice::Trial {
+            purchase_url,
+            remaining,
+            urgent,
+        } => trial(purchase_url, remaining, urgent, cx).into_any_element(),
+    })
 }

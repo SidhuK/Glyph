@@ -172,7 +172,11 @@ mod tests {
 
     #[test]
     fn values_snap_to_the_step_inside_the_range() {
-        let range = SliderRange { min: 10., max: 40., step: 5. };
+        let range = SliderRange {
+            min: 10.,
+            max: 40.,
+            step: 5.,
+        };
         assert_eq!(range.at(0.5), 25.);
         assert_eq!(range.at(-1.), 10.);
         assert_eq!(range.at(2.), 40.);

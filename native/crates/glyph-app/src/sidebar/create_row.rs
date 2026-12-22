@@ -1,4 +1,6 @@
-use gpui::{App, Anchor, FontWeight, IntoElement, Window, div, prelude::*, px, rems, relative};
+use gpui::{
+    Anchor, App, FontWeight, IntoElement, RenderOnce, Window, div, prelude::*, px, relative, rems,
+};
 
 use super::{
     Sidebar,
@@ -10,9 +12,14 @@ use crate::{
     commands::{Command, RunCommand, shortcut_for},
     shell::ShellSettings,
     t,
-    theme::ActiveTheme as _,
-    ui::{DropdownMenu, IconButton, Menu, MenuItem},
+    theme::{
+        ActiveTheme as _,
+        motion::{Curve, FAST},
+    },
+    ui::{DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Selectable, animate},
 };
+
+const TRIGGER_WIDTH: f32 = 24.;
 
 fn create_menu(cx: &App) -> Menu {
     let settings = ShellSettings::get(cx);
@@ -22,12 +29,12 @@ fn create_menu(cx: &App) -> Menu {
         let label = t!("sidebar.newCanvas");
         menu = menu.item(item(Command::NewCanvas, IconName::PaintBoardIcon, label));
     }
-    let periods = period_items(settings.periods).into_iter().filter_map(|period| {
-        match period.target {
+    let periods = period_items(settings.periods)
+        .into_iter()
+        .filter_map(|period| match period.target {
             Target::Run(command) => Some(item(command, period.icon, period.label)),
             Target::Section(_) => None,
-        }
-    });
+        });
     menu.item(item(
         Command::CreateFromTemplate,
         IconName::Layout01Icon,
@@ -41,6 +48,60 @@ fn create_menu(cx: &App) -> Menu {
     .separator()
     .label(t!("sidebar.periodicNotesSection"))
     .items(periods)
+}
+
+#[derive(Default, IntoElement)]
+struct CreateMenuTrigger {
+    open: bool,
+}
+
+impl Selectable for CreateMenuTrigger {
+    fn selected(mut self, selected: bool) -> Self {
+        self.open = selected;
+        self
+    }
+
+    fn is_selected(&self) -> bool {
+        self.open
+    }
+}
+
+impl RenderOnce for CreateMenuTrigger {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let target = if self.open { 0.5 } else { 0. };
+        let turn = animate(
+            "create-menu-turn",
+            target,
+            (FAST, Curve::Standard),
+            window,
+            cx,
+        );
+        let theme = cx.theme();
+        let colors = theme.colors;
+        div()
+            .id("create-menu-trigger")
+            .flex()
+            .flex_none()
+            .w(px(TRIGGER_WIDTH))
+            .h(rems(ROW_HEIGHT))
+            .items_center()
+            .justify_center()
+            .rounded_r(theme.radius.r8)
+            .text_color(colors.text_secondary)
+            .tab_index(0)
+            .focus_ring(cx)
+            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .active(move |style| style.bg(colors.bg_active))
+            .when(self.open, |trigger| {
+                trigger.bg(colors.bg_active).text_color(colors.text_primary)
+            })
+            .child(
+                Icon::new(IconName::ArrowDown01Icon)
+                    .size(theme.scale.icon.sm)
+                    .turn(turn),
+            )
+            .hinted(t!("sidebar.moreCreateOptions"))
+    }
 }
 
 impl Sidebar {
@@ -74,13 +135,9 @@ impl Sidebar {
                 None => row,
             })
         });
-        let trigger = IconButton::new("create-menu-trigger", IconName::ArrowDown01Icon)
-            .size(px(24.))
-            .icon_size(theme.scale.icon.sm)
-            .color(colors.text_secondary)
-            .hint(t!("sidebar.moreCreateOptions"));
         div()
             .id("create-row")
+            .group("create-row")
             .flex()
             .h(rems(ROW_HEIGHT))
             .items_center()
@@ -88,10 +145,19 @@ impl Sidebar {
             .hover(move |style| style.bg(colors.bg_hover))
             .when(!with_note, |row| row.justify_end())
             .children(new_note)
-            .child(div().flex_none().w(px(1.)).h(px(14.)).bg(colors.border_default))
             .child(
-                DropdownMenu::new("create-menu", trigger, |_, cx| create_menu(cx))
-                    .anchor(Anchor::TopRight),
+                div()
+                    .flex_none()
+                    .w(px(1.))
+                    .h(px(14.))
+                    .bg(colors.border_default)
+                    .group_hover("create-row", |style| style.invisible()),
+            )
+            .child(
+                DropdownMenu::new("create-menu", CreateMenuTrigger::default(), |_, cx| {
+                    create_menu(cx)
+                })
+                .anchor(Anchor::TopRight),
             )
     }
 }

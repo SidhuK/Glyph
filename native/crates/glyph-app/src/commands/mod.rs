@@ -7,14 +7,12 @@ mod menu_layout;
 mod registry;
 mod shortcut;
 
-pub use actions::{
-    CloseWindow, Hide, HideOthers, Minimize, OpenSpaceAt, Quit, RunCommand, Zoom,
-};
+pub use actions::{CloseWindow, Hide, HideOthers, Minimize, OpenSpaceAt, Quit, RunCommand, Zoom};
 pub use bindings::{EDITABLE_CONTEXTS, EDITOR_CONTEXT, SPACE_CONTEXT, ShortcutOverrides};
 pub use dispatch::{DispatchError, dispatch};
 pub use manifest::{COMMANDS, Command, CommandCategory, CommandContext, CommandInfo};
 pub use menu_bar::{APP_NAME, MenuState, MenuText, RecentSpace, update_menu_state};
-pub use registry::{register, register_when, register_in_view, unhandled_commands};
+pub use registry::{register, register_in_view, register_when, unhandled_commands};
 pub use shortcut::Shortcut;
 
 use gpui::App;

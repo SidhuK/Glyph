@@ -15,6 +15,10 @@ pub fn virtual_rows<R: IntoElement>(
         .relative()
         .size_full()
         .min_h_0()
-        .child(uniform_list(id, count, render).size_full().track_scroll(scroll))
+        .child(
+            uniform_list(id, count, render)
+                .size_full()
+                .track_scroll(scroll),
+        )
         .vertical_scrollbar(scroll)
 }

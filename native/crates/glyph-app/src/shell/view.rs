@@ -1,7 +1,4 @@
-use std::{
-    collections::HashMap,
-    path::Path,
-};
+use std::{collections::HashMap, path::Path};
 
 use gpui::{
     App, Context, Entity, FocusHandle, Focusable, Global, IntoElement, Render, Subscription,
@@ -10,12 +7,11 @@ use gpui::{
 
 use super::{
     Location, Navigation, NavigationEvent, PanelId, ShellContext, ShellLayout, ShellSettings,
-    layout::SIDEBAR,
-    slots::ViewCache,
+    layout::SIDEBAR, slots::ViewCache,
 };
 use crate::{
     commands::SPACE_CONTEXT,
-    sidebar::{Sidebar, SidebarState},
+    sidebar::{Sidebar, SidebarState, sidebar_without_space},
     theme::{
         ActiveTheme as _,
         color::fade,
@@ -59,7 +55,7 @@ pub struct Shell {
     pub(super) locations: ViewCache<Location>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _layout: Subscription,
+    _changes: [Subscription; 2],
 }
 
 impl Focusable for Shell {
@@ -79,7 +75,13 @@ impl Shell {
         window.focus(&focus, cx);
         Self {
             focus,
-            _layout: cx.observe(&layout, |_, _, cx| cx.notify()),
+            _changes: [
+                cx.observe(&layout, |_, _, cx| cx.notify()),
+                cx.observe_window_bounds(window, |shell, window, cx| {
+                    let layout = shell.layout.clone();
+                    layout.update(cx, |layout, cx| layout.follow_window(window, cx));
+                }),
+            ],
             layout,
             space: None,
             opening: false,
@@ -113,6 +115,7 @@ impl Shell {
             }
         };
         self.reset_views();
+        self.show_sidebar(true, cx);
         let navigation = cx.new(|_| Navigation::default());
         let subscription = cx.subscribe(&navigation, |shell, navigation, event, cx| {
             let NavigationEvent::Moved(location) = event;
@@ -146,6 +149,11 @@ impl Shell {
         cx.notify();
     }
 
+    fn show_sidebar(&self, shown: bool, cx: &mut Context<Self>) {
+        self.layout
+            .update(cx, |layout, cx| layout.set_sidebar_collapsed(!shown, cx));
+    }
+
     fn reset_views(&mut self) {
         self.list = ViewCache::default();
         self.locations = ViewCache::default();
@@ -154,7 +162,7 @@ impl Shell {
     }
 
     pub(super) fn reveal_folder(&mut self, folder: gpui::SharedString, cx: &mut Context<Self>) {
-        self.layout.update(cx, |layout, cx| layout.show_sidebar(cx));
+        self.show_sidebar(true, cx);
         if let Some(space) = &self.space {
             let sidebar = space.context.sidebar.clone();
             sidebar.update(cx, |sidebar, cx| sidebar.reveal(folder, cx));
@@ -167,9 +175,18 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
-        let sidebar = self.space.as_ref()?.sidebar.clone();
+        let sidebar = match &self.space {
+            Some(space) => space.sidebar.clone().into_any_element(),
+            None => sidebar_without_space(cx).into_any_element(),
+        };
         let target = if collapsed { 0. } else { 1. };
-        let shown = animate("sidebar", target, (SPRING_SNAPPY, Curve::SpringSnappy), window, cx);
+        let shown = animate(
+            "sidebar",
+            target,
+            (SPRING_SNAPPY, Curve::SpringSnappy),
+            window,
+            cx,
+        );
         let width = self.layout.read(cx).sizes().sidebar_width;
         let theme = cx.theme();
         let hairline = theme.is_dark() && !theme.is_framed() && !theme.settings.translucent;
@@ -187,6 +204,7 @@ impl Shell {
                     sidebar.child(
                         div()
                             .absolute()
+                            .top_0()
                             .right_0()
                             .h_full()
                             .w(px(1.))
@@ -208,33 +226,41 @@ impl Render for Shell {
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
-        let actions = context.is_some().then(|| self.render_window_actions(collapsed, cx));
+        let actions = self.render_window_actions(collapsed, cx);
         let theme = cx.theme();
         let (layout, reset) = (self.layout.clone(), self.layout.clone());
         div()
             .id("shell")
-            .key_context(if context.is_some() { SPACE_CONTEXT } else { "GlyphWelcome" })
+            .key_context(if context.is_some() {
+                SPACE_CONTEXT
+            } else {
+                "GlyphWelcome"
+            })
             .track_focus(&self.focus)
             .relative()
             .flex()
             .size_full()
             .text_color(theme.colors.text_primary)
             .text_size(theme.scale.text.base)
-            .when(theme.is_framed() && context.is_some(), |shell| {
+            .when(theme.is_framed(), |shell| {
                 shell.bg(theme.window_frame_surface)
             })
             .on_pane_resize(SIDEBAR_HANDLE, move |position, _, _, cx| {
                 layout.update(cx, |layout, cx| layout.resize_sidebar(position.x, cx));
             })
             .children(sidebar)
-            .when(context.is_some() && !collapsed, |shell| {
-                shell.child(ResizeHandle::new(SIDEBAR_HANDLE, gpui::Axis::Horizontal).on_reset(
-                    move |_, _, cx| {
-                        reset.update(cx, |layout, cx| layout.resize_sidebar(SIDEBAR.initial, cx));
-                    },
-                ))
+            .when(!collapsed, |shell| {
+                shell.child(
+                    ResizeHandle::new(SIDEBAR_HANDLE, gpui::Axis::Horizontal).on_reset(
+                        move |_, _, cx| {
+                            reset.update(cx, |layout, cx| {
+                                layout.resize_sidebar(SIDEBAR.initial, cx)
+                            });
+                        },
+                    ),
+                )
             })
             .child(main)
-            .children(actions)
+            .child(actions)
     }
 }

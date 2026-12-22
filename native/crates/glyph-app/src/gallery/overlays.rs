@@ -21,8 +21,16 @@ pub(super) struct Overlays {
 fn sample_menu() -> Menu {
     Menu::new()
         .label("Sort by")
-        .item(MenuItem::new("Name", |_, _| {}).icon(IconName::File01Icon).checked(true))
-        .item(MenuItem::new("Date modified", |_, _| {}).icon(IconName::Clock01Icon).trailing("⌘D"))
+        .item(
+            MenuItem::new("Name", |_, _| {})
+                .icon(IconName::File01Icon)
+                .checked(true),
+        )
+        .item(
+            MenuItem::new("Date modified", |_, _| {})
+                .icon(IconName::Clock01Icon)
+                .trailing("⌘D"),
+        )
         .item(MenuItem::submenu(
             "More",
             Menu::new()
@@ -31,7 +39,11 @@ fn sample_menu() -> Menu {
         ))
         .separator()
         .item(MenuItem::new("Unavailable", |_, _| {}).disabled(true))
-        .item(MenuItem::new("Delete", |_, _| {}).icon(IconName::Delete02Icon).destructive())
+        .item(
+            MenuItem::new("Delete", |_, _| {})
+                .icon(IconName::Delete02Icon)
+                .destructive(),
+        )
 }
 
 fn outline(id: &'static str, label: &'static str) -> Button {
@@ -53,13 +65,20 @@ impl Overlays {
 
     fn menus() -> impl IntoElement {
         row()
-            .child(DropdownMenu::new("menu", outline("menu-trigger", "Menu"), |_, _| sample_menu()))
+            .child(DropdownMenu::new(
+                "menu",
+                outline("menu-trigger", "Menu"),
+                |_, _| sample_menu(),
+            ))
             .child(
                 popover("popover")
                     .anchor(Anchor::TopLeft)
                     .trigger(outline("popover-trigger", "Popover"))
                     .content(|_, _, _| {
-                        FloatingSurface::new().w(px(240.)).p(px(16.)).child("Popover content")
+                        FloatingSurface::new()
+                            .w(px(240.))
+                            .p(px(16.))
+                            .child("Popover content")
                     }),
             )
             .child(
@@ -82,17 +101,22 @@ impl Overlays {
                     confirm: "Delete".into(),
                     destructive: true,
                 };
-                dialog.open(window, cx, |window, cx| Toast::success("Deleted").show(window, cx));
+                dialog.open(window, cx, |window, cx| {
+                    Toast::success("Deleted").show(window, cx)
+                });
             }))
-            .child(outline("toast", "Toast").on_click(|_, window, cx| {
-                Toast::success("Note created").show(window, cx)
-            }))
-            .child(outline("toast-error", "Error toast").on_click(|_, window, cx| {
-                Toast::error("Could not save the note")
-                    .description("The folder is read-only.")
-                    .action("Try again", |_, _| {})
-                    .show(window, cx)
-            }))
+            .child(
+                outline("toast", "Toast")
+                    .on_click(|_, window, cx| Toast::success("Note created").show(window, cx)),
+            )
+            .child(
+                outline("toast-error", "Error toast").on_click(|_, window, cx| {
+                    Toast::error("Could not save the note")
+                        .description("The folder is read-only.")
+                        .action("Try again", |_, _| {})
+                        .show(window, cx)
+                }),
+            )
     }
 }
 
@@ -106,7 +130,9 @@ impl Render for Overlays {
             })
         };
         let rows = virtual_rows("rows", ROWS, &self.scroll, |range, _, _| {
-            range.map(|index| div().px(px(8.)).child(format!("Row {index}"))).collect()
+            range
+                .map(|index| div().px(px(8.)).child(format!("Row {index}")))
+                .collect()
         });
         let empty = EmptyState::new("Nothing here")
             .icon(IconName::Folder01Icon)
@@ -119,7 +145,9 @@ impl Render for Overlays {
             .child(section("Dialogs and toasts", Self::messages(), cx))
             .child(section(
                 "Resizable split, empty state and virtual rows",
-                div().h(px(180.)).child(Split::new("split", self.ratio, empty, rows, resize)),
+                div()
+                    .h(px(180.))
+                    .child(Split::new("split", self.ratio, empty, rows, resize)),
                 cx,
             ))
             .child(section(

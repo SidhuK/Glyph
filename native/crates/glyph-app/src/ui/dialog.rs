@@ -67,7 +67,9 @@ impl DialogSpec {
         mut self,
         body: impl Fn(&mut Window, &mut App) -> E + 'static,
     ) -> Self {
-        self.body = Some(Rc::new(move |window, cx| body(window, cx).into_any_element()));
+        self.body = Some(Rc::new(move |window, cx| {
+            body(window, cx).into_any_element()
+        }));
         self
     }
 
@@ -75,7 +77,9 @@ impl DialogSpec {
         mut self,
         footer: impl Fn(&mut Window, &mut App) -> E + 'static,
     ) -> Self {
-        self.footer = Some(Rc::new(move |window, cx| footer(window, cx).into_any_element()));
+        self.footer = Some(Rc::new(move |window, cx| {
+            footer(window, cx).into_any_element()
+        }));
         self
     }
 
@@ -102,9 +106,7 @@ impl DialogSpec {
             .text_size(theme.scale.text.base)
             .when(header, |column| column.child(self.header(cx)))
             .children(body)
-            .children(footer.map(|footer| {
-                div().flex().justify_end().gap(rems(0.5)).child(footer)
-            }))
+            .children(footer.map(|footer| div().flex().justify_end().gap(rems(0.5)).child(footer)))
             .when(self.dismissable, |column| {
                 column.child(
                     div().absolute().top(rems(-0.5)).right(rems(-0.5)).child(

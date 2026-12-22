@@ -41,9 +41,8 @@ pub fn format_date(date: NaiveDate, style: DateStyle) -> String {
 
 pub fn format_date_in(language: Language, date: NaiveDate, style: DateStyle) -> String {
     let pattern = &PATTERNS[language.id()][&style];
-    let name = |names: &[String], index: u32| {
-        names.get(index as usize).cloned().unwrap_or_default()
-    };
+    let name =
+        |names: &[String], index: u32| names.get(index as usize).cloned().unwrap_or_default();
     let weekday = date.weekday().num_days_from_sunday();
     pattern
         .template
@@ -75,7 +74,11 @@ mod tests {
             (Language::English, DateStyle::MonthYear, "December 2026"),
             (Language::English, DateStyle::WeekdayShortDay, "Wed, Dec 2"),
             (Language::Polish, DateStyle::MonthYear, "grudzień 2026"),
-            (Language::Polish, DateStyle::WeekdayLongDay, "środa, 2 grudnia"),
+            (
+                Language::Polish,
+                DateStyle::WeekdayLongDay,
+                "środa, 2 grudnia",
+            ),
             (Language::German, DateStyle::Medium, "02.12.2026"),
             (Language::Japanese, DateStyle::Full, "2026年12月2日水曜日"),
             (Language::Spanish, DateStyle::WeekdayNarrow, "X"),

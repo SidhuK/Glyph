@@ -1,7 +1,4 @@
-use gpui::{
-    Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, Pixels, div, prelude::*,
-    px,
-};
+use gpui::{Context, IntoElement, Pixels, div, prelude::*, px};
 
 use super::Shell;
 use crate::{
@@ -15,20 +12,6 @@ use crate::{
 const TOGGLE_LEFT: Pixels = px(78.);
 const TOGGLE_SIZE: Pixels = px(28.);
 pub(super) const COLLAPSED_RESERVE: Pixels = px(78. + 28. + 10.);
-
-pub trait DragsWindow: InteractiveElement + Sized {
-    fn drags_window(self) -> Self {
-        self.on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, _| {
-            if event.click_count == 2 {
-                window.titlebar_double_click();
-            } else {
-                window.start_window_move();
-            }
-        })
-    }
-}
-
-impl<T: InteractiveElement> DragsWindow for T {}
 
 impl Shell {
     pub(super) fn render_window_actions(

@@ -45,25 +45,34 @@ pub(super) fn menu_row(
     let theme = cx.theme();
     let colors = &theme.colors;
     let destructive = item.destructive && highlighted;
-    let icon_color = if destructive { colors.text_error } else { colors.text_secondary };
+    let icon_color = if destructive {
+        colors.text_error
+    } else {
+        colors.text_secondary
+    };
     menu_row_frame(highlighted, cx)
         .id(("menu-item", index))
         .relative()
         .when(item.disabled, |row| row.opacity(DISABLED_OPACITY))
         .when(destructive, |row| row.text_color(colors.text_error))
-        .children(item.icon.clone().map(|glyph| match glyph {
-            Glyph::Icon(icon) => div()
-                .flex_none()
-                .text_color(icon_color)
-                .child(icon.size(theme.scale.icon.md)),
-            emoji => div().flex_none().child(emoji),
+        .children(item.icon.clone().map(|glyph| {
+            match glyph {
+                Glyph::Icon(icon) => div()
+                    .flex_none()
+                    .text_color(icon_color)
+                    .child(icon.size(theme.scale.icon.md)),
+                emoji => div().flex_none().child(emoji),
+            }
         }))
         .child(div().min_w_0().truncate().child(item.label.clone()))
         .children(item.trailing.clone().map(|text| menu_trailing(text, cx)))
         .when(item.checked, |row| {
-            row.child(div().ml_auto().flex_none().child(
-                Icon::new(IconName::Tick02Icon).color(colors.text_primary),
-            ))
+            row.child(
+                div()
+                    .ml_auto()
+                    .flex_none()
+                    .child(Icon::new(IconName::Tick02Icon).color(colors.text_primary)),
+            )
         })
         .when(item.submenu.is_some(), |row| {
             row.child(
@@ -84,7 +93,7 @@ pub(super) fn menu_label(label: SharedString, first: bool, cx: &App) -> AnyEleme
         .pt(px(if first { 4. } else { 8. }))
         .pb(px(4.))
         .text_size(theme.scale.text.xs)
-        .line_height(theme.scale.text.xs * 1.3)
+        .line_height(theme.scale.leading(theme.scale.text.xs, 1.3))
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.colors.text_tertiary)
         .child(label)

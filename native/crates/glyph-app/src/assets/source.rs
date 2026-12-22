@@ -83,7 +83,8 @@ mod tests {
         assert!(svg.contains("stroke-width=\"1.8\""));
         let original = embedded(&IconName::SidebarLeftIcon.path()).unwrap();
         assert_eq!(
-            svg.replace("stroke-width=\"1.8\"", DEFAULT_STROKE).as_bytes(),
+            svg.replace("stroke-width=\"1.8\"", DEFAULT_STROKE)
+                .as_bytes(),
             original
         );
     }

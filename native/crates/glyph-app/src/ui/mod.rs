@@ -28,6 +28,7 @@ mod switch;
 mod text_field;
 mod toast;
 mod virtual_rows;
+mod window_drag;
 
 use gpui::App;
 
@@ -67,6 +68,7 @@ pub use switch::Switch;
 pub use text_field::{SearchField, TextField, bare_input};
 pub use toast::{Toast, ToastKind, dismiss_toast, report_error};
 pub use virtual_rows::virtual_rows;
+pub use window_drag::WindowDrag;
 
 pub fn init(cx: &mut App) {
     layer::init(cx);

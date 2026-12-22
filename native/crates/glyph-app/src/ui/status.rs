@@ -1,6 +1,9 @@
 use gpui::{App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px};
 
-use super::{Icon, property_value::{custom_label, normalized}};
+use super::{
+    Icon,
+    property_value::{custom_label, normalized},
+};
 use crate::{
     assets::IconName,
     i18n::translate,
@@ -231,7 +234,10 @@ mod tests {
 
     #[test]
     fn statuses_accept_common_spellings() {
-        assert_eq!(Status::from_value(" In-Progress "), Some(Status::InProgress));
+        assert_eq!(
+            Status::from_value(" In-Progress "),
+            Some(Status::InProgress)
+        );
         assert_eq!(Status::from_value("not_started"), Some(Status::Todo));
         assert_eq!(Status::from_value("Won't fix"), Some(Status::Canceled));
         assert_eq!(Status::from_value("Shipping"), None);
