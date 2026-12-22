@@ -99,11 +99,20 @@ impl Canvas {
         }
     }
 
-    pub fn natural(&self) -> Option<Size<f32>> {
+    fn ready(&self) -> Option<&Drawing> {
         match &self.picture {
-            Picture::Ready(drawing) => Some(drawing.size()),
+            Picture::Ready(drawing) => Some(drawing),
             _ => None,
         }
+    }
+
+    fn natural(&self) -> Option<Size<f32>> {
+        self.ready().map(Drawing::size)
+    }
+
+    pub fn height_in(&self, width: f32) -> Option<f32> {
+        self.ready()
+            .map(|drawing| drawing.size().height * drawing.zoom_in(width))
     }
 
     pub fn failed(&self) -> bool {
@@ -143,11 +152,12 @@ impl Canvas {
     }
 
     fn fit(&mut self) {
-        let (Some(natural), true) = (self.natural(), self.area.width > 0.) else {
+        let (Some(drawing), true) = (self.ready(), self.area.width > 0.) else {
             return;
         };
+        let natural = drawing.size();
         if self.fit_mode() == Fit::Width {
-            self.zoom = (self.area.width / natural.width).min(1.);
+            self.zoom = drawing.zoom_in(self.area.width);
             self.pan = point(0., 0.);
             return;
         }

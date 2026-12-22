@@ -7,6 +7,7 @@ use resvg::{
     usvg::{
         ImageHrefResolver, Options, Tree,
         fontdb::{Database, Family, ID, Query, Style, Weight},
+        roxmltree::{Document, ParsingOptions},
     },
 };
 
@@ -63,6 +64,12 @@ impl MeasuredFont {
 
 pub struct Drawing {
     tree: Tree,
+    fills_width: bool,
+}
+
+fn fills_width(document: &Document<'_>) -> bool {
+    let width = document.root_element().attribute("width");
+    width.is_none_or(|width| matches!(width.trim(), "auto" | "100%"))
 }
 
 impl Drawing {
@@ -79,13 +86,31 @@ impl Drawing {
             },
             ..Options::default()
         };
-        let tree = Tree::from_str(svg, &options).map_err(|error| error.to_string())?;
-        Ok(Self { tree })
+        let parsing = ParsingOptions {
+            allow_dtd: true,
+            ..ParsingOptions::default()
+        };
+        let document =
+            Document::parse_with_options(svg, parsing).map_err(|error| error.to_string())?;
+        let tree = Tree::from_xmltree(&document, &options).map_err(|error| error.to_string())?;
+        Ok(Self {
+            fills_width: fills_width(&document),
+            tree,
+        })
     }
 
     pub fn size(&self) -> Size<f32> {
         let natural = self.tree.size();
         size(natural.width(), natural.height())
+    }
+
+    pub fn zoom_in(&self, width: f32) -> f32 {
+        let whole = width / self.size().width;
+        if self.fills_width {
+            whole
+        } else {
+            whole.min(1.)
+        }
     }
 
     pub fn paint(&self, scale: f32) -> Result<Arc<RenderImage>, String> {
@@ -111,6 +136,20 @@ impl Drawing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_without_a_width_fills_the_column() {
+        let zoom = |attributes: &str| {
+            let svg = format!(
+                "<svg xmlns='http://www.w3.org/2000/svg' {attributes} viewBox='0 0 20 10'/>"
+            );
+            Drawing::read(&svg, gpui::black()).unwrap().zoom_in(100.)
+        };
+        assert_eq!(zoom(""), 5.);
+        assert_eq!(zoom("width='100%'"), 5.);
+        assert_eq!(zoom("width='20'"), 1.);
+        assert_eq!(zoom("width='200' height='100'"), 0.5);
+    }
 
     #[test]
     fn a_picture_is_painted_at_the_asked_scale() {

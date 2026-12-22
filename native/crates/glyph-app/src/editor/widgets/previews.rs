@@ -55,10 +55,11 @@ fn picture_height(canvas: &Canvas, width: Pixels) -> Pixels {
     if canvas.failed() {
         return SMALLEST;
     }
-    canvas.natural().map_or(FIRST, |natural| {
-        let share = (f32::from(width - FRAME) / natural.width).min(1.);
-        (px((natural.height * share).ceil()) + FRAME).clamp(SMALLEST, LARGEST)
-    })
+    canvas
+        .height_in(f32::from(width - FRAME))
+        .map_or(FIRST, |height| {
+            (px(height.ceil()) + FRAME).clamp(SMALLEST, LARGEST)
+        })
 }
 
 impl Previews {
@@ -120,6 +121,27 @@ fn padding(own: &Level) -> Pixels {
     own.bottom.unwrap_or_default() - own.top.unwrap_or_default()
 }
 
+fn gap_after(facts: &Facts, index: usize) -> Pixels {
+    let gap = facts.flow(index).map(|flow| {
+        let inside = flow.own().bottom.unwrap_or_default();
+        flow.below - inside
+    });
+    gap.unwrap_or_default()
+}
+
+fn margin_below(facts: &Facts, index: usize) -> Pixels {
+    (BELOW - gap_after(facts, index)).max(px(0.))
+}
+
+fn margin_above(facts: &Facts, index: usize) -> Pixels {
+    let gap = index.checked_sub(1).map_or(px(0.), |before| {
+        let shown = facts.preview(before).is_some();
+        let own = shown.then(|| margin_below(facts, before));
+        gap_after(facts, before) + own.unwrap_or_default()
+    });
+    (ABOVE - gap).max(px(0.))
+}
+
 pub fn height(
     facts: &Facts,
     index: usize,
@@ -133,7 +155,8 @@ pub fn height(
         PreviewKind::Html => page_height(source, facts, excerpts),
     };
     let flow = facts.flow(index)?;
-    Some((whole + ABOVE + BELOW - flow.above - padding(flow.own())).max(px(1.)))
+    let margins = margin_above(facts, index) + margin_below(facts, index);
+    Some((whole + margins - flow.above - padding(flow.own())).max(px(1.)))
 }
 
 fn button(
@@ -251,8 +274,9 @@ fn card(
     let before = line.from.checked_sub(1)?;
     let source = facts.line_text(line.index);
     let left = frame.column.left() + own.left;
-    let top = line.bounds.top() + own.top.unwrap_or_default() + ABOVE;
-    let bottom = line.text.bottom() + own.bottom.unwrap_or_default() - BELOW;
+    let top = line.bounds.top() + own.top.unwrap_or_default() + margin_above(facts, line.index);
+    let bottom =
+        line.text.bottom() + own.bottom.unwrap_or_default() - margin_below(facts, line.index);
     let width = frame.column.right() - own.right - left;
     let theme = &facts.theme;
     let content = if kind == PreviewKind::Html {
