@@ -213,6 +213,7 @@ impl FileTree {
         div()
             .id(path.clone())
             .group("tree-row")
+            .debug_selector(|| format!("tree-row:{path}"))
             .track_focus(&handle)
             .relative()
             .flex()

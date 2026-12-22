@@ -9,7 +9,9 @@ use crate::{
     commands::{Command, dispatch, unhandled_commands},
 };
 
-fn open_shell(cx: &mut TestAppContext) -> (TestApp, Entity<Shell>, &mut VisualTestContext) {
+pub(crate) fn open_shell(
+    cx: &mut TestAppContext,
+) -> (TestApp, Entity<Shell>, &mut VisualTestContext) {
     let app = TestApp::start(cx);
     let (_, cx) = cx.add_window_view(|window, cx| {
         let shell = cx.new(|cx| Shell::new(window, cx));
@@ -23,7 +25,16 @@ fn open_shell(cx: &mut TestAppContext) -> (TestApp, Entity<Shell>, &mut VisualTe
 }
 
 fn open_space(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> ShellContext {
-    let folder = app.space(&[("a/b.md", "Hello"), ("c.md", "World")]);
+    open_files(&[("a/b.md", "Hello"), ("c.md", "World")], app, shell, cx)
+}
+
+pub(crate) fn open_files(
+    files: &[(&str, &str)],
+    app: &TestApp,
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+) -> ShellContext {
+    let folder = app.space(files);
     cx.update(|window, cx| {
         shell.update(cx, |shell, cx| {
             shell.enter_space(&folder, SpaceEntry::Open, window, cx)
@@ -35,12 +46,12 @@ fn open_space(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) 
         .unwrap()
 }
 
-fn run(command: Command, cx: &mut VisualTestContext) {
+pub(crate) fn run(command: Command, cx: &mut VisualTestContext) {
     cx.update(|_, cx| dispatch(command, cx)).unwrap();
     cx.run_until_parked();
 }
 
-fn paths(context: &ShellContext, cx: &mut VisualTestContext) -> Vec<String> {
+pub(crate) fn paths(context: &ShellContext, cx: &mut VisualTestContext) -> Vec<String> {
     context.navigation.read_with(cx, |navigation, _| {
         let tabs = navigation.tabs().tabs().iter();
         tabs.map(|tab| tab.content.target().unwrap_or("-").to_owned())
@@ -253,4 +264,45 @@ fn three_clicks_on_the_welcome_icon_bloom(cx: &mut TestAppContext) {
         .advance_clock(std::time::Duration::from_secs(1));
     cx.run_until_parked();
     assert!(!is_blooming(cx));
+}
+
+#[gpui::test]
+fn creating_a_space_prepares_the_folder_and_opens_it(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let folder = app.space(&[]);
+    let folder = folder.join("New space");
+    std::fs::create_dir(&folder).unwrap();
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.enter_space(&folder, SpaceEntry::Create, window, cx)
+        })
+    });
+    cx.run_until_parked();
+    let context = shell.read_with(cx, |shell, _| shell.context().cloned());
+    let context = context.unwrap();
+    assert_eq!(context.space.as_ref(), folder.to_string_lossy());
+    assert!(folder.join(".glyph").is_dir());
+    assert_eq!(
+        registered_spaces_list(&app.core),
+        [context.space.to_string()]
+    );
+}
+
+#[gpui::test]
+fn another_space_replaces_the_open_one(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let first = open_space(&app, &shell, cx);
+    cx.update(|_, cx| first.open_file("c.md", cx));
+    let second = app.space(&[("Deep/other.md", "")]).join("Deep");
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.enter_space(&second, SpaceEntry::Open, window, cx)
+        })
+    });
+    cx.run_until_parked();
+    let context = shell.read_with(cx, |shell, _| shell.context().cloned());
+    let context = context.unwrap();
+    assert_eq!(context.space.as_ref(), second.to_string_lossy());
+    assert!(!paths(&context, cx).contains(&"c.md".to_owned()));
+    assert_eq!(registered_spaces_list(&app.core).len(), 2);
 }
