@@ -355,5 +355,15 @@
 		"placeholder": "入力を始めるか、/ でコマンドを表示",
 		"saveFailed": "ノートを保存できませんでした",
 		"editRefused": "ここではこの編集を保存できません"
+	},
+	"headingCollapse": {
+		"collapse": "セクションを折りたたむ",
+		"expand": "セクションを展開"
+	},
+	"inlineToc": {
+		"empty": "見出しがありません",
+		"remove": "目次を削除",
+		"confirm": "この目次をノートから削除しますか?",
+		"confirmAction": "削除"
 	}
 }

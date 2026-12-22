@@ -1531,7 +1531,7 @@ fn a_remote_picture_stays_in_view_under_its_spelled_out_source() {
     assert_eq!(images.take_requests(), [source]);
     let fetcher: crate::RemoteImageFetcher = Arc::new(|_| Ok(PNG.to_vec()));
     assert!(
-        images.finish_remote(source, crate::images::fetch(&fetcher, source)),
+        images.finish_remote(source, crate::images::fetch(&fetcher, source, false)),
         "the fetch was still wanted when it arrived"
     );
     assert!(

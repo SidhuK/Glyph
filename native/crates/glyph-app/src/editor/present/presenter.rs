@@ -1,23 +1,20 @@
 use std::{
     cell::{Cell, Ref, RefCell},
-    collections::HashSet,
-    ops::Range,
+    collections::{HashMap, HashSet},
     rc::Rc,
     sync::Arc,
 };
 
 use gpui::{App, Bounds, Entity, Hsla, PaintQuad, Pixels, Window, px};
-use markraft_core::{
-    Node,
-    projection::{Line, Projection},
-};
+use markraft_core::{Node, projection::Line};
 use markraft_gpui::{Chip, EditorView, LineLook, PlacedLine, Presenter, Scene, Span, Widget};
 use markraft_syntax::Tone;
 
 use super::{
     blocks::BlockKind,
     boxes::{block_boxes, bullets, rules},
-    flow::{Flow, FlowLine, Rules},
+    facts::Facts,
+    flow::Flow,
     folds::{Folded, Outline},
     grids::{embed_panel, tables},
     html::HtmlBlock,
@@ -27,7 +24,7 @@ use super::{
     metrics::Metrics,
 };
 use crate::{
-    editor::{EditorMode, text::markdown},
+    editor::{space::Embed, text::markdown},
     theme::Theme,
 };
 
@@ -43,67 +40,6 @@ pub trait WidgetSource {
         window: &mut Window,
         cx: &mut App,
     ) -> Vec<Widget>;
-}
-
-pub struct Facts {
-    pub theme: Theme,
-    pub metrics: Metrics,
-    pub flow: Flow,
-    pub outline: Outline,
-    pub folded: Folded,
-    pub selection: Range<usize>,
-    pub projection: Option<Arc<Projection>>,
-    unresolved: HashSet<String>,
-}
-
-impl Facts {
-    pub fn flow(&self, index: usize) -> Option<&FlowLine> {
-        self.flow.get(index)
-    }
-
-    pub fn line(&self, index: usize) -> Option<&Line> {
-        self.projection.as_ref()?.line(index)
-    }
-
-    pub fn line_text(&self, index: usize) -> &str {
-        let projection = self.projection.as_ref();
-        projection
-            .and_then(|projection| projection.line_text(index))
-            .unwrap_or_default()
-    }
-
-    pub fn touches(&self, from: usize, to: usize) -> bool {
-        self.selection.start <= to && self.selection.end >= from
-    }
-
-    pub fn touches_line(&self, index: usize) -> bool {
-        self.line(index)
-            .is_some_and(|line| self.touches(line.from(), line.to()))
-    }
-
-    pub fn is_editing(&self) -> bool {
-        self.metrics.mode != EditorMode::Preview
-    }
-
-    fn refold(&mut self) {
-        let Some(projection) = self.projection.clone() else {
-            return;
-        };
-        let mut folded = self.folded.clone();
-        if !self.metrics.settings.collapsible_headings {
-            folded.headings.clear();
-        }
-        if !self.metrics.settings.collapsible_lists {
-            folded.branches.clear();
-        }
-        let hidden = self.outline.hidden(projection.line_count(), &folded);
-        let rules = Rules {
-            types: markdown::types(),
-            metrics: &self.metrics,
-            outline: &self.outline,
-        };
-        self.flow.update(&projection, &rules, hidden);
-    }
 }
 
 pub struct GlyphPresenter {
@@ -124,6 +60,7 @@ impl GlyphPresenter {
                 selection: usize::MAX..usize::MAX,
                 projection: None,
                 unresolved: HashSet::new(),
+                embeds: HashMap::new(),
             }),
             revision: Cell::new(1),
             widgets: RefCell::new(None),
@@ -159,6 +96,16 @@ impl GlyphPresenter {
             return false;
         }
         facts.unresolved = targets;
+        self.touch();
+        true
+    }
+
+    pub fn set_embeds(&self, embeds: HashMap<String, Embed>) -> bool {
+        let mut facts = self.facts.borrow_mut();
+        if facts.embeds == embeds {
+            return false;
+        }
+        facts.embeds = embeds;
         self.touch();
         true
     }
@@ -254,7 +201,7 @@ impl Presenter for GlyphPresenter {
             return Vec::new();
         };
         let own = flow.own();
-        if matches!(own.kind, BlockKind::Code | BlockKind::Html) || own.kind.is_markup() {
+        if own.kind.is_verbatim() {
             return Vec::new();
         }
         let size = match own.kind {

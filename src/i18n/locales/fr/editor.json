@@ -348,5 +348,15 @@
 		"placeholder": "Commencez à écrire ou tapez / pour les commandes",
 		"saveFailed": "Impossible d’enregistrer la note",
 		"editRefused": "Cette modification ne peut pas être enregistrée ici"
+	},
+	"headingCollapse": {
+		"collapse": "Réduire la section",
+		"expand": "Développer la section"
+	},
+	"inlineToc": {
+		"empty": "Aucun titre",
+		"remove": "Supprimer la table des matières",
+		"confirm": "Supprimer cette table des matières de la note ?",
+		"confirmAction": "Supprimer"
 	}
 }

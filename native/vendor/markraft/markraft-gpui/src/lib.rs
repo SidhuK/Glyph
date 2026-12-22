@@ -945,6 +945,20 @@ impl EditorView {
         cx.notify();
     }
 
+    /// Load every image the document names with `loader`, files and URLs
+    /// included, or go back to reading them here.
+    pub fn set_image_loader(&mut self, loader: Option<AssetLoader>, cx: &mut Context<Self>) {
+        self.shaping.set_image_loader(loader);
+        cx.notify();
+    }
+
+    /// Ask the host again for the images it could not load.
+    pub fn retry_images(&mut self, cx: &mut Context<Self>) {
+        if self.shaping.retry_images() {
+            cx.notify();
+        }
+    }
+
     /// Load host-owned asset references with `loader`, or, with `None`, show every
     /// one as a missing image.
     pub fn set_asset_loader(&mut self, loader: Option<AssetLoader>, cx: &mut Context<Self>) {
@@ -1036,7 +1050,7 @@ impl EditorView {
             }
         }
         for source in self.shaping.images().take_requests() {
-            let asset = images::is_asset(&source);
+            let asset = self.shaping.images().is_hosted(&source);
             let Some(fetcher) = current(&self.shaping, asset).cloned() else {
                 continue;
             };
@@ -1045,7 +1059,7 @@ impl EditorView {
                 let fetching = source.clone();
                 let result = cx
                     .background_executor()
-                    .spawn(async move { images::fetch(&fetcher, &fetching) })
+                    .spawn(async move { images::fetch(&fetcher, &fetching, asset) })
                     .await;
                 let _ = this.update(cx, |this, cx| {
                     if !current(&this.shaping, asset)

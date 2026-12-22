@@ -1,3 +1,4 @@
+use super::EditorMode;
 use crate::theme::HeadingPalette;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,11 +50,11 @@ pub struct EditorSettings {
     pub people_mentions: bool,
     pub format_bar: bool,
     pub front_matter_in_editor: bool,
-    pub floating_toc: bool,
     pub spell_check: bool,
     pub vim: bool,
-    pub remote_images: bool,
+    pub raw_live_preview: bool,
     pub width: WidthMode,
+    pub mode: EditorMode,
 }
 
 impl Default for EditorSettings {
@@ -68,11 +69,11 @@ impl Default for EditorSettings {
             people_mentions: false,
             format_bar: true,
             front_matter_in_editor: false,
-            floating_toc: true,
             spell_check: true,
             vim: false,
-            remote_images: true,
+            raw_live_preview: false,
             width: WidthMode::default(),
+            mode: EditorMode::default(),
         }
     }
 }

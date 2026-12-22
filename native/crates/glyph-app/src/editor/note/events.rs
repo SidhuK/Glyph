@@ -13,10 +13,12 @@ use crate::{
         EditorMode,
         present::{GlyphPresenter, Metrics, editor_style},
         session::{NoteSession, SessionEvent},
+        settings::ActiveSettings,
         text::{
             markdown::{self, MarkdownKind},
             raw_lines,
         },
+        widgets::NoteWidgets,
     },
     t,
     theme::{ActiveTheme as _, Theme},
@@ -83,9 +85,8 @@ impl NoteEditor {
             SessionEvent::SaveFailed(error) => {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }
-            SessionEvent::Conflict(_)
-            | SessionEvent::FrontMatterChanged
-            | SessionEvent::LinksChanged => {}
+            SessionEvent::LinksChanged => self.check_links(true, cx),
+            SessionEvent::Conflict(_) | SessionEvent::FrontMatterChanged => {}
         }
         cx.notify();
     }
@@ -104,6 +105,11 @@ impl NoteEditor {
             }
         }
         self.apply_mode(window, cx);
+        if rebuilt {
+            self.restore_folded_branches(window, cx);
+        }
+        self.check_links(rebuilt, cx);
+        self.arrived(window, cx);
         cx.emit(NoteEvent::ModeChanged(mode));
     }
 
@@ -115,6 +121,7 @@ impl NoteEditor {
         let theme = cx.theme().clone();
         let metrics = self.metrics(&theme, window);
         let presenter = Rc::new(GlyphPresenter::new(theme.clone(), metrics.clone()));
+        presenter.set_widgets(Rc::new(NoteWidgets::new(cx.weak_entity())));
         let guard = self.session.downgrade();
         let placeholder = self.options.placeholder.clone();
         let placeholder = placeholder.unwrap_or_else(|| t!("editor:note.placeholder"));
@@ -143,8 +150,10 @@ impl NoteEditor {
                 })
         });
         if !raw {
+            let pictures = self.picture_loader(cx);
             view.update(cx, |view, cx| {
-                view.set_presenter(Some(presenter.clone()), cx)
+                view.set_presenter(Some(presenter.clone()), cx);
+                view.set_image_loader(Some(pictures), cx);
             });
         }
         self.presenter = (!raw).then_some(presenter);
@@ -158,11 +167,12 @@ impl NoteEditor {
             self.settings,
             self.mode,
             window.viewport_size().width,
+            window.text_system(),
         )
     }
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.settings = super::ActiveSettings::get(cx);
+        self.settings = ActiveSettings::get(cx);
         self.apply_look(window, cx);
         cx.notify();
     }
@@ -212,6 +222,7 @@ impl NoteEditor {
             view.replace_doc(doc, cx);
             Self::restore(view, &place, cx);
         });
+        self.check_links(true, cx);
     }
 
     fn place(view: &EditorView) -> Place {
@@ -247,6 +258,8 @@ impl NoteEditor {
             let doc: Node = view.read(cx).committed_document().clone();
             self.session
                 .update(cx, |session, cx| session.edited(doc, cx));
+            self.check_links(false, cx);
+            self.keep_folded_branches(window, cx);
         }
         let rejected = view.update(cx, |view, _| view.take_edit_error());
         if let Some(rejection) = rejected

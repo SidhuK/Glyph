@@ -351,5 +351,15 @@
 		"placeholder": "Comece a escrever ou pressione / para ver os comandos",
 		"saveFailed": "Não foi possível salvar a nota",
 		"editRefused": "Esta edição não pode ser salva aqui"
+	},
+	"headingCollapse": {
+		"collapse": "Recolher seção",
+		"expand": "Expandir seção"
+	},
+	"inlineToc": {
+		"empty": "Nenhum título",
+		"remove": "Remover sumário",
+		"confirm": "Remover este sumário da nota?",
+		"confirmAction": "Remover"
 	}
 }

@@ -438,5 +438,15 @@
 		"placeholder": "Start writing or press / for commands",
 		"saveFailed": "Could not save the note",
 		"editRefused": "This edit can't be saved here"
+	},
+	"headingCollapse": {
+		"collapse": "Collapse section",
+		"expand": "Expand section"
+	},
+	"inlineToc": {
+		"empty": "No headings",
+		"remove": "Remove table of contents",
+		"confirm": "Remove this table of contents from the note?",
+		"confirmAction": "Remove"
 	}
 }

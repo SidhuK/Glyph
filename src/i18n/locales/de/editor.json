@@ -342,5 +342,15 @@
 		"placeholder": "Schreibe los oder drücke / für Befehle",
 		"saveFailed": "Notiz konnte nicht gespeichert werden",
 		"editRefused": "Diese Änderung kann hier nicht gespeichert werden"
+	},
+	"headingCollapse": {
+		"collapse": "Abschnitt einklappen",
+		"expand": "Abschnitt ausklappen"
+	},
+	"inlineToc": {
+		"empty": "Keine Überschriften",
+		"remove": "Inhaltsverzeichnis entfernen",
+		"confirm": "Dieses Inhaltsverzeichnis aus der Notiz entfernen?",
+		"confirmAction": "Entfernen"
 	}
 }

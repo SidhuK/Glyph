@@ -28,9 +28,13 @@ markraft-core.workspace = true
 markraft-commonmark.workspace = true
 markraft-gpui.workspace = true
 anyhow = "1"
+base64 = "0.22"
 chrono = "0.4"
 futures = "0.3"
+percent-encoding = "2"
 regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+url = "2"
 markraft-syntax.workspace = true
 markraft-vim.workspace = true
 serde = { version = "1", features = ["derive"] }

@@ -8,7 +8,7 @@
 use crate::EditorView;
 use crate::surface::LayoutLine;
 use gpui::{
-    AnyElement, App, Bounds, Entity, FontWeight, Hsla, PaintQuad, Pixels, SharedString, Window, px,
+    AnyElement, App, Bounds, Entity, FontFeatures, FontWeight, Hsla, PaintQuad, Pixels, SharedString, Window, px,
 };
 use markraft_core::Node;
 use markraft_core::commands::ColumnAlignment;
@@ -59,6 +59,8 @@ pub struct Label {
     pub size: Pixels,
     /// Its weight.
     pub weight: FontWeight,
+    /// Its font features.
+    pub features: FontFeatures,
     /// Its color.
     pub color: Hsla,
     /// Where it starts, or ends when `ends` is set, from the column's left.

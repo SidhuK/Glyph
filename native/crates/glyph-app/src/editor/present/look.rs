@@ -1,4 +1,4 @@
-use gpui::{Hsla, px, size, transparent_black};
+use gpui::{FontFeatures, Hsla, px, size, transparent_black};
 use markraft_gpui::EditorStyle;
 use markraft_syntax::Tone;
 
@@ -7,6 +7,8 @@ use crate::theme::{
     CodeColors, HighlightColor, TextColor, Theme,
     color::{fade, mix},
 };
+
+const MATH_SCALE: f32 = 1.21;
 
 pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
     let colors = &theme.colors;
@@ -39,6 +41,9 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
         popup_selected: colors.bg_hover,
         popup_hover: colors.bg_hover,
         code_font: theme.fonts.mono.clone(),
+        code_features: FontFeatures::disable_ligatures(),
+        math_scale: MATH_SCALE,
+        math_display: false,
         heading_font: theme.fonts.heading.clone(),
         inline_code_scale: 0.9,
         caret: colors.interactive_accent,
@@ -51,7 +56,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
             .iter()
             .map(|color| (color.id().into(), color.resolve(theme)))
             .collect(),
-        cell_padding: size(px(10.), px(8.)),
+        cell_padding: size(px(10.5), px(8.5)),
         fill_tables: true,
         ..EditorStyle::default()
     }

@@ -163,6 +163,19 @@ impl Shaping {
         self.changed();
     }
 
+    pub(crate) fn set_image_loader(&mut self, loader: Option<crate::AssetLoader>) {
+        self.images.set_hosted(loader.is_some());
+        self.set_asset_loader(loader);
+    }
+
+    pub(crate) fn retry_images(&mut self) -> bool {
+        let failed = self.images.retry_failed();
+        if failed {
+            self.lines.get_mut().forget_pictures();
+        }
+        failed
+    }
+
     /// Keep a remote image the background fetch delivered, and say whether
     /// the lines drawing pictures have to be laid out again.
     pub(crate) fn finish_remote_image(

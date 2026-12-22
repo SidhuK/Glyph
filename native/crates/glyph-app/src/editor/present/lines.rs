@@ -1,4 +1,6 @@
-use gpui::{FontWeight, Hsla, Pixels, SharedString, px};
+use std::sync::Arc;
+
+use gpui::{FontFeatures, FontWeight, Hsla, Pixels, SharedString, px};
 use markraft_core::{
     kind::DocTypes,
     projection::{Line, Projection},
@@ -6,11 +8,11 @@ use markraft_core::{
 use markraft_gpui::{Label, LineLook, TextLook};
 
 use super::{
-    blocks::{BlockKind, CalloutKind, text_attr},
+    blocks::{BlockKind, CalloutKind, TASK_NUMBER_WIDTH, text_attr},
     boxes::{callout_accent, item_level},
-    flow::{FlowLine, Tint},
+    flow::{FlowLine, Level, Tint},
     html::HtmlBlock,
-    metrics::{Metrics, RAIL_GAP, leading},
+    metrics::{FOOTNOTE_SCALE, Metrics, RAIL_GAP, leading},
 };
 use crate::{
     editor::languages::language_label,
@@ -118,6 +120,7 @@ impl LineRules<'_> {
             family: self.theme.fonts.ui.clone(),
             size: self.theme.scale.text.xs,
             weight: FontWeight::NORMAL,
+            features: FontFeatures::default(),
             color,
             x,
             ends: false,
@@ -152,7 +155,7 @@ impl LineRules<'_> {
             "" => capitalized(text_attr(ancestor, "callout")),
             title => title.to_owned(),
         };
-        let top = level.top.unwrap_or_default() + px(12.);
+        let top = level.top.unwrap_or_default() + px(13.);
         Label {
             family: self.metrics.font.clone(),
             size: level.size,
@@ -184,6 +187,18 @@ impl LineRules<'_> {
             .and_then(|list| list.attrs.get("start")?.as_int())
             .unwrap_or(1);
         let number = start + item.index as i64;
+        if let BlockKind::Task(_) = item.kind {
+            return Some(Label {
+                family: self.metrics.font.clone(),
+                size: item.size,
+                ends: true,
+                ..self.label(
+                    format!("{number}."),
+                    self.theme.colors.text_secondary,
+                    item.left + item.size * TASK_NUMBER_WIDTH,
+                )
+            });
+        }
         let text = if nesting == 2 {
             format!("{}.", letters(number))
         } else {
@@ -193,7 +208,8 @@ impl LineRules<'_> {
             family: self.metrics.font.clone(),
             size: item.size,
             ends: true,
-            ..self.label(text, self.ink(flow.tint), item.left - item.size * 0.3)
+            features: tabular(),
+            ..self.label(text, self.ink(flow.tint), item.text_left - item.size * 0.53)
         })
     }
 
@@ -224,36 +240,44 @@ impl LineRules<'_> {
                 ..self.label(name, self.theme.colors.text_tertiary, own.left + px(15.))
             }));
         }
-        if own.kind == BlockKind::Paragraph {
-            labels.extend(self.footnote_label(line, flow));
-        }
+        labels.extend(self.footnote_labels(line, flow));
         labels
     }
 
-    fn footnote_label(&self, line: &Line, flow: &FlowLine) -> Option<Label> {
-        if !self.types.starts_footnote(line) {
+    fn footnote(&self, line: &Line, flow: &FlowLine) -> Option<(String, Level)> {
+        let own = flow.own();
+        if own.kind != BlockKind::Paragraph || !self.types.starts_footnote(line) {
             return None;
         }
         let definition = self.types.footnote_of(line)?;
-        let level = flow
-            .levels
-            .iter()
-            .rev()
+        let levels = flow.levels.iter().rev();
+        let level = levels
+            .copied()
             .find(|level| level.kind == BlockKind::Footnote)?;
-        Some(Label {
+        Some((format!("[^{}]", text_attr(definition, "label")), level))
+    }
+
+    fn footnote_labels(&self, line: &Line, flow: &FlowLine) -> Vec<Label> {
+        let Some((mark, level)) = self.footnote(line, flow) else {
+            return Vec::new();
+        };
+        let width = self.metrics.footnotes.mark(&mark, level.size);
+        let height = flow.own().line_height;
+        let body = Label {
             family: self.metrics.font.clone(),
-            size: level.size * 0.75,
+            size: level.size,
+            ..self.label(":", self.ink(flow.tint), level.left + width)
+        };
+        let raised = Label {
+            size: level.size * FOOTNOTE_SCALE,
             weight: FontWeight::SEMIBOLD,
-            ..self.label(
-                format!("[^{}]:", text_attr(definition, "label")),
-                mix(
-                    self.theme.colors.interactive_accent,
-                    70.,
-                    self.theme.colors.text_tertiary,
-                ),
-                level.left,
-            )
-        })
+            color: self.theme.colors.interactive_accent,
+            x: level.left + px(1.),
+            row: Some((flow.above - level.size * 0.33, height)),
+            text: mark.into(),
+            ..body.clone()
+        };
+        vec![raised, body]
     }
 
     pub fn look(&self, index: usize, flow: &FlowLine, replaced: Option<Pixels>) -> LineLook {
@@ -261,9 +285,12 @@ impl LineRules<'_> {
             return LineLook::default();
         };
         let own = flow.own();
+        let footnote = self.footnote(line, flow).map_or(px(0.), |(mark, level)| {
+            self.metrics.footnotes.whole(&mark, level.size)
+        });
         LineLook {
             hidden: false,
-            indent: own.text_left,
+            indent: own.text_left + footnote,
             inset_right: flow.inset_right,
             above: flow.above,
             below: flow.below,
@@ -277,6 +304,10 @@ impl LineRules<'_> {
 
 pub fn replaces(block: &HtmlBlock) -> bool {
     !matches!(block, HtmlBlock::Comment | HtmlBlock::Other)
+}
+
+fn tabular() -> FontFeatures {
+    FontFeatures(Arc::new(vec![("tnum".into(), 1)]))
 }
 
 fn capitalized(kind: &str) -> String {

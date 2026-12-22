@@ -82,6 +82,9 @@ fn frames(path: &Path, next: Option<&Path>, metrics: &Metrics) -> (Vec<Frame>, T
             }
         }
         let mut layout = kind.layout(metrics, size);
+        if let Some(list) = parent.filter(|_| kind.is_item()) {
+            layout.pad_left = kind.item_inset(list, metrics, size);
+        }
         if in_task && step.index > 0 {
             layout.margin_top = TASK_CHILD_GAP;
         }
@@ -89,7 +92,8 @@ fn frames(path: &Path, next: Option<&Path>, metrics: &Metrics) -> (Vec<Frame>, T
         let last_child = shared < depth
             || next.is_none()
             || sibling.is_some_and(|step| step.kind == BlockKind::DetailsEnd);
-        if kind == BlockKind::Paragraph && (last_child || in_task) {
+        let ends = matches!(kind, BlockKind::Paragraph | BlockKind::Summary) && last_child;
+        if ends || kind == BlockKind::Paragraph && in_task {
             layout.margin_bottom = px(0.);
         }
         if metrics.settings.collapsible_lists {

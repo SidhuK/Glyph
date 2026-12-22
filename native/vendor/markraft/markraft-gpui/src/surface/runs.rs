@@ -61,7 +61,7 @@ pub(super) fn text_runs(
             face.weight = line_weight.unwrap_or(FontWeight::BOLD);
         }
         if raw {
-            face = font(style.code_font.clone());
+            face = style.code_face();
         }
         return Runs {
             runs: vec![TextRun {
@@ -100,7 +100,7 @@ pub(super) fn text_runs(
         let footnote = has(types.footnote_reference, marks);
         let is_link = has(types.link, marks) || footnote;
         let mut face = if is_code {
-            font(style.code_font.clone())
+            style.code_face()
         } else if heading.is_some() {
             font(family(&style.heading_font))
         } else {
@@ -114,7 +114,11 @@ pub(super) fn text_runs(
         }
         if let Some((text, _)) = own {
             if let Some(family) = &text.family {
-                face.family = family.clone();
+                face = if *family == style.code_font {
+                    style.code_face()
+                } else {
+                    font(family.clone())
+                };
             }
             if let Some(weight) = text.weight {
                 face.weight = weight;
@@ -142,7 +146,7 @@ pub(super) fn text_runs(
         let placeholder = widening.and_then(|widening| widening.shape);
         let source_atom = placeholder == Some(AtomShape::Source);
         if source_atom {
-            face = font(style.code_font.clone());
+            face = style.code_face();
         }
         let widened = placeholder == Some(AtomShape::Pill);
         if widened && is_math {
@@ -219,7 +223,10 @@ pub(super) fn text_runs(
                     && (has(types.underline, marks) || has(types.link, marks)))
                 .then_some(UnderlineStyle {
                     thickness: px(1.),
-                    color: Some(style.link_underline.unwrap_or(ink)),
+                    color: Some(match style.link_underline {
+                        Some(quiet) if has(types.link, marks) => quiet,
+                        _ => ink,
+                    }),
                     wavy: false,
                 })),
             strikethrough: own
@@ -368,7 +375,7 @@ pub(super) fn highlight_runs(
         if index > 0 {
             runs.push(TextRun {
                 len: 1,
-                font: font(style.code_font.clone()),
+                font: style.code_face(),
                 color: gpui::transparent_black(),
                 background_color: None,
                 underline: None,
@@ -376,7 +383,7 @@ pub(super) fn highlight_runs(
             });
         }
         for span in row {
-            let mut face = font(style.code_font.clone());
+            let mut face = style.code_face();
             if span.tone.italic() {
                 face.style = FontStyle::Italic;
             }

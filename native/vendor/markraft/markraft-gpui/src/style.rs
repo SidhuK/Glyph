@@ -100,6 +100,12 @@ pub struct EditorStyle {
     pub popup_hover: Hsla,
     /// The font family of code and of source shown as text.
     pub code_font: SharedString,
+    /// The OpenType features of `code_font`.
+    pub code_features: gpui::FontFeatures,
+    /// How large formulas are, as a share of the text around them.
+    pub math_scale: f32,
+    /// Whether a formula on a line of its own is set in display style.
+    pub math_display: bool,
     /// The font family of headings.
     pub heading_font: SharedString,
     /// How large inline code is, as a share of the text around it.
@@ -170,6 +176,9 @@ impl Default for EditorStyle {
             popup_selected: rgb(0xedece7).into(),
             popup_hover: rgb(0xf4f3ef).into(),
             code_font: CODE_FONT_FAMILY.into(),
+            code_features: gpui::FontFeatures::default(),
+            math_scale: 1.,
+            math_display: true,
             heading_font: DEFAULT_FONT_FAMILY.into(),
             inline_code_scale: INLINE_CODE_SCALE,
             caret: rgb(0x74766e).into(),
@@ -183,6 +192,14 @@ impl Default for EditorStyle {
 }
 
 impl EditorStyle {
+    /// The face of code and of source shown as text.
+    pub fn code_face(&self) -> gpui::Font {
+        gpui::Font {
+            features: self.code_features.clone(),
+            ..gpui::font(self.code_font.clone())
+        }
+    }
+
     /// Compact, fixed-scale typography for a small floating note.
     pub fn notes() -> Self {
         Self {
@@ -244,6 +261,9 @@ impl EditorStyle {
             popup_selected: rgb(0xe2e2e2).into(),
             popup_hover: rgb(0xededed).into(),
             code_font: CODE_FONT_FAMILY.into(),
+            code_features: gpui::FontFeatures::default(),
+            math_scale: 1.,
+            math_display: true,
             heading_font: DEFAULT_FONT_FAMILY.into(),
             inline_code_scale: INLINE_CODE_SCALE,
             caret: rgb(0x1f63d6).into(),

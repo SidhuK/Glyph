@@ -355,5 +355,15 @@
 		"placeholder": "입력을 시작하거나 /를 눌러 명령 보기",
 		"saveFailed": "노트를 저장할 수 없습니다",
 		"editRefused": "여기에서는 이 편집을 저장할 수 없습니다"
+	},
+	"headingCollapse": {
+		"collapse": "섹션 접기",
+		"expand": "섹션 펼치기"
+	},
+	"inlineToc": {
+		"empty": "제목 없음",
+		"remove": "목차 제거",
+		"confirm": "이 목차를 노트에서 제거할까요?",
+		"confirmAction": "제거"
 	}
 }

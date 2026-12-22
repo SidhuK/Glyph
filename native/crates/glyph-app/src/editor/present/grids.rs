@@ -99,17 +99,3 @@ pub fn embed_panel(bounds: Bounds<Pixels>, theme: &Theme) -> PaintQuad {
         BorderStyle::Solid,
     )
 }
-
-pub fn math_panel(
-    line: &PlacedLine,
-    column: Bounds<Pixels>,
-    left: Pixels,
-    right: Pixels,
-    theme: &Theme,
-) -> PaintQuad {
-    let bounds = Bounds::from_corners(
-        point(column.left() + left, line.text.top() - px(12.)),
-        point(column.right() - right, line.text.bottom() + px(12.)),
-    );
-    fill(bounds, fade(quote_fill(theme), 48.)).corner_radii(theme.radius.md)
-}

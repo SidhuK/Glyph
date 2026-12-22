@@ -1,11 +1,11 @@
-use futures::{StreamExt as _, channel::mpsc::UnboundedReceiver};
+use futures::StreamExt as _;
 use gpui::{AppContext as _, Context, Task};
 use markraft_core::Node;
 
 use super::{EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent, closing};
 use crate::editor::{
     EditorMode,
-    host::{HostEvent, StoredText},
+    host::{HostEvent, HostEvents, StoredText},
     text::{Buffer, FrontMatter},
 };
 
@@ -28,10 +28,7 @@ fn open(mode: EditorMode, text: &str) -> Result<Opened, String> {
 }
 
 impl NoteSession {
-    pub(super) fn listen(
-        mut events: UnboundedReceiver<HostEvent>,
-        cx: &mut Context<Self>,
-    ) -> Task<()> {
+    pub(super) fn listen(mut events: HostEvents, cx: &mut Context<Self>) -> Task<()> {
         cx.spawn(async move |this, cx| {
             while let Some(event) = events.next().await {
                 let handled = this.update(cx, |session, cx| match event {

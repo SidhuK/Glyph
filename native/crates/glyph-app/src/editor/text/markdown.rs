@@ -2,10 +2,10 @@ use std::sync::{Arc, LazyLock};
 
 use markraft_commonmark::{
     CommonMarkCodecs, CommonMarkSpelling, FormatCommand, Formatter, HouseStyleHandle,
-    commonmark_doc_type_names, commonmark_extensions, commonmark_schema,
+    SourceDocument, commonmark_doc_type_names, commonmark_extensions, commonmark_schema,
 };
 use markraft_core::{
-    Attrs, Extension, MarkTypeId, Schema,
+    Attrs, Extension, MarkTypeId, Node, Schema,
     commands::Command,
     kind::{
         CalloutAttrs, Codecs, DocTypes, DocumentKind, Formatting, ReadingReplacementPolicy,
@@ -36,6 +36,12 @@ pub fn extensions() -> Extension {
 
 pub fn codecs() -> CommonMarkCodecs {
     CommonMarkCodecs::new(schema().clone(), HouseStyleHandle::default())
+}
+
+pub fn parse(text: &str) -> Result<Node, String> {
+    SourceDocument::parse_body(schema(), text)
+        .map(|source| source.document().clone())
+        .map_err(|error| error.to_string())
 }
 
 #[derive(Default)]

@@ -1,4 +1,6 @@
-use gpui::{FontWeight, Hsla, Pixels, SharedString, px};
+use std::sync::Arc;
+
+use gpui::{FontWeight, Hsla, Pixels, SharedString, TextSystem, font, px};
 
 use crate::{
     editor::{
@@ -46,8 +48,54 @@ pub struct Metrics {
     pub toggle_rail: Pixels,
     pub level_rail: Pixels,
     pub narrow: bool,
+    pub footnotes: FootnoteWidths,
     pub mode: EditorMode,
     pub settings: EditorSettings,
+}
+
+const FIRST_LETTER: u32 = 32;
+const LETTERS: u32 = 95;
+const WIDEST_LETTER: f32 = 1.;
+pub const FOOTNOTE_SCALE: f32 = 0.75;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct FootnoteWidths {
+    letters: Arc<[f32]>,
+    separator: f32,
+}
+
+impl FootnoteWidths {
+    fn new(family: SharedString, text: &TextSystem) -> Self {
+        let body = font(family);
+        let mut mark = body.clone();
+        mark.weight = FontWeight::SEMIBOLD;
+        let width = |id, letter| {
+            text.advance(id, px(1.), letter)
+                .map_or(WIDEST_LETTER, |size| f32::from(size.width))
+        };
+        let (body, mark) = (text.resolve_font(&body), text.resolve_font(&mark));
+        let known = (FIRST_LETTER..FIRST_LETTER + LETTERS).filter_map(char::from_u32);
+        Self {
+            letters: known.map(|letter| width(mark, letter)).collect(),
+            separator: width(body, ':') + width(body, ' '),
+        }
+    }
+
+    pub fn mark(&self, label: &str, size: Pixels) -> Pixels {
+        let ems: f32 = label
+            .chars()
+            .map(|letter| {
+                let slot = u32::from(letter).checked_sub(FIRST_LETTER);
+                let known = slot.and_then(|slot| self.letters.get(slot as usize));
+                known.copied().unwrap_or(WIDEST_LETTER)
+            })
+            .sum();
+        size * FOOTNOTE_SCALE * ems + px(2.)
+    }
+
+    pub fn whole(&self, label: &str, size: Pixels) -> Pixels {
+        self.mark(label, size) + size * self.separator
+    }
 }
 
 fn within(low: f32, value: Pixels, high: f32) -> Pixels {
@@ -64,6 +112,7 @@ impl Metrics {
         settings: EditorSettings,
         mode: EditorMode,
         window_width: Pixels,
+        text: &TextSystem,
     ) -> Self {
         let size = theme.fonts.editor_size;
         let narrow = window_width <= NARROW_WINDOW;
@@ -122,6 +171,7 @@ impl Metrics {
             toggle_rail,
             level_rail,
             narrow,
+            footnotes: FootnoteWidths::new(theme.fonts.editor.clone(), text),
             mode,
             settings,
         }

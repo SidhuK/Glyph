@@ -3,6 +3,10 @@ use markraft_core::{AttrValue, NodeTypeId, kind::DocTypes, projection::Ancestor}
 
 use super::metrics::Metrics;
 
+const NUMBER_INSET: Pixels = px(22.);
+const BULLET_INSET: f32 = 1.05;
+pub const TASK_GAP: f32 = 0.55;
+pub const TASK_NUMBER_WIDTH: f32 = 1.2;
 const DETAILS_INSET: Pixels = px(17.);
 pub const TOGGLE_SCALE: f32 = 0.8;
 
@@ -56,6 +60,8 @@ pub enum BlockKind {
     Cell,
     Comment,
     Toc,
+    Embed,
+    Math,
     Details,
     Summary,
     DetailsEnd,
@@ -140,6 +146,10 @@ impl BlockKind {
         )
     }
 
+    pub fn is_verbatim(self) -> bool {
+        matches!(self, Self::Code | Self::Html) || self.is_markup()
+    }
+
     pub fn is_item(self) -> bool {
         matches!(self, Self::Item | Self::Task(_))
     }
@@ -169,28 +179,21 @@ impl BlockKind {
                 margin_bottom: metrics.heading_below,
                 ..plain
             },
-            Self::Quote => padded(px(9.), px(12.)),
-            Self::Callout(_) => padded(px(12.), px(12.)),
+            Self::Quote => padded(px(10.), px(13.)),
+            Self::Callout(_) => padded(px(13.), px(13.)),
             Self::Code | Self::Html => BlockBox {
-                pad_top: px(24.),
-                pad_bottom: px(16.),
-                pad_left: px(16.),
-                pad_right: px(16.),
+                pad_top: px(25.),
+                pad_bottom: px(17.),
+                pad_left: px(17.),
+                pad_right: px(17.),
                 isolates: true,
                 ..plain
             },
-            Self::Bullets => BlockBox {
+            Self::Bullets | Self::Numbers => BlockBox {
                 margin_bottom: px(12.),
-                pad_left: size * 1.05,
-                ..plain
-            },
-            Self::Numbers => BlockBox {
-                margin_bottom: px(12.),
-                pad_left: px(20.),
                 ..plain
             },
             Self::Task(_) => BlockBox {
-                pad_left: metrics.size + size * 0.55,
                 isolates: true,
                 ..plain
             },
@@ -206,7 +209,7 @@ impl BlockKind {
             },
             Self::Details | Self::WholeDetails => BlockBox {
                 pad_left: DETAILS_INSET + metrics.size * TOGGLE_SCALE,
-                ..padded(px(10.), px(13.))
+                ..padded(px(12.), px(13.))
             },
             Self::Summary => BlockBox {
                 margin_bottom: px(8.),
@@ -218,12 +221,40 @@ impl BlockKind {
                 isolates: true,
                 ..plain
             },
-            Self::Footnote | Self::Comment => BlockBox {
+            Self::Embed => BlockBox {
+                margin_bottom: px(16.),
+                pad_top: px(8.),
+                pad_bottom: px(8.),
+                isolates: true,
+                ..plain
+            },
+            Self::Footnote => BlockBox {
                 margin_bottom: px(16.),
                 ..plain
             },
-            Self::DetailsEnd => plain,
+            Self::Math => BlockBox {
+                margin_top: px(16.),
+                margin_bottom: px(16.),
+                pad_top: px(12.),
+                pad_bottom: px(12.),
+                pad_left: px(16.),
+                pad_right: px(16.),
+                isolates: true,
+            },
+            Self::DetailsEnd | Self::Comment => plain,
             Self::Item | Self::Row | Self::Cell => plain,
+        }
+    }
+
+    pub fn item_inset(self, list: Self, metrics: &Metrics, size: Pixels) -> Pixels {
+        match (self, list) {
+            (Self::Item, Self::Numbers) => NUMBER_INSET,
+            (Self::Item, _) => size * BULLET_INSET,
+            (Self::Task(_), Self::Numbers) => {
+                metrics.size + size * (TASK_GAP * 2. + TASK_NUMBER_WIDTH)
+            }
+            (Self::Task(_), _) => metrics.size + size * TASK_GAP,
+            _ => px(0.),
         }
     }
 

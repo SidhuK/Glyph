@@ -1,21 +1,29 @@
 mod events;
+mod folds;
+mod opening;
+mod pointer;
 mod render;
 mod surface;
+mod target;
+mod upkeep;
 
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global, SharedString,
-    Subscription, Window,
+    AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString,
+    Subscription, Task, Window,
 };
 use markraft_gpui::EditorView;
 
 use super::{
     EditorMode, EditorSettings, SharedHost, present::GlyphPresenter, session::NoteSession,
+    settings::ActiveSettings,
 };
 
+use pointer::Press;
 use render::LookKey;
 pub use surface::Surface;
+use upkeep::Mentions;
 
 #[derive(Clone, Debug)]
 pub struct EditorOptions {
@@ -41,6 +49,7 @@ pub enum NoteEvent {
     ModeChanged(EditorMode),
     Saved,
     OpenNote(SharedString),
+    Search(SharedString),
 }
 
 pub struct NoteEditor {
@@ -53,6 +62,11 @@ pub struct NoteEditor {
     focus: FocusHandle,
     focus_on_open: bool,
     look: Option<LookKey>,
+    scrolling: Option<Task<()>>,
+    press: Option<Press>,
+    link_check: Option<Task<()>>,
+    mentioned: Option<Mentions>,
+    kept_branches: Vec<String>,
     view_events: Option<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -94,6 +108,11 @@ impl NoteEditor {
             focus: cx.focus_handle(),
             focus_on_open: false,
             look: None,
+            scrolling: None,
+            press: None,
+            link_check: None,
+            mentioned: None,
+            kept_branches: Vec::new(),
             view_events: None,
             _subscriptions: subscriptions,
         }
@@ -111,6 +130,13 @@ impl NoteEditor {
         self.view.as_ref()
     }
 
+    pub fn refresh_presentation(&mut self, cx: &mut Context<Self>) {
+        if let (Some(presenter), Some(view)) = (&self.presenter, &self.view) {
+            presenter.touch();
+            view.update(cx, |view, cx| view.refresh_presentation(cx));
+        }
+    }
+
     pub fn focus_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match &self.view {
             Some(view) => {
@@ -119,22 +145,5 @@ impl NoteEditor {
             }
             None => self.focus_on_open = true,
         }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-pub struct ActiveSettings(EditorSettings);
-
-impl Global for ActiveSettings {}
-
-impl ActiveSettings {
-    pub fn get(cx: &gpui::App) -> EditorSettings {
-        cx.try_global::<Self>().copied().unwrap_or_default().0
-    }
-
-    pub fn update(cx: &mut gpui::App, change: impl FnOnce(&mut EditorSettings)) {
-        let mut settings = Self::get(cx);
-        change(&mut settings);
-        cx.set_global(Self(settings));
     }
 }

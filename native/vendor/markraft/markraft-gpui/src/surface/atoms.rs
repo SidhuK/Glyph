@@ -409,8 +409,8 @@ pub(super) fn display_text_mode(
                 .and_then(|maths| {
                     maths.get(&crate::math::MathRequest::new(
                         source,
-                        span.display,
-                        font_size.into(),
+                        span.display && input.style.math_display,
+                        (font_size * input.style.math_scale).into(),
                         input.scale_factor,
                         if equation.is_some_and(|equation| equation.target.is_some()) {
                             input.style.link
@@ -440,7 +440,7 @@ pub(super) fn display_text_mode(
                         maths.get(&crate::math::MathRequest::new(
                             tag,
                             false,
-                            font_size.into(),
+                            (font_size * input.style.math_scale).into(),
                             input.scale_factor,
                             input.style.text,
                         ))
@@ -1149,7 +1149,7 @@ pub(super) fn atom_of(
     // link colour, which is what says it can be followed.
     let (face, size) = match shape {
         AtomShape::Pill => (font(UI_FONT), font_size * PILL_SCALE),
-        AtomShape::Source => (font(input.style.code_font.clone()), font_size),
+        AtomShape::Source => (input.style.code_face(), font_size),
         // A wiki link's label and source shown as text are the row's own text,
         // so they are measured in the face the row sets them in.
         AtomShape::Link | AtomShape::Text | AtomShape::Break => {

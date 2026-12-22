@@ -388,7 +388,7 @@ pub(super) fn shape_line(
             .unwrap_or_else(|| input.messages.text(crate::EditorMessage::PlainText));
         shape_source_label(
             &language,
-            font(style.code_font.clone()),
+            style.code_face(),
             font_size - px(1.),
             style.muted_text,
             text_system,

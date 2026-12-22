@@ -1,9 +1,12 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+use futures::{
+    StreamExt as _,
+    channel::mpsc::{UnboundedSender, unbounded},
+};
 use gpui::SharedString;
 
-use super::{DocumentHost, HostEvent, HostResult, StoredText, Version, WriteOutcome};
+use super::{DocumentHost, HostEvent, HostEvents, HostResult, StoredText, Version, WriteOutcome};
 
 struct Disk {
     text: String,
@@ -93,9 +96,9 @@ impl DocumentHost for MemoryHost {
         Ok("note (unsaved edits).md".into())
     }
 
-    fn events(&self) -> Option<UnboundedReceiver<HostEvent>> {
+    fn events(&self) -> Option<HostEvents> {
         let (sender, receiver) = unbounded();
         self.disk().watchers.push(sender);
-        Some(receiver)
+        Some(receiver.boxed())
     }
 }

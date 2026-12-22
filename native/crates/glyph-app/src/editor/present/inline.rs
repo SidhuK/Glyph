@@ -215,7 +215,8 @@ impl InlineRules<'_> {
                 return None;
             }
             let alias = attr(node, "alias");
-            let label = if alias.is_empty() { target } else { alias };
+            let name = link_name(target);
+            let label = if alias.is_empty() { &name } else { alias };
             return Some(self.wiki_link(label, size, resolved(target)));
         }
         if ty == self.types.raw_inline {
@@ -254,6 +255,22 @@ impl InlineRules<'_> {
             color: Some(self.theme.colors.text_tertiary),
             ..Chip::default()
         }
+    }
+}
+
+pub fn link_name(target: &str) -> String {
+    let (path, anchor) = match target.find('#') {
+        Some(at) => target.split_at(at),
+        None => (target, ""),
+    };
+    let name = path.rsplit('/').next().unwrap_or_default();
+    let stem = name.len().checked_sub(3).filter(|at| {
+        name.get(*at..)
+            .is_some_and(|end| end.eq_ignore_ascii_case(".md"))
+    });
+    match stem.map_or(name, |at| &name[..at]) {
+        "" => target.to_owned(),
+        name => format!("{name}{anchor}"),
     }
 }
 

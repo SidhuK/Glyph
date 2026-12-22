@@ -2395,6 +2395,7 @@ name = "glyph-app"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "futures",
  "glyph-core",
@@ -2408,11 +2409,14 @@ dependencies = [
  "markraft-gpui",
  "markraft-syntax",
  "markraft-vim",
+ "percent-encoding",
  "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "sys-locale",
  "tracing",
+ "url",
 ]
 
 [[package]]

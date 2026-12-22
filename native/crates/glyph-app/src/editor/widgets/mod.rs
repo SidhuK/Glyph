@@ -1,0 +1,91 @@
+mod button;
+mod callouts;
+mod contents;
+mod details;
+mod disclosures;
+mod embeds;
+mod excerpts;
+mod tasks;
+
+use gpui::{App, Bounds, Entity, Pixels, WeakEntity, Window};
+use markraft_core::TransactionSpec;
+use markraft_gpui::{EditorView, PlacedLine, Widget};
+
+use super::{
+    note::NoteEditor,
+    present::{BlockKind, Facts, WidgetSource},
+};
+
+pub use button::OverlayButton;
+use excerpts::Excerpts;
+
+pub struct NoteWidgets {
+    note: WeakEntity<NoteEditor>,
+    excerpts: Excerpts,
+}
+
+pub struct Frame<'a> {
+    pub facts: &'a Facts,
+    pub lines: &'a [PlacedLine],
+    pub column: Bounds<Pixels>,
+    pub view: &'a Entity<EditorView>,
+    pub note: &'a Entity<NoteEditor>,
+}
+
+impl NoteWidgets {
+    pub fn new(note: WeakEntity<NoteEditor>) -> Self {
+        Self {
+            note,
+            excerpts: Excerpts::default(),
+        }
+    }
+}
+
+impl WidgetSource for NoteWidgets {
+    fn replaced_height(&self, facts: &Facts, index: usize) -> Option<Pixels> {
+        match facts.flow(index)?.own().kind {
+            BlockKind::Toc => Some(contents::height(facts)),
+            BlockKind::Embed => embeds::height(facts, index, &self.excerpts),
+            BlockKind::WholeDetails => details::height(facts, index, &self.excerpts),
+            _ => None,
+        }
+    }
+
+    fn widgets(
+        &self,
+        facts: &Facts,
+        lines: &[PlacedLine],
+        column: Bounds<Pixels>,
+        view: &Entity<EditorView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Widget> {
+        let Some(note) = self.note.upgrade() else {
+            return Vec::new();
+        };
+        let frame = Frame {
+            facts,
+            lines,
+            column,
+            view,
+            note: &note,
+        };
+        let mut widgets = tasks::checkboxes(&frame, cx);
+        widgets.extend(callouts::icons(&frame));
+        widgets.extend(disclosures::toggles(&frame, window, cx));
+        widgets.extend(contents::cards(&frame));
+        widgets.extend(embeds::cards(&frame, &self.excerpts, window, cx));
+        widgets.extend(details::bodies(&frame, &self.excerpts, window, cx));
+        widgets
+    }
+}
+
+pub fn apply(
+    view: &Entity<EditorView>,
+    cx: &mut App,
+    edit: impl FnOnce(&EditorView) -> Option<TransactionSpec>,
+) -> bool {
+    view.update(cx, |view, cx| {
+        edit(view).is_some_and(|spec| view.dispatch([spec], cx))
+    })
+}

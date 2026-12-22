@@ -434,5 +434,15 @@
 		"placeholder": "Zacznij pisać lub naciśnij /, aby zobaczyć polecenia",
 		"saveFailed": "Nie można zapisać notatki",
 		"editRefused": "Tej zmiany nie można tu zapisać"
+	},
+	"headingCollapse": {
+		"collapse": "Zwiń sekcję",
+		"expand": "Rozwiń sekcję"
+	},
+	"inlineToc": {
+		"empty": "Brak nagłówków",
+		"remove": "Usuń spis treści",
+		"confirm": "Usunąć ten spis treści z notatki?",
+		"confirmAction": "Usuń"
 	}
 }

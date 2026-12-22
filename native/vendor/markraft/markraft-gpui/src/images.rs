@@ -105,6 +105,8 @@ pub(crate) struct Images {
     /// Whether host-owned assets are loaded. Off, every one reads as
     /// [`ImageError::Missing`].
     assets_enabled: bool,
+    /// Whether the host loads every source, files and URLs included.
+    hosted: bool,
     remote: RefCell<HashMap<String, RemoteImage>>,
     /// Remote sources layout asked for that no fetch has been started for yet.
     requested: RefCell<Vec<String>>,
@@ -154,7 +156,31 @@ impl Images {
         Ok(markraft_media::resolve(source, self.base.as_deref(), root)?)
     }
 
+    pub(crate) fn is_hosted(&self, source: &str) -> bool {
+        self.hosted || is_asset(source)
+    }
+
+    /// Whether the host loads every source from now on. What was loaded is
+    /// dropped.
+    pub(crate) fn set_hosted(&mut self, hosted: bool) {
+        self.hosted = hosted;
+        self.cache.get_mut().clear();
+        self.remote.get_mut().clear();
+        self.requested.get_mut().clear();
+    }
+
+    /// Ask for the sources again that could not be loaded.
+    pub(crate) fn retry_failed(&mut self) -> bool {
+        let remote = self.remote.get_mut();
+        let before = remote.len();
+        remote.retain(|_, image| !matches!(image, RemoteImage::Loaded(Err(_))));
+        remote.len() != before
+    }
+
     pub(crate) fn load(&self, source: &str) -> ImageResult {
+        if self.hosted {
+            return self.load_queued(source, true, ImageError::Missing);
+        }
         if is_asset(source) {
             return self.load_queued(source, self.assets_enabled, ImageError::Missing);
         }
@@ -203,6 +229,9 @@ impl Images {
             return;
         }
         self.remote_enabled = enabled;
+        if self.hosted {
+            return;
+        }
         self.remote.get_mut().retain(|source, _| is_asset(source));
         self.requested.get_mut().retain(|source| is_asset(source));
     }
@@ -248,7 +277,7 @@ impl Images {
         let mut remote = HashSet::new();
         let mut paths = HashSet::new();
         for source in sources {
-            if is_fetchable(source) || is_asset(source) {
+            if self.hosted || is_fetchable(source) || is_asset(source) {
                 remote.insert(source);
             } else if let Ok(path) = self.resolve(source) {
                 paths.insert(path);
@@ -338,13 +367,22 @@ pub(crate) fn is_asset(source: &str) -> bool {
 
 /// Fetch `source` with `fetcher` and decode it. Runs on a background thread.
 /// A host-owned asset reference reaches its loader unchanged.
-pub(crate) fn fetch(fetcher: &crate::RemoteImageFetcher, source: &str) -> ImageResult {
-    let address = if is_asset(source) {
+pub(crate) fn fetch(
+    fetcher: &crate::RemoteImageFetcher,
+    source: &str,
+    hosted: bool,
+) -> ImageResult {
+    let address = if hosted {
         source.to_owned()
     } else {
         markraft_media::fetch_url(source)
     };
-    let bytes = fetcher(&address).map_err(|_| ImageError::RemoteFailed)?;
+    let failure = if hosted && !is_fetchable(source) {
+        ImageError::Missing
+    } else {
+        ImageError::RemoteFailed
+    };
+    let bytes = fetcher(&address).map_err(|_| failure)?;
     if bytes.len() as u64 > MAX_IMAGE_BYTES {
         return Err(ImageError::TooLarge);
     }
@@ -379,7 +417,7 @@ mod tests {
         assert!(!images.has_requests());
 
         let fetcher: crate::RemoteImageFetcher = Arc::new(|_| Ok(SVG.to_vec()));
-        let fetched = fetch(&fetcher, source);
+        let fetched = fetch(&fetcher, source, false);
         assert!(images.finish_remote(source, fetched));
         assert!(images.load(source).is_ok());
         // Once delivered, a second delivery changes nothing.
@@ -410,15 +448,15 @@ mod tests {
             seen.lock().unwrap().push(url.to_owned());
             Ok(bytes.clone())
         });
-        assert!(fetch(&fetcher, "//example.com/no-extension").is_ok());
+        assert!(fetch(&fetcher, "//example.com/no-extension", false).is_ok());
         let failing: crate::RemoteImageFetcher = Arc::new(|_| Err("offline".into()));
         assert_eq!(
-            fetch(&failing, "https://a.example/x.png"),
+            fetch(&failing, "https://a.example/x.png", false),
             Err(ImageError::RemoteFailed)
         );
         let text: crate::RemoteImageFetcher = Arc::new(|_| Ok(b"<html>no</html>".to_vec()));
         assert_eq!(
-            fetch(&text, "https://a.example/x.png"),
+            fetch(&text, "https://a.example/x.png", false),
             Err(ImageError::Unsupported)
         );
     }
@@ -566,7 +604,7 @@ mod tests {
             assert_eq!(source, "markraft-asset:one");
             Ok(b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>".to_vec())
         });
-        assert!(images.finish_remote(source, fetch(&fetcher, source)));
+        assert!(images.finish_remote(source, fetch(&fetcher, source, false)));
         assert!(images.load(source).is_ok());
         images.retain_sources([source].into_iter());
         assert!(images.load(source).is_ok());

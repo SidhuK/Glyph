@@ -447,6 +447,7 @@ pub(super) fn block_gap(
 pub(super) fn shape_label(label: &crate::Label, text_system: &WindowTextSystem) -> PlacedLabel {
     let mut face = font(label.family.clone());
     face.weight = label.weight;
+    face.features = label.features.clone();
     PlacedLabel {
         line: Rc::new(text_system.shape_line(
             label.text.clone(),

@@ -56,6 +56,11 @@ fn skin(kind: BlockKind, theme: &Theme) -> Option<Skin> {
             edge: None,
             radius: theme.radius.lg,
         }),
+        BlockKind::Math => Some(Skin {
+            fill: fade(colors.bg_secondary, 48.),
+            edge: None,
+            radius: theme.radius.md,
+        }),
         BlockKind::Details => Some(Skin {
             fill: mix(colors.bg_secondary, 68., colors.bg_primary),
             edge: Some(fade(colors.border_light, 72.)),
@@ -184,7 +189,7 @@ pub fn bullets(
                 .count();
             let side = (item.size * 0.36).round();
             let center = point(
-                column.left() + item.left - item.size * 0.9,
+                column.left() + item.text_left - item.size * 0.9,
                 line.first_row + line.line_height / 2.,
             );
             let bounds = Bounds::new(center - point(side / 2., side / 2.), size(side, side));

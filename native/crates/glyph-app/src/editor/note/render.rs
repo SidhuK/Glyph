@@ -43,10 +43,13 @@ impl Render for NoteEditor {
             .size_full()
             .min_h_0()
             .text_color(body_color)
-            .children(
-                self.view
-                    .clone()
-                    .map(|view| div().flex_1().min_h_0().child(view)),
-            )
+            .children(self.view.clone().map(|view| {
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .capture_any_mouse_down(cx.listener(Self::pressed))
+                    .capture_any_mouse_up(cx.listener(Self::released))
+                    .child(view)
+            }))
     }
 }

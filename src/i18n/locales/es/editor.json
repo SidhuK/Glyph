@@ -357,5 +357,15 @@
 		"placeholder": "Empieza a escribir o pulsa / para ver los comandos",
 		"saveFailed": "No se pudo guardar la nota",
 		"editRefused": "Este cambio no se puede guardar aquí"
+	},
+	"headingCollapse": {
+		"collapse": "Contraer sección",
+		"expand": "Expandir sección"
+	},
+	"inlineToc": {
+		"empty": "Sin encabezados",
+		"remove": "Quitar tabla de contenidos",
+		"confirm": "¿Quitar esta tabla de contenidos de la nota?",
+		"confirmAction": "Quitar"
 	}
 }
