@@ -236,6 +236,11 @@ pub(super) fn list(cx: &App) -> Option<List> {
     cx.global::<AreaRegistry>().list.clone()
 }
 
+pub(super) fn shows_list(context: &ShellContext, cx: &App) -> bool {
+    let location = context.navigation.read(cx).current();
+    list(cx).is_some_and(|list| (list.shown)(location.as_ref(), cx))
+}
+
 pub(super) fn panels(location: Option<&Location>, cx: &App) -> Vec<Panel> {
     let panels = cx.global::<AreaRegistry>().panels.iter();
     panels

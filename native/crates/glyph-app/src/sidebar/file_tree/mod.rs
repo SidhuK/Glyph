@@ -280,8 +280,8 @@ impl FileTree {
 
 impl Render for FileTree {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_rename(window, cx);
         self.rows = Rc::new(self.visible_rows(cx).unwrap_or_default());
+        self.sync_rename(window, cx);
         self.follow_target(cx);
         if !cx.has_active_drag() {
             self.target = None;

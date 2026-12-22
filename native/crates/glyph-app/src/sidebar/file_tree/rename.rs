@@ -24,10 +24,10 @@ impl FileTree {
         {
             return;
         }
-        let Some(entry) = files.tree().entry(&renaming.path) else {
+        let Some(row) = self.rows.iter().find(|row| *row.path() == *renaming.path) else {
             return;
         };
-        let is_dir = entry.kind == "dir";
+        let is_dir = row.is_dir();
         let name = basename(&renaming.path).to_owned();
         let (value, placeholder) = if is_dir {
             (name, "New Folder")

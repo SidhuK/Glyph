@@ -1,11 +1,9 @@
 mod appearance;
-mod breadcrumbs;
 mod changes;
 mod chrome;
 mod commands;
 mod context;
 mod empty_state;
-mod header;
 mod indexing;
 mod indexing_notice;
 mod layout;
@@ -15,6 +13,7 @@ mod main_area;
 mod navigation;
 mod open_shells;
 mod open_space;
+mod panes;
 mod registry;
 mod session;
 mod settings;
@@ -31,6 +30,7 @@ use gpui::{App, AppContext as _};
 
 pub use appearance::AppearanceHost;
 pub use changes::{SpaceChanges, SpaceEvent};
+pub use commands::{register_for_space, register_for_space_when};
 pub use context::{ShellContext, SpaceAccess};
 pub use indexing::Indexing;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};

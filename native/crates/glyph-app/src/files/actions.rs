@@ -226,7 +226,13 @@ impl ShellContext {
         });
     }
 
-    fn show_moved(&self, from: &str, moved: &FileTreeMove, window: &mut Window, cx: &mut App) {
+    pub(super) fn show_moved(
+        &self,
+        from: &str,
+        moved: &FileTreeMove,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         if from == moved.path {
             return;
         }

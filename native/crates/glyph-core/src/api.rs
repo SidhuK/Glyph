@@ -130,6 +130,7 @@ pub use crate::note_text::wiki_link::{WikiLink, WikiLinkAnchor};
 pub use crate::notes::archive::{
     notes_archived_paths, notes_set_archived, NoteBatchFailure, NoteBatchResult,
 };
+pub use crate::notes::inbox::note_send_to_inbox;
 pub use crate::notes::properties::{
     note_frontmatter_parse_properties, note_frontmatter_render_properties,
 };
