@@ -33,6 +33,13 @@ pub struct SuggestMenu {
     _keys: Subscription,
 }
 
+#[cfg(test)]
+impl SuggestMenu {
+    pub(super) fn choices(&self) -> &[Choice] {
+        &self.choices
+    }
+}
+
 struct Found {
     trigger: Trigger,
     from: usize,

@@ -1,5 +1,8 @@
 mod closing;
+mod modes;
 mod spelling;
+mod suggestions;
+mod typing;
 
 use std::{sync::Arc, time::Duration};
 

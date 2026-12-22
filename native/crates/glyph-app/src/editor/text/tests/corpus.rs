@@ -51,7 +51,7 @@ pub const NOTES: &[(&str, &str)] = &[
     ),
     (
         "colours",
-        "<span data-color=\"red\">a</span> <mark data-highlight=\"yellow\">b</mark> ==c== <u>d</u>\n",
+        "<span data-glyph-color=\"red\" style=\"color: var(--glyph-inline-color-red)\">a</span> <mark class=x>b</mark> <mark>e</mark> ==c== <u>d</u>\n",
     ),
     (
         "callouts",

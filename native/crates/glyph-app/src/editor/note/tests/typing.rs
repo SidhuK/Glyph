@@ -1,0 +1,95 @@
+use gpui::TestAppContext;
+
+use super::Opened;
+use crate::commands::Command;
+
+fn typed(text: &str, before: &str, keys: &str, cx: &mut TestAppContext) -> String {
+    let mut opened = Opened::new(text, cx);
+    opened.place(before);
+    for part in keys.split('|') {
+        match part.strip_prefix('<') {
+            Some(key) => opened.cx.simulate_keystrokes(key),
+            None => opened.cx.simulate_input(part),
+        }
+    }
+    opened.saved()
+}
+
+#[gpui::test]
+fn markdown_is_formatted_while_it_is_typed(cx: &mut TestAppContext) {
+    let cases = [
+        ("## Title", "## Title\n"),
+        ("- a|<enter|b", "- a\n- b\n"),
+        ("- [ ] a|<enter|b", "- [ ] a\n- [ ] b\n"),
+        ("1. a|<enter|<tab|b", "1. a\n   1. b\n"),
+        ("> a", "> a\n"),
+        ("**a** b", "**a** b\n"),
+        ("`a` b", "`a` b\n"),
+        ("~~a~~ b", "~~a~~ b\n"),
+        ("```js|<enter|x", "```js\nx\n```\n"),
+    ];
+    for (keys, expected) in cases {
+        let mut opened = Opened::new("", cx);
+        for part in keys.split('|') {
+            match part.strip_prefix('<') {
+                Some(key) => opened.cx.simulate_keystrokes(key),
+                None => part
+                    .chars()
+                    .for_each(|key| opened.cx.simulate_input(&key.to_string())),
+            }
+        }
+        assert_eq!(opened.saved().trim_end(), expected.trim_end(), "{keys}");
+    }
+}
+
+#[gpui::test]
+fn enter_and_tab_work_in_tasks(cx: &mut TestAppContext) {
+    let text = "- [x] one\n- [ ] two\n";
+    assert_eq!(typed(text, "two", "<tab", cx), "- [x] one\n  - [ ] two\n");
+    assert_eq!(
+        typed(text, "one", "<end|<enter|new", cx),
+        "- [x] one\n- [ ] new\n- [ ] two\n"
+    );
+}
+
+#[gpui::test]
+fn tab_and_enter_move_between_cells(cx: &mut TestAppContext) {
+    let text = "| a | b |\n| - | - |\n| 1 | 2 |\n";
+    let row = "| 1 | 2 |\n";
+    assert_eq!(
+        typed(text, "a", "<tab|X", cx).lines().next(),
+        Some("| a | X |")
+    );
+    let added = typed(text, "2", "<tab|3", cx);
+    assert_eq!(added.lines().count(), 4, "{added}");
+    assert!(added.starts_with(text.trim_end_matches(row)), "{added}");
+}
+
+#[gpui::test]
+fn commands_write_the_old_syntax(cx: &mut TestAppContext) {
+    let cases = [
+        (Command::Bold, "a **word** b"),
+        (Command::Italic, "a *word* b"),
+        (Command::Underline, "a <u>word</u> b"),
+        (Command::Strikethrough, "a ~~word~~ b"),
+        (
+            Command::ColorRed,
+            "a <span data-glyph-color=\"red\" style=\"color: var(--glyph-inline-color-red)\">word</span> b",
+        ),
+        (Command::HighlightYellow, "a ==word== b"),
+        (Command::Heading2, "## a word b"),
+        (Command::BulletList, "- a word b"),
+        (Command::NumberedList, "1. a word b"),
+        (Command::TodoList, "- [ ] a word b"),
+        (Command::Quote, "> a word b"),
+    ];
+    for (command, expected) in cases {
+        let mut opened = Opened::new("a word b\n", cx);
+        opened.place("word");
+        opened
+            .cx
+            .simulate_keystrokes("shift-right shift-right shift-right shift-right");
+        opened.run(command);
+        assert_eq!(opened.saved(), format!("{expected}\n"), "{command:?}");
+    }
+}

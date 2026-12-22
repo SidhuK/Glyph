@@ -206,6 +206,13 @@ impl NoteEditor {
         cx.notify();
     }
 
+    #[cfg(test)]
+    pub(in crate::editor) fn focus_replacement(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(bar) = &self.find {
+            window.focus(&bar.replacement.focus_handle(cx), cx);
+        }
+    }
+
     fn replace_matches(&mut self, every: bool, window: &mut Window, cx: &mut Context<Self>) {
         let (Some(bar), Some(view)) = (&self.find, self.view.clone()) else {
             return;
