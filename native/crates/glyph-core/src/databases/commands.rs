@@ -1,0 +1,851 @@
+use crate::Core;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+use serde_yaml::{Mapping, Value};
+use uuid::Uuid;
+
+use crate::index::open_db;
+use crate::note_mutation::{commit_markdown, emit_changed, CommitCtx, PersistMode};
+use crate::notes::frontmatter::{
+    existing_frontmatter_key, render_frontmatter_mapping_yaml, set_frontmatter_key,
+};
+use crate::paths;
+use crate::space_fs::helpers::deny_hidden_rel_path;
+
+use super::query::{load_database_document, query_database_rows, read_note_markdown, row_by_path};
+use super::store::{
+    default_field_value, default_view, find_database_view, is_supported_view_layout,
+    list_summaries, load_store, save_store, FALLBACK_VIEW_NAME,
+};
+use super::types::{
+    DatabaseCellValue, DatabaseColumn, DatabaseCreateRowResult, DatabaseDefinition,
+    DatabaseDocument, DatabasePreviewContext, DatabaseRow, DatabaseSchemaField, DatabaseSummary,
+    DatabaseViewDefinition,
+};
+
+fn key(name: &str) -> Value {
+    Value::String(name.to_string())
+}
+
+fn normalize_database_name(name: &str) -> Result<String, String> {
+    let normalized = name.trim();
+    if normalized.is_empty() {
+        return Err("collection name cannot be empty".to_string());
+    }
+    Ok(normalized.to_string())
+}
+
+fn normalize_collection_folder(base_dir: &Path, folder: &str) -> Result<String, String> {
+    let trimmed = folder.trim().replace('\\', "/");
+    if Path::new(&trimmed).is_absolute() {
+        return Err("folder must be relative".to_string());
+    }
+    let normalized = trimmed.trim_matches('/').to_string();
+    if normalized.is_empty() {
+        return Err("folder is required".to_string());
+    }
+    let rel = PathBuf::from(&normalized);
+    deny_hidden_rel_path(&rel)?;
+    paths::join_under(base_dir, &rel)?;
+    Ok(normalized)
+}
+
+fn normalize_new_note_folder(base_dir: &Path, folder: &str) -> Result<String, String> {
+    let trimmed = folder.trim().replace('\\', "/");
+    if trimmed.trim_matches('/').is_empty() {
+        return Ok(String::new());
+    }
+    normalize_collection_folder(base_dir, &trimmed)
+}
+
+fn normalize_database_source(
+    base_dir: &Path,
+    mut source: super::types::DatabaseSource,
+) -> Result<super::types::DatabaseSource, String> {
+    match source.kind.as_str() {
+        "all_notes" => source.value.clear(),
+        "folder" => source.value = normalize_collection_folder(base_dir, &source.value)?,
+        "tag" | "search" => {
+            source.value = source.value.trim().to_string();
+            if source.value.is_empty() {
+                return Err(format!("{} source value is required", source.kind));
+            }
+        }
+        other => return Err(format!("unsupported database source kind '{other}'")),
+    }
+    Ok(source)
+}
+
+fn normalize_status_id(status: &str) -> Result<String, String> {
+    let normalized = status
+        .trim()
+        .to_lowercase()
+        .replace([' ', '-'], "_")
+        .split('_')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("_");
+    if normalized.is_empty() {
+        return Err("status is required".to_string());
+    }
+    Ok(normalized)
+}
+
+fn validate_status_color(color: &str) -> Result<(), String> {
+    if matches!(
+        color,
+        "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "red"
+    ) {
+        Ok(())
+    } else {
+        Err("unsupported status color".to_string())
+    }
+}
+
+fn prune_unsupported_database_view_layouts(database: &mut DatabaseDefinition) {
+    database
+        .views
+        .retain(|view| is_supported_view_layout(&view.layout));
+    if database.views.is_empty() {
+        database
+            .views
+            .push(default_view(FALLBACK_VIEW_NAME, "board"));
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct NewDatabaseView {
+    pub name: String,
+    pub layout: String,
+}
+
+impl NewDatabaseView {
+    fn into_view(self) -> Result<DatabaseViewDefinition, String> {
+        if !is_supported_view_layout(&self.layout) {
+            return Err("unsupported view layout".to_string());
+        }
+        let name = self.name.trim();
+        if name.is_empty() {
+            return Err("view name is required".to_string());
+        }
+        Ok(default_view(name, &self.layout))
+    }
+}
+
+fn database_name_exists(
+    databases: &[DatabaseDefinition],
+    candidate: &str,
+    exclude_id: Option<&str>,
+) -> bool {
+    databases.iter().any(|entry| {
+        exclude_id.is_none_or(|id| entry.id != id) && entry.name.eq_ignore_ascii_case(candidate)
+    })
+}
+
+fn yaml_value_from_cell(
+    column: &DatabaseColumn,
+    value: &DatabaseCellValue,
+) -> Result<Value, String> {
+    match column.column_type.as_str() {
+        "tags" => Ok(Value::Sequence(
+            value
+                .value_list
+                .iter()
+                .map(|item| Value::String(item.clone()))
+                .collect(),
+        )),
+        "linked_notes" => Ok(Value::Sequence(
+            value
+                .value_list
+                .iter()
+                .filter_map(|item| linked_note_wikilink_value(item))
+                .map(Value::String)
+                .collect(),
+        )),
+        "property" => match column.property_kind.as_deref().unwrap_or("text") {
+            "checkbox" => Ok(Value::Bool(value.value_bool.unwrap_or(false))),
+            "tags" | "relation" | "multi_select" => Ok(Value::Sequence(
+                value
+                    .value_list
+                    .iter()
+                    .map(|item| Value::String(item.clone()))
+                    .collect(),
+            )),
+            _ => Ok(Value::String(value.value_text.clone().unwrap_or_default())),
+        },
+        "path" | "folder" | "created" | "updated" => {
+            Err(format!("{} columns are read-only", column.column_type))
+        }
+        other => Err(format!("unsupported column type '{other}'")),
+    }
+}
+
+fn linked_note_wikilink_value(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let starts_wrapped = trimmed.starts_with("[[");
+    let ends_wrapped = trimmed.ends_with("]]");
+    if starts_wrapped != ends_wrapped {
+        return None;
+    }
+
+    let value = if starts_wrapped && ends_wrapped {
+        trimmed
+            .strip_prefix("[[")
+            .and_then(|value| value.strip_suffix("]]"))
+            .unwrap_or(trimmed)
+    } else {
+        trimmed
+    };
+
+    let inner = value.split('|').next().unwrap_or(value).trim();
+    let target = inner.split('#').next().unwrap_or(inner).trim();
+    if target.is_empty() {
+        return None;
+    }
+    Some(format!("[[{target}]]"))
+}
+
+fn apply_cell_update_to_markdown(
+    markdown: &str,
+    column: &DatabaseColumn,
+    value: &DatabaseCellValue,
+    ignore_key_case: bool,
+) -> Result<String, String> {
+    let next = yaml_value_from_cell(column, value)?;
+    let property_key = match column.column_type.as_str() {
+        "property" => {
+            let key = column
+                .property_key
+                .as_deref()
+                .ok_or_else(|| "property column is missing property_key".to_string())?;
+            if ignore_key_case {
+                existing_frontmatter_key(markdown, key)?
+            } else {
+                key.to_string()
+            }
+        }
+        other => other.to_string(),
+    };
+    set_frontmatter_key(markdown, &property_key, Some(&next))
+}
+
+fn row_folder(note_path: &str) -> String {
+    note_path
+        .rsplit_once('/')
+        .map(|(folder, _)| folder.to_string())
+        .unwrap_or_default()
+}
+
+fn fallback_created_row(
+    note_path: &str,
+    database: &DatabaseDefinition,
+    initial_values: &[DatabaseCreateRowInitialValue],
+) -> DatabaseRow {
+    let mut row = DatabaseRow {
+        folder: row_folder(note_path),
+        note_path: note_path.to_string(),
+        title: crate::utils::note_title_from_path(note_path),
+        created: String::new(),
+        updated: String::new(),
+        preview: String::new(),
+        tags: Vec::new(),
+        linked_notes: Vec::new(),
+        properties: BTreeMap::new(),
+    };
+    for default in database_new_row_field_defaults(database) {
+        row.properties.insert(default.key, default.value);
+    }
+    for initial in initial_values {
+        row = apply_cell_to_row(row, &initial.column, &initial.value);
+    }
+    row
+}
+
+fn apply_cell_to_row(
+    mut row: DatabaseRow,
+    column: &DatabaseColumn,
+    value: &DatabaseCellValue,
+) -> DatabaseRow {
+    match column.column_type.as_str() {
+        "tags" => row.tags = value.value_list.clone(),
+        "linked_notes" => row.linked_notes = value.value_list.clone(),
+        "property" => {
+            if let Some(key) = &column.property_key {
+                row.properties.insert(key.clone(), value.clone());
+            }
+        }
+        _ => {}
+    }
+    row
+}
+
+fn write_markdown_note(
+    root: &Path,
+    recent_local_changes: &crate::space::state::RecentLocalChanges,
+    space_path: &str,
+    rel_path: &str,
+    markdown: &str,
+) -> Result<crate::note_mutation::SpaceChange, String> {
+    let committed = commit_markdown(
+        &CommitCtx {
+            root,
+            recent: recent_local_changes,
+            space_path,
+        },
+        rel_path,
+        markdown,
+        PersistMode::Replace {
+            expected_mtime_ms: None,
+        },
+    )?;
+    Ok(committed.change)
+}
+
+fn write_new_markdown_note(
+    root: &Path,
+    recent_local_changes: &crate::space::state::RecentLocalChanges,
+    space_path: &str,
+    rel_path: &str,
+    markdown: &str,
+) -> Result<Option<crate::note_mutation::SpaceChange>, String> {
+    let committed = commit_markdown(
+        &CommitCtx {
+            root,
+            recent: recent_local_changes,
+            space_path,
+        },
+        rel_path,
+        markdown,
+        PersistMode::CreateNew,
+    )?;
+    if committed.created {
+        Ok(Some(committed.change))
+    } else {
+        Ok(None)
+    }
+}
+
+fn validate_editable_column(row: &DatabaseRow, column: &DatabaseColumn) -> Result<(), String> {
+    match column.column_type.as_str() {
+        "tags" | "linked_notes" => Ok(()),
+        "title" => Err("title is the note's file name; rename the note instead".to_string()),
+        "property" => {
+            let property_key = column
+                .property_key
+                .as_deref()
+                .ok_or_else(|| "property column is missing property_key".to_string())?;
+            if row.properties.contains_key(property_key) || column.property_kind.is_some() {
+                Ok(())
+            } else {
+                Err("unknown property column".to_string())
+            }
+        }
+        "path" | "folder" | "created" | "updated" => {
+            Err(format!("{} columns are read-only", column.column_type))
+        }
+        other => Err(format!("unsupported column type '{other}'")),
+    }
+}
+
+struct NewRowFieldDefault {
+    key: String,
+    kind: String,
+    value: DatabaseCellValue,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct DatabaseCreateRowInitialValue {
+    pub column: DatabaseColumn,
+    pub value: DatabaseCellValue,
+}
+
+fn normalize_field_key(key: &str) -> String {
+    key.trim().to_lowercase()
+}
+
+fn is_reserved_frontmatter_key(key: &str) -> bool {
+    matches!(
+        normalize_field_key(key).as_str(),
+        "created" | "folder" | "glyph" | "id" | "linked_notes" | "path" | "tags" | "updated"
+    )
+}
+
+fn schema_field_default(field: &DatabaseSchemaField) -> Option<NewRowFieldDefault> {
+    let key = field.property_key.as_deref()?.trim();
+    if key.is_empty() || is_reserved_frontmatter_key(key) {
+        return None;
+    }
+    Some(NewRowFieldDefault {
+        key: key.to_string(),
+        kind: field.kind.clone(),
+        value: field
+            .default_value
+            .clone()
+            .or_else(|| default_field_value(&field.label, &field.kind, Some(key)))?,
+    })
+}
+
+fn column_field_default(column: &DatabaseColumn) -> Option<NewRowFieldDefault> {
+    if column.column_type != "property" {
+        return None;
+    }
+    let key = column.property_key.as_deref()?.trim();
+    if key.is_empty() || is_reserved_frontmatter_key(key) {
+        return None;
+    }
+    let kind = column
+        .property_kind
+        .clone()
+        .unwrap_or_else(|| "text".to_string());
+    Some(NewRowFieldDefault {
+        key: key.to_string(),
+        value: default_field_value(&column.label, &kind, Some(key))?,
+        kind,
+    })
+}
+
+fn database_new_row_field_defaults(database: &DatabaseDefinition) -> Vec<NewRowFieldDefault> {
+    let mut defaults = Vec::new();
+    let mut seen = BTreeMap::<String, ()>::new();
+    for field in &database.schema {
+        let Some(default) = schema_field_default(field) else {
+            continue;
+        };
+        if seen.insert(normalize_field_key(&default.key), ()).is_none() {
+            defaults.push(default);
+        }
+    }
+    for column in database.views.iter().flat_map(|view| view.columns.iter()) {
+        let Some(default) = column_field_default(column) else {
+            continue;
+        };
+        if seen.insert(normalize_field_key(&default.key), ()).is_none() {
+            defaults.push(default);
+        }
+    }
+    defaults
+}
+
+fn yaml_value_from_field_default(default: &NewRowFieldDefault) -> Value {
+    match default.kind.as_str() {
+        "checkbox" => Value::Bool(default.value.value_bool.unwrap_or(false)),
+        "tags" | "relation" | "multi_select" => Value::Sequence(
+            if default.value.value_list.is_empty() {
+                default.value.value_text.iter().cloned().collect::<Vec<_>>()
+            } else {
+                default.value.value_list.clone()
+            }
+            .into_iter()
+            .map(Value::String)
+            .collect(),
+        ),
+        _ => default
+            .value
+            .value_text
+            .clone()
+            .map(Value::String)
+            .unwrap_or(Value::Null),
+    }
+}
+
+fn create_new_row_markdown(
+    database: &DatabaseDefinition,
+    initial_values: &[DatabaseCreateRowInitialValue],
+) -> Result<String, String> {
+    let mut mapping = Mapping::new();
+    for default in database_new_row_field_defaults(database) {
+        mapping.insert(key(&default.key), yaml_value_from_field_default(&default));
+    }
+    mapping.insert(key("tags"), Value::Sequence(Vec::new()));
+    for initial in initial_values {
+        match initial.column.column_type.as_str() {
+            "tags" => {
+                mapping.insert(
+                    key("tags"),
+                    yaml_value_from_cell(&initial.column, &initial.value)?,
+                );
+            }
+            "property" => {
+                let property_key = initial
+                    .column
+                    .property_key
+                    .as_deref()
+                    .ok_or_else(|| "property column is missing property_key".to_string())?;
+                if property_key.trim().is_empty() || is_reserved_frontmatter_key(property_key) {
+                    return Err("property column cannot be used for new note defaults".to_string());
+                }
+                mapping.insert(
+                    key(property_key),
+                    yaml_value_from_cell(&initial.column, &initial.value)?,
+                );
+            }
+            "title" | "path" | "folder" | "created" | "updated" | "linked_notes" => {
+                return Err(format!(
+                    "{} columns are read-only",
+                    initial.column.column_type
+                ));
+            }
+            other => return Err(format!("unsupported column type '{other}'")),
+        }
+    }
+    Ok(format!(
+        "---\n{}---\n\n",
+        render_frontmatter_mapping_yaml(&mapping)?
+    ))
+}
+
+const MAX_ROW_CREATE_COLLISION_INDEX: usize = 1_000;
+
+fn backlink_note_paths(root: &Path, note_path: &str) -> Result<Vec<String>, String> {
+    let conn = open_db(root)?;
+    Ok(crate::index::commands::query_backlinks(&conn, note_path)?
+        .into_iter()
+        .map(|item| item.id)
+        .collect())
+}
+
+pub fn databases_list(core: &Core, window: &str) -> Result<Vec<DatabaseSummary>, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let store = load_store(&root)?;
+    Ok(list_summaries(&store))
+}
+
+pub fn databases_get(
+    core: &Core,
+    window: &str,
+    database_id: String,
+) -> Result<DatabaseDocument, String> {
+    let root = core.space().root_for_window(window)?;
+    let store = load_store(&root)?;
+    let database = store
+        .databases
+        .into_iter()
+        .find(|entry| entry.id == database_id)
+        .ok_or_else(|| "database not found".to_string())?;
+    load_database_document(&root, &database)
+}
+
+pub fn databases_create(
+    core: &Core,
+    window: &str,
+    name: String,
+    folder: Option<String>,
+    source: Option<super::types::DatabaseSource>,
+    pinned: Option<bool>,
+    first_view: NewDatabaseView,
+) -> Result<DatabaseDocument, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let normalized_name = normalize_database_name(&name)?;
+    let first_view = first_view.into_view()?;
+    let source = match source {
+        Some(source) => normalize_database_source(&root, source)?,
+        None => super::types::DatabaseSource {
+            kind: "folder".to_string(),
+            value: normalize_collection_folder(
+                &root,
+                folder
+                    .as_deref()
+                    .ok_or_else(|| "folder is required".to_string())?,
+            )?,
+            recursive: true,
+        },
+    };
+    let new_note_folder = if source.kind == "folder" {
+        source.value.clone()
+    } else {
+        String::new()
+    };
+    let mut store = load_store(&root)?;
+    if database_name_exists(&store.databases, &normalized_name, None) {
+        return Err("collection name already exists".to_string());
+    }
+    let now = chrono::Utc::now().to_rfc3339();
+    let database = super::types::DatabaseDefinition {
+        id: Uuid::new_v4().to_string(),
+        name: normalized_name,
+        icon: None,
+        color: None,
+        pinned: pinned.unwrap_or(false),
+        source,
+        new_note: super::types::DatabaseNewNoteConfig {
+            folder: new_note_folder,
+        },
+        schema: Vec::new(),
+        views: vec![first_view],
+        created_at: now.clone(),
+        updated_at: now,
+    };
+    store.databases.push(database.clone());
+    save_store(&root, &store)?;
+    load_database_document(&root, &database)
+}
+
+pub fn databases_update(
+    core: &Core,
+    window: &str,
+    database: DatabaseDefinition,
+) -> Result<DatabaseDocument, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let mut store = load_store(&root)?;
+    let index = store
+        .databases
+        .iter()
+        .position(|entry| entry.id == database.id)
+        .ok_or_else(|| "database not found".to_string())?;
+    let normalized_name = normalize_database_name(&database.name)?;
+    if database_name_exists(&store.databases, &normalized_name, Some(&database.id)) {
+        return Err("collection name already exists".to_string());
+    }
+    if store.databases[index].updated_at != database.updated_at {
+        return Err("collection changed since it was opened".to_string());
+    }
+    let mut next = database.clone();
+    next.name = normalized_name;
+    next.pinned = store.databases[index].pinned;
+    next.source = normalize_database_source(&root, next.source)?;
+    next.new_note.folder = if next.source.kind == "folder" {
+        next.source.value.clone()
+    } else {
+        normalize_new_note_folder(&root, &next.new_note.folder)?
+    };
+    prune_unsupported_database_view_layouts(&mut next);
+    next.updated_at = chrono::Utc::now().to_rfc3339();
+    store.databases[index] = next.clone();
+    save_store(&root, &store)?;
+    load_database_document(&root, &next)
+}
+
+pub fn databases_set_pinned(
+    core: &Core,
+    window: &str,
+    database_id: String,
+    pinned: bool,
+) -> Result<DatabaseDocument, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let mut store = load_store(&root)?;
+    let database = store
+        .databases
+        .iter_mut()
+        .find(|entry| entry.id == database_id)
+        .ok_or_else(|| "database not found".to_string())?;
+    database.pinned = pinned;
+    let database = database.clone();
+    save_store(&root, &store)?;
+    load_database_document(&root, &database)
+}
+
+pub fn databases_delete(core: &Core, window: &str, database_id: String) -> Result<(), String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let mut store = load_store(&root)?;
+    store.databases.retain(|entry| entry.id != database_id);
+    save_store(&root, &store)
+}
+
+pub fn databases_query_rows(
+    core: &Core,
+    window: &str,
+    database_id: String,
+    view_id: String,
+    offset: Option<u32>,
+    limit: Option<u32>,
+) -> Result<super::types::DatabaseQueryResult, String> {
+    let root = core.space().root_for_window(window)?;
+    let (database, view) = find_database_view(&root, &database_id, &view_id)?;
+    query_database_rows(
+        &root,
+        &database,
+        &view,
+        offset.unwrap_or(0) as usize,
+        limit.unwrap_or(200).min(500) as usize,
+    )
+}
+
+pub fn databases_update_cell(
+    core: &Core,
+    window: &str,
+    note_path: String,
+    column: DatabaseColumn,
+    value: DatabaseCellValue,
+    ignore_key_case: Option<bool>,
+) -> Result<DatabaseRow, String> {
+    let root = core.space().root_for_window(window)?;
+    let space_path = root.to_string_lossy().to_string();
+    let window_label = window.to_string();
+    let recent_local_changes = core.space().recent_local_changes_for_window(window);
+    let note_mutation_mutex = core.space().note_mutation_mutex();
+    let (row, change) = {
+        let _guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
+        let existing_row = row_by_path(&root, &note_path)?;
+        validate_editable_column(&existing_row, &column)?;
+        let rel = PathBuf::from(&note_path);
+        deny_hidden_rel_path(&rel)?;
+        let abs = paths::join_under(&root, &rel)?;
+        let markdown = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
+        let next = apply_cell_update_to_markdown(
+            &markdown,
+            &column,
+            &value,
+            ignore_key_case.unwrap_or(false),
+        )?;
+        let change =
+            write_markdown_note(&root, &recent_local_changes, &space_path, &note_path, &next)?;
+        let row = row_by_path(&root, &note_path)
+            .unwrap_or_else(|_| apply_cell_to_row(existing_row, &column, &value));
+        (row, change)
+    };
+    emit_changed(core, &window_label, &change);
+    Ok(row)
+}
+
+pub fn databases_create_row(
+    core: &Core,
+    window: &str,
+    database_id: String,
+    initial_values: Option<Vec<DatabaseCreateRowInitialValue>>,
+) -> Result<DatabaseCreateRowResult, String> {
+    let root = core.space().root_for_window(window)?;
+    let space_path = root.to_string_lossy().to_string();
+    let window_label = window.to_string();
+    let db_store_mutex = core.space().db_store_mutex();
+    let recent_local_changes = core.space().recent_local_changes_for_window(window);
+    let (result, change) = (move || -> Result<_, String> {
+        let _guard = db_store_mutex
+            .lock()
+            .map_err(|_| "database store mutex poisoned".to_string())?;
+        let store = load_store(&root)?;
+        let database = store
+            .databases
+            .iter()
+            .find(|entry| entry.id == database_id)
+            .cloned()
+            .ok_or_else(|| "database not found".to_string())?;
+        let folder = database.new_note.folder.trim_matches('/').to_string();
+        let stem = "Untitled";
+        let initial_values = initial_values.unwrap_or_default();
+        let mut candidate = if folder.is_empty() {
+            format!("{stem}.md")
+        } else {
+            format!("{folder}/{stem}.md")
+        };
+        let mut index = 2;
+        loop {
+            let next = create_new_row_markdown(&database, &initial_values)?;
+            if let Some(change) = write_new_markdown_note(
+                &root,
+                &recent_local_changes,
+                &space_path,
+                &candidate,
+                &next,
+            )? {
+                let row = row_by_path(&root, &candidate).unwrap_or_else(|_| {
+                    fallback_created_row(&candidate, &database, &initial_values)
+                });
+                return Ok((
+                    DatabaseCreateRowResult {
+                        note_path: candidate,
+                        row,
+                    },
+                    Some(change),
+                ));
+            }
+            if index > MAX_ROW_CREATE_COLLISION_INDEX {
+                return Err(format!(
+                    "reached note name collision limit for '{stem}' in folder '{folder}'"
+                ));
+            }
+            candidate = if folder.is_empty() {
+                format!("{stem} {index}.md")
+            } else {
+                format!("{folder}/{stem} {index}.md")
+            };
+            index += 1;
+        }
+    })()?;
+    if let Some(change) = change {
+        emit_changed(core, &window_label, &change);
+    }
+    Ok(result)
+}
+
+pub fn databases_preview_context(
+    core: &Core,
+    window: &str,
+    note_path: String,
+    _space_path: Option<String>,
+) -> Result<DatabasePreviewContext, String> {
+    let root = core.space().root_for_window(window)?;
+    let markdown = read_note_markdown(&root, &note_path)?;
+    let row = row_by_path(&root, &note_path)?;
+    let backlinks = backlink_note_paths(&root, &note_path)?;
+    let line_count = markdown.lines().count() as u32;
+    Ok(DatabasePreviewContext {
+        created: row.created,
+        updated: row.updated,
+        line_count,
+        backlinks,
+    })
+}
+
+pub fn databases_status_colors_get(
+    core: &Core,
+    window: &str,
+) -> Result<BTreeMap<String, String>, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    Ok(load_store(&root)?.status_colors)
+}
+
+pub fn databases_status_color_set(
+    core: &Core,
+    window: &str,
+    status: String,
+    color: Option<String>,
+) -> Result<BTreeMap<String, String>, String> {
+    let root = core.space().root_for_window(window)?;
+    let db_store_mutex = core.space().db_store_mutex();
+    let _guard = db_store_mutex
+        .lock()
+        .map_err(|_| "database store mutex poisoned".to_string())?;
+    let mut store = load_store(&root)?;
+    let status_id = normalize_status_id(&status)?;
+    if let Some(color) = color {
+        validate_status_color(&color)?;
+        store.status_colors.insert(status_id, color);
+    } else {
+        store.status_colors.remove(&status_id);
+    }
+    save_store(&root, &store)?;
+    Ok(store.status_colors)
+}
