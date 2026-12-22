@@ -336,8 +336,12 @@ fn paint_chip(
             BorderStyle::Solid,
         ));
     }
-    let icon = |x: Pixels, path: &SharedString, color: Hsla, window: &mut Window, cx: &App| {
-        let side = chip.icon_size;
+    let icon = |x: Pixels,
+                side: Pixels,
+                path: &SharedString,
+                color: Hsla,
+                window: &mut Window,
+                cx: &App| {
         let bounds = Bounds::new(point(x, at.y - side / 2.), size(side, side));
         let _ = window.paint_svg(
             bounds,
@@ -350,7 +354,7 @@ fn paint_chip(
     };
     let mut x = bounds.left() + chip.padding;
     if let Some((path, color)) = &chip.icon {
-        icon(x, path, *color, window, cx);
+        icon(x, chip.icon_size, path, *color, window, cx);
         x += chip.icon_size + chip.gap;
     }
     let _ = shaped.label.paint(
@@ -362,7 +366,8 @@ fn paint_chip(
         cx,
     );
     if let Some((path, color)) = &chip.suffix {
-        icon(x + shaped.label.width + chip.gap, path, *color, window, cx);
+        let x = x + shaped.label.width + chip.gap;
+        icon(x, chip.suffix_size, path, *color, window, cx);
     }
 }
 

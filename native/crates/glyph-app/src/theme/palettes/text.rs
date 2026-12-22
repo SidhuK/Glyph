@@ -74,6 +74,19 @@ pub enum HighlightColor {
 impl HighlightColor {
     pub const ALL: [Self; 4] = [Self::Yellow, Self::Blue, Self::Green, Self::Red];
 
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Yellow => "yellow",
+            Self::Blue => "blue",
+            Self::Green => "green",
+            Self::Red => "red",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|color| color.id() == id)
+    }
+
     pub fn resolve(self, theme: &Theme) -> Hsla {
         let colors = &theme.colors;
         match self {

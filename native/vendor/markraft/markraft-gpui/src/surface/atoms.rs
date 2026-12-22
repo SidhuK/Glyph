@@ -822,12 +822,13 @@ pub(super) fn shape_chip(
     style: &EditorStyle,
     text_system: &WindowTextSystem,
 ) -> ShapedChip {
-    let mut face = font(style.font_family.clone());
+    let family = chip.family.as_ref().unwrap_or(&style.font_family);
+    let mut face = font(family.clone());
     if let Some(weight) = chip.weight {
         face.weight = weight;
     }
     let ink = chip.color.unwrap_or(style.text);
-    let run = |len: usize| TextRun {
+    let run = |len: usize, face: &gpui::Font, ink: Hsla| TextRun {
         len,
         font: face.clone(),
         color: ink,
@@ -840,12 +841,24 @@ pub(super) fn shape_chip(
         strikethrough: None,
     };
     let size = chip.size.unwrap_or(font_size);
-    let icons = [&chip.icon, &chip.suffix].into_iter().flatten().count() as f32;
-    let around = chip.padding * 2. + (chip.icon_size + chip.gap) * icons;
+    let beside = |shown: bool, size: Pixels| if shown { size + chip.gap } else { px(0.) };
+    let around = chip.padding * 2.
+        + beside(chip.icon.is_some(), chip.icon_size)
+        + beside(chip.suffix.is_some(), chip.suffix_size);
     let room = (column - around).max(px(16.));
+    let lead: String = chip.lead.iter().map(|(text, ..)| text.as_ref()).collect();
     let shaped = |text: String| {
-        let len = text.len();
-        Rc::new(text_system.shape_line(text.into(), size, &[run(len)], None))
+        let mut runs: Vec<_> = chip
+            .lead
+            .iter()
+            .map(|(text, ink, weight)| {
+                let mut face = face.clone();
+                face.weight = *weight;
+                run(text.len(), &face, *ink)
+            })
+            .collect();
+        runs.push(run(text.len(), &face, ink));
+        Rc::new(text_system.shape_line(format!("{lead}{text}").into(), size, &runs, None))
     };
     let mut label = shaped(chip.text.to_string());
     if label.width > room {

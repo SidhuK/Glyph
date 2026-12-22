@@ -337,5 +337,10 @@
 			"done": "Erledigt",
 			"cancelled": "Abgebrochen"
 		}
+	},
+	"note": {
+		"placeholder": "Schreibe los oder drücke / für Befehle",
+		"saveFailed": "Notiz konnte nicht gespeichert werden",
+		"editRefused": "Diese Änderung kann hier nicht gespeichert werden"
 	}
 }

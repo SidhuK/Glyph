@@ -433,5 +433,10 @@
 			"done": "Done",
 			"cancelled": "Cancelled"
 		}
+	},
+	"note": {
+		"placeholder": "Start writing or press / for commands",
+		"saveFailed": "Could not save the note",
+		"editRefused": "This edit can't be saved here"
 	}
 }

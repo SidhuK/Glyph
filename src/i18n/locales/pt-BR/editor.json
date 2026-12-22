@@ -346,5 +346,10 @@
 			"done": "Concluída",
 			"cancelled": "Cancelada"
 		}
+	},
+	"note": {
+		"placeholder": "Comece a escrever ou pressione / para ver os comandos",
+		"saveFailed": "Não foi possível salvar a nota",
+		"editRefused": "Esta edição não pode ser salva aqui"
 	}
 }

@@ -32,16 +32,28 @@ pub enum Tone {
     String,
     /// Comments, drawn in italics.
     Comment,
+    /// Numbers and constants of the language.
+    Number,
+    /// Names of types and of what a language brings along.
+    Type,
+    /// Annotations and attribute names.
+    Meta,
+    /// Tags and named variables.
+    Variable,
 }
 
 impl Tone {
     /// Every tone, in declaration order.
-    pub const ALL: [Tone; 5] = [
+    pub const ALL: [Tone; 9] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Name,
         Tone::String,
         Tone::Comment,
+        Tone::Number,
+        Tone::Type,
+        Tone::Meta,
+        Tone::Variable,
     ];
 
     /// The colour as `0xRRGGBB` on a light or a dark background.
@@ -52,11 +64,19 @@ impl Tone {
             (Tone::Name, false) => 0x2f7cf6,
             (Tone::String, false) => 0x1f8a4c,
             (Tone::Comment, false) => 0x8a8d93,
+            (Tone::Number, false) => 0xb4560f,
+            (Tone::Type, false) => 0x8f6a00,
+            (Tone::Meta, false) => 0x14808a,
+            (Tone::Variable, false) => 0xc23b3b,
             (Tone::Text, true) => 0xe6e7e9,
             (Tone::Keyword, true) => 0xa78bfa,
             (Tone::Name, true) => 0x6cb2ff,
             (Tone::String, true) => 0x7bd88f,
             (Tone::Comment, true) => 0x8b8f98,
+            (Tone::Number, true) => 0xf0a56b,
+            (Tone::Type, true) => 0xe5c76b,
+            (Tone::Meta, true) => 0x6fd0d8,
+            (Tone::Variable, true) => 0xf08a8a,
         }
     }
 
@@ -73,6 +93,10 @@ impl Tone {
             Tone::Name => "name",
             Tone::String => "string",
             Tone::Comment => "comment",
+            Tone::Number => "number",
+            Tone::Type => "type",
+            Tone::Meta => "meta",
+            Tone::Variable => "variable",
         }
     }
 
@@ -134,6 +158,13 @@ fn roles() -> Theme {
                 "entity.name, support.function, variable.function, variable.other.readwrite.declaration",
                 Tone::Name,
             ),
+            item("constant.numeric, constant.language", Tone::Number),
+            item(
+                "entity.name.type, entity.name.struct, entity.name.enum, entity.name.class, support.type, support.class, storage.type.primitive, storage.type.numeric",
+                Tone::Type,
+            ),
+            item("entity.other.attribute-name, meta.annotation, meta.mapping.key string, entity.name.tag.yaml", Tone::Meta),
+            item("entity.name.tag, variable.other.normal, variable.other.readwrite.shell", Tone::Variable),
             item("string", Tone::String),
             item("comment", Tone::Comment),
         ],

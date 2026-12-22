@@ -96,8 +96,12 @@ pub struct LineLook {
 /// A run of source drawn as one unbreakable piece until the caret touches it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chip {
+    /// Words before its text, each with its own color and weight.
+    pub lead: Vec<(SharedString, Hsla, FontWeight)>,
     /// What it says.
     pub text: SharedString,
+    /// Its font family, `None` for the editor's.
+    pub family: Option<SharedString>,
     /// Its font size, `None` for the line's.
     pub size: Option<Pixels>,
     /// Its weight.
@@ -110,8 +114,10 @@ pub struct Chip {
     pub icon: Option<(SharedString, Hsla)>,
     /// The asset path and color of an icon after the text.
     pub suffix: Option<(SharedString, Hsla)>,
-    /// The size of both icons.
+    /// The size of the icon before the text.
     pub icon_size: Pixels,
+    /// The size of the icon after the text.
+    pub suffix_size: Pixels,
     /// The gap between an icon and the text.
     pub gap: Pixels,
     /// The fill behind it.

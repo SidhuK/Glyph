@@ -85,6 +85,10 @@ pub struct EditorStyle {
     /// scrollbar track stays between the two.
     pub top_overlay: Pixels,
     pub bottom_overlay: Pixels,
+    /// Room above the first line that scrolls with the document.
+    pub lead_in: Pixels,
+    /// Room below the last line that scrolls with the document.
+    pub lead_out: Pixels,
     pub scrollbar: Hsla,
     /// Popups an extension anchors in the text, such as a typeahead menu.
     pub popup_background: Hsla,
@@ -158,6 +162,8 @@ impl Default for EditorStyle {
             quote_indent: px(18.),
             top_overlay: px(0.),
             bottom_overlay: px(0.),
+            lead_in: px(0.),
+            lead_out: px(0.),
             scrollbar: rgba(0x00000047).into(),
             popup_background: rgb(0xfcfbf8).into(),
             popup_border: rgb(0xd9d7d0).into(),
@@ -229,6 +235,8 @@ impl EditorStyle {
             quote_indent: px(16.),
             top_overlay: px(0.),
             bottom_overlay: px(0.),
+            lead_in: px(0.),
+            lead_out: px(0.),
             scrollbar: rgba(0x00000047).into(),
             // The host's popover palette, so an in-editor popup matches its pickers.
             popup_background: rgb(0xf8f8f8).into(),

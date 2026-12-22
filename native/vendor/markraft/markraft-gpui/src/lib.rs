@@ -896,6 +896,15 @@ impl EditorView {
         self
     }
 
+    /// Replace the guard [`EditorView::with_transaction_guard`] set, for a host
+    /// that swaps the document together with what its edits are checked against.
+    pub fn set_transaction_guard(
+        &mut self,
+        guard: impl Fn(&[Transaction]) -> Result<(), EditRejection> + 'static,
+    ) {
+        self.transaction_guard = Some(Box::new(guard));
+    }
+
     pub fn take_edit_error(&mut self) -> Option<EditRejection> {
         self.edit_error.take()
     }
@@ -1255,7 +1264,10 @@ impl EditorView {
 
     /// Where the line at `index` starts, measured down the document.
     pub fn line_top(&self, index: usize) -> Pixels {
-        self.style().padding + self.style().top_overlay + self.shaping.lines().top(index)
+        self.style().padding
+            + self.style().top_overlay
+            + self.style().lead_in
+            + self.shaping.lines().top(index)
     }
 
     fn sync_presenter(&self) {
@@ -1690,6 +1702,8 @@ impl EditorView {
                 + self.style().padding * 2.
                 + self.style().top_overlay
                 + self.style().bottom_overlay
+                + self.style().lead_in
+                + self.style().lead_out
                 + self.shaping.lines().total(),
         )
     }
@@ -3138,8 +3152,8 @@ impl Render for EditorView {
                 this.rehover.set(true);
             }))
             .p(self.style().padding)
-            .pt(self.style().padding + self.style().top_overlay)
-            .pb(self.style().padding + self.style().bottom_overlay)
+            .pt(self.style().padding + self.style().top_overlay + self.style().lead_in)
+            .pb(self.style().padding + self.style().bottom_overlay + self.style().lead_out)
             .bg(self.style().background)
             .text_color(self.style().text)
             .child(EditorSurface {

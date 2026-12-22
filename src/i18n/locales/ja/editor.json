@@ -350,5 +350,10 @@
 			"done": "完了",
 			"cancelled": "キャンセル"
 		}
+	},
+	"note": {
+		"placeholder": "入力を始めるか、/ でコマンドを表示",
+		"saveFailed": "ノートを保存できませんでした",
+		"editRefused": "ここではこの編集を保存できません"
 	}
 }

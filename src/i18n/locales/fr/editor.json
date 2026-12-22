@@ -343,5 +343,10 @@
 			"done": "Terminée",
 			"cancelled": "Annulée"
 		}
+	},
+	"note": {
+		"placeholder": "Commencez à écrire ou tapez / pour les commandes",
+		"saveFailed": "Impossible d’enregistrer la note",
+		"editRefused": "Cette modification ne peut pas être enregistrée ici"
 	}
 }

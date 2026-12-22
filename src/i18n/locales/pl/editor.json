@@ -429,5 +429,10 @@
 			"done": "Zrobione",
 			"cancelled": "Anulowane"
 		}
+	},
+	"note": {
+		"placeholder": "Zacznij pisać lub naciśnij /, aby zobaczyć polecenia",
+		"saveFailed": "Nie można zapisać notatki",
+		"editRefused": "Tej zmiany nie można tu zapisać"
 	}
 }

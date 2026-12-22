@@ -1,0 +1,52 @@
+use gpui::{
+    App, Context, IntoElement, ParentElement as _, Pixels, Render, Size, Styled as _, Window, div,
+    prelude::*,
+};
+
+use super::NoteEditor;
+use crate::{
+    commands::EDITOR_CONTEXT,
+    theme::{ActiveTheme as _, Appearance, AppearanceSettings},
+};
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct LookKey {
+    settings: AppearanceSettings,
+    appearance: Appearance,
+    window: Size<Pixels>,
+}
+
+impl LookKey {
+    fn now(window: &Window, cx: &App) -> Self {
+        let theme = cx.theme();
+        Self {
+            settings: theme.settings.clone(),
+            appearance: theme.appearance,
+            window: window.viewport_size(),
+        }
+    }
+}
+
+impl Render for NoteEditor {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let look = LookKey::now(window, cx);
+        if self.look.as_ref() != Some(&look) {
+            self.look = Some(look);
+            self.apply_look(window, cx);
+        }
+        let body_color = cx.theme().colors.editor_body_color;
+        div()
+            .key_context(EDITOR_CONTEXT)
+            .track_focus(&self.focus)
+            .flex()
+            .flex_col()
+            .size_full()
+            .min_h_0()
+            .text_color(body_color)
+            .children(
+                self.view
+                    .clone()
+                    .map(|view| div().flex_1().min_h_0().child(view)),
+            )
+    }
+}
