@@ -34,7 +34,7 @@ pub struct NoteBatchFailure {
     pub error: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct NoteBatchResult {
     pub changed_paths: Vec<String>,
     pub failures: Vec<NoteBatchFailure>,

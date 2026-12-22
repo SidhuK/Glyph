@@ -63,6 +63,7 @@ impl Shell {
             core: core(cx).clone(),
             window: label.clone(),
             space,
+            pane: None,
             files: files.clone(),
             tags: tags.clone(),
             appearance: appearance.clone(),

@@ -3,6 +3,7 @@ mod appearance_picker;
 mod button;
 mod checkbox;
 mod chip;
+mod color_ribbon;
 mod date_picker;
 mod dialog;
 mod empty_state;
@@ -33,6 +34,7 @@ mod text_prompt;
 mod toast;
 mod virtual_rows;
 mod window_drag;
+mod workflow_picker;
 
 use gpui::App;
 
@@ -44,6 +46,7 @@ pub use appearance_picker::{
 pub use button::{Button, ButtonSize, ButtonVariant};
 pub use checkbox::Checkbox;
 pub use chip::Chip;
+pub use color_ribbon::ColorRibbon;
 pub use date_picker::{
     DatePicker, DatePickerEvent, is_same_month, month_start, parse_natural_date, visible_weeks,
     week_start,
@@ -77,6 +80,7 @@ pub use text_prompt::TextPrompt;
 pub use toast::{Toast, ToastKind, dismiss_toast, report_error};
 pub use virtual_rows::virtual_rows;
 pub use window_drag::WindowDrag;
+pub use workflow_picker::{StatusColors, WorkflowKind, WorkflowPicker, status_color};
 
 pub fn init(cx: &mut App) {
     layer::init(cx);

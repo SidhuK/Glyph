@@ -37,7 +37,7 @@ pub struct Shell {
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 4],
+    _changes: [Subscription; 5],
 }
 
 impl Focusable for Shell {
@@ -70,6 +70,7 @@ impl Shell {
                 cx.subscribe(&layout, |_, layout, _, cx| {
                     save_layout(layout.read(cx).sizes(), cx);
                 }),
+                cx.on_focus_lost(window, |shell, window, cx| shell.focus.focus(window, cx)),
             ],
             layout,
             space: None,

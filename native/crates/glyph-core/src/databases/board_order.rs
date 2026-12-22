@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 
 use super::board::{BoardLane, EMPTY_LANE_ID};
+use super::types::DatabaseRow;
 
 pub type CardOrder = BTreeMap<String, Vec<String>>;
 
@@ -27,23 +29,26 @@ pub fn order_lanes(lanes: Vec<BoardLane>, saved_order: &[String]) -> Vec<BoardLa
     lanes
 }
 
+pub fn order_rows(rows: &mut [Arc<DatabaseRow>], saved: &[String]) {
+    let positions: HashMap<&str, usize> = saved
+        .iter()
+        .enumerate()
+        .rev()
+        .map(|(index, path)| (path.as_str(), index))
+        .collect();
+    rows.sort_by_key(|row| {
+        positions
+            .get(row.note_path.as_str())
+            .copied()
+            .unwrap_or(saved.len())
+    });
+}
+
 pub fn order_cards(lanes: &mut [BoardLane], order: &CardOrder) {
     for lane in lanes {
-        let Some(saved) = order.get(&lane.id) else {
-            continue;
-        };
-        let positions: HashMap<&str, usize> = saved
-            .iter()
-            .enumerate()
-            .rev()
-            .map(|(index, path)| (path.as_str(), index))
-            .collect();
-        lane.rows.sort_by_key(|row| {
-            positions
-                .get(row.note_path.as_str())
-                .copied()
-                .unwrap_or(saved.len())
-        });
+        if let Some(saved) = order.get(&lane.id) {
+            order_rows(&mut lane.rows, saved);
+        }
     }
 }
 
@@ -78,11 +83,13 @@ pub fn move_card(saved: &CardOrder, loaded: &CardOrder, request: &CardMove) -> C
         }
         let known = loaded.get(lane).map(Vec::as_slice).unwrap_or_default();
         let previous = saved.get(lane).map(Vec::as_slice).unwrap_or_default();
+        let known_paths: HashSet<&String> = known.iter().collect();
+        let previous_paths: HashSet<&String> = previous.iter().collect();
         let is_removed = leaves(lane);
         let order = previous
             .iter()
-            .filter(|path| known.contains(path) || !loaded_paths.contains(path))
-            .chain(known.iter().filter(|path| !previous.contains(path)))
+            .filter(|path| known_paths.contains(path) || !loaded_paths.contains(path))
+            .chain(known.iter().filter(|path| !previous_paths.contains(path)))
             .filter(|path| !is_removed || path.as_str() != note_path)
             .cloned()
             .collect();

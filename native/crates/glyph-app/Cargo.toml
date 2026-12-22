@@ -33,7 +33,7 @@ base64 = "0.22"
 bezel-mermaid = "=0.3.4"
 chrono = "0.4"
 futures = "0.3"
-image = { version = "0.25", default-features = false }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 percent-encoding = "2"
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"

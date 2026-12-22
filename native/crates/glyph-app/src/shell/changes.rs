@@ -7,7 +7,7 @@ use glyph_core::{
 };
 use gpui::{AppContext as _, Context, Entity, EventEmitter, SharedString, Subscription, Task};
 
-use super::Navigation;
+use super::{DatabaseRequest, Navigation};
 use crate::app::{core, core_events};
 
 pub struct SpaceChanges {
@@ -35,10 +35,18 @@ impl SpaceChanges {
         cx: &mut Context<Self>,
     ) -> Self {
         let events = cx.subscribe(&core_events(cx), |changes, _, envelope, cx| {
-            if let CoreEvent::SpaceChanged(change) = &envelope.event
-                && envelope.target.reaches(&changes.window)
-            {
-                changes.push(change.clone(), cx);
+            if !envelope.target.reaches(&changes.window) {
+                return;
+            }
+            match &envelope.event {
+                CoreEvent::SpaceChanged(change) => changes.push(change.clone(), cx),
+                CoreEvent::OpenCollection { id } => {
+                    let request = DatabaseRequest::Open(id.clone().into());
+                    changes.navigation.update(cx, |navigation, cx| {
+                        navigation.request_database(request, cx);
+                    });
+                }
+                _ => {}
             }
         });
         Self {

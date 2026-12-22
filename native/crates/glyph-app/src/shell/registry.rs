@@ -6,6 +6,7 @@ use super::{Location, Section, ShellContext};
 use crate::{assets::IconName, commands::Command, sidebar::SidebarView, ui::Menu};
 
 type ViewBuilder = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> AnyView>;
+type HeaderBuilder = Rc<dyn Fn(&AnyView, &App) -> Option<AnyView>>;
 type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App) -> AnyView>;
 type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
 type HeaderItem = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement>>;
@@ -55,6 +56,7 @@ type NotePreviewBuilder = Rc<dyn Fn(&ShellContext, &NotePreview, &mut Window, &m
 #[derive(Default)]
 struct AreaRegistry {
     sections: HashMap<Section, ViewBuilder>,
+    section_headers: HashMap<Section, HeaderBuilder>,
     files: Vec<FileKind>,
     sidebar: HashMap<SidebarView, ViewBuilder>,
     sidebar_menus: HashMap<SidebarView, SidebarMenu>,
@@ -89,6 +91,24 @@ pub fn register_section<V: Render>(
     let sections = &mut cx.global_mut::<AreaRegistry>().sections;
     let previous = sections.insert(section, boxed(build));
     assert!(previous.is_none(), "{section:?} has two views");
+}
+
+pub fn register_section_header<V: Render>(
+    section: Section,
+    cx: &mut App,
+    header: impl Fn(&Entity<V>, &App) -> AnyView + 'static,
+) {
+    let build: HeaderBuilder = Rc::new(move |view, cx| {
+        let view = view.clone().downcast::<V>().ok()?;
+        Some(header(&view, cx))
+    });
+    let headers = &mut cx.global_mut::<AreaRegistry>().section_headers;
+    headers.insert(section, build);
+}
+
+pub(super) fn section_header(section: Section, view: &AnyView, cx: &App) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().section_headers.get(&section)?;
+    build(view, cx)
 }
 
 pub fn register_file_view<V: Render>(

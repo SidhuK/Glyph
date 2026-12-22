@@ -206,7 +206,7 @@ pub(super) fn cell_value_from_row(row: &DatabaseRow, column: &DatabaseColumn) ->
         "property" => row
             .properties
             .get(column.property_key.as_deref().unwrap_or_default())
-            .cloned()
+            .map(|value| column.typed_value(value))
             .unwrap_or(DatabaseCellValue {
                 kind: column
                     .property_kind
@@ -431,6 +431,22 @@ fn compare_rows(
     }
 }
 
+fn listed_values(value_json: &str) -> Vec<String> {
+    use serde_json::Value;
+    let items = serde_json::from_str::<Vec<Value>>(value_json).unwrap_or_default();
+    let values: Option<Vec<_>> = items
+        .into_iter()
+        .filter(|item| !item.is_null())
+        .map(|item| match item {
+            Value::String(text) => Some(text),
+            Value::Number(number) => Some(number.to_string()),
+            Value::Bool(value) => Some(value.to_string()),
+            _ => None,
+        })
+        .collect();
+    values.unwrap_or_default()
+}
+
 fn property_value_from_index(
     value_type: &str,
     value_text: String,
@@ -448,6 +464,12 @@ fn property_value_from_index(
             value_text: None,
             value_bool: None,
             value_list: serde_json::from_str::<Vec<String>>(&value_json).unwrap_or_default(),
+        },
+        "text" => DatabaseCellValue {
+            kind: value_type.to_string(),
+            value_text: Some(value_text),
+            value_bool: None,
+            value_list: listed_values(&value_json),
         },
         _ => DatabaseCellValue {
             kind: value_type.to_string(),
@@ -784,7 +806,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::super::types::{DatabaseCellValue, DatabaseColumn, DatabaseRow};
-    use super::{compare_rows, row_matches_search};
+    use super::{compare_rows, property_value_from_index, row_matches_search};
 
     fn sample_row(tags: Vec<&str>) -> DatabaseRow {
         DatabaseRow {
@@ -813,6 +835,25 @@ mod tests {
         assert!(row_matches_search(&row, "projects/research"));
         assert!(row_matches_search(&row, "maya"));
         assert!(!row_matches_search(&row, "missing"));
+    }
+
+    #[test]
+    fn a_plain_list_keeps_its_entries_in_list_columns() {
+        let read = |kind: &str, text: &str, json: &str| {
+            let mut row = sample_row(Vec::new());
+            let value = property_value_from_index("text", text.to_string(), json.to_string());
+            row.properties.insert("teams".to_string(), value);
+            property_column("teams", kind).cell_value(&row)
+        };
+        let teams = read("multi_select", "Core, 7", r#"["Core",7,null]"#);
+        assert_eq!(teams.value_list, ["Core", "7"]);
+        assert_eq!(teams.value_text, None);
+        assert_eq!(teams.kind, "multi_select");
+        let one = read("relation", "[[Plan]]", r#""[[Plan]]""#);
+        assert_eq!(one.value_list, ["[[Plan]]"]);
+        let text = read("text", "Core, Web", r#"["Core","Web"]"#);
+        assert_eq!(text.value_text.as_deref(), Some("Core, Web"));
+        assert!(text.value_list.is_empty());
     }
 
     #[test]

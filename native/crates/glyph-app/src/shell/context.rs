@@ -34,6 +34,7 @@ pub struct ShellContext {
     pub core: Core,
     pub window: SharedString,
     pub space: SharedString,
+    pub pane: Option<SharedString>,
     pub navigation: Entity<Navigation>,
     pub layout: Entity<ShellLayout>,
     pub sidebar: Entity<SidebarState>,

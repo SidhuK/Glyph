@@ -57,6 +57,19 @@ fn unique_tmp_path(dest: &Path) -> io::Result<PathBuf> {
     Ok(parent.join(tmp_name))
 }
 
+fn discard_tmp(tmp: &Path) {
+    if let Err(error) = std::fs::remove_file(tmp) {
+        tracing::warn!(%error, "could not remove a temporary file");
+    }
+}
+
+fn write_tmp(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = File::create(tmp)?;
+    file.write_all(bytes)
+        .and_then(|()| sync_all_best_effort(&file))
+        .inspect_err(|_| discard_tmp(tmp))
+}
+
 pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
     let parent = dest
         .parent()
@@ -65,13 +78,9 @@ pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
 
     let tmp = unique_tmp_path(dest)?;
 
-    {
-        let mut f = File::create(&tmp)?;
-        f.write_all(bytes)?;
-        sync_all_best_effort(&f)?;
-    }
+    write_tmp(&tmp, bytes)?;
 
-    std::fs::rename(&tmp, dest)?;
+    std::fs::rename(&tmp, dest).inspect_err(|_| discard_tmp(&tmp))?;
     fsync_dir(parent)?;
 
     Ok(())
@@ -85,11 +94,7 @@ pub fn write_atomic_create_new(dest: &Path, bytes: &[u8]) -> io::Result<bool> {
 
     let tmp = unique_tmp_path(dest)?;
 
-    {
-        let mut f = File::create(&tmp)?;
-        f.write_all(bytes)?;
-        sync_all_best_effort(&f)?;
-    }
+    write_tmp(&tmp, bytes)?;
 
     match std::fs::hard_link(&tmp, dest) {
         Ok(()) => {
@@ -152,8 +157,25 @@ pub fn copy_atomic(src: &Path, dest: &Path) -> io::Result<()> {
         sync_all_best_effort(&target)?;
     }
 
-    std::fs::rename(&tmp, dest)?;
+    std::fs::rename(&tmp, dest).inspect_err(|_| discard_tmp(&tmp))?;
     fsync_dir(parent)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_write_leaves_no_temporary_file() {
+        let folder = std::env::temp_dir().join(format!("glyph-atomic-{}", uuid::Uuid::new_v4()));
+        let dest = folder.join("note.md");
+        std::fs::create_dir_all(&dest).unwrap();
+
+        assert!(write_atomic(&dest, b"text").is_err());
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 }

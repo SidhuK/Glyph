@@ -14,6 +14,7 @@ use crate::notes::frontmatter::{
 use crate::paths;
 use crate::space_fs::helpers::deny_hidden_rel_path;
 
+use super::change::{database_index, replace_database};
 use super::query::{load_database_document, query_database_rows, read_note_markdown, row_by_path};
 use super::store::{
     default_field_value, default_view, find_database_view, is_supported_view_layout,
@@ -25,11 +26,14 @@ use super::types::{
     DatabaseViewDefinition,
 };
 
+pub const ROW_PAGE_SIZE: u32 = 200;
+const MAX_QUERY_ROWS: u32 = 100_000;
+
 fn key(name: &str) -> Value {
     Value::String(name.to_string())
 }
 
-fn normalize_database_name(name: &str) -> Result<String, String> {
+pub(super) fn normalize_database_name(name: &str) -> Result<String, String> {
     let normalized = name.trim();
     if normalized.is_empty() {
         return Err("collection name cannot be empty".to_string());
@@ -52,7 +56,7 @@ fn normalize_collection_folder(base_dir: &Path, folder: &str) -> Result<String, 
     Ok(normalized)
 }
 
-fn normalize_new_note_folder(base_dir: &Path, folder: &str) -> Result<String, String> {
+pub(super) fn normalize_new_note_folder(base_dir: &Path, folder: &str) -> Result<String, String> {
     let trimmed = folder.trim().replace('\\', "/");
     if trimmed.trim_matches('/').is_empty() {
         return Ok(String::new());
@@ -60,7 +64,7 @@ fn normalize_new_note_folder(base_dir: &Path, folder: &str) -> Result<String, St
     normalize_collection_folder(base_dir, &trimmed)
 }
 
-fn normalize_database_source(
+pub(super) fn normalize_database_source(
     base_dir: &Path,
     mut source: super::types::DatabaseSource,
 ) -> Result<super::types::DatabaseSource, String> {
@@ -104,7 +108,7 @@ fn validate_status_color(color: &str) -> Result<(), String> {
     }
 }
 
-fn prune_unsupported_database_view_layouts(database: &mut DatabaseDefinition) {
+pub(super) fn prune_unsupported_database_view_layouts(database: &mut DatabaseDefinition) {
     database
         .views
         .retain(|view| is_supported_view_layout(&view.layout));
@@ -134,7 +138,7 @@ impl NewDatabaseView {
     }
 }
 
-fn database_name_exists(
+pub(super) fn database_name_exists(
     databases: &[DatabaseDefinition],
     candidate: &str,
     exclude_id: Option<&str>,
@@ -606,32 +610,11 @@ pub fn databases_update(
         .lock()
         .map_err(|_| "database store mutex poisoned".to_string())?;
     let mut store = load_store(&root)?;
-    let index = store
-        .databases
-        .iter()
-        .position(|entry| entry.id == database.id)
-        .ok_or_else(|| "database not found".to_string())?;
-    let normalized_name = normalize_database_name(&database.name)?;
-    if database_name_exists(&store.databases, &normalized_name, Some(&database.id)) {
-        return Err("collection name already exists".to_string());
-    }
+    let index = database_index(&store, &database.id)?;
     if store.databases[index].updated_at != database.updated_at {
         return Err("collection changed since it was opened".to_string());
     }
-    let mut next = database.clone();
-    next.name = normalized_name;
-    next.pinned = store.databases[index].pinned;
-    next.source = normalize_database_source(&root, next.source)?;
-    next.new_note.folder = if next.source.kind == "folder" {
-        next.source.value.clone()
-    } else {
-        normalize_new_note_folder(&root, &next.new_note.folder)?
-    };
-    prune_unsupported_database_view_layouts(&mut next);
-    next.updated_at = chrono::Utc::now().to_rfc3339();
-    store.databases[index] = next.clone();
-    save_store(&root, &store)?;
-    load_database_document(&root, &next)
+    replace_database(&root, &mut store, index, database)
 }
 
 pub fn databases_set_pinned(
@@ -683,7 +666,7 @@ pub fn databases_query_rows(
         &database,
         &view,
         offset.unwrap_or(0) as usize,
-        limit.unwrap_or(200).min(500) as usize,
+        limit.unwrap_or(ROW_PAGE_SIZE).min(MAX_QUERY_ROWS) as usize,
     )
 }
 
