@@ -3,12 +3,16 @@ use gpui::{Context, Focusable as _, Keystroke, Window};
 
 use super::state::{Palette, Step, is_choice};
 
+fn is_composing(key: &Keystroke) -> bool {
+    key.is_ime_in_progress() && !matches!(key.key.as_str(), "enter" | "tab" | "space")
+}
+
 impl Palette {
     pub(super) fn listen_for_keys(&mut self, cx: &mut Context<Self>) {
         let palette = cx.entity().downgrade();
         let handle = self.window;
         self.keys = Some(cx.intercept_keystrokes(move |event, window, cx| {
-            if window.window_handle() != handle || event.keystroke.is_ime_in_progress() {
+            if window.window_handle() != handle || is_composing(&event.keystroke) {
                 return;
             }
             let handled = palette

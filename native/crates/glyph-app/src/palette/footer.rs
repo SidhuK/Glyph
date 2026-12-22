@@ -13,6 +13,9 @@ const SCOPES: [(&str, PaletteResultKind); 2] = [
     ("#", PaletteResultKind::Tag),
 ];
 
+const MODIFIERS: [char; 4] = ['⌘', '⌃', '⌥', '⇧'];
+const KEY_GAP: f32 = 2.;
+
 type FooterHint = (&'static str, SharedString);
 
 pub(super) fn keycap(keys: impl Into<SharedString>, cx: &App) -> gpui::Div {
@@ -32,7 +35,23 @@ pub(super) fn keycap(keys: impl Into<SharedString>, cx: &App) -> gpui::Div {
         .text_size(theme.scale.text.xs2)
         .line_height(theme.scale.text.xs2)
         .font_weight(FontWeight::MEDIUM)
-        .child(keys.into())
+        .gap(px(KEY_GAP))
+        .children(separate_keys(&keys.into()))
+}
+
+fn separate_keys(keys: &SharedString) -> Vec<SharedString> {
+    if keys.starts_with(MODIFIERS) {
+        let mut rest = keys.as_ref();
+        let mut parts = Vec::new();
+        while let Some(modifier) = rest.chars().next().filter(|key| MODIFIERS.contains(key)) {
+            parts.push(modifier.to_string().into());
+            rest = &rest[modifier.len_utf8()..];
+        }
+        parts.push(rest.to_owned().into());
+        parts
+    } else {
+        vec![keys.clone()]
+    }
 }
 
 fn hint_view((keys, label): FooterHint, cx: &App) -> impl IntoElement + use<> {

@@ -4,6 +4,7 @@ use glyph_core::{
 };
 use gpui::{
     AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
+    transparent_black,
 };
 use serde_json::Value;
 
@@ -16,11 +17,12 @@ use super::{
 use crate::{
     i18n::AppText,
     t,
-    theme::ActiveTheme as _,
+    theme::{ActiveTheme as _, color::fade},
     ui::{Button, ButtonSize, ButtonVariant, TextField},
 };
 
 const INDENT: f32 = 38.;
+const RING: f32 = 2.;
 const MARKDOWN: &str = ".md";
 
 impl Palette {
@@ -32,9 +34,11 @@ impl Palette {
             .flex()
             .flex_none()
             .items_center()
+            .justify_center()
             .gap(px(8.))
             .min_h(px(32.))
             .px(px(12.))
+            .font_weight(FontWeight::MEDIUM)
             .text_color(theme.colors.text_secondary)
             .hover(move |row| row.text_color(ink))
             .child(
@@ -54,7 +58,8 @@ impl Palette {
         let options = editor.options(&self.sources.settings, &self.sources.folders, cx);
         let is_busy = self.sources.pending.is_some();
         let theme = cx.theme();
-        let (active, hover) = (theme.colors.bg_active, theme.colors.bg_hover);
+        let hover = theme.colors.bg_hover;
+        let ring = fade(theme.colors.text_primary, 18.);
         let options = options.into_iter().enumerate().map(|(index, option)| {
             let is_highlighted = index == editor.highlighted;
             div()
@@ -65,10 +70,13 @@ impl Palette {
                 .justify_between()
                 .gap(px(12.))
                 .min_h(px(32.))
-                .pl(px(INDENT))
-                .pr(px(8.))
+                .pl(px(INDENT - RING))
+                .pr(px(8. - RING))
+                .border(px(RING))
+                .border_color(transparent_black())
                 .rounded(theme.radius.md)
-                .when(is_highlighted, |row| row.bg(active))
+                .font_weight(FontWeight::MEDIUM)
+                .when(is_highlighted, |row| row.bg(hover).border_color(ring))
                 .when(!is_highlighted, |row| row.hover(move |row| row.bg(hover)))
                 .when(is_busy, |row| row.opacity(0.52))
                 .child(div().min_w_0().truncate().child(option.label))

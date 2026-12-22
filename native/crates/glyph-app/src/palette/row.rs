@@ -67,7 +67,7 @@ fn snippet(text: &str, cx: &App) -> impl IntoElement + use<> {
     let mut ranges = Vec::new();
     for part in snippet_parts(text) {
         let start = shown.len();
-        shown.push_str(&part.text);
+        shown.push_str(&part.text.replace(['\n', '\t'], " "));
         if part.is_match {
             ranges.push(start..shown.len());
         }
@@ -79,6 +79,7 @@ fn snippet(text: &str, cx: &App) -> impl IntoElement + use<> {
         .when(text.starts_with('…'), |line| line.ml(size * -LEAD_HANG))
         .text_size(size)
         .line_height(meta_line_height(theme))
+        .font_weight(FontWeight::MEDIUM)
         .text_color(theme.colors.text_tertiary)
         .truncate()
         .child(marked(shown, ranges, ink))
@@ -219,6 +220,7 @@ impl Palette {
                 detail(value)
                     .ml_auto()
                     .max_w(relative(0.34))
+                    .font_weight(FontWeight::MEDIUM)
                     .truncate()
                     .text_right()
             }))
