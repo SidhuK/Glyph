@@ -212,17 +212,14 @@ function normalizeSearchText(value: string): string {
 	return value.trim().toLowerCase();
 }
 
+export function settingsEntryOwnText(entry: SettingsSearchEntry): string {
+	return [entry.title, entry.description ?? "", ...(entry.keywords ?? [])].join(" ").toLowerCase();
+}
+
 function buildHaystack(entry: SettingsSearchEntry, language: string): string {
 	const tabLabel = localizedSettingsTabLabel(entry.tab, language);
-	return [
-		entry.title,
-		entry.section ?? "",
-		tabLabel,
-		entry.description ?? "",
-		...(entry.keywords ?? []),
-	]
-		.join(" ")
-		.toLowerCase();
+	const placement = [entry.section ?? "", tabLabel].join(" ").toLowerCase();
+	return `${settingsEntryOwnText(entry)} ${placement}`;
 }
 
 function scoreSettingsEntry(entry: SettingsSearchEntry, query: string): number {

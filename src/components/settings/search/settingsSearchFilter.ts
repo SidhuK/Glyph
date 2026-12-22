@@ -1,5 +1,9 @@
 import type { SettingsTab } from "../settingsConfig";
-import { type SettingsSearchMatch, searchSettingsEntries } from "../settingsSearch";
+import {
+	type SettingsSearchMatch,
+	searchSettingsEntries,
+	settingsEntryOwnText,
+} from "../settingsSearch";
 
 export interface SettingsSearchFilter {
 	query: string;
@@ -36,9 +40,9 @@ export function buildSettingsSearchFilter(
 	};
 }
 
-function containsAllTokens(text: string, tokens: readonly string[]) {
-	const lower = text.toLowerCase();
-	return tokens.every((token) => lower.includes(token));
+function matchesOwnText(match: SettingsSearchMatch, tokens: readonly string[]) {
+	const ownText = settingsEntryOwnText(match);
+	return tokens.every((token) => ownText.includes(token));
 }
 
 export function paneFilterFor(
@@ -53,7 +57,7 @@ export function paneFilterFor(
 		(match) =>
 			match.tab === tab &&
 			match.id !== tabEntryId(tab) &&
-			(!isPaneNameSearch || containsAllTokens(match.title, filter.tokens)),
+			(!isPaneNameSearch || matchesOwnText(match, filter.tokens)),
 	);
 	if (tabMatches.length === 0) return null;
 	return { filter, tab, matches: tabMatches };
