@@ -3,11 +3,9 @@ import { useUILayoutContext } from "../../contexts";
 import { useResizablePanel } from "../../hooks/useResizablePanel";
 import { MAX_FOLIO_NOTES_WIDTH, MIN_FOLIO_NOTES_WIDTH } from "../../lib/settings/definitions";
 import { FolioNotesListPane } from "./FolioNotesListPane";
-import type { FolioListScope } from "./folioScopes";
 
 interface FolioWorkspaceProps {
 	children: ReactNode;
-	listScope: FolioListScope;
 	activeTabPath: string | null;
 	onOpenFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
@@ -18,13 +16,10 @@ interface FolioWorkspaceProps {
 	onCreateFromTemplateInDir: (dirPath: string) => void;
 	onRequestCreateFolder: (dirPath: string) => void;
 	onDuplicateFile: (path: string) => Promise<string | null>;
-	renamingPath: string | null;
-	onRenamingPathChange: (path: string | null) => void;
 }
 
 export const FolioWorkspace = memo(function FolioWorkspace({
 	children,
-	listScope,
 	activeTabPath,
 	onOpenFile,
 	onOpenFileInNewTab,
@@ -35,8 +30,6 @@ export const FolioWorkspace = memo(function FolioWorkspace({
 	onCreateFromTemplateInDir,
 	onRequestCreateFolder,
 	onDuplicateFile,
-	renamingPath,
-	onRenamingPathChange,
 }: FolioWorkspaceProps) {
 	const { folioNotesWidth, setFolioNotesWidth, commitFolioNotesWidth } = useUILayoutContext();
 	const resize = useResizablePanel({
@@ -58,7 +51,6 @@ export const FolioWorkspace = memo(function FolioWorkspace({
 	return (
 		<div className="folioWorkspace" style={style}>
 			<FolioNotesListPane
-				scope={listScope}
 				activeTabPath={activeTabPath}
 				onOpenFile={onOpenFile}
 				onOpenFileInNewTab={onOpenFileInNewTab}
@@ -69,8 +61,6 @@ export const FolioWorkspace = memo(function FolioWorkspace({
 				onCreateFromTemplateInDir={onCreateFromTemplateInDir}
 				onRequestCreateFolder={onRequestCreateFolder}
 				onDuplicateFile={onDuplicateFile}
-				renamingPath={renamingPath}
-				onRenamingPathChange={onRenamingPathChange}
 			/>
 			<div
 				ref={resize.resizeRef}

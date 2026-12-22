@@ -30,7 +30,6 @@ import { AIFloatingHost } from "../ai/AIFloatingHost";
 import { useAiPanelSession } from "../ai/aiPanelSession";
 import type { CreateMarkdownFileOptions } from "../editor/types";
 import { FolioWorkspace } from "../folio/FolioWorkspace";
-import type { FolioListScope } from "../folio/folioScopes";
 import { EditorPaneCanvas } from "./EditorPaneCanvas";
 import { SplitEditorLayout } from "./SplitEditorLayout";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -115,9 +114,6 @@ interface MainContentProps {
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenFolioFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenCommandPalette: () => void;
-	folioListScope: FolioListScope;
-	renamingNotePath: string | null;
-	onRenamingNotePathChange: (path: string | null) => void;
 	panes: Record<string, WorkspaceEditorPane>;
 	splitLayout: SplitEditorNode;
 	focusedPaneId: string;
@@ -160,9 +156,6 @@ export const MainContent = memo(function MainContent({
 	onOpenFileInNewTab,
 	onOpenFolioFileInNewTab,
 	onOpenCommandPalette,
-	folioListScope,
-	renamingNotePath,
-	onRenamingNotePathChange,
 	panes,
 	splitLayout,
 	focusedPaneId,
@@ -406,7 +399,6 @@ export const MainContent = memo(function MainContent({
 				<div className="canvasWrapper">
 					{folioMode ? (
 						<FolioWorkspace
-							listScope={folioListScope}
 							activeTabPath={activeTabPath}
 							onOpenFile={onOpenFolioFile}
 							onOpenFileInNewTab={onOpenFolioFileInNewTab}
@@ -417,8 +409,6 @@ export const MainContent = memo(function MainContent({
 							onCreateFromTemplateInDir={fileTree.onCreateFromTemplateInDir}
 							onRequestCreateFolder={fileTree.onRequestCreateFolder}
 							onDuplicateFile={fileTree.onDuplicateFile}
-							renamingPath={renamingNotePath}
-							onRenamingPathChange={onRenamingNotePathChange}
 						>
 							{editorCanvas}
 						</FolioWorkspace>

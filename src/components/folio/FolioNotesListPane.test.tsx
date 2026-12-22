@@ -5,6 +5,7 @@ import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FolioNotesListPane } from "./FolioNotesListPane";
+import { FolioListContext } from "./FolioListContext";
 import type { FolioScope } from "./folioScopes";
 
 const translate = vi.hoisted(() => {
@@ -241,19 +242,20 @@ describe("FolioNotesListPane", () => {
 	function renderPane(activeTabPath: string | null = null) {
 		root.render(
 			<QueryClientProvider client={queryClient}>
-				<FolioNotesListPane
-					scope={scopeRef.current}
-					activeTabPath={activeTabPath}
-					onOpenFile={onOpenFile}
-					onOpenFileInNewTab={onOpenFileInNewTab}
-					onDeleteFile={onDeleteFile}
-					onNewFileInDir={vi.fn(async () => null)}
-					onCreateFromTemplateInDir={vi.fn()}
-					onRequestCreateFolder={vi.fn()}
-					onDuplicateFile={vi.fn(async () => null)}
-					renamingPath={null}
-					onRenamingPathChange={vi.fn()}
-				/>
+				<FolioListContext.Provider
+					value={{ listScope: scopeRef.current, renamingPath: null, setRenamingPath: vi.fn() }}
+				>
+					<FolioNotesListPane
+						activeTabPath={activeTabPath}
+						onOpenFile={onOpenFile}
+						onOpenFileInNewTab={onOpenFileInNewTab}
+						onDeleteFile={onDeleteFile}
+						onNewFileInDir={vi.fn(async () => null)}
+						onCreateFromTemplateInDir={vi.fn()}
+						onRequestCreateFolder={vi.fn()}
+						onDuplicateFile={vi.fn(async () => null)}
+					/>
+				</FolioListContext.Provider>
 			</QueryClientProvider>,
 		);
 	}

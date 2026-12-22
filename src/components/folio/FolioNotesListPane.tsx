@@ -25,13 +25,12 @@ import { isMarkdownPath, normalizeRelPath, parentDir } from "../../utils/path";
 import { AppearancePicker } from "../AppearancePicker";
 import { EDITOR_TEXT_COLORS, type EditorTextColor, isEditorTextColor } from "../editor/textColors";
 import { isFolioFilterShortcut } from "./FolioFilterField";
+import { useFolioListContext } from "./FolioListContext";
 import { FolioNoteListItem } from "./FolioNoteListItem";
 import { FolioScopeHeader } from "./FolioScopeHeader";
-import type { FolioListScope } from "./folioScopes";
 import { type FolioItem, useFolioNotes } from "./useFolioNotes";
 
 interface FolioNotesListPaneProps {
-	scope: FolioListScope;
 	activeTabPath: string | null;
 	onOpenFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
@@ -42,8 +41,6 @@ interface FolioNotesListPaneProps {
 	onCreateFromTemplateInDir: (dirPath: string) => void;
 	onRequestCreateFolder: (dirPath: string) => void;
 	onDuplicateFile: (path: string) => Promise<string | null>;
-	renamingPath: string | null;
-	onRenamingPathChange: (path: string | null) => void;
 }
 
 const FOLIO_NOTE_ROW_ESTIMATE = 104;
@@ -126,7 +123,6 @@ function compareNotes(
 }
 
 export const FolioNotesListPane = memo(function FolioNotesListPane({
-	scope,
 	activeTabPath,
 	onOpenFile,
 	onOpenFileInNewTab,
@@ -137,10 +133,9 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	onCreateFromTemplateInDir,
 	onRequestCreateFolder,
 	onDuplicateFile,
-	renamingPath,
-	onRenamingPathChange,
 }: FolioNotesListPaneProps) {
 	const { t } = useTranslation("shell");
+	const { listScope: scope, renamingPath, setRenamingPath } = useFolioListContext();
 	const { spacePath } = useSpace();
 	const { folioSortMode, setFolioScope, setFolioSortMode, templateFolder } = useUILayoutContext();
 	const { itemAppearance, pinnedFiles, setActiveDirPath, setItemAppearance, togglePinnedFile } =
@@ -266,10 +261,10 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			await onOpenFile(path);
 			if (onRenameFile && (scope.kind === "all" || scope.kind === "folder")) {
 				setSearchQuery("");
-				onRenamingPathChange(path);
+				setRenamingPath(path);
 			}
 		},
-		[onNewFileInDir, onOpenFile, onRenameFile, onRenamingPathChange, scope.kind],
+		[onNewFileInDir, onOpenFile, onRenameFile, setRenamingPath, scope.kind],
 	);
 	const openNoteInNewTab = useCallback(
 		(path: string) => {
@@ -286,26 +281,26 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		[onNavigateBreadcrumbPath, setActiveDirPath, setFolioScope],
 	);
 	const cancelRename = useCallback(() => {
-		onRenamingPathChange(null);
-	}, [onRenamingPathChange]);
+		setRenamingPath(null);
+	}, [setRenamingPath]);
 	const commitRename = useCallback(
 		async (path: string, nextName: string) => {
 			if (!onRenameFile) return false;
 			const renamed = await onRenameFile(path, nextName);
 			if (renamed) {
-				onRenamingPathChange(null);
+				setRenamingPath(null);
 				return true;
 			}
 			return false;
 		},
-		[onRenameFile, onRenamingPathChange],
+		[onRenameFile, setRenamingPath],
 	);
 	const duplicateFile = useCallback(
 		async (path: string) => {
 			const duplicatedPath = await onDuplicateFile(path);
-			if (duplicatedPath) onRenamingPathChange(duplicatedPath);
+			if (duplicatedPath) setRenamingPath(duplicatedPath);
 		},
-		[onDuplicateFile, onRenamingPathChange],
+		[onDuplicateFile, setRenamingPath],
 	);
 	const deleteNote = useCallback(
 		async (path: string) => {
@@ -445,7 +440,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								onOpenInNewTab={openNoteInNewTab}
 								onShowInFolder={showNoteInFolder}
 								onPrefetch={prefetchNote}
-								onRename={onRenameFile ? onRenamingPathChange : undefined}
+								onRename={onRenameFile ? setRenamingPath : undefined}
 								onDelete={deleteNote}
 								onDuplicate={duplicateFile}
 								onNewFileInDir={onNewFileInDir}

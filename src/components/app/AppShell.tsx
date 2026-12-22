@@ -74,6 +74,7 @@ import { onWindowDragMouseDown } from "../../utils/window";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
 import { CommunityInviteDialog } from "../community/CommunityInviteDialog";
 import { useCommunityInviteLaunch } from "../community/useCommunityInvite";
+import { FolioListContext } from "../folio/FolioListContext";
 import { useFolioListScope } from "../folio/useFolioListScope";
 import { prefetchNotesHome } from "../home/homeQueries";
 import { SettingsDialog } from "../settings/SettingsDialog";
@@ -916,10 +917,18 @@ export function AppShell() {
 	useSpaceChangePropagation(spaceChangeHost);
 
 	const {
-		listScope: folioListScope,
+		listScope,
 		collection: folioCollection,
 		browseCollection,
 	} = useFolioListScope(activeTabPath);
+	const folioList = useMemo(
+		() => ({
+			listScope,
+			renamingPath: renamingNotePath,
+			setRenamingPath: setRenamingNotePath,
+		}),
+		[listScope, renamingNotePath],
+	);
 	const openInboxTab = useCallback(() => {
 		browseCollection("inbox");
 		openSpecialTab(INBOX_TAB_ID);
@@ -1384,57 +1393,56 @@ export function AppShell() {
 					/>
 				</>
 			) : null}
-			<MainContent
-				fileTree={{
-					createMarkdownFileAtPath: fileTree.createMarkdownFileAtPath,
-					openNonMarkdownExternally: fileTree.openNonMarkdownExternally,
-					onRenameDir: fileTree.onRenameDir,
-					onDeletePath: fileTree.onDeletePath,
-					onNewFileInDir: fileTree.onNewFileInDir,
-					onCreateFromTemplateInDir: (dirPath) => void openTemplatePicker(dirPath),
-					onRequestCreateFolder: (dirPath) => fileTree.requestCreateFolder(dirPath),
-					onDuplicateFile: duplicateFileWithActiveEditorFlush,
-				}}
-				onOpenFile={openWorkspaceFile}
-				onBrowseFile={openBrowseNote}
-				onOpenFolioFile={openFolioWorkspaceFile}
-				onOpenFileInNewTab={openWorkspaceFileInNewTab}
-				onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
-				onOpenCommandPalette={openCommandPalette}
-				folioListScope={folioListScope}
-				renamingNotePath={renamingNotePath}
-				onRenamingNotePathChange={setRenamingNotePath}
-				panes={panes}
-				splitLayout={splitLayout}
-				focusedPaneId={focusedPaneId}
-				childrenByDir={childrenByDir}
-				activeTabPath={activeTabPath}
-				setActiveTabId={setActiveTabId}
-				focusPane={focusPane}
-				setDirtyByPath={setDirtyByPath}
-				closeTab={closeTab}
-				toggleTabPinned={toggleTabPinned}
-				reorderTabs={reorderTabs}
-				openBlankTabInPane={openBlankTabInPane}
-				openFileInPane={openFileInPane}
-				splitPaneWithFile={splitPaneWithFile}
-				moveTabToPane={moveTabToPane}
-				resizeSplit={resizeSplit}
-				onStartRenamePath={handleStartRenameFromTab}
-				onNavigateBreadcrumbPath={handleNavigateBreadcrumbPath}
-				onLoadBreadcrumbDir={fileTree.loadDir}
-				onGoBackInPane={goBackInPane}
-				onGoForwardInPane={goForwardInPane}
-				databasesOpenRequest={databasesOpenRequest}
-				dailyNoteSetupNoticeRequest={dailyNoteSetupNoticeRequest}
-				onOpenDailyNotesSettings={() => openSettings("space")}
-				onRightSidebarOpenChange={setRightSidebarOpen}
-				peekNotePath={notePeek && notePeek.spacePath === spacePath ? notePeek.relPath : null}
-				onCloseNotePeek={closeNotePeek}
-				onOpenPeekedNote={() => {
-					void openPeekedNote();
-				}}
-			/>
+			<FolioListContext.Provider value={folioList}>
+				<MainContent
+					fileTree={{
+						createMarkdownFileAtPath: fileTree.createMarkdownFileAtPath,
+						openNonMarkdownExternally: fileTree.openNonMarkdownExternally,
+						onRenameDir: fileTree.onRenameDir,
+						onDeletePath: fileTree.onDeletePath,
+						onNewFileInDir: fileTree.onNewFileInDir,
+						onCreateFromTemplateInDir: (dirPath) => void openTemplatePicker(dirPath),
+						onRequestCreateFolder: (dirPath) => fileTree.requestCreateFolder(dirPath),
+						onDuplicateFile: duplicateFileWithActiveEditorFlush,
+					}}
+					onOpenFile={openWorkspaceFile}
+					onBrowseFile={openBrowseNote}
+					onOpenFolioFile={openFolioWorkspaceFile}
+					onOpenFileInNewTab={openWorkspaceFileInNewTab}
+					onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
+					onOpenCommandPalette={openCommandPalette}
+					panes={panes}
+					splitLayout={splitLayout}
+					focusedPaneId={focusedPaneId}
+					childrenByDir={childrenByDir}
+					activeTabPath={activeTabPath}
+					setActiveTabId={setActiveTabId}
+					focusPane={focusPane}
+					setDirtyByPath={setDirtyByPath}
+					closeTab={closeTab}
+					toggleTabPinned={toggleTabPinned}
+					reorderTabs={reorderTabs}
+					openBlankTabInPane={openBlankTabInPane}
+					openFileInPane={openFileInPane}
+					splitPaneWithFile={splitPaneWithFile}
+					moveTabToPane={moveTabToPane}
+					resizeSplit={resizeSplit}
+					onStartRenamePath={handleStartRenameFromTab}
+					onNavigateBreadcrumbPath={handleNavigateBreadcrumbPath}
+					onLoadBreadcrumbDir={fileTree.loadDir}
+					onGoBackInPane={goBackInPane}
+					onGoForwardInPane={goForwardInPane}
+					databasesOpenRequest={databasesOpenRequest}
+					dailyNoteSetupNoticeRequest={dailyNoteSetupNoticeRequest}
+					onOpenDailyNotesSettings={() => openSettings("space")}
+					onRightSidebarOpenChange={setRightSidebarOpen}
+					peekNotePath={notePeek && notePeek.spacePath === spacePath ? notePeek.relPath : null}
+					onCloseNotePeek={closeNotePeek}
+					onOpenPeekedNote={() => {
+						void openPeekedNote();
+					}}
+				/>
+			</FolioListContext.Provider>
 			{!zenMode && commandPaletteMounted ? (
 				<Suspense fallback={null}>
 					<LazyCommandPalette
