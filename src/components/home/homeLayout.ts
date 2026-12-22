@@ -1,5 +1,5 @@
+import { previewLines } from "../app/allDocsPreviewLines";
 import type { HomeFolder } from "./homeModel";
-import { homePreviewLines } from "./homePreview";
 
 export interface Spot {
 	x: number;
@@ -57,9 +57,9 @@ export function folderMouths(folders: HomeFolder[], shelf: ShelfLayout, shelfTop
 }
 
 export function measurePreview(preview: string): number[] {
-	return homePreviewLines(preview, MAX_LINES + 1).map(
-		({ text }) => text.length + (text.match(WIDE_LETTERS)?.length ?? 0),
-	);
+	return previewLines(preview)
+		.slice(0, MAX_LINES + 1)
+		.map(({ text }) => text.length + (text.match(WIDE_LETTERS)?.length ?? 0));
 }
 
 export function layoutCards(lineLengths: number[][], width: number, top: number) {

@@ -83,7 +83,7 @@ const CUSTOM_THEME_TEMPLATE: CustomTheme = {
 		selection: "#3B5BDB",
 		success: "#5B7F12",
 		warning: "#A16207",
-		info: "#5145CD",
+		info: "#1F5FA8",
 		danger: "#C2413B",
 		palette: {
 			red: "#C2413B",
@@ -110,7 +110,7 @@ const CUSTOM_THEME_TEMPLATE: CustomTheme = {
 		selection: "#7CB4FF",
 		success: "#A3E635",
 		warning: "#FACC15",
-		info: "#A5A0FF",
+		info: "#69A1FB",
 		danger: "#F87171",
 		palette: {
 			red: "#F87171",
