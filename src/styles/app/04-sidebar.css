@@ -181,7 +181,7 @@
 	gap: 4px;
 	width: calc(100% - 16px);
 	height: 28px;
-	margin: 16px 8px 2px;
+	margin: 14px 8px 2px;
 	padding-left: 9px;
 	flex-shrink: 0;
 }
