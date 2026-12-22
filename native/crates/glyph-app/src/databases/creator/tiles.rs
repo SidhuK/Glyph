@@ -1,5 +1,6 @@
 use gpui::{
     AnyElement, App, Div, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
+    relative,
 };
 
 use crate::{
@@ -96,6 +97,7 @@ pub fn layout_tile(
         .flex_col()
         .w(px(TILE_WIDTH))
         .p(px(10.))
+        .line_height(relative(1.))
         .rounded(theme.radius.lg)
         .bg(colors.bg_primary)
         .shadow(shadow)

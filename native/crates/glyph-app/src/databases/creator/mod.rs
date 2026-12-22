@@ -75,7 +75,7 @@ fn action(
         ActionKind::Quiet => (
             gpui::transparent_black(),
             colors.bg_hover,
-            colors.text_primary,
+            colors.text_secondary,
             gpui::transparent_black(),
         ),
     };

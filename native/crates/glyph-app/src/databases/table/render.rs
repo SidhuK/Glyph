@@ -117,7 +117,6 @@ impl Table {
         div()
             .py(px(28.))
             .px(px(16.))
-            .text_center()
             .text_size(theme.scale.text.sm)
             .text_color(theme.colors.text_tertiary)
             .child(t!("collections.table.empty"))
