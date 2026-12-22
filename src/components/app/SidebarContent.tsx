@@ -259,9 +259,12 @@ export const SidebarContent = memo(function SidebarContent({
 		archiveEnabled,
 		settingsSpacePath,
 	} = useUILayoutContext();
-	const shownScope = folioMode && activeTopSection === null ? folioScope : null;
+	const notesListVisible =
+		folioMode && activeTopSection !== "inbox" && activeTopSection !== "archive";
+	const shownScope = notesListVisible ? folioScope : null;
 	const shownFolderPath = shownScope?.kind === "folder" ? shownScope.folderPrefix : null;
-	const allNotesSelected = activeTopSection === "all-notes" || shownScope?.kind === "all";
+	const allNotesSelected =
+		activeTopSection === "all-notes" || (activeTopSection === null && shownScope?.kind === "all");
 	// Files › Inbox and the Inbox row are one place, so selecting either lights the row.
 	const inboxFolderSelected =
 		shownFolderPath !== null &&
@@ -761,9 +764,7 @@ export const SidebarContent = memo(function SidebarContent({
 					>
 						<FileTreePane
 							key={
-								activeSidebarView.kind === "folder"
-									? `folder:${activeSidebarView.path}`
-									: "files"
+								activeSidebarView.kind === "folder" ? `folder:${activeSidebarView.path}` : "files"
 							}
 							rootEntries={folioMode ? folioRootEntries : rootEntries}
 							childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}

@@ -15,12 +15,7 @@ interface TagIconPickerProps {
 	onChange: (iconName: string | null) => void;
 }
 
-export function TagIconPicker({
-	tag,
-	overrides,
-	className,
-	onChange,
-}: TagIconPickerProps) {
+export function TagIconPicker({ tag, overrides, className, onChange }: TagIconPickerProps) {
 	const selectedIconName = resolveTagIconName(tag, overrides, true);
 	const displayIconName = isTagIconName(selectedIconName)
 		? selectedIconName
