@@ -47,8 +47,8 @@
 		to bottom,
 		transparent,
 		#000 22px,
-		#000 calc(100% - var(--tray) - 8px),
-		transparent calc(100% - var(--tray) + 46px)
+		#000 calc(100% - var(--tray) - 28px),
+		transparent calc(100% - var(--tray) + 22px)
 	);
 	scrollbar-width: none;
 	transition: --tray 320ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -90,7 +90,17 @@
 	color: var(--text-primary);
 }
 
-.homeSurface,
+.homeSurface {
+	position: relative;
+	display: grid;
+	align-items: start;
+}
+
+.homeSurface > * {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
 .homeShelf,
 .homeCards {
 	position: relative;
@@ -135,6 +145,7 @@
 	display: flex;
 	align-items: baseline;
 	gap: 9px;
+	z-index: 1;
 	padding-top: 6px;
 	white-space: nowrap;
 }
@@ -156,40 +167,37 @@
 	font-size: 13px;
 }
 
-.homeInnerFolders {
-	flex: 1;
+.homeAbove {
 	display: flex;
-	align-items: baseline;
-	flex-wrap: wrap;
-	gap: 9px 19px;
+	gap: 9px;
 	min-width: 0;
-	padding: 0 10px 14px;
 }
 
 .homePane .homeHeading button {
-	flex: none;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
 	color: var(--text-secondary);
 	font-size: 13px;
 	font-weight: 500;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.homePane .homeHeading .homeAbove {
-	color: var(--text-secondary);
+.homePane .homeHeading .homeAbove button {
 	font-size: 15px;
 	line-height: 22px;
 }
 
-.homeAbove::after {
+.homeAbove button::after {
 	content: "/";
 	margin-left: 9px;
 	opacity: 0.5;
 }
 
-.homePane .homeHeading .homeInside {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
+.homePane .homeHeading .homeClose {
+	flex: none;
+	margin-left: auto;
 }
 
 .homeNotice {
@@ -209,23 +217,8 @@
 }
 
 @container (max-width: 680px) {
-	.homeHeading {
-		flex-wrap: wrap;
-		row-gap: 10px;
-	}
-
-	.homeInnerFolders {
-		flex-basis: 100%;
-		order: 1;
-		padding-inline: 0;
-	}
-
-	.homePane .homeHeading > button:last-child {
-		margin-left: auto;
-	}
-
 	.homeFrame[data-year="open"] .homePane {
-		--tray: 164px;
+		--tray: 180px;
 	}
 }
 

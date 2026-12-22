@@ -1,39 +1,26 @@
 .yearTray {
-	--empty: color-mix(in srgb, var(--text-primary) 6%, var(--card));
-	--ink: var(--interactive-accent);
+	--empty: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+	--ink: color-mix(in oklab, var(--interactive-accent) 35%, var(--text-primary));
 	--unfold: 320ms var(--ease-out-quint);
 
 	position: absolute;
-	right: 32px;
-	bottom: 16px;
-	left: 32px;
-	max-width: 1032px;
+	right: 48px;
+	bottom: 0;
+	left: 48px;
+	max-width: 1000px;
 	margin: 0 auto;
-	padding: 10px 16px 13px;
-	border-radius: 16px;
-	background: var(--card);
-	box-shadow:
-		0 0 0 0.5px var(--card-edge),
-		0 2px 6px rgb(0 0 0 / 0.05),
-		0 14px 34px -10px rgb(0 0 0 / 0.2);
+	padding: 10px 0 20px;
+	background: var(--bg-primary);
 	user-select: none;
 	-webkit-user-select: none;
-	transition: box-shadow var(--quick);
 }
 
-.yearTray:not([data-open]):hover {
-	box-shadow:
-		0 0 0 0.5px var(--card-edge),
-		0 3px 8px rgb(0 0 0 / 0.07),
-		0 18px 38px -10px rgb(0 0 0 / 0.28);
+.yearTray[data-color] {
+	--ink: oklch(from var(--hue) calc(var(--l) * 0.8) calc(c * 0.75) h);
 }
 
-.yearTray[data-ink="folder"] {
-	--ink: oklch(from var(--hue) var(--l) max(c, 0.13) h);
-}
-
-.yearTray[data-ink="folder"][data-color="none"] {
-	--ink: oklch(0.7 0.06 72);
+.dark .yearTray[data-color] {
+	--ink: oklch(from var(--hue) var(--l) calc(c * 0.75) h);
 }
 
 .yearTray button {
@@ -149,14 +136,14 @@
 .yearTray .yearUnfold {
 	position: absolute;
 	z-index: 2;
-	inset: 0;
-	border-radius: inherit;
+	inset: 0 -10px;
 	cursor: pointer;
 }
 
 .yearTray .yearUnfold:focus-visible {
-	border-radius: inherit;
-	outline-offset: 2px;
+	border-radius: 10px;
+	outline: 1.5px solid color-mix(in srgb, var(--text-primary) 40%, transparent);
+	outline-offset: -4px;
 }
 
 .yearTray[data-open] .yearUnfold {
@@ -181,8 +168,14 @@
 	display: grid;
 	place-items: center start;
 	height: 100%;
-	color: var(--text-secondary);
-	transition: opacity var(--quick);
+	color: var(--text-tertiary);
+	transition:
+		color var(--quick),
+		opacity var(--quick);
+}
+
+.yearUnfold:hover + .yearBody :is(.yearMark, .yearMonths button) {
+	color: var(--text-primary);
 }
 
 .yearTray[data-open] .yearMark {
@@ -204,7 +197,7 @@
 	position: absolute;
 	top: 0;
 	left: calc(var(--column) * var(--pitch));
-	color: var(--text-secondary);
+	color: var(--text-tertiary);
 	font-size: var(--text-2xs);
 	line-height: 13px;
 	white-space: nowrap;
@@ -271,19 +264,19 @@
 }
 
 .yearCell[data-level="1"] {
-	background: color-mix(in oklab, var(--ink) 26%, var(--card));
+	background: color-mix(in oklab, var(--ink) 12%, var(--bg-primary));
 }
 
 .yearCell[data-level="2"] {
-	background: color-mix(in oklab, var(--ink) 46%, var(--card));
+	background: color-mix(in oklab, var(--ink) 22%, var(--bg-primary));
 }
 
 .yearCell[data-level="3"] {
-	background: color-mix(in oklab, var(--ink) 70%, var(--card));
+	background: color-mix(in oklab, var(--ink) 35%, var(--bg-primary));
 }
 
 .yearCell[data-level="4"] {
-	background: var(--ink);
+	background: color-mix(in oklab, var(--ink) 52%, var(--bg-primary));
 }
 
 .yearDay {
@@ -315,20 +308,20 @@
 .yearDay:hover {
 	z-index: 1;
 	box-shadow:
-		0 0 0 1.5px var(--card),
+		0 0 0 1.5px var(--bg-primary),
 		0 0 0 3px color-mix(in srgb, var(--text-primary) 45%, transparent);
 }
 
 .yearDay[aria-current="date"] {
 	box-shadow:
-		0 0 0 1.5px var(--card),
+		0 0 0 1.5px var(--bg-primary),
 		0 0 0 2.5px var(--text-secondary);
 }
 
 .yearDay:focus-visible {
 	z-index: 1;
 	box-shadow:
-		0 0 0 1.5px var(--card),
+		0 0 0 1.5px var(--bg-primary),
 		0 0 0 3.5px var(--interactive-accent);
 }
 
@@ -378,13 +371,6 @@
 
 .activityHeatmapPreviewHint {
 	margin-top: 4px;
-}
-
-@container (max-width: 680px) {
-	.yearTray {
-		right: 20px;
-		left: 20px;
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {

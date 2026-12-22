@@ -8,7 +8,11 @@ import { useHomeActivity } from "./useHomeActivity";
 import { useHomeCards } from "./useHomeCards";
 import type { DaySpan } from "./year/daySpan";
 
-export function useHomeNotes(span: DaySpan | null, glance: string | null) {
+export function useHomeNotes(
+	span: DaySpan | null,
+	glance: string | null,
+	previousPlace: string | null,
+) {
 	const { folioScope, templateFolder } = useUILayoutContext();
 	const view = useMemo(() => viewOf(folioScope), [folioScope]);
 	const newest = useFolioNotes(DEFAULT_FOLIO_SCOPE, HOME_SORT, "", NO_PINS, templateFolder);
@@ -19,7 +23,7 @@ export function useHomeNotes(span: DaySpan | null, glance: string | null) {
 		}),
 		[newest.notes],
 	);
-	const activity = useHomeActivity({ view, span, glance, files });
+	const activity = useHomeActivity({ view, span, glance, previousPlace, files });
 	const cards = useHomeCards({
 		view,
 		spanPaths: activity.spanPaths,

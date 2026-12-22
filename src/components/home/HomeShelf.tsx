@@ -1,16 +1,19 @@
+import { AnimatePresence } from "motion/react";
 import { ShelfFolder } from "./ShelfFolder";
+import type { Doors } from "./homeFlight";
 import type { ShelfLayout } from "./homeLayout";
-import { type HomeFolder, topFolderOf } from "./homeModel";
+import type { HomeFolder } from "./homeModel";
 import { paperText } from "./homePreview";
 
 interface HomeShelfProps {
 	folders: HomeFolder[];
 	counts: Map<string, number>;
 	layout: ShelfLayout;
-	place: string | null;
+	top: number;
+	doors: Doors;
 	previews: Map<string, string>;
 	titleOf: (path: string) => string;
-	onPlace: (path: string | null) => void;
+	onPlace: (path: string) => void;
 	onGlance: (path: string | null) => void;
 }
 
@@ -18,18 +21,17 @@ export function HomeShelf({
 	folders,
 	counts,
 	layout,
-	place,
+	top,
+	doors,
 	previews,
 	titleOf,
 	onPlace,
 	onGlance,
 }: HomeShelfProps) {
-	const openFolder = place === null ? null : (topFolderOf(place) ?? place);
 	return (
-		<div className="homeShelf" style={{ height: layout.height }}>
-			{folders.map((folder, index) => {
-				const isOpen = folder.path === openFolder;
-				return (
+		<div className="homeShelf">
+			<AnimatePresence initial={false} custom={doors.exit}>
+				{folders.map((folder, index) => (
 					<ShelfFolder
 						key={folder.path}
 						folder={folder}
@@ -39,14 +41,14 @@ export function HomeShelf({
 							text: paperText(previews.get(path) ?? ""),
 						}))}
 						count={counts.get(folder.path) ?? 0}
-						spot={layout.spots[index]}
+						spot={{ x: layout.spots[index].x, y: top + layout.spots[index].y }}
 						scale={layout.scale}
-						open={isOpen}
+						entry={doors.entry}
 						onGlance={(on) => onGlance(on ? folder.path : null)}
-						onToggle={() => onPlace(isOpen ? null : folder.path)}
+						onOpen={() => onPlace(folder.path)}
 					/>
-				);
-			})}
+				))}
+			</AnimatePresence>
 		</div>
 	);
 }

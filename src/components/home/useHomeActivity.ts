@@ -9,7 +9,7 @@ import {
 	type DatedPath,
 	type HomeView,
 	buildFolders,
-	countByTopFolder,
+	countByFolder,
 	hiddenTemplates,
 	isInside,
 	newestFirst,
@@ -25,10 +25,17 @@ interface HomeActivityRequest {
 	view: HomeView;
 	span: DaySpan | null;
 	glance: string | null;
+	previousPlace: string | null;
 	files: FolioItem[];
 }
 
-export function useHomeActivity({ view, span, glance, files }: HomeActivityRequest) {
+export function useHomeActivity({
+	view,
+	span,
+	glance,
+	previousPlace,
+	files,
+}: HomeActivityRequest) {
 	const { itemAppearance } = useFileTreeContext();
 	const { dailyNotesFolder, templateFolder } = useUILayoutContext();
 	const { place, tag, person } = view;
@@ -44,14 +51,19 @@ export function useHomeActivity({ view, span, glance, files }: HomeActivityReque
 	const allNotes = everything.data ?? NO_ACTIVITY;
 	const foundNotes = found.data ?? NO_ACTIVITY;
 
-	const folders = useMemo(
-		() => buildFolders(newestFirst<DatedPath>(allNotes, files), itemAppearance),
-		[allNotes, files, itemAppearance],
+	const allItems = useMemo(() => newestFirst<DatedPath>(allNotes, files), [allNotes, files]);
+	const previousFolders = useMemo(
+		() => buildFolders(allItems, itemAppearance, previousPlace),
+		[allItems, itemAppearance, previousPlace],
 	);
 	const foundFiles = tag !== null || person !== null ? NO_FILES : files;
 	const foundItems = useMemo(
 		() => newestFirst<ActivityNote>(foundNotes, withDates(foundFiles)),
 		[foundFiles, foundNotes],
+	);
+	const folders = useMemo(
+		() => buildFolders(place === null ? allItems : foundItems, itemAppearance, place),
+		[allItems, foundItems, itemAppearance, place],
 	);
 	const days = useMemo(
 		() => buildActivityDays(foundItems, dailyNotesFolder),
@@ -63,17 +75,13 @@ export function useHomeActivity({ view, span, glance, files }: HomeActivityReque
 		const inSpan = new Set(spanPaths);
 		return foundItems.filter((note) => inSpan.has(note.note_path));
 	}, [foundItems, spanPaths]);
-	const folderCounts = useMemo(() => countByTopFolder(matching), [matching]);
+	const folderCounts = useMemo(() => countByFolder(matching, place), [matching, place]);
 	const inPlace = useMemo(
 		() => matching.filter((note) => isInside(note.note_path, place)),
 		[matching, place],
 	);
-	const innerFolders = useMemo(
-		() => (place === null ? [] : buildFolders(inPlace, itemAppearance, place)),
-		[inPlace, itemAppearance, place],
-	);
 
-	const focus = place ?? folders.find((folder) => folder.path === glance)?.path ?? null;
+	const focus = folders.find((folder) => folder.path === glance)?.path ?? place;
 	const trayDays = useMemo(
 		() =>
 			focus === null
@@ -88,7 +96,7 @@ export function useHomeActivity({ view, span, glance, files }: HomeActivityReque
 	return {
 		folders,
 		folderCounts,
-		innerFolders,
+		previousFolders,
 		count: inPlace.length,
 		foundFiles,
 		spanPaths,

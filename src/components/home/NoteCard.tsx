@@ -10,10 +10,17 @@ import type { FolioItem } from "../folio/useFolioNotes";
 import { HomeLines } from "./HomeLines";
 import { MiniFolder } from "./MiniFolder";
 import type { CardSpot, Spot } from "./homeLayout";
+import { isInside } from "./homeModel";
 import { SPRING } from "./motion";
 
 const SETTLE_STEP = 0.014;
 const LAST_STEP = 12;
+
+export interface CardExit {
+	flying: boolean;
+	door: Spot | null;
+	leftPlace: string | null;
+}
 
 interface NoteCardProps {
 	note: FolioItem;
@@ -50,16 +57,22 @@ export const NoteCard = memo(function NoteCard({
 	statusColors,
 	onOpen,
 }: NoteCardProps) {
-	const tucked = mouth
-		? { x: mouth.x - width / 2, y: mouth.y - spot.height / 2, scale: 0.3, opacity: 0 }
-		: { x: spot.x, y: spot.y + 14, scale: 0.97, opacity: 0 };
+	const tuckedInto = (door: Spot | null) =>
+		door
+			? { x: door.x - width / 2, y: door.y - spot.height / 2, scale: 0.3, opacity: 0 }
+			: { x: spot.x, y: spot.y + 14, scale: 0.97, opacity: 0 };
 	const tilt = mouth ? (index % 2 ? 7 : -7) : 0;
 	const delay = flying ? Math.min(index, LAST_STEP) * SETTLE_STEP : 0;
 	const variants: Variants = {
-		leave: (leavesForFolder: boolean) =>
-			leavesForFolder
-				? { ...tucked, transition: { ...SPRING, opacity: { duration: 0.12, delay: 0.1 } } }
-				: { opacity: 0, transition: { duration: 0 } },
+		leave: ({ flying: leaves, door, leftPlace }: CardExit) => {
+			if (!leaves) return { opacity: 0, transition: { duration: 0 } };
+			const returns = door && isInside(note.note_path, leftPlace);
+			return {
+				...(returns ? tuckedInto(door) : { opacity: 0 }),
+				pointerEvents: "none",
+				transition: { ...SPRING, opacity: { duration: 0.12, delay: returns ? 0.1 : 0 } },
+			};
+		},
 	};
 	const prefetch = () => {
 		if (note.is_markdown) prefetchNote(note.note_path);
@@ -70,7 +83,7 @@ export const NoteCard = memo(function NoteCard({
 			className="noteCard"
 			style={{ width, height: spot.height }}
 			variants={variants}
-			initial={flying ? { ...tucked, rotate: tilt } : false}
+			initial={flying ? { ...tuckedInto(mouth), rotate: tilt } : false}
 			animate={{ x: spot.x, y: spot.y, scale: 1, opacity: 1, rotate: 0 }}
 			exit="leave"
 			transition={{ ...SPRING, delay, opacity: { duration: 0.1, delay } }}

@@ -8,9 +8,10 @@ import { statusPropertyColorsQueryOptions } from "../../hooks/useStatusPropertyC
 import { useTaskSummariesForPaths } from "../../hooks/useTaskSummariesForPaths";
 import { basename, parentDir } from "../../utils/path";
 import type { EditorTextColor } from "../editor/textColors";
-import { NoteCard } from "./NoteCard";
+import { type CardExit, NoteCard } from "./NoteCard";
+import type { Doors, Flight } from "./homeFlight";
 import { type Spot, layoutCards, measurePreview } from "./homeLayout";
-import { colorOf, topFolderOf } from "./homeModel";
+import { childFolderOf, colorOf } from "./homeModel";
 import type { HomeCardList } from "./useHomeCards";
 import type { HomeDates } from "./useHomeDates";
 
@@ -25,7 +26,9 @@ interface HomeCardsProps {
 	dates: HomeDates;
 	width: number;
 	mouths: Map<string, Spot>;
-	flying: boolean;
+	flight: Flight;
+	doors: Doors;
+	top: number;
 	pane: HTMLElement | null;
 	scrollMargin: number;
 	onOpenNote: (path: string) => void;
@@ -37,7 +40,9 @@ export function HomeCards({
 	dates,
 	width,
 	mouths,
-	flying,
+	flight,
+	doors,
+	top,
 	pane,
 	scrollMargin,
 	onOpenNote,
@@ -53,8 +58,8 @@ export function HomeCards({
 	const tasks = useTaskSummariesForPaths(taskPaths, true);
 	const lineLengths = useMemo(() => cards.map((note) => measurePreview(note.preview)), [cards]);
 	const { spots, cardWidth, height } = useMemo(
-		() => layoutCards(lineLengths, width),
-		[lineLengths, width],
+		() => layoutCards(lineLengths, width, top),
+		[lineLengths, top, width],
 	);
 	const track = useMemo(
 		() =>
@@ -82,9 +87,14 @@ export function HomeCards({
 		totalItems: cards.length,
 		remainingItems: LOAD_AHEAD,
 	});
+	const exit: CardExit = {
+		flying: flight.flying,
+		door: doors.exit,
+		leftPlace: flight.previousPlace,
+	};
 	return (
 		<div className="homeCards" style={{ height }}>
-			<AnimatePresence initial={false} custom={flying}>
+			<AnimatePresence initial={false} custom={exit}>
 				{virtualItems.map(({ index }) => {
 					const note = cards[index];
 					const path = note.note_path;
@@ -100,8 +110,12 @@ export function HomeCards({
 							index={index}
 							spot={spot}
 							width={cardWidth}
-							flying={flying}
-							mouth={spot.y < FLIGHT_REACH ? (mouths.get(topFolderOf(path) ?? "") ?? null) : null}
+							flying={flight.flying}
+							mouth={
+								spot.y < FLIGHT_REACH
+									? (doors.entry ?? mouths.get(childFolderOf(path, place) ?? "") ?? null)
+									: null
+							}
 							folderName={parent && parent !== place ? basename(parent) : null}
 							folderColor={colorOf(parent, itemAppearance)}
 							appearance={itemAppearance[path]}

@@ -68,8 +68,7 @@ export function YearTray({ days, folder, today, open, span, onOpen, onSpan }: Ye
 			className="yearTray"
 			aria-label={name}
 			data-open={open ? "true" : undefined}
-			data-ink={folder ? "folder" : "accent"}
-			data-color={folder ? (folder.color ?? "none") : undefined}
+			data-color={folder?.color ?? undefined}
 			style={traySizes(width, weeks.length)}
 			onKeyDown={(event) => {
 				if (event.key !== "Escape" || !open || span) return;

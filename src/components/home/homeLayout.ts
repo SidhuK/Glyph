@@ -1,3 +1,4 @@
+import type { HomeFolder } from "./homeModel";
 import { homePreviewLines } from "./homePreview";
 
 export interface Spot {
@@ -43,16 +44,16 @@ export function layoutShelf(count: number, width: number) {
 
 export type ShelfLayout = ReturnType<typeof layoutShelf>;
 
-export function folderMouth(shelf: ShelfLayout, headingHeight: number, index: number): Spot {
-	const spot = shelf.spots[index];
-	return {
-		x: spot.x + (FOLDER.width / 2) * shelf.scale,
-		y:
-			spot.y -
-			shelf.height -
-			headingHeight +
-			(FOLDER.peek + FOLDER.height / 2) * shelf.scale,
-	};
+export function folderMouths(folders: HomeFolder[], shelf: ShelfLayout, shelfTop: number) {
+	return new Map(
+		folders.map(({ path }, index): [string, Spot] => [
+			path,
+			{
+				x: shelf.spots[index].x + (FOLDER.width / 2) * shelf.scale,
+				y: shelfTop + shelf.spots[index].y + (FOLDER.peek + FOLDER.height / 2) * shelf.scale,
+			},
+		]),
+	);
 }
 
 export function measurePreview(preview: string): number[] {
@@ -61,14 +62,14 @@ export function measurePreview(preview: string): number[] {
 	);
 }
 
-export function layoutCards(lineLengths: number[][], width: number) {
+export function layoutCards(lineLengths: number[][], width: number, top: number) {
 	const columns = Math.max(
 		1,
 		Math.min(CARD.most, Math.floor((width + CARD.gap) / (CARD.least + CARD.gap))),
 	);
 	const cardWidth = (width - CARD.gap * (columns - 1)) / columns;
 	const letters = Math.max(1, Math.floor((cardWidth - CARD_PADDING) / LETTER));
-	const bottoms = Array.from({ length: columns }, () => 0);
+	const bottoms = Array.from({ length: columns }, () => top);
 	const spots = lineLengths.map((lengths): CardSpot => {
 		const column = bottoms.indexOf(Math.min(...bottoms));
 		const needed = lengths.reduce(
@@ -85,5 +86,5 @@ export function layoutCards(lineLengths: number[][], width: number) {
 		bottoms[column] += height + CARD.gap;
 		return spot;
 	});
-	return { spots, cardWidth, height: Math.max(0, ...bottoms) };
+	return { spots, cardWidth, height: Math.max(...bottoms) };
 }

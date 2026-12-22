@@ -18,12 +18,8 @@ const SHEET_PLACES = {
 		{ x: 38, y: -8, rotate: 6, opacity: 1 },
 		{ x: 4, y: -2, rotate: -8, opacity: 1 },
 	],
-	open: [
-		{ x: 32, y: 40, rotate: 0, opacity: 0 },
-		{ x: 12, y: 40, rotate: 0, opacity: 0 },
-	],
 };
-const FRONT_TILT = { rest: 0, lifted: -20, open: -38 };
+const FRONT_TILT = { rest: 0, lifted: -20 };
 
 type FolderPose = keyof typeof FRONT_TILT;
 

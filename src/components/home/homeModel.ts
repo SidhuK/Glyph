@@ -54,8 +54,9 @@ export function isInside(path: string, folder: string | null): boolean {
 	return folder === null || path.startsWith(`${folder}/`);
 }
 
-export function topFolderOf(path: string): string | null {
-	const slash = path.indexOf("/");
+export function childFolderOf(path: string, parent: string | null): string | null {
+	if (!isInside(path, parent)) return null;
+	const slash = path.indexOf("/", parent === null ? 0 : parent.length + 1);
 	return slash < 0 ? null : path.slice(0, slash);
 }
 
@@ -89,15 +90,12 @@ export function colorOf(path: string, appearance: Appearance): EditorTextColor |
 export function buildFolders(
 	notes: DatedPath[],
 	appearance: Appearance,
-	parent: string | null = null,
+	parent: string | null,
 ): HomeFolder[] {
-	const from = parent === null ? 0 : parent.length + 1;
 	const byPath = new Map<string, string[]>();
 	for (const { note_path } of notes) {
-		if (!isInside(note_path, parent)) continue;
-		const slash = note_path.indexOf("/", from);
-		if (slash < 0) continue;
-		const path = note_path.slice(0, slash);
+		const path = childFolderOf(note_path, parent);
+		if (!path) continue;
 		const group = byPath.get(path);
 		if (group) group.push(note_path);
 		else byPath.set(path, [note_path]);
@@ -111,10 +109,10 @@ export function buildFolders(
 	}));
 }
 
-export function countByTopFolder(notes: DatedPath[]): Map<string, number> {
+export function countByFolder(notes: DatedPath[], parent: string | null): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const { note_path } of notes) {
-		const folder = topFolderOf(note_path);
+		const folder = childFolderOf(note_path, parent);
 		if (folder) counts.set(folder, (counts.get(folder) ?? 0) + 1);
 	}
 	return counts;

@@ -1,54 +1,48 @@
-import type { RefCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { basename } from "../../utils/path";
+import type { EditorTextColor } from "../editor/textColors";
 import { MiniFolder } from "./MiniFolder";
 import { HEADING_HEIGHT } from "./homeLayout";
-import type { HomeFolder } from "./homeModel";
 
 interface HomeHeadingProps {
-	sizeRef: RefCallback<HTMLElement>;
-	above: string[];
+	top: number;
+	above: string[] | null;
 	title: string;
 	countLabel: string | null;
-	innerFolders: HomeFolder[];
-	onPlace: (path: string) => void;
+	folder: { color: EditorTextColor | null } | null;
+	onAbove: (path: string | null) => void;
 	onClose: (() => void) | null;
 }
 
 export function HomeHeading({
-	sizeRef,
+	top,
 	above,
 	title,
 	countLabel,
-	innerFolders,
-	onPlace,
+	folder,
+	onAbove,
 	onClose,
 }: HomeHeadingProps) {
 	const { t } = useTranslation("shell");
 	return (
-		<div ref={sizeRef} className="homeHeading" style={{ minHeight: HEADING_HEIGHT }}>
-			{above.map((path) => (
-				<button key={path} type="button" className="homeAbove" onClick={() => onPlace(path)}>
-					{basename(path)}
-				</button>
-			))}
+		<div className="homeHeading" style={{ height: HEADING_HEIGHT, marginTop: top }}>
+			{above ? (
+				<nav className="homeAbove" aria-label={t("sidebar.allNotes")}>
+					<button type="button" onClick={() => onAbove(null)}>
+						{t("sidebar.allNotes")}
+					</button>
+					{above.map((path) => (
+						<button key={path} type="button" onClick={() => onAbove(path)}>
+							{basename(path)}
+						</button>
+					))}
+				</nav>
+			) : null}
+			{folder ? <MiniFolder color={folder.color} /> : null}
 			<h2>{title}</h2>
 			{countLabel ? <span className="homeHeadingCount">{countLabel}</span> : null}
-			<span className="homeInnerFolders">
-				{innerFolders.map((folder) => (
-					<button
-						key={folder.path}
-						type="button"
-						className="homeInside"
-						onClick={() => onPlace(folder.path)}
-					>
-						<MiniFolder color={folder.color} />
-						{folder.name}
-					</button>
-				))}
-			</span>
 			{onClose ? (
-				<button type="button" onClick={onClose}>
+				<button type="button" className="homeClose" onClick={onClose}>
 					{t("home.close")}
 				</button>
 			) : null}
