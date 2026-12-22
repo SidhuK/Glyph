@@ -11,6 +11,7 @@ use crate::git_sync::types::GitSyncStatus;
 use crate::index::IndexProgress;
 use crate::note_mutation::SpaceChange;
 use crate::settings::SettingsChange;
+use crate::updater::AvailableUpdate;
 
 #[derive(Clone, Debug)]
 pub enum CoreEvent {
@@ -33,6 +34,7 @@ pub enum CoreEvent {
     },
     DeeplinkAction(DeeplinkEvent),
     DeeplinkError(DeeplinkErrorPayload),
+    UpdateReady(AvailableUpdate),
 }
 
 macro_rules! event_from {

@@ -14,6 +14,7 @@ use crate::git_sync::GitSyncState;
 use crate::interface_state::InterfaceStateStore;
 use crate::settings::SettingsStore;
 use crate::space::SpaceState;
+use crate::updater::service::UpdateState;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AppInfo {
@@ -104,6 +105,7 @@ struct CoreInner {
     deeplinks: DeeplinkState,
     settings: SettingsStore,
     interface_state: InterfaceStateStore,
+    updates: UpdateState,
 }
 
 #[derive(Clone)]
@@ -134,6 +136,7 @@ impl Core {
             deeplinks: DeeplinkState::default(),
             settings,
             interface_state,
+            updates: UpdateState::default(),
         })))
     }
 
@@ -163,6 +166,10 @@ impl Core {
 
     pub(crate) fn interface_state(&self) -> &InterfaceStateStore {
         &self.0.interface_state
+    }
+
+    pub(crate) fn updates(&self) -> &UpdateState {
+        &self.0.updates
     }
 
     pub(crate) fn ai(&self) -> &AiState {

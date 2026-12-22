@@ -65,6 +65,7 @@ pub mod text_color;
 pub mod text_order;
 pub mod themes;
 pub mod ui_text;
+pub mod updater;
 pub mod utils;
 pub mod window_geometry;
 pub mod windows;
