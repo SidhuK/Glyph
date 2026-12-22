@@ -1,7 +1,8 @@
 use std::sync::{Arc, LazyLock};
 
 use markraft_commonmark::{
-    CommonMarkSpelling, FormatCommand, Formatter, SourceDocument, commonmark_doc_type_names, commonmark_extensions, commonmark_schema,
+    CommonMarkSpelling, FormatCommand, Formatter, SourceDocument, commonmark_doc_type_names,
+    commonmark_extensions, commonmark_schema,
 };
 use markraft_core::{
     Attrs, Extension, MarkTypeId, Node, Schema,

@@ -19,8 +19,8 @@ fn numbered(title: &str, taken: &[String]) -> String {
         let file = format!("{name}.md").to_lowercase();
         !taken.contains(&file)
     };
-    let mut names = std::iter::once(title.to_owned())
-        .chain((2..).map(|number| format!("{title} {number}")));
+    let mut names =
+        std::iter::once(title.to_owned()).chain((2..).map(|number| format!("{title} {number}")));
     names.find(is_free).unwrap_or_else(|| title.to_owned())
 }
 

@@ -115,9 +115,11 @@ impl RenderOnce for RibbonButton {
             })
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .child(
-                div()
-                    .pb(lift)
-                    .child(Icon::new(self.icon).stroke(STROKE).size(theme.scale.icon.md)),
+                div().pb(lift).child(
+                    Icon::new(self.icon)
+                        .stroke(STROKE)
+                        .size(theme.scale.icon.md),
+                ),
             )
             .when(self.menu, |button| {
                 button.child(

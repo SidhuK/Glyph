@@ -120,7 +120,8 @@ mod tests {
     #[test]
     fn web_pages_arrive_as_markdown() {
         let codecs = NoteCodecs::default();
-        let html = "<h2>Plan</h2><ul><li>a <b>b</b></li><li><a href=\"https://x.y\">c</a></li></ul>";
+        let html =
+            "<h2>Plan</h2><ul><li>a <b>b</b></li><li><a href=\"https://x.y\">c</a></li></ul>";
         let read = read(codecs.from_html(html).unwrap());
         assert_eq!(read, "## Plan\n\n- a **b**\n- [c](https://x.y)");
     }

@@ -1,12 +1,12 @@
 use gpui::{
-    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, Size, Styled as _, Window, div,
-    prelude::*,
+    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, Size,
+    Styled as _, Window, div, prelude::*,
 };
 
 use super::NoteEditor;
 use crate::{
-    editor::ribbon::ribbon,
     commands::EDITOR_CONTEXT,
+    editor::ribbon::ribbon,
     theme::{ActiveTheme as _, Appearance, AppearanceSettings},
 };
 
@@ -46,6 +46,8 @@ impl Render for NoteEditor {
             let format = self.active_format(cx);
             ribbon(&cx.entity(), &format, cx).into_any_element()
         });
+        let menu = self.suggestions(window, cx);
+        let popup = self.popup(cx);
         div()
             .key_context(EDITOR_CONTEXT)
             .track_focus(&self.focus)
@@ -68,5 +70,7 @@ impl Render for NoteEditor {
                     .child(view)
             }))
             .children(bar)
+            .children(menu)
+            .children(popup)
     }
 }

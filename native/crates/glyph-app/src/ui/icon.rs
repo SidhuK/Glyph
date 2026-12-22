@@ -1,13 +1,13 @@
 use gpui::{
-    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _, Transformation, Window,
-    div, percentage, prelude::*, svg,
+    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
+    Transformation, Window, div, percentage, prelude::*, svg,
 };
 
 use crate::{assets::IconName, theme::ActiveTheme as _};
 
 const SWATCH_LETTER: &str = "A";
 
-#[derive(IntoElement, Clone)]
+#[derive(IntoElement, Clone, Debug)]
 pub struct Icon {
     name: IconName,
     size: Option<Pixels>,
@@ -65,7 +65,7 @@ impl RenderOnce for Icon {
     }
 }
 
-#[derive(IntoElement, Clone)]
+#[derive(IntoElement, Clone, Debug)]
 pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
@@ -100,7 +100,7 @@ impl RenderOnce for Glyph {
     }
 }
 
-#[derive(IntoElement, Clone)]
+#[derive(IntoElement, Clone, Debug)]
 pub struct SizedGlyph {
     glyph: Glyph,
     size: Pixels,

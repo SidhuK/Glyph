@@ -9,12 +9,14 @@ mod mode;
 mod mode_switch;
 mod note;
 mod options;
+mod popups;
 mod present;
 mod raw;
 mod ribbon;
 mod session;
 mod settings;
 mod space;
+mod suggest;
 mod text;
 mod widgets;
 

@@ -17,7 +17,7 @@
 
 use std::ops::Range;
 
-use super::conceal::{markup_safe, word_boundary};
+use super::conceal::{grapheme_boundary, markup_safe, past_color_tags, word_boundary};
 use super::{DocTypes, DocumentKind};
 use crate::change::TrackMode;
 use crate::commands::structure::markup_of;
@@ -26,7 +26,7 @@ use crate::commands::{
     delete_by_grapheme, delete_empty_table, delete_range_changes, delete_selection, exit_code,
     goto_cell_below, goto_next_cell, goto_prev_cell, insert_hard_break, join_backward,
     join_forward, join_textblock_backward, join_textblock_forward, lift, lift_empty_block,
-    lift_list_item, move_by, move_by_grapheme, new_line_in_code, resolve_changes,
+    lift_list_item, move_by, new_line_in_code, resolve_changes,
     select_node_backward, select_node_forward, set_block_type, sink_list_item,
     split_block_keep_marks, split_list_item, undo_input_rule, wrap_in, wrap_in_list,
 };
@@ -649,6 +649,7 @@ pub fn backspace(types: &DocTypes) -> Command {
         // own format: a quote is lifted, an item joined or outdented, and
         // only a heading opening nothing becomes a paragraph.
         Some(lift_quote_at_start(types)),
+        Some(delete_beside_color_tags(types, Direction::Backward)),
         Some(delete_by_grapheme(Direction::Backward)),
         types.table_types().map(delete_empty_table),
         Some(join_item_backward(types)),
@@ -736,6 +737,7 @@ fn lift_quote_at_start(types: &DocTypes) -> Command {
 pub fn delete_forward(types: &DocTypes) -> Command {
     some([
         Some(delete_selection()),
+        Some(delete_beside_color_tags(types, Direction::Forward)),
         Some(delete_by_grapheme(Direction::Forward)),
         Some(join_text_forward(types)),
         Some(take_leaf_block(types, Direction::Forward)),
@@ -796,11 +798,35 @@ pub fn delete_word(types: &DocTypes, dir: Direction) -> Command {
 
 /// ← and →, or ⇧← and ⇧→ with `extend`: one grapheme, across markup a caret
 /// conceals.
-pub fn move_grapheme(dir: Direction, extend: bool) -> Command {
+pub fn move_grapheme(types: &DocTypes, dir: Direction, extend: bool) -> Command {
+    let syntax = types.syntax;
+    let step = move_by(dir, extend, move |projection, pos| {
+        grapheme_boundary(syntax, projection, pos, dir)
+    });
     match (dir, extend) {
-        (Direction::Forward, false) => chain([move_by_grapheme(dir, extend), exit_leaf_below()]),
-        _ => move_by_grapheme(dir, extend),
+        (Direction::Forward, false) => chain([step, exit_leaf_below()]),
+        _ => step,
     }
+}
+
+/// Delete the grapheme a reader sees beside the caret when a color tag lies
+/// on either side of it, taking the tags along once nothing is left inside.
+fn delete_beside_color_tags(types: &DocTypes, dir: Direction) -> Command {
+    let syntax = types.syntax;
+    command(move |state| {
+        if !state.selection().is_cursor() {
+            return None;
+        }
+        let caret = state.selection().head(state.doc());
+        let projection = crate::projection::projection_of(state);
+        let near = past_color_tags(syntax, &projection, caret, dir);
+        let far = grapheme_boundary(syntax, &projection, caret, dir)?;
+        if near == caret && past_color_tags(syntax, &projection, far, dir) == far {
+            return None;
+        }
+        let range = near.min(far)..near.max(far);
+        delete_keeping_markup(state, &projection, syntax, range, false, event::DELETE)
+    })
 }
 
 /// → or ↓ on a selected leaf block — a divider — with nothing after it in its

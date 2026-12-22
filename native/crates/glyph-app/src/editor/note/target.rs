@@ -5,6 +5,7 @@ use markraft_core::{Node, kind::footnotes};
 use markraft_gpui::EditorView;
 
 use crate::editor::{
+    popups::{Formula, formulas_on},
     present::{Facts, TokenKind, tokens_in},
     text::markdown,
 };
@@ -15,6 +16,7 @@ pub enum Target {
     Footnote(usize),
     RawTask(usize),
     WikiLink(String),
+    Formula(Formula),
     Link { href: String, address: Range<usize> },
 }
 
@@ -93,6 +95,21 @@ fn definition(
     footnotes::first_reference(view.doc(), types, &label).map(Target::Footnote)
 }
 
+fn formula(view: &EditorView, line: usize, point: Point<Pixels>) -> Option<Target> {
+    let projection = view.projection();
+    let on_line = formulas_on(&projection, line);
+    let only = on_line.len() == 1;
+    let found = on_line.into_iter().find(|formula| {
+        let selection = view.state().selection();
+        let doc = view.state().doc();
+        let open =
+            formula.source.start <= selection.to(doc) && selection.from(doc) <= formula.source.end;
+        let bounds = view.bounds_of(formula.source.clone());
+        !open && (only && formula.display || bounds.is_some_and(|bounds| bounds.contains(&point)))
+    });
+    found.map(Target::Formula)
+}
+
 fn link(view: &EditorView, at: usize, point: Point<Pixels>) -> Option<Target> {
     let types = markdown::types();
     let doc = view.doc();
@@ -119,6 +136,7 @@ pub fn target_at(facts: &Facts, view: &EditorView, point: Point<Pixels>) -> Opti
     let line = view.projection().line_at(at)?;
     footnote(view, at, point)
         .or_else(|| definition(facts, view, line, point))
+        .or_else(|| formula(view, line, point))
         .or_else(|| link(view, at, point))
         .or_else(|| token(facts, view, line, point))
 }

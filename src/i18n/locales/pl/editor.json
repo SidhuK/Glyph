@@ -439,7 +439,8 @@
 		"unreadable": "Nie udało się otworzyć tej notatki",
 		"tryAgain": "Spróbuj ponownie",
 		"modeFailed": "Nie udało się przełączyć trybu",
-		"attachFailed": "Nie udało się dołączyć pliku"
+		"attachFailed": "Nie udało się dołączyć pliku",
+		"suggestFailed": "Nie udało się wczytać podpowiedzi"
 	},
 	"headingCollapse": {
 		"collapse": "Zwiń sekcję",
@@ -477,5 +478,18 @@
 		"notReplaced": "Notatka została utworzona, ale zaznaczenie nie zostało zastąpione.",
 		"open": "Otwórz",
 		"outsideSpace": "Wybierz folder w tej przestrzeni."
+	},
+	"math": {
+		"inline": "Równanie w wierszu",
+		"display": "Równanie wyróżnione",
+		"description": "Wpisz LaTeX. Naciśnij ⌘Enter, aby zastosować.",
+		"delete": "Usuń",
+		"cancel": "Anuluj",
+		"apply": "Zastosuj"
+	},
+	"people": {
+		"create": "Utwórz wzmiankę",
+		"notes_one": "{{count}} notatka",
+		"notes_other": "{{count}} notatek"
 	}
 }

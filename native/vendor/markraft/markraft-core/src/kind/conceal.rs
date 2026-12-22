@@ -25,6 +25,9 @@ use crate::kind::{SYNTAX_DISPLAY_ATTR, SYNTAX_SPAN_ATTR};
 use crate::projection::{Line, Projection, RunContent};
 use crate::{Fragment, MarkSet, MarkTypeId, Node, Schema, Slice};
 
+/// The opening tags of color spans, whose source is never shown.
+const COLOR_TAGS: [&str; 2] = ["<span data-glyph-color", "<mark data-glyph-highlight"];
+
 /// What a run marked with the conceal role says about itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Concealed<'a> {
@@ -99,6 +102,80 @@ impl Reveal {
     }
 }
 
+/// The spans of `line` that color it. They are set from a menu, never spelled
+/// by hand, so their tags stay concealed even around the caret.
+fn color_spans(line: &Line, concealed: &[Option<Concealed<'_>>]) -> Vec<i64> {
+    let runs = line.runs().iter().zip(concealed);
+    runs.filter_map(|(run, concealed)| {
+        let RunContent::Text(text) = &run.content else {
+            return None;
+        };
+        let opens = COLOR_TAGS.iter().any(|tag| text.starts_with(tag));
+        opens.then_some(concealed.as_ref()?.span)
+    })
+    .collect()
+}
+
+/// The color tags of `line` as document ranges, neighbours joined.
+fn color_tags(syntax: Option<MarkTypeId>, line: &Line) -> Vec<Range<usize>> {
+    let concealed: Vec<_> = line
+        .runs()
+        .iter()
+        .map(|run| concealed(syntax, &run.marks))
+        .collect();
+    let spans = color_spans(line, &concealed);
+    let mut tags: Vec<Range<usize>> = Vec::new();
+    for (run, concealed) in line.runs().iter().zip(&concealed) {
+        if !concealed.is_some_and(|concealed| spans.contains(&concealed.span)) {
+            continue;
+        }
+        let (from, to) = (line.abs(run.start), line.abs(run.end));
+        match tags.last_mut() {
+            Some(last) if last.end == from => last.end = to,
+            _ => tags.push(from..to),
+        }
+    }
+    tags
+}
+
+/// Where the text beside `pos` starts in `dir`, past the color tags there.
+pub fn past_color_tags(
+    syntax: Option<MarkTypeId>,
+    projection: &Projection,
+    pos: usize,
+    dir: Direction,
+) -> usize {
+    let line = projection
+        .line_at(pos)
+        .and_then(|index| projection.line(index));
+    let Some(line) = line else {
+        return pos;
+    };
+    let tag = color_tags(syntax, line).into_iter().find(|tag| match dir {
+        Direction::Forward => tag.start == pos,
+        Direction::Backward => tag.end == pos,
+    });
+    match (tag, dir) {
+        (Some(tag), Direction::Forward) => tag.end,
+        (Some(tag), Direction::Backward) => tag.start,
+        (None, _) => pos,
+    }
+}
+
+/// The next grapheme boundary from `pos`, stepping over color tags.
+pub fn grapheme_boundary(
+    syntax: Option<MarkTypeId>,
+    projection: &Projection,
+    pos: usize,
+    dir: Direction,
+) -> Option<usize> {
+    let pos = past_color_tags(syntax, projection, pos, dir);
+    match dir {
+        Direction::Forward => projection.next_grapheme_boundary(pos),
+        Direction::Backward => projection.prev_grapheme_boundary(pos),
+    }
+}
+
 /// What the view shows for each run of `line`, index for index.
 pub fn shown<'l>(syntax: Option<MarkTypeId>, line: &'l Line, reveal: &Reveal) -> Vec<Shown<'l>> {
     let concealed: Vec<Option<Concealed<'l>>> = line
@@ -125,16 +202,18 @@ pub fn shown<'l>(syntax: Option<MarkTypeId>, line: &'l Line, reveal: &Reveal) ->
             None => extents.push((concealed.span, line.abs(run.start), line.abs(run.end))),
         }
     }
+    let quiet = color_spans(line, &concealed);
     concealed
         .into_iter()
         .map(|concealed| {
             let Some(concealed) = concealed else {
                 return Shown::Source;
             };
-            let revealed = extents
-                .iter()
-                .find(|(span, ..)| *span == concealed.span)
-                .is_some_and(|(_, from, to)| reveal.touches(*from, *to));
+            let revealed = !quiet.contains(&concealed.span)
+                && extents
+                    .iter()
+                    .find(|(span, ..)| *span == concealed.span)
+                    .is_some_and(|(_, from, to)| reveal.touches(*from, *to));
             if revealed {
                 Shown::Revealed
             } else if concealed.display.is_empty() {

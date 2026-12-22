@@ -3,9 +3,16 @@
 
 use markraft_commonmark::{
     Formatter, HouseStyleHandle, SourceDocument, commonmark_extensions, commonmark_schema,
-    from_markdown, to_markdown,
+    commonmark_doc_type_names, from_markdown, to_markdown,
 };
-use markraft_core::{EditorState, EditorStateConfig, Fragment, Selection};
+use markraft_core::{
+    EditorState, EditorStateConfig, Fragment, Selection, TransactionSpec,
+    commands::{Command, Direction},
+    kind::{
+        DocTypes,
+        chains::{backspace, move_grapheme},
+    },
+};
 
 #[test]
 fn a_box_keeps_whatever_status_it_holds() {
@@ -97,4 +104,42 @@ fn yellow_is_written_as_a_plain_highlight_where_it_can_be() {
         colored("one two", (1, 4), "highlight", Some("green"))
             .starts_with("<mark data-glyph-highlight=\"green\" style=\"background-color: var(--glyph-inline-highlight-green, rgba(60, 207, 142, 0.24))\">one</mark>")
     );
+}
+
+/// A color span's tags stay concealed around the caret, so the arrows step
+/// over them and Backspace deletes the character a reader sees.
+#[test]
+fn color_tags_are_never_entered_or_broken() {
+    let source = "a <span data-glyph-color=\"blue\" style=\"\">bc</span> d";
+    let schema = commonmark_schema();
+    let doc = from_markdown(&schema, source).expect("valid Markdown");
+    let config = EditorStateConfig::new(schema.clone()).doc(doc);
+    let state = EditorState::create(config.extensions(commonmark_extensions(&schema)))
+        .expect("a state");
+    let at = |state: &EditorState, pos: usize| {
+        let caret = TransactionSpec::new().selection(Selection::cursor(pos));
+        state.update([caret]).expect("a caret").state().clone()
+    };
+    let applied = |state: &EditorState, command: &Command| {
+        let spec = command(state)?;
+        Some(state.update([spec]).expect("an edit").state().clone())
+    };
+    let place = |needle: &str| 1 + source.find(needle).expect("the text is there");
+    let after_tag = place("> d") + 1;
+    let types = DocTypes::from_schema_names(&schema, &commonmark_doc_type_names());
+    let left = applied(
+        &at(&state, after_tag),
+        &move_grapheme(&types, Direction::Backward, false),
+    )
+    .expect("the arrow moves");
+    let before_c = place("c</span>");
+    assert_eq!(left.selection(), &Selection::cursor(before_c));
+
+    let once = applied(&at(&state, after_tag), &backspace(&types)).expect("one character goes");
+    assert_eq!(
+        to_markdown(&schema, once.doc()).trim_end(),
+        "a <span data-glyph-color=\"blue\" style=\"\">b</span> d"
+    );
+    let twice = applied(&once, &backspace(&types)).expect("the last one takes the tags");
+    assert_eq!(to_markdown(&schema, twice.doc()).trim_end(), "a  d");
 }

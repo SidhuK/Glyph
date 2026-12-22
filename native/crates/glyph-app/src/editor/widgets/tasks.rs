@@ -106,6 +106,10 @@ fn checkbox(mark: TaskMark, side: Pixels, theme: &Theme) -> gpui::Div {
         })
 }
 
+pub fn status_mark(mark: TaskMark, side: Pixels, theme: &Theme) -> gpui::Div {
+    checkbox(mark, side, theme).rounded_full()
+}
+
 pub fn checkboxes(frame: &Frame<'_>, cx: &App) -> Vec<Widget> {
     let theme = &frame.facts.theme;
     let side = frame.facts.metrics.size;

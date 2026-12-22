@@ -2407,6 +2407,7 @@ dependencies = [
  "markraft-commonmark",
  "markraft-core",
  "markraft-gpui",
+ "markraft-math",
  "markraft-syntax",
  "markraft-vim",
  "percent-encoding",

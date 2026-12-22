@@ -89,14 +89,27 @@ impl NoteSpace {
         Ok(found.into_iter().map(LinkChoice::from).collect())
     }
 
-    pub fn tags(&self) -> Result<Vec<String>, String> {
-        let tags = tags_list(&self.core, &self.window, None, None, None)?;
-        Ok(tags.into_iter().map(|count| count.tag).collect())
+    pub fn matching_tags(&self, query: &str, limit: usize) -> Result<Vec<(String, u32)>, String> {
+        let limit = u32::try_from(limit).ok();
+        let tags = tags_list(
+            &self.core,
+            &self.window,
+            limit,
+            None,
+            Some(query.to_owned()),
+        )?;
+        let explicit = tags.into_iter().filter(|count| count.is_explicit);
+        Ok(explicit
+            .map(|count| (count.tag, count.direct_count))
+            .collect())
     }
 
-    pub fn people(&self) -> Result<Vec<String>, String> {
+    pub fn people_counts(&self) -> Result<Vec<(String, u32)>, String> {
         let people = people_list(&self.core, &self.window, None, None)?;
-        Ok(people.into_iter().map(|person| person.handle).collect())
+        Ok(people
+            .into_iter()
+            .map(|person| (person.handle, person.count))
+            .collect())
     }
 
     pub fn open_wiki_link(&self, target: &str) -> Result<String, String> {

@@ -2,8 +2,8 @@ mod actions;
 mod events;
 mod extract;
 mod files;
-mod format;
 mod folds;
+mod format;
 mod links;
 mod opening;
 mod pointer;
@@ -12,6 +12,7 @@ mod render;
 mod states;
 mod surface;
 mod target;
+mod templates;
 mod upkeep;
 
 use std::rc::Rc;
@@ -23,8 +24,8 @@ use gpui::{
 use markraft_gpui::EditorView;
 
 use super::{
-    EditorMode, EditorSettings, SharedHost, commands::note_focused, present::GlyphPresenter,
-    session::NoteSession, settings::ActiveSettings,
+    EditorMode, EditorSettings, SharedHost, commands::note_focused, popups::Popup,
+    present::GlyphPresenter, session::NoteSession, settings::ActiveSettings, suggest::SuggestMenu,
 };
 
 pub use actions::Paint;
@@ -80,7 +81,10 @@ pub struct NoteEditor {
     link_check: Option<Task<()>>,
     mentioned: Option<Mentions>,
     kept_branches: Vec<String>,
-    view_events: Option<Subscription>,
+    pub(super) menu: Option<SuggestMenu>,
+    pub(super) dismissed: Option<usize>,
+    pub(super) popup: Option<Popup>,
+    view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -132,7 +136,10 @@ impl NoteEditor {
             link_check: None,
             mentioned: None,
             kept_branches: Vec::new(),
-            view_events: None,
+            menu: None,
+            dismissed: None,
+            popup: None,
+            view_events: Vec::new(),
             _subscriptions: subscriptions,
         }
     }

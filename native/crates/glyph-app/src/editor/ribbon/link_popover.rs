@@ -31,7 +31,9 @@ impl LinkForm {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let current = note.upgrade().and_then(|note| note.read(cx).active_link(cx));
+        let current = note
+            .upgrade()
+            .and_then(|note| note.read(cx).active_link(cx));
         let linked = current.is_some();
         let input = cx.new(|cx| {
             InputState::new(window, cx)
@@ -147,9 +149,7 @@ impl Render for LinkForm {
                                 .on_click(cx.listener(|form, _, window, cx| {
                                     form.set("", window, cx);
                                 }))
-                                .child(
-                                    Icon::new(IconName::Unlink02Icon).size(theme.scale.icon.sm),
-                                )
+                                .child(Icon::new(IconName::Unlink02Icon).size(theme.scale.icon.sm))
                                 .child(t!("editor:ribbon.linkRemove")),
                         ),
                 )

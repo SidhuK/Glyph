@@ -104,7 +104,7 @@ impl NoteEditor {
         }
     }
 
-    pub(super) fn edit_view<R: Default>(
+    pub(in crate::editor) fn edit_view<R: Default>(
         &mut self,
         cx: &mut Context<Self>,
         edit: impl FnOnce(&mut EditorView, &mut Context<EditorView>) -> R,

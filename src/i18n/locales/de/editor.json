@@ -347,7 +347,8 @@
 		"unreadable": "Diese Notiz konnte nicht geöffnet werden",
 		"tryAgain": "Erneut versuchen",
 		"modeFailed": "Modus konnte nicht gewechselt werden",
-		"attachFailed": "Datei konnte nicht angehängt werden"
+		"attachFailed": "Datei konnte nicht angehängt werden",
+		"suggestFailed": "Vorschläge konnten nicht geladen werden"
 	},
 	"headingCollapse": {
 		"collapse": "Abschnitt einklappen",
@@ -385,5 +386,18 @@
 		"notReplaced": "Notiz erstellt, aber die Auswahl wurde nicht ersetzt.",
 		"open": "Öffnen",
 		"outsideSpace": "Wähle einen Ordner in diesem Space."
+	},
+	"math": {
+		"inline": "Inline-Gleichung",
+		"display": "Abgesetzte Gleichung",
+		"description": "Schreibe LaTeX. Mit ⌘Enter übernehmen.",
+		"delete": "Löschen",
+		"cancel": "Abbrechen",
+		"apply": "Übernehmen"
+	},
+	"people": {
+		"create": "Erwähnung erstellen",
+		"notes_one": "{{count}} Notiz",
+		"notes_other": "{{count}} Notizen"
 	}
 }

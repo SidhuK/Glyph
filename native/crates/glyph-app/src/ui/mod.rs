@@ -56,7 +56,7 @@ pub use icon::{Glyph, Icon, SizedGlyph};
 pub use icon_button::IconButton;
 pub use inline_rename::{InlineRename, InlineRenameEvent};
 pub use key_hint::KeyHint;
-pub use menu::{DropdownMenu, Menu, MenuEntry, MenuItem, show_context_menu};
+pub use menu::{DropdownMenu, Menu, MenuEntry, MenuItem, menu_row_frame, show_context_menu};
 pub use popover::popover;
 pub use priority::{Priority, PriorityGlyph, PriorityValue};
 pub use resize::{ResizeHandle, ResizesPanes};

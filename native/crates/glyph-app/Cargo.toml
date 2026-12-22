@@ -27,6 +27,7 @@ glyph-core.workspace = true
 markraft-core.workspace = true
 markraft-commonmark.workspace = true
 markraft-gpui.workspace = true
+markraft-math.workspace = true
 anyhow = "1"
 base64 = "0.22"
 chrono = "0.4"

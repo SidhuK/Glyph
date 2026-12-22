@@ -18,8 +18,8 @@ use crate::{
 
 use button::RibbonButton;
 use link_popover::LinkForm;
-pub use menus::highlight_label;
 use menus::NoteMenu;
+pub use menus::highlight_label;
 
 const OFFSET: f32 = 12.;
 const PADDING: f32 = 4.;
@@ -66,7 +66,13 @@ fn menu(
     DropdownMenu::new(id, trigger, move |_, cx| match note.upgrade() {
         Some(note) => {
             let format = note.read(cx).active_format(cx);
-            build(&NoteMenu { note: &note, format }, cx)
+            build(
+                &NoteMenu {
+                    note: &note,
+                    format,
+                },
+                cx,
+            )
         }
         None => Menu::new(),
     })
@@ -78,9 +84,7 @@ fn link_button(note: &Entity<NoteEditor>, active: bool) -> impl IntoElement + us
     popover("ribbon-link")
         .anchor(Anchor::BottomLeft)
         .offset(px(8.))
-        .trigger(
-            RibbonButton::new(IconName::Link2, t!("editor:ribbon.link")).active(active),
-        )
+        .trigger(RibbonButton::new(IconName::Link2, t!("editor:ribbon.link")).active(active))
         .content(move |_, window, cx| {
             let popover = cx.entity().downgrade();
             let note = note.clone();
@@ -121,7 +125,11 @@ pub fn ribbon(
     cx: &mut Context<NoteEditor>,
 ) -> impl IntoElement + use<> {
     let theme = cx.theme();
-    let shadow = [vec![ring(0.5, theme.colors.border_default)], theme.overlay_shadow()].concat();
+    let shadow = [
+        vec![ring(0.5, theme.colors.border_default)],
+        theme.overlay_shadow(),
+    ]
+    .concat();
     let blocks = group()
         .child(menu(
             "ribbon-heading",
@@ -142,9 +150,12 @@ pub fn ribbon(
         .child(menu(
             "ribbon-list",
             note,
-            RibbonButton::new(IconName::LeftToRightListBulletIcon, t!("editor:ribbon.list"))
-                .active(format.bullets || format.numbers)
-                .with_chevron(),
+            RibbonButton::new(
+                IconName::LeftToRightListBulletIcon,
+                t!("editor:ribbon.list"),
+            )
+            .active(format.bullets || format.numbers)
+            .with_chevron(),
             Anchor::BottomLeft,
             |menu, _| menu.lists(),
         ));

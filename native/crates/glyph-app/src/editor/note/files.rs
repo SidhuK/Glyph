@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AppContext as _,    ClipboardEntry, ClipboardItem, Context, ExternalPaths, Image, PathPromptOptions,
-    Task, Window,
+    AppContext as _, ClipboardEntry, ClipboardItem, Context, ExternalPaths, Image,
+    PathPromptOptions, Task, Window,
 };
 
 use super::NoteEditor;
@@ -92,11 +92,7 @@ impl NoteEditor {
         self.focus_text(window, cx);
     }
 
-    fn space_for_files(
-        &self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<NoteSpace> {
+    fn space_for_files(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<NoteSpace> {
         let space = self.space(cx);
         if space.is_none() {
             let reason = t!("editor:ribbon.imageNeedsNote");

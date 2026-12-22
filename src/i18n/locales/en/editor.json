@@ -443,7 +443,8 @@
 		"unreadable": "Could not open this note",
 		"tryAgain": "Try again",
 		"modeFailed": "Could not switch mode",
-		"attachFailed": "Couldn’t attach file"
+		"attachFailed": "Couldn’t attach file",
+		"suggestFailed": "Couldn’t load suggestions"
 	},
 	"headingCollapse": {
 		"collapse": "Collapse section",
@@ -481,5 +482,18 @@
 		"notReplaced": "Note created, but selection was not replaced.",
 		"open": "Open",
 		"outsideSpace": "Choose a folder inside this space."
+	},
+	"math": {
+		"inline": "Inline equation",
+		"display": "Display equation",
+		"description": "Write LaTeX. Press ⌘Enter to apply.",
+		"delete": "Delete",
+		"cancel": "Cancel",
+		"apply": "Apply"
+	},
+	"people": {
+		"create": "Create mention",
+		"notes_one": "{{count}} note",
+		"notes_other": "{{count}} notes"
 	}
 }

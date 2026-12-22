@@ -11,7 +11,7 @@ use crate::{
 
 const DISABLED_OPACITY: f32 = 0.45;
 
-pub(crate) fn menu_row_frame(highlighted: bool, cx: &App) -> Div {
+pub fn menu_row_frame(highlighted: bool, cx: &App) -> Div {
     let theme = cx.theme();
     div()
         .flex()

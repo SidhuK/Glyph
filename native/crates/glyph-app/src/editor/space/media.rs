@@ -1,11 +1,7 @@
 use std::path::PathBuf;
 
 use base64::Engine as _;
-use glyph_core::{
-    api::{
-        ImageSourceRequest, space_resolve_image_sources_batch,
-    },
-};
+use glyph_core::api::{ImageSourceRequest, space_resolve_image_sources_batch};
 
 use super::{
     NoteSpace,

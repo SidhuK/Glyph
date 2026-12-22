@@ -53,6 +53,19 @@ impl Blocks {
         Some(Self::new(vec![node], Caret::EndOf(0)))
     }
 
+    pub fn raw(text: &str) -> Option<Self> {
+        let content = Fragment::from_node(markdown::schema().text(text));
+        let node = markdown::schema()
+            .create(
+                markdown::types().raw_block?,
+                Attrs::empty(),
+                markraft_core::MarkSet::empty(),
+                content,
+            )
+            .ok()?;
+        Some(Self::new(vec![node], Caret::After))
+    }
+
     pub fn callout(kind: &str) -> Option<Self> {
         let types = markdown::types();
         let schema = markdown::schema();
@@ -102,6 +115,13 @@ impl Blocks {
             )
             .ok()?;
         Some(Self::new(vec![rule], Caret::After))
+    }
+
+    pub fn is_inline(&self) -> bool {
+        let [only] = self.nodes.as_slice() else {
+            return false;
+        };
+        Some(only.type_id()) == markdown::types().paragraph
     }
 
     fn size(&self) -> usize {

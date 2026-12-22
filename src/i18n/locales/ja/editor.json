@@ -360,7 +360,8 @@
 		"unreadable": "このノートを開けませんでした",
 		"tryAgain": "再試行",
 		"modeFailed": "モードを切り替えられませんでした",
-		"attachFailed": "ファイルを添付できませんでした"
+		"attachFailed": "ファイルを添付できませんでした",
+		"suggestFailed": "候補を読み込めませんでした"
 	},
 	"headingCollapse": {
 		"collapse": "セクションを折りたたむ",
@@ -398,5 +399,18 @@
 		"notReplaced": "ノートは作成されましたが、選択範囲は置き換えられませんでした。",
 		"open": "開く",
 		"outsideSpace": "このスペース内のフォルダを選択してください。"
+	},
+	"math": {
+		"inline": "インライン数式",
+		"display": "ディスプレイ数式",
+		"description": "LaTeX で入力し、⌘Enter で適用します。",
+		"delete": "削除",
+		"cancel": "キャンセル",
+		"apply": "適用"
+	},
+	"people": {
+		"create": "メンションを作成",
+		"notes_one": "{{count}} 件のノート",
+		"notes_other": "{{count}} 件のノート"
 	}
 }

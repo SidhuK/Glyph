@@ -77,6 +77,7 @@ impl NoteEditor {
             Target::RawTask(line) => self.turn_raw_task(line, cx),
             Target::Token(query) => cx.emit(NoteEvent::Search(query.into())),
             Target::Footnote(position) => self.scroll_to_position(position, window, cx),
+            Target::Formula(formula) => self.edit_formula(formula, window, cx),
             Target::WikiLink(target) => self.open_wiki_link(target, window, cx),
             Target::Link { href, address } => {
                 if self.expands_link(&href, &address, cx) {

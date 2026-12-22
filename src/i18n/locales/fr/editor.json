@@ -353,7 +353,8 @@
 		"unreadable": "Impossible d’ouvrir cette note",
 		"tryAgain": "Réessayer",
 		"modeFailed": "Impossible de changer de mode",
-		"attachFailed": "Impossible de joindre le fichier"
+		"attachFailed": "Impossible de joindre le fichier",
+		"suggestFailed": "Impossible de charger les suggestions"
 	},
 	"headingCollapse": {
 		"collapse": "Réduire la section",
@@ -391,5 +392,18 @@
 		"notReplaced": "La note a été créée, mais la sélection n’a pas été remplacée.",
 		"open": "Ouvrir",
 		"outsideSpace": "Choisissez un dossier dans cet espace."
+	},
+	"math": {
+		"inline": "Équation en ligne",
+		"display": "Équation centrée",
+		"description": "Écrivez en LaTeX. Appuyez sur ⌘Entrée pour appliquer.",
+		"delete": "Supprimer",
+		"cancel": "Annuler",
+		"apply": "Appliquer"
+	},
+	"people": {
+		"create": "Créer une mention",
+		"notes_one": "{{count}} note",
+		"notes_other": "{{count}} notes"
 	}
 }

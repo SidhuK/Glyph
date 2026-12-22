@@ -18,6 +18,7 @@ use super::{
 
 pub use button::OverlayButton;
 use excerpts::Excerpts;
+pub use tasks::status_mark;
 
 pub struct NoteWidgets {
     note: WeakEntity<NoteEditor>,

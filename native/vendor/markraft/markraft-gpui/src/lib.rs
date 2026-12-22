@@ -1242,7 +1242,8 @@ impl EditorView {
     }
 
     /// The window rectangle of the text between two positions on the first
-    /// line it touches, when that line was drawn.
+    /// line it touches, when that line was drawn, and the line's own box where
+    /// a drawing stands in for the text.
     pub fn bounds_of(&self, range: std::ops::Range<usize>) -> Option<Bounds<Pixels>> {
         let row = self
             .frame
@@ -1258,6 +1259,11 @@ impl EditorView {
         row.rectangles(from..to, false)
             .into_iter()
             .reduce(|all, next| all.union(&next))
+            .or_else(|| {
+                let lines = self.placed_text().into_iter();
+                let mut around = lines.filter(|line| (line.from..=line.to).contains(&range.start));
+                around.next().map(|line| line.text)
+            })
     }
 
     /// The document position nearest a point in the window.
@@ -3302,19 +3308,23 @@ impl EditorView {
                 cx.propagate();
             }
         }));
-        run!(Left, |_: &DocTypes| chains::move_grapheme(
+        run!(Left, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Backward,
             false
         ));
-        run!(Right, |_: &DocTypes| chains::move_grapheme(
+        run!(Right, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Forward,
             false
         ));
-        run!(SelectLeft, |_: &DocTypes| chains::move_grapheme(
+        run!(SelectLeft, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Backward,
             true
         ));
-        run!(SelectRight, |_: &DocTypes| chains::move_grapheme(
+        run!(SelectRight, |types: &DocTypes| chains::move_grapheme(
+            types,
             Direction::Forward,
             true
         ));

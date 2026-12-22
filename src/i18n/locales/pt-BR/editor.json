@@ -356,7 +356,8 @@
 		"unreadable": "Não foi possível abrir esta nota",
 		"tryAgain": "Tentar novamente",
 		"modeFailed": "Não foi possível trocar de modo",
-		"attachFailed": "Não foi possível anexar o arquivo"
+		"attachFailed": "Não foi possível anexar o arquivo",
+		"suggestFailed": "Não foi possível carregar as sugestões"
 	},
 	"headingCollapse": {
 		"collapse": "Recolher seção",
@@ -394,5 +395,18 @@
 		"notReplaced": "A nota foi criada, mas a seleção não foi substituída.",
 		"open": "Abrir",
 		"outsideSpace": "Escolha uma pasta dentro deste espaço."
+	},
+	"math": {
+		"inline": "Equação em linha",
+		"display": "Equação em bloco",
+		"description": "Escreva em LaTeX. Pressione ⌘Enter para aplicar.",
+		"delete": "Excluir",
+		"cancel": "Cancelar",
+		"apply": "Aplicar"
+	},
+	"people": {
+		"create": "Criar menção",
+		"notes_one": "{{count}} nota",
+		"notes_other": "{{count}} notas"
 	}
 }

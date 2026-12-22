@@ -152,7 +152,17 @@ impl NoteEditor {
                 .with_placeholder(placeholder)
                 .with_transaction_guard(guard(buffer))
         });
-        self.view_events = Some(cx.subscribe_in(&view, window, Self::view_event));
+        self.menu = None;
+        self.popup = None;
+        self.view_events = vec![
+            cx.subscribe_in(&view, window, Self::view_event),
+            cx.observe_in(&view, window, |note, _, window, cx| {
+                if note.menu.is_some() || note.dismissed.is_some() {
+                    note.suggest(false, window, cx);
+                }
+                cx.notify();
+            }),
+        ];
         self.view = Some(view.clone());
         if raw {
             self.presenter = None;
@@ -263,12 +273,13 @@ impl NoteEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let EditorEvent::Changed { .. } = event {
+        if let EditorEvent::Changed { text_input, .. } = event {
             let doc: Node = view.read(cx).committed_document().clone();
             self.session
                 .update(cx, |session, cx| session.edited(doc, cx));
             self.check_links(false, cx);
             self.keep_folded_branches(window, cx);
+            self.suggest(*text_input, window, cx);
         }
         if let EditorEvent::FilesPasted(item) = event {
             self.paste_files(item, window, cx);
@@ -277,7 +288,11 @@ impl NoteEditor {
         cx.notify();
     }
 
-    pub(super) fn report_refusal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::editor) fn report_refusal(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(view) = &self.view else {
             return;
         };

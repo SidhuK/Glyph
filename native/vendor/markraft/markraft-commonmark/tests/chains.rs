@@ -934,7 +934,7 @@ fn arrows_leave_a_selected_divider() {
             .expect("the divider is selectable")
             .state()
             .clone();
-        let right = applied(&selected, &move_grapheme(Direction::Forward, false))
+        let right = applied(&selected, &move_grapheme(&types_of(&state), Direction::Forward, false))
             .expect("→ leaves the divider");
         assert!(right.selection().is_cursor(), "{source:?}");
         assert_eq!(
@@ -945,7 +945,7 @@ fn arrows_leave_a_selected_divider() {
             right.selection().head(right.doc()) > rule,
             "{source:?}: the caret is past the divider"
         );
-        let left = applied(&selected, &move_grapheme(Direction::Backward, false))
+        let left = applied(&selected, &move_grapheme(&types_of(&state), Direction::Backward, false))
             .expect("← leaves the divider");
         assert_eq!(
             left.selection(),
@@ -969,12 +969,12 @@ fn arrows_onto_a_divider_select_it() {
         (end_of_one, Direction::Forward),
     ] {
         let moved =
-            applied(&at(&state, from), &move_grapheme(dir, false)).expect("the arrow moves");
+            applied(&at(&state, from), &move_grapheme(&types_of(&state), dir, false)).expect("the arrow moves");
         assert_eq!(moved.selection(), &Selection::node(rule), "{dir:?}");
     }
     let grown = applied(
         &at(&state, end_of_one),
-        &move_grapheme(Direction::Forward, true),
+        &move_grapheme(&types_of(&state), Direction::Forward, true),
     )
     .expect("Shift-→ extends");
     assert_eq!(

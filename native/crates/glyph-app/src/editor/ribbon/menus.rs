@@ -99,9 +99,14 @@ impl NoteMenu<'_> {
     }
 
     fn swatch(&self, label: SharedString, paint: Paint, checked: bool, glyph: Glyph) -> MenuItem {
-        self.run(label, IconName::TextColorIcon, checked, move |note, window, cx| {
-            note.paint(paint, window, cx);
-        })
+        self.run(
+            label,
+            IconName::TextColorIcon,
+            checked,
+            move |note, window, cx| {
+                note.paint(paint, window, cx);
+            },
+        )
         .icon(glyph)
     }
 
@@ -113,17 +118,20 @@ impl NoteMenu<'_> {
                 fill: None,
             };
             let paint = Paint::Text(Some(color.id()));
-            self.swatch(color.label(), paint, self.format.color == Some(color), glyph)
+            self.swatch(
+                color.label(),
+                paint,
+                self.format.color == Some(color),
+                glyph,
+            )
         });
         let clear = Glyph::from(icon(IconName::TextClearIcon));
-        Menu::new()
-            .items(swatches)
-            .item(self.swatch(
-                t!("editor:ribbon.clearColor"),
-                Paint::Text(None),
-                false,
-                clear,
-            ))
+        Menu::new().items(swatches).item(self.swatch(
+            t!("editor:ribbon.clearColor"),
+            Paint::Text(None),
+            false,
+            clear,
+        ))
     }
 
     fn highlights(&self, cx: &App) -> Menu {
@@ -138,14 +146,12 @@ impl NoteMenu<'_> {
             self.swatch(highlight_label(color), paint, active, glyph)
         });
         let clear = Glyph::from(icon(IconName::EraserIcon));
-        Menu::new()
-            .items(swatches)
-            .item(self.swatch(
-                t!("editor:ribbon.clearHighlight"),
-                Paint::Highlight(None),
-                false,
-                clear,
-            ))
+        Menu::new().items(swatches).item(self.swatch(
+            t!("editor:ribbon.clearHighlight"),
+            Paint::Highlight(None),
+            false,
+            clear,
+        ))
     }
 
     pub fn more(&self, cx: &App) -> Menu {
