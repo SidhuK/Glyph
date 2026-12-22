@@ -1,9 +1,5 @@
 use gpui::{FontWeight, Hsla, Pixels, SharedString, px};
-use markraft_core::{
-    Node,
-    kind::DocTypes,
-    projection::{Line, RunContent},
-};
+use markraft_core::{Node, kind::DocTypes, projection::Line};
 use markraft_gpui::{Chip, Span, SpanFill, SpanLook, TextLook};
 
 use super::tokens::{TokenKind, split_tag, tokens_in};

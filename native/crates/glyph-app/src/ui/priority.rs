@@ -157,13 +157,20 @@ impl RenderOnce for PriorityGlyph {
 #[derive(IntoElement)]
 pub struct PriorityValue {
     value: SharedString,
+    quiet: bool,
 }
 
 impl PriorityValue {
     pub fn new(value: impl Into<SharedString>) -> Self {
         Self {
             value: value.into(),
+            quiet: false,
         }
+    }
+
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
+        self
     }
 }
 
@@ -181,7 +188,15 @@ impl RenderOnce for PriorityValue {
             .text_size(theme.scale.text.sm)
             .text_color(tone_text(theme, tone))
             .child(PriorityGlyph::new(priority))
-            .child(div().min_w_0().truncate().child(label))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .when(self.quiet, |text| {
+                        text.text_color(theme.colors.text_primary)
+                    })
+                    .child(label),
+            )
     }
 }
 

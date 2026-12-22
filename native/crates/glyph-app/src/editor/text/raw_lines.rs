@@ -25,6 +25,7 @@ pub fn types() -> &'static DocTypes {
     &TYPES
 }
 
+#[cfg(test)]
 pub fn document(text: &str) -> Node {
     let lines = split_lines(text);
     doc_of(lines.iter().map(|(line, _)| line_node(line)))

@@ -68,6 +68,7 @@ impl Render for NoteEditor {
             let format = self.active_format(cx);
             ribbon(&cx.entity(), &format, cx).into_any_element()
         });
+        let front = self.front_panel(window, cx);
         let find = self.find_bar(window, cx);
         let menu = self.suggestions(window, cx);
         let popup = self.popup(cx);
@@ -90,6 +91,7 @@ impl Render for NoteEditor {
             .children(self.notice(cx))
             .children(self.view.clone().map(|view| {
                 div()
+                    .relative()
                     .map(|frame| match height {
                         Some(height) => frame.h(height),
                         None => frame.flex_1().min_h_0(),
@@ -100,6 +102,7 @@ impl Render for NoteEditor {
                         note.dropped(paths, window, cx);
                     }))
                     .child(view)
+                    .children(front)
             }))
             .children(bar)
             .children(find)

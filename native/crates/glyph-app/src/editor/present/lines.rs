@@ -16,10 +16,7 @@ use super::{
 };
 use crate::{
     editor::languages::language_label,
-    theme::{
-        Theme,
-        color::{fade, mix},
-    },
+    theme::{Theme, color::fade},
 };
 
 const CODE_SCALE: f32 = 0.875;

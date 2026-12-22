@@ -95,14 +95,17 @@ impl NoteEditor {
     ) {
         match event {
             SessionEvent::Opened => self.opened(window, cx),
-            SessionEvent::Reloaded => self.reloaded(cx),
+            SessionEvent::Reloaded => {
+                self.reloaded(cx);
+                self.show_front_matter(window, cx);
+            }
             SessionEvent::Saved => cx.emit(NoteEvent::Saved),
             SessionEvent::SaveFailed(error) => {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }
             SessionEvent::LinksChanged => self.check_links(true, cx),
             SessionEvent::Conflict(found) => self.ask_about_conflict(found.clone(), window, cx),
-            SessionEvent::FrontMatterChanged => {}
+            SessionEvent::FrontMatterChanged => self.show_front_matter(window, cx),
         }
         cx.notify();
     }
@@ -120,6 +123,7 @@ impl NoteEditor {
                 self.focus_text(window, cx);
             }
         }
+        self.show_front_matter(window, cx);
         self.apply_mode(window, cx);
         if rebuilt {
             self.restore_folded_branches(window, cx);
@@ -203,6 +207,7 @@ impl NoteEditor {
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.settings = ActiveSettings::get(cx);
+        self.show_front_matter(window, cx);
         self.apply_look(window, cx);
         cx.notify();
     }
@@ -220,7 +225,7 @@ impl NoteEditor {
         }
         style.trailing = self.options.surface.trailing();
         style.top_overlay = self.find_room();
-        style.lead_in = self.options.surface.lead_in(height);
+        style.lead_in = self.options.surface.lead_in(height) + self.front_room();
         style.lead_out = self.options.surface.lead_out(height);
         if let Some(raw) = &mut self.raw {
             raw.set_look(view, theme, metrics, cx);

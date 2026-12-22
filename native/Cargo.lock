@@ -2481,6 +2481,7 @@ dependencies = [
  "resvg",
  "serde",
  "serde_json",
+ "serde_yaml",
  "sys-locale",
  "tempfile",
  "tracing",

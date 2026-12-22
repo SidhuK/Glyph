@@ -64,10 +64,6 @@ impl RawView {
         self.presenter.set_look(theme, metrics);
     }
 
-    pub(super) fn has_vim(&self) -> bool {
-        self.vim.is_some()
-    }
-
     pub(super) fn target_at(
         &self,
         view: &EditorView,

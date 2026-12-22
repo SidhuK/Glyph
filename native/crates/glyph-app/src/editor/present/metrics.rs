@@ -43,6 +43,7 @@ pub struct Metrics {
     pub heading_above: Pixels,
     pub heading_below: Pixels,
     pub column: Option<Pixels>,
+    pub gutter: Pixels,
     pub left: Pixels,
     pub right: Pixels,
     pub toggle_rail: Pixels,
@@ -160,6 +161,7 @@ impl Metrics {
             heading_above: if narrow { px(16.) } else { px(18.) },
             heading_below: if narrow { px(8.) } else { px(10.) },
             column,
+            gutter,
             left: match (railed, editing) {
                 (true, _) => compact + rails,
                 (false, true) => compact,

@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     assets::IconName,
-    editor::present::{BlockKind, RAIL_GAP, item_level, with_details_open},
+    editor::present::{BlockKind, RAIL_GAP, item_level},
     t,
     theme::{
         Theme,

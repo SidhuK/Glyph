@@ -14,6 +14,7 @@ mod popups;
 mod present;
 mod preview;
 mod previews;
+mod properties;
 mod raw;
 mod ribbon;
 mod session;

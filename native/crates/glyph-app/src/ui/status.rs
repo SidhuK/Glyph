@@ -192,6 +192,7 @@ impl RenderOnce for StatusGlyph {
 #[derive(IntoElement)]
 pub struct StatusValue {
     value: SharedString,
+    quiet: bool,
     color: Option<TextColor>,
 }
 
@@ -199,12 +200,18 @@ impl StatusValue {
     pub fn new(value: impl Into<SharedString>) -> Self {
         Self {
             value: value.into(),
+            quiet: false,
             color: None,
         }
     }
 
     pub fn color(mut self, color: Option<TextColor>) -> Self {
         self.color = color;
+        self
+    }
+
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
         self
     }
 }
@@ -224,7 +231,15 @@ impl RenderOnce for StatusValue {
             .text_size(theme.scale.text.sm)
             .text_color(tone_text(theme, tone))
             .child(StatusGlyph::new(status).color(self.color))
-            .child(div().min_w_0().truncate().child(label))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .when(self.quiet, |text| {
+                        text.text_color(theme.colors.text_primary)
+                    })
+                    .child(label),
+            )
     }
 }
 

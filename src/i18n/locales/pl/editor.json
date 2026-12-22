@@ -400,7 +400,13 @@
 		"label": "Właściwości",
 		"add": "Dodaj właściwość",
 		"addTag": "Dodaj tag",
-		"removeTag": "Usuń {{tag}}"
+		"removeTag": "Usuń {{tag}}",
+		"failed": "Nie udało się zmienić właściwości",
+		"listView": "Widok właściwości",
+		"rawView": "Widok źródłowy",
+		"unnamed": "Właściwość",
+		"suggestedTags": "Sugerowane tagi",
+		"clearColor": "Wyczyść kolor"
 	},
 	"linkSuggest": {
 		"create": "Utwórz „{{name}}”",

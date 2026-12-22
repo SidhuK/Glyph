@@ -167,7 +167,7 @@ impl BlockKind {
         )
     }
 
-    pub fn layout(self, metrics: &Metrics, size: Pixels) -> BlockBox {
+    pub fn layout(self, metrics: &Metrics) -> BlockBox {
         let plain = BlockBox::default();
         match self {
             Self::Paragraph => BlockBox {

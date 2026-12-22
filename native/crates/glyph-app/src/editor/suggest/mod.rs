@@ -14,7 +14,7 @@ use super::{NoteEditor, note::Format, text::markdown};
 use crate::{t, theme::ActiveTheme as _, ui::report_error};
 
 pub use choices::Choice;
-pub use slash::{SlashAction, TaskField};
+pub use slash::TaskField;
 use slash::{SlashEntry, slash_entries};
 use submenu::Submenu;
 use trigger::{Place, Trigger, TriggerKind, trigger_in};

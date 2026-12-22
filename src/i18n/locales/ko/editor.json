@@ -284,7 +284,13 @@
 		"label": "속성",
 		"add": "속성 추가",
 		"addTag": "태그 추가",
-		"removeTag": "{{tag}} 제거"
+		"removeTag": "{{tag}} 제거",
+		"failed": "이 속성을 변경할 수 없습니다",
+		"listView": "속성 보기",
+		"rawView": "원본 보기",
+		"unnamed": "속성",
+		"suggestedTags": "추천 태그",
+		"clearColor": "색상 지우기"
 	},
 	"infoSidebar": {
 		"panelLabel": "노트 정보 패널",

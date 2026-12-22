@@ -13,14 +13,14 @@ mod path;
 mod presenter;
 mod tokens;
 
-pub use blocks::{BlockKind, CalloutKind, TASK_GAP, TASK_NUMBER_WIDTH, TaskMark, kind_of};
+pub use blocks::{BlockKind, CalloutKind, TASK_GAP, TASK_NUMBER_WIDTH, TaskMark};
 pub use boxes::{callout_accent, item_level};
 pub use facts::{Facts, Heading, code_language};
 pub use flow::Level;
-pub use folds::{Branch, Folded, Outline, Section};
-pub use html::{Details, HtmlBlock, TOC_MARKER, with_details_open};
+pub use folds::{Folded, Outline};
+pub use html::{TOC_MARKER, with_details_open};
 pub use inline::{is_picture, link_name};
 pub use look::{code_color, editor_style};
 pub use metrics::{Metrics, RAIL_GAP, leading};
 pub use presenter::{GlyphPresenter, WidgetSource};
-pub use tokens::{TokenKind, is_hex_color, tokens_in};
+pub use tokens::{TokenKind, tokens_in};

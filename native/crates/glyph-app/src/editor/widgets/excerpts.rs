@@ -6,7 +6,6 @@ use markraft_gpui::{AssetLoader, EditorStyle, EditorView, PlacedLine, Setup, Wid
 use super::{Frame, callouts, tasks};
 use crate::{
     editor::{
-        EditorMode,
         note::NoteEditor,
         present::{Facts, GlyphPresenter, Metrics, WidgetSource, editor_style},
         text::markdown,

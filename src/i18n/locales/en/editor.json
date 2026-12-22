@@ -404,7 +404,13 @@
 		"label": "Properties",
 		"add": "Add property",
 		"addTag": "Add tag",
-		"removeTag": "Remove {{tag}}"
+		"removeTag": "Remove {{tag}}",
+		"failed": "Could not change this property",
+		"listView": "Properties view",
+		"rawView": "Raw view",
+		"unnamed": "Property",
+		"suggestedTags": "Suggested tags",
+		"clearColor": "Clear color"
 	},
 	"linkSuggest": {
 		"create": "Create “{{name}}”",

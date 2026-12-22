@@ -271,7 +271,13 @@
 		"label": "Eigenschaften",
 		"add": "Eigenschaft hinzufügen",
 		"addTag": "Tag hinzufügen",
-		"removeTag": "{{tag}} entfernen"
+		"removeTag": "{{tag}} entfernen",
+		"failed": "Eigenschaft konnte nicht geändert werden",
+		"listView": "Eigenschaftenansicht",
+		"rawView": "Rohansicht",
+		"unnamed": "Eigenschaft",
+		"suggestedTags": "Vorgeschlagene Tags",
+		"clearColor": "Farbe entfernen"
 	},
 	"infoSidebar": {
 		"panelLabel": "Notiz-Infobereich",

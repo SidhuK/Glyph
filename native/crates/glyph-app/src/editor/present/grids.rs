@@ -1,10 +1,8 @@
 use gpui::{
-    BorderStyle, Bounds, Corners, Edges, PaintQuad, Pixels, fill, point, px, quad, size,
-    transparent_black,
+    BorderStyle, Bounds, Corners, Edges, PaintQuad, Pixels, fill, px, quad, size, transparent_black,
 };
 use markraft_gpui::{PlacedCell, PlacedLine};
 
-use super::look::quote_fill;
 use crate::theme::{
     Theme,
     color::{fade, mix},

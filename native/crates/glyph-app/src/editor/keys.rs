@@ -16,6 +16,8 @@ const UNUSED: [&str; 9] = [
     "cmd-enter",
 ];
 
+const FIELD_CONTEXT: &str = "NoteProperties > Input";
+const FIELD_KEYS: [&str; 4] = ["tab", "shift-tab", "up", "down"];
 const CANVAS_KEYS: [&str; 5] = ["up", "down", "left", "right", "enter"];
 
 pub fn init(cx: &mut App) {
@@ -24,6 +26,7 @@ pub fn init(cx: &mut App) {
     raw::init(cx);
     cx.bind_keys(UNUSED.map(|keys| KeyBinding::new(keys, NoAction {}, CONTEXT)));
     cx.bind_keys(CANVAS_KEYS.map(|keys| KeyBinding::new(keys, NoAction {}, Some(CANVAS_CONTEXT))));
+    cx.bind_keys(FIELD_KEYS.map(|keys| KeyBinding::new(keys, NoAction {}, Some(FIELD_CONTEXT))));
     cx.bind_keys([
         KeyBinding::new("cmd-alt-0", markraft::Paragraph, CONTEXT),
         KeyBinding::new("cmd-alt-1", markraft::Heading, CONTEXT),

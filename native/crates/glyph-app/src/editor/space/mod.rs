@@ -13,7 +13,6 @@ use gpui::{App, AppContext as _, SharedString, Task};
 pub use attachments::{Attachment, encoded_address};
 pub use extract::Extracted;
 pub use links::{Embed, LinkChoice};
-pub use media::PictureSource;
 
 #[derive(Clone)]
 pub struct NoteSpace {

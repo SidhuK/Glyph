@@ -81,7 +81,7 @@ fn frames(path: &Path, next: Option<&Path>, metrics: &Metrics) -> (Vec<Frame>, T
                 tint = Tint::Quiet;
             }
         }
-        let mut layout = kind.layout(metrics, size);
+        let mut layout = kind.layout(metrics);
         if let Some(list) = parent.filter(|_| kind.is_item()) {
             layout.pad_left = kind.item_inset(list, metrics, size);
         }

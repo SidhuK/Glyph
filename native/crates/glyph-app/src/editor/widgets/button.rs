@@ -46,12 +46,6 @@ impl OverlayButton {
         }
     }
 
-    pub fn sized(mut self, width: Pixels, height: Pixels, glyph: Pixels) -> Self {
-        (self.width, self.height) = (width, height);
-        self.glyph_size = Some(glyph);
-        self
-    }
-
     pub fn ink(mut self, ink: Option<Hsla>) -> Self {
         self.ink = ink;
         self

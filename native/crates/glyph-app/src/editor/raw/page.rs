@@ -1,9 +1,8 @@
 use std::{ops::Range, sync::Arc};
 
 use markraft_core::{
-    Change, EditorState, Fragment, Selection, Slice, TransactionSpec,
-    commands::changes_spec,
-    projection::{Line, Projection},
+    Change, EditorState, Fragment, Selection, Slice, TransactionSpec, commands::changes_spec,
+    projection::Projection,
 };
 
 use crate::editor::text::raw_lines::line_node;
@@ -124,8 +123,4 @@ impl PageEdit {
         changes_spec(state, vec![change], "input")
             .map(|spec| spec.selection(selection).scroll_into_view())
     }
-}
-
-pub fn line_span(line: &Line) -> Range<usize> {
-    line.from()..line.to()
 }

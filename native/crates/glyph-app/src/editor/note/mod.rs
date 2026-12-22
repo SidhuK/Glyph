@@ -4,6 +4,7 @@ mod extract;
 mod files;
 mod folds;
 mod format;
+mod front;
 mod links;
 mod opening;
 mod pointer;
@@ -31,6 +32,7 @@ use super::{
 
 pub use actions::Paint;
 pub use format::Format;
+use front::FrontPanel;
 pub use links::EXAMPLE_ADDRESS;
 use pointer::Press;
 use raw::RawView;
@@ -88,6 +90,7 @@ pub struct NoteEditor {
     pub(super) dismissed: Option<usize>,
     pub(super) popup: Option<Popup>,
     pub(super) find: Option<FindBar>,
+    front: Option<FrontPanel>,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -144,6 +147,7 @@ impl NoteEditor {
             dismissed: None,
             popup: None,
             find: None,
+            front: None,
             view_events: Vec::new(),
             _subscriptions: subscriptions,
         }

@@ -11,5 +11,4 @@ pub use edits::set_task;
 pub use marks::RawMark;
 pub use page::Page;
 pub use presenter::{RawPresenter, mark_under};
-pub use scan::Scan;
 pub use typing::{RawTyping, init};

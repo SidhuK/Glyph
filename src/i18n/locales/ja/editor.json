@@ -284,7 +284,13 @@
 		"label": "プロパティ",
 		"add": "プロパティを追加",
 		"addTag": "タグを追加",
-		"removeTag": "{{tag}} を削除"
+		"removeTag": "{{tag}} を削除",
+		"failed": "このプロパティを変更できませんでした",
+		"listView": "プロパティ表示",
+		"rawView": "ソース表示",
+		"unnamed": "プロパティ",
+		"suggestedTags": "おすすめのタグ",
+		"clearColor": "色を消去"
 	},
 	"infoSidebar": {
 		"panelLabel": "ノート情報パネル",

@@ -276,7 +276,13 @@
 		"label": "Propriétés",
 		"add": "Ajouter une propriété",
 		"addTag": "Ajouter un tag",
-		"removeTag": "Retirer {{tag}}"
+		"removeTag": "Retirer {{tag}}",
+		"failed": "Impossible de modifier cette propriété",
+		"listView": "Vue des propriétés",
+		"rawView": "Vue brute",
+		"unnamed": "Propriété",
+		"suggestedTags": "Tags suggérés",
+		"clearColor": "Effacer la couleur"
 	},
 	"infoSidebar": {
 		"panelLabel": "Panneau d’informations de la note",
