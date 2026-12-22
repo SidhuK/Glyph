@@ -150,7 +150,10 @@ impl ViewTabs {
                 cx.listener(move |tabs, event: &gpui::ClickEvent, window, cx| {
                     match event.click_count() {
                         2 => tabs.start_rename(&renamed, window, cx),
-                        _ => tabs.select(&id, cx),
+                        _ => {
+                            tabs.select(&id, cx);
+                            tabs.focus.focus(window, cx);
+                        }
                     }
                 }),
             )
