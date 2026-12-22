@@ -23,6 +23,7 @@ pub mod file_tree_appearance;
 pub mod folio;
 pub mod git_sync;
 pub mod glyph_paths;
+pub mod home;
 pub mod index;
 pub mod initial_space;
 pub mod interface_state;
@@ -55,6 +56,7 @@ pub mod tasks;
 pub mod templates;
 #[cfg(test)]
 pub(crate) mod test_support;
+pub mod text_color;
 pub mod text_order;
 pub mod themes;
 pub mod utils;

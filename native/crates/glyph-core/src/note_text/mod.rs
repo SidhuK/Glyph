@@ -3,6 +3,7 @@ pub mod diff;
 mod diff_words;
 pub mod images;
 pub mod preview;
+pub mod preview_lines;
 #[cfg(test)]
 mod tests;
 
