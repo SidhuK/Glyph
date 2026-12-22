@@ -156,9 +156,6 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--transition-fast);
 	flex-shrink: 0;
 	margin-left: auto;
 }
@@ -167,10 +164,11 @@
 	margin-left: 0;
 }
 
-.fileTreeRowShell:hover .fileTreeRowActions,
-.fileTreeRowShell:focus-within .fileTreeRowActions {
-	opacity: 1;
-	pointer-events: auto;
+.fileTreeRowShell:not(:hover, :focus-within) .fileTreeRowActions,
+.fileTreePane[data-folder-counts="hover"]
+	.fileTreeRowShell:not(:hover, :focus-within)
+	.fileTreeCounts {
+	display: none;
 }
 
 .fileTreeRowAction {
@@ -196,7 +194,26 @@
 	outline: none;
 }
 
-/* hierarchy connector lines intentionally removed */
+.fileTreeItem::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	left: 9px;
+	width: calc(var(--file-tree-depth, 0) * (var(--icon-lg) + 8px));
+	background: repeating-linear-gradient(
+		to right,
+		transparent 0 7.5px,
+		color-mix(in srgb, var(--text-primary) 18%, transparent) 7.5px 8.5px,
+		transparent 8.5px calc(var(--icon-lg) + 8px)
+	);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--transition-fast);
+}
+
+.fileTreePane:hover .fileTreeItem::before {
+	opacity: 1;
+}
 
 /* Dragged row is promoted to the top layer as a popover, where dnd-kit reverts
    button background/border to UA defaults — both must be set explicitly.
@@ -292,6 +309,19 @@
 	opacity: 1;
 }
 
+.fileTreeItem:is(:hover, .active, [data-holds-open-note]) :is(.fileTreeChevron, .fileTreeIcon),
+.fileTreeItem:is(:hover, .active, [data-holds-open-note]) .fileTreeName {
+	color: var(--text-primary);
+}
+
+.fileTreeItem.active .fileTreeName {
+	font-weight: var(--font-medium);
+}
+
+.fileTreeItem[data-holds-open-note]:not(.active) .fileTreeName {
+	font-weight: var(--font-semibold);
+}
+
 .fileTreeRow[data-has-custom-color="true"] .fileTreeChevron,
 .fileTreeRow[data-has-custom-color="true"] .fileTreeIcon {
 	color: var(--file-tree-row-icon-color);
@@ -300,7 +330,7 @@
 
 .fileTreeName {
 	font-size: var(--text-base);
-	color: var(--text-primary);
+	color: var(--sidebar-label-rest);
 	line-height: 1.3;
 	white-space: nowrap;
 	overflow: hidden;
@@ -351,17 +381,6 @@
 	text-align: right;
 	white-space: nowrap;
 	margin-left: auto;
-}
-
-.fileTreePane[data-folder-counts="hover"] .fileTreeCounts {
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--transition-fast);
-}
-
-.fileTreePane[data-folder-counts="hover"] .fileTreeRowShell:hover .fileTreeCounts,
-.fileTreePane[data-folder-counts="hover"] .fileTreeRowShell:focus-within .fileTreeCounts {
-	opacity: 1;
 }
 
 .fileTreeExtBadge {

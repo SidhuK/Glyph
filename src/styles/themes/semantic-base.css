@@ -115,6 +115,7 @@
 	--search-field-bg: var(--bg-hover);
 	/* Top/bottom scroll-edge fades for scrolled panes. */
 	--scroll-fade-size: 12px;
+	--sidebar-label-ink: 80%;
 	--editor-body-color: color-mix(in srgb, var(--text-primary) 96%, var(--text-secondary));
 	/* Disabled controls, strikethrough and decorative separators only; never real information. */
 	--text-quaternary: var(--text-placeholder);

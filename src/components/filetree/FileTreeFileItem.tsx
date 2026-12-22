@@ -27,7 +27,7 @@ import {
 	buildRowStyle,
 	rowVariants,
 	springTransition,
-	virtualRowStyle,
+	treeItemStyle,
 } from "./fileTreeItemHelpers";
 import { buildFileTreeFileNativeMenu } from "./fileTreeNativeContextMenu";
 import { getFileTypeInfo } from "./fileTypeUtils";
@@ -216,7 +216,7 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 		<li
 			ref={virtualRowRef}
 			className={isActive ? "fileTreeItem active" : "fileTreeItem"}
-			style={virtualRowStyle(virtualStart)}
+			style={treeItemStyle(virtualStart, depth)}
 			data-index={virtualRowIndex}
 		>
 			<div className="fileTreeRowShell">

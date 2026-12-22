@@ -1,7 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { useQuery } from "@tanstack/react-query";
 import {
-	Activity,
 	Children,
 	type ComponentProps,
 	type MouseEvent,
@@ -42,6 +41,7 @@ import { SIDEBAR_ITEM_ICONS } from "./sidebarItemIcons";
 import { PinnedFilesPane, RecentFilesPane } from "./RecentFilesPane";
 import { SidebarCreateMenu, enabledPeriodItems } from "./SidebarCreateMenu";
 import { type SidebarView, type SidebarViewKind, SidebarViewStrip } from "./SidebarViewStrip";
+import { SidebarViewPanel } from "./SidebarViewPanel";
 import { useSidebarPaneSlide } from "./useSidebarPaneSlide";
 import { SidebarCalendar } from "./calendar/SidebarCalendar";
 import type { OpenPeriodNoteAtDate } from "./calendar/useCalendarView";
@@ -755,122 +755,89 @@ export const SidebarContent = memo(function SidebarContent({
 						/>
 					</div>
 					<div className="sidebarViewContent" ref={sidebarPaneSlide.paneRef}>
-						<Activity
-							mode={
-								activeSidebarView.kind === "files" || activeSidebarView.kind === "folder"
-									? "visible"
-									: "hidden"
+						<SidebarViewPanel
+							view="files"
+							isVisible={activeSidebarView.kind === "files" || activeSidebarView.kind === "folder"}
+							labelledBy={
+								activeSidebarView.kind === "folder"
+									? `sidebar-folder-tab-${sidebarFolderTabs.indexOf(activeSidebarView.path) + 1}`
+									: undefined
 							}
 						>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="files"
-								id="sidebar-files-panel"
-								role="tabpanel"
-								aria-labelledby={
+							<FileTreePane
+								key={
 									activeSidebarView.kind === "folder"
-										? `sidebar-folder-tab-${sidebarFolderTabs.indexOf(activeSidebarView.path) + 1}`
-										: "sidebar-files-tab"
+										? `folder:${activeSidebarView.path}`
+										: "files"
 								}
-							>
-								<FileTreePane
-									key={
-										activeSidebarView.kind === "folder"
-											? `folder:${activeSidebarView.path}`
-											: "files"
-									}
-									rootEntries={folioMode ? folioRootEntries : rootEntries}
-									childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
-									expandedDirs={expandedDirs}
-									activeFilePath={folioMode ? null : activeFilePath}
-									activeDirPath={folioMode ? shownFolderPath : activeDirPath}
-									onToggleDir={onToggleDir}
-									onLoadDir={onLoadDir}
-									onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
-									onOpenFile={onOpenFile}
-									onPrefetchFile={onPrefetchFile}
-									onNewFileInDir={onNewFileInDir}
-									onCreateFromTemplateInDir={onCreateFromTemplateInDir}
-									onImportFilesInDir={onImportFilesInDir}
-									onImportFolderInDir={onImportFolderInDir}
-									onImportPathsInDir={onImportPathsInDir}
-									onRequestCreateFolder={onRequestCreateFolder}
-									onDuplicateFile={onDuplicateFile}
-									onDeletePath={onDeletePath}
-									renamingPath={renamingPath}
-									onStartRename={handleStartRename}
-									onCancelRename={handleCancelRename}
-									onCommitFileRename={handleCommitFileRename}
-									onCommitDirRename={handleCommitDirRename}
-									onMovePath={onMovePath}
-									initialFocusedDirPath={
-										activeSidebarView.kind === "folder" ? activeSidebarView.path : null
-									}
-									onExitFocusedDir={
-										activeSidebarView.kind === "folder"
-											? () => handleSidebarViewChange("files")
-											: undefined
-									}
-									sidebarFolderTabs={sidebarFolderTabs}
-									onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
-									pinnedFiles={folioMode ? [] : pinnedFiles}
-									onTogglePinnedFile={togglePinnedFile}
-								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "pinned" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="pinned"
-								id="sidebar-pinned-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-pinned-tab"
-							>
-								<PinnedFilesPane
-									pinnedFiles={pinnedFiles}
-									activeFilePath={activeFilePath}
-									onOpenFile={onOpenFile}
-								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "recents" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="recents"
-								id="sidebar-recents-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-recents-tab"
-							>
-								<RecentFilesPane
-									spacePath={spacePath}
-									activeFilePath={activeFilePath}
-									onOpenFile={onOpenFile}
-								/>
-							</section>
-						</Activity>
-						<Activity mode={activeSidebarView.kind === "tags" ? "visible" : "hidden"}>
-							<section
-								className="sidebarStackItem sidebarStackItemGrow sidebarViewPanel"
-								data-section="tags"
-								id="sidebar-tags-panel"
-								role="tabpanel"
-								aria-labelledby="sidebar-tags-tab"
-							>
-								<TagsPane
-									tags={tags}
-									people={people}
-									selectedTag={shownScope?.kind === "tag" ? shownScope.tag : null}
-									selectedPerson={shownScope?.kind === "person" ? shownScope.handle : null}
-									onSelectTag={handleSelectTag}
-									onSelectPerson={handleSelectPerson}
-									beautifulTags={beautifulTags}
-									tagAppearance={tagAppearance}
-									tagsError={tagsError}
-									onChangeTagIcon={handleChangeTagIcon}
-									onTagContextMenu={openTagMenu}
-								/>
-							</section>
-						</Activity>
+								rootEntries={folioMode ? folioRootEntries : rootEntries}
+								childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
+								expandedDirs={expandedDirs}
+								activeFilePath={folioMode ? null : activeFilePath}
+								openNotePath={activeFilePath}
+								activeDirPath={folioMode ? shownFolderPath : activeDirPath}
+								onToggleDir={onToggleDir}
+								onLoadDir={onLoadDir}
+								onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
+								onOpenFile={onOpenFile}
+								onPrefetchFile={onPrefetchFile}
+								onNewFileInDir={onNewFileInDir}
+								onCreateFromTemplateInDir={onCreateFromTemplateInDir}
+								onImportFilesInDir={onImportFilesInDir}
+								onImportFolderInDir={onImportFolderInDir}
+								onImportPathsInDir={onImportPathsInDir}
+								onRequestCreateFolder={onRequestCreateFolder}
+								onDuplicateFile={onDuplicateFile}
+								onDeletePath={onDeletePath}
+								renamingPath={renamingPath}
+								onStartRename={handleStartRename}
+								onCancelRename={handleCancelRename}
+								onCommitFileRename={handleCommitFileRename}
+								onCommitDirRename={handleCommitDirRename}
+								onMovePath={onMovePath}
+								initialFocusedDirPath={
+									activeSidebarView.kind === "folder" ? activeSidebarView.path : null
+								}
+								onExitFocusedDir={
+									activeSidebarView.kind === "folder"
+										? () => handleSidebarViewChange("files")
+										: undefined
+								}
+								sidebarFolderTabs={sidebarFolderTabs}
+								onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
+								pinnedFiles={folioMode ? [] : pinnedFiles}
+								onTogglePinnedFile={togglePinnedFile}
+							/>
+						</SidebarViewPanel>
+						<SidebarViewPanel view="pinned" isVisible={activeSidebarView.kind === "pinned"}>
+							<PinnedFilesPane
+								pinnedFiles={pinnedFiles}
+								activeFilePath={activeFilePath}
+								onOpenFile={onOpenFile}
+							/>
+						</SidebarViewPanel>
+						<SidebarViewPanel view="recents" isVisible={activeSidebarView.kind === "recents"}>
+							<RecentFilesPane
+								spacePath={spacePath}
+								activeFilePath={activeFilePath}
+								onOpenFile={onOpenFile}
+							/>
+						</SidebarViewPanel>
+						<SidebarViewPanel view="tags" isVisible={activeSidebarView.kind === "tags"}>
+							<TagsPane
+								tags={tags}
+								people={people}
+								selectedTag={shownScope?.kind === "tag" ? shownScope.tag : null}
+								selectedPerson={shownScope?.kind === "person" ? shownScope.handle : null}
+								onSelectTag={handleSelectTag}
+								onSelectPerson={handleSelectPerson}
+								beautifulTags={beautifulTags}
+								tagAppearance={tagAppearance}
+								tagsError={tagsError}
+								onChangeTagIcon={handleChangeTagIcon}
+								onTagContextMenu={openTagMenu}
+							/>
+						</SidebarViewPanel>
 					</div>
 					{sidebarVisibility.calendar ? (
 						<SidebarCalendar

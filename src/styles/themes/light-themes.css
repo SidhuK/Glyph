@@ -55,6 +55,7 @@
 	--bg-sidebar: #e5ddb0;
 	--bg-canvas: #dcd5ac;
 	--text-primary: #43436c;
+	--sidebar-label-ink: 90%;
 	--text-secondary: #545464;
 	--text-tertiary: rgba(67, 67, 108, 0.71);
 	--text-placeholder: rgba(67, 67, 108, 0.41);
@@ -95,6 +96,7 @@
 	--bg-sidebar: #f5efdc;
 	--bg-canvas: #eee8d5;
 	--text-primary: #385861;
+	--sidebar-label-ink: 90%;
 	--text-secondary: rgba(56, 88, 97, 0.92);
 	--text-tertiary: rgba(56, 88, 97, 0.82);
 	--text-placeholder: rgba(88, 110, 117, 0.36);
@@ -213,6 +215,7 @@
 	--bg-sidebar: #efe9da;
 	--bg-canvas: #ece5d4;
 	--text-primary: #475258;
+	--sidebar-label-ink: 90%;
 	--text-secondary: rgba(71, 82, 88, 0.86);
 	--text-tertiary: rgba(71, 82, 88, 0.74);
 	--text-placeholder: color-mix(in srgb, var(--text-primary) 40%, transparent);
@@ -291,6 +294,7 @@
 	--bg-sidebar: #e9e1db;
 	--bg-canvas: #e2dad4;
 	--text-primary: #54433a;
+	--sidebar-label-ink: 90%;
 	--text-secondary: #7d6658;
 	--text-tertiary: rgba(84, 67, 58, 0.7);
 	--text-placeholder: rgba(84, 67, 58, 0.4);
@@ -331,6 +335,7 @@
 	--bg-sidebar: #f6eee6;
 	--bg-canvas: #f2e9df;
 	--text-primary: #575279;
+	--sidebar-label-ink: 90%;
 	--text-secondary: rgba(87, 82, 121, 0.89);
 	--text-tertiary: rgba(87, 82, 121, 0.75);
 	--text-placeholder: color-mix(in srgb, var(--text-primary) 40%, transparent);
@@ -369,6 +374,7 @@
 	--bg-sidebar: #e6e9ef;
 	--bg-canvas: #dce0e8;
 	--text-primary: #4c4f69;
+	--sidebar-label-ink: 90%;
 	--text-secondary: rgba(92, 95, 119, 0.96);
 	--text-tertiary: rgba(92, 95, 119, 0.8);
 	--text-placeholder: rgba(124, 127, 147, 0.44);
@@ -487,6 +493,7 @@
 	--bg-sidebar: #d8dbe4;
 	--bg-canvas: #ccd2e0;
 	--text-primary: #2a417a;
+	--sidebar-label-ink: 90%;
 	--text-secondary: rgba(42, 65, 122, 0.92);
 	--text-tertiary: rgba(42, 65, 122, 0.8);
 	--text-placeholder: rgba(97, 114, 176, 0.42);

@@ -1,5 +1,6 @@
 import { useArchivedPaths } from "../../hooks/useNoteArchive";
 import { type DragEndEvent, useDragDropMonitor, useDroppable } from "@dnd-kit/react";
+import { Folder01Icon } from "@hugeicons/core-free-icons";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -38,6 +39,7 @@ import type { FileTreeAppearance, FsEntry, NoteTaskSummary } from "../../lib/tau
 import { useTauriEvent } from "../../lib/tauriEvents";
 import { isDeleteKey, isEditableTarget } from "../../utils/keyboard";
 import { parentDir } from "../../utils/path";
+import { SidebarEmptyState } from "../app/SidebarEmptyState";
 import { AppearancePicker } from "../AppearancePicker";
 import { ChevronRight } from "../Icons";
 import { EDITOR_TEXT_COLORS, isEditorTextColor } from "../editor/textColors";
@@ -58,6 +60,7 @@ interface FileTreePaneProps {
 	expandedDirs: Set<string>;
 	activeFilePath: string | null;
 	activeDirPath: string | null;
+	openNotePath: string | null;
 	onToggleDir: (dirPath: string) => void;
 	onLoadDir?: (dirPath: string, force?: boolean) => Promise<void>;
 	onSelectDir: (dirPath: string) => void;
@@ -245,6 +248,7 @@ interface TreeEntriesProps {
 	expandedDirs: Set<string>;
 	activeFilePath: string | null;
 	activeDirPath: string | null;
+	openNotePath: string | null;
 	renamingPath: string | null;
 	onToggleDir: (dirPath: string) => void;
 	onEnterDir?: (dirPath: string) => void;
@@ -319,6 +323,15 @@ function flattenVisibleFileTreeRows({
 	return rows;
 }
 
+function nearestVisibleDir(rows: VirtualFileTreeRow[], openNotePath: string | null): string | null {
+	if (!openNotePath) return null;
+	const visiblePaths = new Set(rows.map((row) => row.entry.rel_path));
+	if (visiblePaths.has(openNotePath)) return null;
+	let dirPath = parentDir(openNotePath);
+	while (dirPath && !visiblePaths.has(dirPath)) dirPath = parentDir(dirPath);
+	return dirPath || null;
+}
+
 function TreeEntries({
 	entries,
 	parentDepth,
@@ -326,6 +339,7 @@ function TreeEntries({
 	expandedDirs,
 	activeFilePath,
 	activeDirPath,
+	openNotePath,
 	renamingPath,
 	onToggleDir,
 	onEnterDir,
@@ -380,6 +394,10 @@ function TreeEntries({
 			sortMode,
 			archivedPaths.data,
 		],
+	);
+	const openNoteDirPath = useMemo(
+		() => nearestVisibleDir(virtualRows, openNotePath),
+		[openNotePath, virtualRows],
 	);
 	const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
 	const scrollMarginRef = useRef(0);
@@ -475,7 +493,7 @@ function TreeEntries({
 	if (!archivedPaths.data)
 		return <div className="fileTreeEmpty">{t("noteCollections.loading")}</div>;
 	if (virtualRows.length === 0)
-		return <div className="fileTreeEmpty">{t("noteCollections.noFiles")}</div>;
+		return <SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />;
 
 	return (
 		<ul ref={listRef} className="fileTreeList" style={{ height: rowVirtualizer.getTotalSize() }}>
@@ -498,6 +516,7 @@ function TreeEntries({
 							depth={depth}
 							isExpanded={isExpanded}
 							isActive={!activeFilePath && entry.rel_path === activeDirPath}
+							holdsOpenNote={entry.rel_path === openNoteDirPath}
 							isRenaming={renamingPath === entry.rel_path}
 							onToggleDir={onToggleDir}
 							onEnterDir={onEnterDir}
@@ -569,6 +588,7 @@ export const FileTreePane = memo(function FileTreePane({
 	expandedDirs,
 	activeFilePath,
 	activeDirPath,
+	openNotePath,
 	onToggleDir,
 	onLoadDir,
 	onSelectDir,
@@ -981,6 +1001,7 @@ export const FileTreePane = memo(function FileTreePane({
 		expandedDirs,
 		activeFilePath,
 		activeDirPath,
+		openNotePath,
 		renamingPath,
 		onToggleDir,
 		onEnterDir: handleEnterDir,
@@ -1068,9 +1089,7 @@ export const FileTreePane = memo(function FileTreePane({
 							onVisiblePreviewPathsChange={handleVisiblePreviewPathsChange}
 						/>
 					) : (
-						<m.div className="fileTreeEmpty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-							No files found.
-						</m.div>
+						<SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />
 					)}
 				</FileTreeRootDrop>
 			) : hasVisibleRootEntries ? (
@@ -1078,14 +1097,7 @@ export const FileTreePane = memo(function FileTreePane({
 					<TreeEntries entries={rootEntries} {...sharedTreeProps} />
 				</FileTreeRootDrop>
 			) : (
-				<m.div
-					className="fileTreeEmpty"
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ delay: 0.2 }}
-				>
-					No files found.
-				</m.div>
+				<SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />
 			)}
 			{children}
 		</m.aside>

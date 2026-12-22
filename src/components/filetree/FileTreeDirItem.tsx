@@ -24,7 +24,7 @@ import {
 	buildRowStyle,
 	rowVariants,
 	springTransition,
-	virtualRowStyle,
+	treeItemStyle,
 } from "./fileTreeItemHelpers";
 import { fileTreeAppearanceNativeMenu } from "./fileTreeNativeContextMenu";
 
@@ -33,6 +33,7 @@ interface FileTreeDirItemProps {
 	depth: number;
 	isExpanded: boolean;
 	isActive: boolean;
+	holdsOpenNote: boolean;
 	isRenaming: boolean;
 	onToggleDir: (dirPath: string) => void;
 	onSelectDir: (dirPath: string) => void;
@@ -64,6 +65,7 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 	depth,
 	isExpanded,
 	isActive,
+	holdsOpenNote,
 	isRenaming,
 	onToggleDir,
 	onSelectDir,
@@ -198,8 +200,9 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 		<li
 			ref={virtualRowRef}
 			className={isActive ? "fileTreeItem active" : "fileTreeItem"}
-			style={virtualRowStyle(virtualStart)}
+			style={treeItemStyle(virtualStart, depth)}
 			data-index={virtualRowIndex}
+			data-holds-open-note={holdsOpenNote ? "true" : undefined}
 		>
 			<div className="fileTreeRowShell">
 				{isRenaming ? (

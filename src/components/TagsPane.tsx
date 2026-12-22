@@ -5,6 +5,7 @@ import { type CSSProperties, type MouseEvent, memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type TagIconOverrides, tagIconOverridesFromAppearance } from "../lib/tagIcons";
 import type { PersonCount, TagAppearance, TagCount } from "../lib/tauri";
+import { SidebarEmptyState } from "./app/SidebarEmptyState";
 import { TagIconPicker } from "./TagIconPicker";
 import { springPresets } from "./ui/animations";
 
@@ -193,7 +194,11 @@ export const TagsPane = memo(function TagsPane({
 			) : peopleSection ? (
 				peopleSection
 			) : (
-				<div className="tagsEmpty">No tags found.</div>
+				<SidebarEmptyState
+					icon={Tag01Icon}
+					title={t("tasks.properties.noTags")}
+					hint={t("sidebar.tagsHint")}
+				/>
 			)}
 		</m.section>
 	);

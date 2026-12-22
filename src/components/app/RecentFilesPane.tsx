@@ -1,9 +1,11 @@
 import { useArchivedPaths } from "../../hooks/useNoteArchive";
+import { HistoryIcon, PinIcon } from "@hugeicons/core-free-icons";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useRecentFiles } from "../../hooks/useRecentFiles";
 import { displayFolderFromPath, displayNameFromPath, isMarkdownPath } from "../../utils/path";
 import { getFileTypeInfo } from "../filetree/fileTypeUtils";
+import { SidebarEmptyState } from "./SidebarEmptyState";
 
 interface RecentFilesPaneProps {
 	spacePath: string | null;
@@ -74,7 +76,13 @@ export const PinnedFilesPane = memo(function PinnedFilesPane({
 	const visiblePaths = pinnedFiles.filter((path) => !archivedPaths.data?.has(path));
 
 	if (visiblePaths.length === 0) {
-		return <div className="tagsEmpty">{t("sidebar.noPinnedFiles")}</div>;
+		return (
+			<SidebarEmptyState
+				icon={PinIcon}
+				title={t("sidebar.noPinnedFiles")}
+				hint={t("sidebar.pinnedFilesHint", { action: t("fileTree.pinFile") })}
+			/>
+		);
 	}
 
 	return (
@@ -91,7 +99,7 @@ export const RecentFilesPane = memo(function RecentFilesPane({
 	const { recentFiles } = useRecentFiles(spacePath, RECENT_FILE_LIMIT);
 
 	if (!spacePath || recentFiles.length === 0) {
-		return <div className="tagsEmpty">{t("sidebar.noRecentFiles")}</div>;
+		return <SidebarEmptyState icon={HistoryIcon} title={t("sidebar.noRecentFiles")} />;
 	}
 
 	return (

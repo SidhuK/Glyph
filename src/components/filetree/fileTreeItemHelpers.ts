@@ -15,9 +15,12 @@ export const rowVariants = {
 	tap: { x: 0 },
 };
 
-export function virtualRowStyle(start: number | undefined): CSSProperties | undefined {
-	if (start === undefined) return undefined;
+type FileTreeItemStyle = CSSProperties & Record<"--file-tree-depth", number>;
+
+export function treeItemStyle(start: number | undefined, depth: number): FileTreeItemStyle {
+	if (start === undefined) return { "--file-tree-depth": depth };
 	return {
+		"--file-tree-depth": depth,
 		position: "absolute",
 		top: 0,
 		left: 0,

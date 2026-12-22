@@ -148,11 +148,20 @@ button.tagsIconPicker {
 }
 
 .tagsName {
+	color: var(--sidebar-label-rest);
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	line-height: 1.4;
+}
+
+.tagsButton:is(:hover, [data-active="true"]) :is(.tagsName, .tagsIcon, .tagsIconPicker) {
+	color: var(--text-primary);
+}
+
+.tagsButton[data-active="true"] .tagsName {
+	font-weight: var(--font-medium);
 }
 
 .tagsCount {

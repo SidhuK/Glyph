@@ -192,6 +192,14 @@ button.sidebarCreateMenuTrigger:focus-visible,
 .sidebarNavBtn {
 	position: relative;
 	height: 1.75rem;
+	color: var(--sidebar-label-rest);
+}
+
+.sidebarNavBtn:is(:hover, [data-active="true"], [data-kind="new-note"]) {
+	color: var(--text-primary);
+}
+
+.sidebarNavBtn:is(:hover, [data-active="true"]) > svg {
 	color: var(--text-primary);
 }
 
@@ -211,6 +219,10 @@ button.sidebarCreateMenuTrigger:focus-visible,
 
 .sidebarNavBtn[data-active="true"]:hover {
 	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--bg-hover));
+}
+
+.sidebarNavBtn[data-active="true"] .sidebarQuickActionLabel {
+	font-weight: var(--font-medium);
 }
 
 .sidebarNavBtn .sidebarQuickActionLabel {
