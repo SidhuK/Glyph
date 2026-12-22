@@ -1,6 +1,7 @@
 mod active;
 mod changing;
 mod columns;
+mod lane_rename;
 mod loading;
 mod moving;
 mod row_actions;
@@ -164,10 +165,6 @@ impl Collections {
 
     pub fn is_loading(&self) -> bool {
         self.load.is_some() || !self.pending.is_empty()
-    }
-
-    pub fn is_loading_more(&self) -> bool {
-        self.more.is_some()
     }
 
     pub fn selected_row(&self) -> Option<&SharedString> {

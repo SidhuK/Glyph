@@ -11,7 +11,9 @@ mod tag_picker;
 
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 
-pub use self::chips::{card_fields, default_columns};
+pub use self::chips::card_fields;
+#[cfg(test)]
+pub use self::chips::default_columns;
 use self::{filter_inputs::FilterInputs, source::SourceInput, tag_picker::TagPicker};
 use crate::{databases::state::Collections, theme::ActiveTheme as _, ui::FloatingSurface};
 

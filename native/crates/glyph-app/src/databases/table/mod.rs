@@ -14,7 +14,7 @@ mod values;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Subscription,
+    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Subscription,
     UniformListScrollHandle, Window,
 };
 
@@ -44,7 +44,7 @@ pub struct Table {
     layout: Rc<TableLayout>,
     scroll: ScrollHandle,
     rows: UniformListScrollHandle,
-    width: Pixels,
+    viewport: Size<Pixels>,
     editing: Option<Editing>,
     receipt: Option<Receipt>,
     resizing: Option<Resizing>,
@@ -59,7 +59,7 @@ impl Table {
             layout: Rc::default(),
             scroll: ScrollHandle::new(),
             rows: UniformListScrollHandle::new(),
-            width: Pixels::MAX,
+            viewport: gpui::size(Pixels::MAX, Pixels::MAX),
             editing: None,
             receipt: None,
             resizing: None,
@@ -121,7 +121,7 @@ impl Table {
     }
 
     fn overflow(&self) -> Pixels {
-        (self.layout.min_width() - self.width).max(gpui::px(0.))
+        (self.layout.min_width() - self.viewport.width).max(gpui::px(0.))
     }
 
     fn scrolled(&self) -> Pixels {

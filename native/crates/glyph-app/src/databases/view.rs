@@ -5,6 +5,7 @@ use gpui::{
 };
 
 use super::{
+    board::Board,
     chrome::{Title, Toolbar, TopBar, ViewTabs},
     creator::Creator,
     state::Collections,
@@ -23,6 +24,7 @@ pub struct DatabasesView {
     tabs: Entity<ViewTabs>,
     toolbar: Entity<Toolbar>,
     table: Entity<Table>,
+    board: Entity<Board>,
     creator: Option<Entity<Creator>>,
     _changes: Subscription,
 }
@@ -47,6 +49,7 @@ impl DatabasesView {
             top_bar: cx.new(|cx| TopBar::new(collections.clone(), cx)),
             title: cx.new(|cx| Title::new(collections.clone(), cx)),
             tabs: cx.new(|cx| ViewTabs::new(collections.clone(), cx)),
+            board: cx.new(|cx| Board::new(collections.clone(), toolbar.clone(), cx)),
             toolbar,
             table: cx.new(|cx| Table::new(collections.clone(), cx)),
             creator: None,
@@ -115,10 +118,10 @@ impl DatabasesView {
         let collections = self.collections.read(cx);
         let errors = [collections.error(), collections.lane_error()];
         let errors: Vec<_> = errors.into_iter().flatten().cloned().collect();
-        let body = collections
-            .active()
-            .filter(|active| !active.is_board())
-            .map(|_| self.table.clone());
+        let body = collections.active().map(|active| match active.is_board() {
+            true => self.board.clone().into_any_element(),
+            false => self.table.clone().into_any_element(),
+        });
         let truncated = collections.rows().is_truncated().then(|| {
             let limit = grouped_digits(SEARCH_SOURCE_LIMIT);
             t!("collections.sourceTruncated", limit = limit)

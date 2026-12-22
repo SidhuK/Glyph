@@ -2,12 +2,12 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, Background, Context, Hsla, IntoElement, MouseButton, MouseMoveEvent, Render,
-    Window, canvas, div, linear_color_stop, linear_gradient, prelude::*, px, uniform_list,
+    Window, div, linear_color_stop, linear_gradient, prelude::*, px, uniform_list,
 };
 use gpui_component::scroll::ScrollableElement as _;
 
 use super::{Table, drag::DraggedRow, items::TableItem, layout::TableColumn, row::ROW};
-use crate::{t, theme::ActiveTheme as _};
+use crate::{databases::measure::measured, t, theme::ActiveTheme as _};
 
 const TRAILING_FADE: f32 = 40.;
 
@@ -51,7 +51,7 @@ impl Table {
                 .map(|column| render(self, column, cx))
                 .collect();
         }
-        let visible = layout.visible(scrolled, self.width);
+        let visible = layout.visible(scrolled, self.viewport.width);
         let space = |range: Range<usize>| {
             div()
                 .flex_none()
@@ -81,7 +81,7 @@ impl Table {
                 div()
                     .absolute()
                     .top_0()
-                    .left(scrolled + self.width - px(TRAILING_FADE))
+                    .left(scrolled + self.viewport.width - px(TRAILING_FADE))
                     .w(px(TRAILING_FADE))
                     .h_full()
                     .bg(trailing_fade(surface.rest))
@@ -145,26 +145,6 @@ impl Render for Table {
                 rows.into_any_element()
             }
         };
-        let table = cx.entity().downgrade();
-        let known = self.width;
-        let measure = canvas(
-            move |bounds, window, cx| {
-                let width = bounds.size.width;
-                if width == known {
-                    return;
-                }
-                let table = table.clone();
-                window.defer(cx, move |_, cx| {
-                    if let Some(table) = table.upgrade() {
-                        table.update(cx, |table, cx| {
-                            table.width = width;
-                            cx.notify();
-                        });
-                    }
-                });
-            },
-            |_, _, _, _| {},
-        );
         let is_resizing = self.resizing.is_some();
         div()
             .id("database-table")
@@ -188,7 +168,11 @@ impl Render for Table {
                         cx.listener(|table, _, _, cx| table.end_resize(cx)),
                     )
             })
-            .child(measure.absolute().inset_0())
+            .child(measured(
+                self.viewport,
+                |table: &mut Self, size| table.viewport = size,
+                cx,
+            ))
             .child(
                 div()
                     .id("table-columns")

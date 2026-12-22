@@ -1,12 +1,12 @@
 use glyph_core::note_properties::tags::{split_tag_path, tag_label};
 use gpui::{
-    AnyElement, App, Context, Div, Font, FontWeight, IntoElement, Pixels, SharedString, TextRun,
-    Window, div, prelude::*, px,
+    AnyElement, App, Context, Div, FontWeight, IntoElement, Pixels, SharedString, Window, div,
+    prelude::*, px,
 };
 
 use super::CellInput;
 use crate::{
-    databases::table::Table,
+    databases::{table::Table, text_measure::text_width},
     t,
     theme::{ActiveTheme as _, TagTone, ring},
     ui::Hinted as _,
@@ -52,25 +52,9 @@ fn pill(label: SharedString, cx: &App) -> Div {
         .child(div().min_w_0().truncate().child(label))
 }
 
-fn pill_width(label: &str, window: &mut Window, cx: &App) -> Pixels {
-    let theme = cx.theme();
-    let run = TextRun {
-        len: label.len(),
-        font: Font {
-            family: theme.fonts.ui.clone(),
-            weight: FontWeight::MEDIUM,
-            ..window.text_style().font()
-        },
-        color: theme.colors.text_secondary,
-        background_color: None,
-        underline: None,
-        strikethrough: None,
-    };
-    let text = SharedString::from(label.replace('\n', " "));
-    let line = window
-        .text_system()
-        .shape_line(text, theme.scale.text.xs2, &[run], None);
-    line.width.ceil() + px(2. * PILL_PADDING)
+fn pill_width(label: &str, window: &Window, cx: &App) -> Pixels {
+    let size = cx.theme().scale.text.xs2;
+    text_width(label, size, FontWeight::MEDIUM, window, cx) + px(2. * PILL_PADDING)
 }
 
 impl Table {

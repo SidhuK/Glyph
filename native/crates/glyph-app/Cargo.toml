@@ -30,6 +30,7 @@ markraft-gpui.workspace = true
 anyhow = "1"
 chrono = "0.4"
 futures = "0.3"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3"

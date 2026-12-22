@@ -1,3 +1,4 @@
+mod board;
 mod chrome;
 mod column_icon;
 mod creator;
@@ -5,11 +6,13 @@ mod dates;
 mod display;
 mod edge_scroll;
 mod lane_icon;
+mod measure;
 mod name_field;
 mod state;
 mod table;
 #[cfg(test)]
 mod testing;
+mod text_measure;
 mod view;
 
 use gpui::{App, AppContext as _};

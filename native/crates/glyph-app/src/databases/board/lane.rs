@@ -1,0 +1,197 @@
+use std::rc::Rc;
+
+use glyph_core::databases::board::LaneState;
+use gpui::{
+    AnyElement, Context, FontWeight, IntoElement, Pixels, SharedString, div, linear_color_stop,
+    linear_gradient, prelude::*, px,
+};
+
+use super::{
+    Board, Lane,
+    card::CardLook,
+    geometry::{
+        ADD_HEIGHT, BOARD_TOP, BODY_TOP, EMPTY_HEIGHT, HEADER_HEIGHT, LANE_WIDTH, lane_left,
+    },
+};
+use crate::{
+    assets::IconName,
+    databases::lane_icon::LaneKind,
+    t,
+    theme::ActiveTheme as _,
+    ui::{FocusRing as _, Hinted as _, Icon},
+};
+
+const LANE: &str = "board-lane";
+const ARCHIVED_OPACITY: f32 = 0.82;
+const HEADER_FADE: f32 = 6.;
+
+impl Board {
+    fn render_lane_header(&self, lane: &Rc<Lane>, cx: &mut Context<Self>) -> AnyElement {
+        let title = self.render_lane_title(lane, cx);
+        let handle = self.render_lane_handle(lane, cx);
+        let has_button = self.kind() != LaneKind::Priority;
+        let is_partial = self.collections.read(cx).rows().has_more();
+        let is_target = self.is_aimed_at_lane(lane, cx);
+        let theme = cx.theme();
+        let (colors, text) = (theme.colors, theme.scale.text);
+        let count = match is_partial {
+            true => format!("{}+", lane.faces.len()),
+            false => lane.faces.len().to_string(),
+        };
+        let canvas = linear_gradient(
+            180.,
+            linear_color_stop(colors.bg_primary, 1. - HEADER_FADE / HEADER_HEIGHT),
+            linear_color_stop(colors.bg_primary.opacity(0.), 1.),
+        );
+        let scrolled = (-self.scroll.offset().y - px(BOARD_TOP)).max(px(0.));
+        div()
+            .absolute()
+            .top(scrolled)
+            .left_0()
+            .flex()
+            .w(px(LANE_WIDTH))
+            .h(px(HEADER_HEIGHT))
+            .items_center()
+            .justify_between()
+            .gap(px(8.))
+            .pl(px(if has_button { 6. } else { 12. }))
+            .pr(px(5.))
+            .when(!is_target, |header| header.bg(canvas))
+            .text_size(text.sm)
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(colors.text_primary)
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .items_center()
+                    .gap(px(if has_button { 2. } else { 8. }))
+                    .child(title)
+                    .child(
+                        div()
+                            .flex_none()
+                            .font_weight(FontWeight::NORMAL)
+                            .text_color(colors.text_tertiary)
+                            .child(count),
+                    ),
+            )
+            .children(handle.map(|handle| {
+                div()
+                    .flex_none()
+                    .opacity(0.)
+                    .group_hover(LANE, |style| style.opacity(1.))
+                    .child(handle)
+            }))
+            .into_any_element()
+    }
+
+    fn render_add(&self, lane: &Lane, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let colors = theme.colors;
+        let hint = t!(
+            "collections.laneMenu.addNote",
+            lane = self.kind().label(&lane.label)
+        );
+        let id = lane.id.to_string();
+        div()
+            .id("add-card")
+            .absolute()
+            .top(lane.stack.end())
+            .left_0()
+            .flex()
+            .w(px(LANE_WIDTH))
+            .h(px(ADD_HEIGHT))
+            .items_center()
+            .gap(px(6.))
+            .px(px(12.))
+            .rounded(theme.radius.r8)
+            .text_size(theme.scale.text.sm)
+            .text_color(colors.text_tertiary)
+            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_secondary))
+            .cursor_pointer()
+            .tab_index(0)
+            .inner_focus_ring(cx)
+            .child(Icon::new(IconName::Add).size(theme.scale.icon.sm))
+            .child(t!("collections.board.newNote"))
+            .on_click(cx.listener(move |board, _, _, cx| {
+                let group = board.active().and_then(|active| active.group.clone());
+                let place = group.map(|group| (group, id.clone()));
+                board
+                    .collections
+                    .update(cx, |collections, cx| collections.create_row(place, cx));
+            }))
+            .hinted(hint)
+            .into_any_element()
+    }
+
+    fn render_empty_lane(&self, lane: &Lane, cx: &Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let text = match lane.state {
+            LaneState::Archived => t!("collections.board.laneEmpty.archived"),
+            LaneState::Done => t!("collections.board.laneEmpty.done"),
+            LaneState::Open if Self::is_empty_lane(lane) => {
+                t!("collections.board.laneEmpty.unassigned")
+            }
+            LaneState::Open => t!("collections.board.laneEmpty.default"),
+        };
+        div()
+            .absolute()
+            .top(px(HEADER_HEIGHT + BODY_TOP))
+            .left_0()
+            .flex()
+            .w(px(LANE_WIDTH))
+            .h(px(EMPTY_HEIGHT))
+            .items_center()
+            .justify_center()
+            .p(px(12.))
+            .text_center()
+            .text_size(theme.scale.text.xs)
+            .text_color(theme.colors.text_tertiary)
+            .child(text)
+            .into_any_element()
+    }
+
+    pub(super) fn render_lane(
+        &mut self,
+        index: usize,
+        height: Pixels,
+        look: &CardLook,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let lane = self.lanes[index].clone();
+        let shown = lane
+            .stack
+            .visible(-self.scroll.offset().y, self.viewport.height);
+        let cards: Vec<_> = shown
+            .map(|card| self.render_card(&lane, card, look, cx))
+            .collect();
+        let empty = lane
+            .faces
+            .is_empty()
+            .then(|| self.render_empty_lane(&lane, cx));
+        let is_target = self.is_aimed_at_lane(&lane, cx);
+        let theme = cx.theme();
+        let (tint, radius) = (theme.colors.text_primary.opacity(0.03), theme.radius.r8);
+        let for_test = format!("lane-{}", lane.id);
+        div()
+            .id(SharedString::from(for_test.clone()))
+            .debug_selector(move || for_test)
+            .group(LANE)
+            .absolute()
+            .top(px(BOARD_TOP))
+            .left(lane_left(index))
+            .w(px(LANE_WIDTH))
+            .h(height - px(BOARD_TOP))
+            .rounded(radius)
+            .when(lane.state == LaneState::Archived, |lane| {
+                lane.opacity(ARCHIVED_OPACITY)
+            })
+            .when(is_target, |lane| lane.bg(tint))
+            .children(cards)
+            .children(empty)
+            .child(self.render_add(&lane, cx))
+            .child(self.render_lane_header(&lane, cx))
+            .into_any_element()
+    }
+}
