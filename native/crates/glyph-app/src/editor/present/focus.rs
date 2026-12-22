@@ -192,6 +192,17 @@ mod tests {
     }
 
     #[test]
+    fn sentences_are_found_around_links_and_marks() {
+        let text = "This is **bold**, `code` a@nd a [link](https://e.com). See [[Projects/Roadmap]] and [[Missing]]. #tag\n";
+        assert_eq!(
+            lit(text, FocusMode::Sentence),
+            ["This is **bold**, `code` and a [link](https://e.com). "]
+        );
+        let text = "One. See [[Projects/Roadmap]] and [[Missing]]. T@wo #tag\n";
+        assert_eq!(lit(text, FocusMode::Sentence), ["Two #tag"]);
+    }
+
+    #[test]
     fn an_item_is_lit_without_the_list_below_it() {
         let text = "- fi@rst\n\n  more\n  - under\n- second\n";
         assert_eq!(lit(text, FocusMode::Paragraph), ["first", "more"]);

@@ -180,6 +180,7 @@ impl EditorView {
             return;
         };
         {
+            self.sync_presenter();
             let input = self.shape_input();
             let shaping = self.shaping();
             let mut lines = shaping.lines();

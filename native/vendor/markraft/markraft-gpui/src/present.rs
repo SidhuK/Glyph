@@ -242,6 +242,12 @@ pub trait Presenter {
     /// Changes whenever what a presenter says about unchanged text does.
     fn revision(&self) -> u64;
 
+    /// Changes whenever a selection that moved within its lines changes what
+    /// [`Presenter::line`] says about them. The lines keep their heights.
+    fn emphasis(&self) -> u64 {
+        0
+    }
+
     /// Called before any line is asked about, whenever the document or the
     /// selection may have changed.
     fn sync(&self, scene: &Scene<'_>);

@@ -54,7 +54,7 @@ pub(crate) struct Lines {
     revision: u64,
     /// What the selection and marked text reveal and which lines they touch;
     /// a line they touch is shaped with its source shown.
-    focus: (u64, Range<usize>, Option<Range<usize>>),
+    focus: Focus,
     slots: Vec<Slot>,
     /// Where each line starts, and past the last one where the document ends.
     /// Rebuilt when a height changed.
@@ -552,13 +552,20 @@ impl Lines {
 
 /// What of the selection and the marked text a line's shaping reads: which
 /// delimiters they reveal, and which lines they touch.
-fn focus_of(input: &ShapeInput<'_>) -> (u64, Range<usize>, Option<Range<usize>>) {
+/// What the presenter stresses, the lines the selection touches and those the
+/// marked text does.
+type Focus = ((u64, u64), Range<usize>, Option<Range<usize>>);
+
+fn focus_of(input: &ShapeInput<'_>) -> Focus {
     let lines = |range: &Range<usize>| {
         let line = |pos: usize| input.projection.line_at(pos).unwrap_or(0);
         line(range.start)..line(range.end)
     };
     (
-        reveal_key(input),
+        (
+            reveal_key(input),
+            input.presenter.map_or(0, |presenter| presenter.emphasis()),
+        ),
         lines(&input.selection),
         input.composition.as_ref().map(lines),
     )

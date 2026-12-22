@@ -1,6 +1,7 @@
 use std::{
     cell::{Cell, Ref, RefCell},
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::DefaultHasher},
+    hash::{Hash as _, Hasher as _},
     rc::Rc,
     sync::Arc,
 };
@@ -169,6 +170,12 @@ fn mode_quads(facts: &Facts, lines: &[PlacedLine], column: Bounds<Pixels>) -> Ve
 impl Presenter for GlyphPresenter {
     fn revision(&self) -> u64 {
         self.revision.get()
+    }
+
+    fn emphasis(&self) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        self.facts.borrow().lit.hash(&mut hasher);
+        hasher.finish()
     }
 
     fn sync(&self, scene: &Scene<'_>) {
