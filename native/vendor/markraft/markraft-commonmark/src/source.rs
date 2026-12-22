@@ -77,7 +77,16 @@ impl SourceDocument {
     /// Parse UTF-8 Markdown, retaining BOM, front matter, line endings and gaps.
     /// YAML front matter is opaque application-independent source, not metadata.
     pub fn parse(schema: &Schema, source: &str) -> Result<Self, ParseError> {
-        let body_start = body_start(source);
+        Self::parse_from(schema, source, body_start(source))
+    }
+
+    /// Parse UTF-8 Markdown that a host already took the front matter off, so
+    /// that a rule it opens with is not mistaken for one.
+    pub fn parse_body(schema: &Schema, source: &str) -> Result<Self, ParseError> {
+        Self::parse_from(schema, source, 0)
+    }
+
+    fn parse_from(schema: &Schema, source: &str, body_start: usize) -> Result<Self, ParseError> {
         let body = &source[body_start..];
         let (document, blocks, mapped) = read_blocks(schema, body, body_start)?;
         let newline = if body.contains("\r\n") {
@@ -297,10 +306,10 @@ impl SourceDocument {
         };
         let next = match near {
             Some(next) => next,
-            None => Self::parse(schema, &rendered).ok()?,
+            None => Self::parse_from(schema, &rendered, self.body_start).ok()?,
         };
         #[cfg(debug_assertions)]
-        if let Ok(whole) = Self::parse(schema, &rendered) {
+        if let Ok(whole) = Self::parse_from(schema, &rendered, self.body_start) {
             debug_assert!(
                 whole.read == next.read && whole.blocks == next.blocks,
                 "a baseline read near its edit differs from the file read whole: {rendered:?}"

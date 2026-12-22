@@ -2185,6 +2185,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "futures",
  "glyph-core",
  "gpui",
  "gpui-base",

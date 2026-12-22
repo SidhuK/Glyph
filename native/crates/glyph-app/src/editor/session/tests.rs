@@ -1,0 +1,153 @@
+use std::sync::Arc;
+
+use gpui::{AppContext as _, Entity, TestAppContext};
+use markraft_core::{EditorState, EditorStateConfig, commands};
+
+use super::{AUTOSAVE_DELAY, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent};
+use crate::editor::{EditorMode, host::memory::MemoryHost, text::markdown};
+
+struct Fixture {
+    host: MemoryHost,
+    session: Entity<NoteSession>,
+    state: EditorState,
+}
+
+impl Fixture {
+    fn open(text: &str, cx: &mut TestAppContext) -> Self {
+        let host = MemoryHost::new(text);
+        let session = cx.new(|cx| NoteSession::new(Arc::new(host.clone()), EditorMode::Edit, cx));
+        cx.run_until_parked();
+        let doc = session.read_with(cx, |session, _| session.document().cloned());
+        let config = EditorStateConfig::new(markdown::schema().clone())
+            .doc(doc.expect("the note opened"))
+            .extensions(markdown::extensions());
+        let state = EditorState::create(config).expect("a valid state");
+        Self {
+            host,
+            session,
+            state,
+        }
+    }
+
+    fn type_text(&mut self, text: &str, cx: &mut TestAppContext) {
+        let end = markraft_core::Selection::at_end(self.state.schema(), self.state.doc());
+        let spec = markraft_core::TransactionSpec::new().selection(end);
+        self.state = self
+            .state
+            .apply(&self.state.update([spec]).expect("a selection"));
+        let spec = commands::insert_text(text)(&self.state).expect("text goes anywhere");
+        let transaction = self.state.update([spec]).expect("an edit");
+        let next = self.state.apply(&transaction);
+        self.session.update(cx, |session, cx| {
+            session.accept(&[transaction]).expect("a writable edit");
+            session.edited(next.doc().clone(), cx);
+        });
+        self.state = next;
+    }
+
+    fn save_state(&self, cx: &TestAppContext) -> SaveState {
+        self.session
+            .read_with(cx, |session, _| session.state().clone())
+    }
+}
+
+fn wait(delay: std::time::Duration, cx: &mut TestAppContext) {
+    cx.executor().advance_clock(delay);
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn typing_saves_once_after_a_pause(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("---\ntitle: A\n---\n*  one\r\n\r\ntwo", cx);
+    note.type_text(" a", cx);
+    wait(AUTOSAVE_DELAY / 2, cx);
+    note.type_text("b", cx);
+    wait(AUTOSAVE_DELAY / 2, cx);
+    assert_eq!(note.host.writes(), 0);
+    assert_eq!(note.save_state(cx), SaveState::Unsaved);
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.host.writes(), 1);
+    assert_eq!(note.host.text(), "---\ntitle: A\n---\n*  one\r\n\r\ntwo ab");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+}
+
+#[gpui::test]
+fn a_change_on_disk_is_a_conflict_until_it_is_settled(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let conflicts = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = conflicts.clone();
+    let _subscription = cx.update(|cx| {
+        cx.subscribe(&note.session, move |_, event, _| {
+            if matches!(event, SessionEvent::Conflict(_)) {
+                seen.set(seen.get() + 1);
+            }
+        })
+    });
+    note.type_text(" mine", cx);
+    note.host.change_outside("theirs");
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(conflicts.get(), 1);
+    assert_eq!(note.host.text(), "theirs");
+    assert_eq!(note.save_state(cx), SaveState::Conflict);
+    note.session.update(cx, |session, cx| session.overwrite(cx));
+    cx.run_until_parked();
+    assert_eq!(note.host.text(), "one mine");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+}
+
+#[gpui::test]
+fn the_same_text_on_disk_is_not_a_conflict(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    note.host.change_outside("one two");
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+}
+
+#[gpui::test]
+fn an_unedited_note_follows_the_file(cx: &mut TestAppContext) {
+    let note = Fixture::open("one", cx);
+    note.host.change_outside("two");
+    wait(EXTERNAL_RELOAD_DELAY, cx);
+    let text = note.session.read_with(cx, |session, _| session.text());
+    assert_eq!(text.as_deref(), Ok("two"));
+}
+
+#[gpui::test]
+fn a_failed_save_keeps_the_edits_and_can_be_repeated(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.host.fail_with(Some("disk full"));
+    note.type_text(" two", cx);
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.save_state(cx), SaveState::Failed("disk full".into()));
+    note.host.fail_with(None);
+    note.session.update(cx, |session, cx| session.save(cx));
+    cx.run_until_parked();
+    assert_eq!(note.host.text(), "one two");
+}
+
+#[gpui::test]
+fn closing_writes_the_last_edits(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    let host = note.host.clone();
+    drop(note);
+    cx.update(|_| {});
+    cx.run_until_parked();
+    super::closing::finish();
+    assert_eq!(host.text(), "one two");
+}
+
+#[gpui::test]
+fn closing_in_a_conflict_keeps_both_versions(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    note.host.change_outside("theirs");
+    let host = note.host.clone();
+    drop(note);
+    cx.update(|_| {});
+    cx.run_until_parked();
+    super::closing::finish();
+    assert_eq!(host.text(), "theirs");
+    assert_eq!(host.copies(), ["one two"]);
+}
