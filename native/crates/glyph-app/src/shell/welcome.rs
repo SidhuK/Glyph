@@ -1,4 +1,5 @@
-use gpui::{Context, FontWeight, IntoElement, ObjectFit, div, img, prelude::*, px};
+use glyph_core::api::SpaceEntry;
+use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
 
 use super::{Shell, choose_space, empty_state::APP_TAGLINE};
 use crate::{
@@ -7,7 +8,6 @@ use crate::{
     ui::{FocusRing as _, WindowDrag as _},
 };
 
-const ICON_SIZE: f32 = 48.;
 const BODY_WIDTH: f32 = 480.;
 const BUSY_OPACITY: f32 = 0.5;
 
@@ -45,7 +45,7 @@ impl Shell {
                 button
                     .cursor_pointer()
                     .hover(move |style| style.bg(colors.interactive_accent_hover))
-                    .on_click(|_, window, cx| choose_space(window, cx))
+                    .on_click(|_, window, cx| choose_space(SpaceEntry::Open, window, cx))
             });
         div()
             .id("welcome")
@@ -65,12 +65,7 @@ impl Shell {
                     .max_w(px(BODY_WIDTH))
                     .text_center()
                     .text_color(colors.text_secondary)
-                    .child(
-                        img("images/glyph-app-icon-96.png")
-                            .size(px(ICON_SIZE))
-                            .mb(px(16.))
-                            .object_fit(ObjectFit::Contain),
-                    )
+                    .child(self.bloom.clone())
                     .child(
                         div()
                             .text_size(text.xl3)

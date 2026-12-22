@@ -1,57 +1,52 @@
-use std::path::PathBuf;
+mod core_events;
+mod core_host;
+mod geometry;
+mod interface;
+mod license;
+mod preferences;
+mod quit;
+mod saves;
+mod settings;
+#[cfg(test)]
+pub(crate) mod testing;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
+use glyph_core::{Core, api::settings_load, settings::SettingsScope};
 use gpui::{
     App, AppContext as _, Entity, Render, Window, WindowBackgroundAppearance, WindowOptions,
 };
 use gpui_base::Root;
 
-use crate::{
-    areas, assets, commands, gallery,
-    harness::Arguments,
-    i18n::{self, Language},
-    shell::{self, ShellSettings},
-    theme::{AppearanceSettings, Theme},
-    ui,
-};
+pub use core_events::{CoreEvents, core_events};
+pub use core_host::core;
+pub use geometry::{follow_geometry, saved_bounds};
+pub use interface::update_interface_state;
+pub use license::refresh_license;
+pub use preferences::Preferences;
+pub use quit::{SAVE_FAILED, close_window, quit};
+pub use saves::{SaveRegistration, Saves, saves_in};
+pub(crate) use settings::show_recent_spaces;
+pub use settings::{apply_settings, settings};
 
-pub struct AppPaths {
-    pub home: Option<PathBuf>,
-}
+use crate::{areas, assets, commands, gallery, harness::Arguments, i18n, shell, theme::Theme, ui};
 
-impl gpui::Global for AppPaths {}
-
-pub struct Preferences {
-    pub appearance: AppearanceSettings,
-    pub language: Language,
-    pub shortcuts: commands::ShortcutOverrides,
-    pub shell: ShellSettings,
-}
-
-impl Default for Preferences {
-    fn default() -> Self {
-        Self {
-            appearance: AppearanceSettings::default(),
-            language: i18n::detect_system_language(),
-            shortcuts: commands::ShortcutOverrides::default(),
-            shell: ShellSettings::default(),
-        }
-    }
-}
-
-pub fn init(preferences: Preferences, cx: &mut App) -> Result<()> {
+pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     assets::load_fonts(cx)?;
     gpui_component::init(cx);
     i18n::set_language(preferences.language, cx);
     Theme::init(preferences.appearance, cx);
     commands::init(preferences.shortcuts, cx);
     ui::init(cx);
+    core_host::init(core, cx);
+    settings::init(preferences.settings, cx);
     shell::init(preferences.shell, cx);
+    saves::init(cx);
+    quit::init(cx);
     areas::init(cx);
     Ok(())
 }
 
-pub fn change_language(language: Language, cx: &mut App) {
+pub fn change_language(language: i18n::Language, cx: &mut App) {
     i18n::set_language(language, cx);
     commands::language_changed(cx);
     cx.refresh_windows();
@@ -75,10 +70,12 @@ pub fn open_window<V: Render>(
 }
 
 pub fn start(arguments: Arguments, cx: &mut App) -> Result<()> {
-    cx.set_global(AppPaths {
-        home: arguments.home,
-    });
-    init(Preferences::default(), cx)?;
+    let core = core_host::start(arguments.home.as_deref()).map_err(|error| anyhow!(error))?;
+    let settings = settings_load(&core, &SettingsScope::Global);
+    let interface = interface::load(&core);
+    init(core, Preferences::new(settings, &interface), cx)?;
+    interface::apply(interface, cx);
+    refresh_license(cx);
     #[cfg(debug_assertions)]
     if arguments.sample_areas {
         crate::harness::register_sample_areas(cx);

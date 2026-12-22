@@ -7,7 +7,9 @@ use gpui::{
 use gpui_base::Selectable;
 
 use super::window_drag::WindowDrag as _;
-use super::{FocusRing as _, Glyph, Hint, Hinted as _, button::ClickHandler};
+use super::{
+    FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, button::ClickHandler,
+};
 use crate::theme::ActiveTheme as _;
 
 const DISABLED_OPACITY: f32 = 0.45;
@@ -17,6 +19,7 @@ pub struct IconButton {
     id: ElementId,
     glyph: Glyph,
     size: Pixels,
+    width: Option<Pixels>,
     icon_size: Option<Pixels>,
     color: Option<Hsla>,
     round: bool,
@@ -32,6 +35,7 @@ impl IconButton {
             id: id.into(),
             glyph: glyph.into(),
             size: px(28.),
+            width: None,
             icon_size: None,
             color: None,
             round: false,
@@ -44,6 +48,11 @@ impl IconButton {
 
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = size;
+        self
+    }
+
+    pub fn width(mut self, width: Pixels) -> Self {
+        self.width = Some(width);
         self
     }
 
@@ -106,12 +115,17 @@ impl RenderOnce for IconButton {
             .flex()
             .flex_none()
             .size(self.size)
+            .when_some(self.width, |button, width| button.w(width))
             .items_center()
             .justify_center()
             .rounded(radius)
             .text_color(self.color.unwrap_or(colors.text_secondary))
             .when(self.selected, |button| {
                 button.bg(colors.bg_active).text_color(colors.text_primary)
+            })
+            .when(!self.disabled && !self.selected, |button| {
+                let fill = HoverFill::new(colors.bg_hover, radius).pressed(colors.bg_active);
+                button.hover_fill(fill)
             })
             .child(
                 self.glyph
@@ -123,13 +137,10 @@ impl RenderOnce for IconButton {
                 }
                 button
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .when(!self.selected, |button| {
-                        button.hover(move |style| {
-                            style.bg(colors.bg_hover).text_color(colors.text_primary)
-                        })
+                        button.hover(move |style| style.text_color(colors.text_primary))
                     })
-                    .active(move |style| style.bg(colors.bg_active))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {
                         button

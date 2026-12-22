@@ -6,15 +6,13 @@ use crate::{
     assets::IconName,
     shell::{
         LicenseNotice, ListHeader, Location, Panel, PanelId, Section, ShellContext, ShellSettings,
-        register_badge, register_file_view, register_list, register_panel, register_section,
-        register_sidebar_menu, register_sidebar_view,
+        has_list, has_panel, has_section, register_file_view, register_list, register_panel,
+        register_section,
     },
-    sidebar::{NavRow, SidebarView},
     theme::ActiveTheme as _,
-    ui::{IconButton, Menu, MenuItem},
+    ui::IconButton,
 };
 
-const FOLDERS: [&str; 5] = ["Assets", "Canvas", "Daily", "Inbox", "Projects"];
 const SECTIONS: [Section; 7] = [
     Section::Agent,
     Section::Inbox,
@@ -38,22 +36,6 @@ impl Render for Sample {
     }
 }
 
-struct SampleFolders;
-
-impl Render for SampleFolders {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_col()
-            .px(px(8.))
-            .pt(px(4.))
-            .gap(px(2.))
-            .children(
-                FOLDERS.map(|name| NavRow::new(name, IconName::Folder01Icon, name, |_, _, _| {})),
-            )
-    }
-}
-
 struct SampleList(ShellContext);
 
 impl Render for SampleList {
@@ -72,15 +54,26 @@ fn sample(label: impl Into<SharedString>, cx: &mut App) -> gpui::Entity<Sample> 
 }
 
 pub fn register_sample_areas(cx: &mut App) {
-    for section in SECTIONS {
+    for section in SECTIONS
+        .into_iter()
+        .filter(|section| !has_section(*section, cx))
+        .collect::<Vec<_>>()
+    {
         register_section(section, cx, move |_, _, cx| sample(section.title(), cx));
     }
     register_file_view(|_| true, cx, |_, path, _, cx| sample(path, cx));
-    register_sidebar_view(SidebarView::Files, cx, |_, _, cx| cx.new(|_| SampleFolders));
-    register_sidebar_menu(SidebarView::Files, cx, |_, _, _| {
-        Menu::new().item(MenuItem::new("Sample", |_, _| {}))
+    if !has_list(cx) {
+        register_sample_list(cx);
+    }
+    register_sample_panels(cx);
+    ShellSettings::update(cx, |settings| {
+        settings.license = Some(LicenseNotice::Community {
+            purchase_url: "https://glyphformac.com".into(),
+        });
     });
-    register_badge(Section::AllNotes, cx, |_, _| Some("38".into()));
+}
+
+fn register_sample_list(cx: &mut App) {
     register_list(
         cx,
         |location, _| {
@@ -98,6 +91,9 @@ pub fn register_sample_areas(cx: &mut App) {
             cx.new(|_| SampleList(context))
         },
     );
+}
+
+fn register_sample_panels(cx: &mut App) {
     let panels = [
         (PanelId::Assistant, IconName::AiBrain04Icon, "Assistant"),
         (
@@ -107,6 +103,9 @@ pub fn register_sample_areas(cx: &mut App) {
         ),
     ];
     for (id, icon, label) in panels {
+        if has_panel(id, cx) {
+            continue;
+        }
         let panel = Panel {
             id,
             icon,
@@ -116,9 +115,4 @@ pub fn register_sample_areas(cx: &mut App) {
         };
         register_panel(panel, cx, move |_, _, cx| sample(label, cx));
     }
-    ShellSettings::update(cx, |settings| {
-        settings.license = Some(LicenseNotice::Community {
-            purchase_url: "https://glyphformac.com".into(),
-        });
-    });
 }

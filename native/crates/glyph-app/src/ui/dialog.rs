@@ -23,6 +23,7 @@ pub struct DialogSpec {
     description: Option<SharedString>,
     width: Option<Pixels>,
     dismissable: bool,
+    bare: Option<Pixels>,
     body: Option<ContentBuilder>,
     footer: Option<ContentBuilder>,
     on_confirm: Option<ConfirmHandler>,
@@ -42,6 +43,7 @@ impl DialogSpec {
             description: None,
             width: None,
             dismissable: true,
+            bare: None,
             body: None,
             footer: None,
             on_confirm: None,
@@ -60,6 +62,11 @@ impl DialogSpec {
 
     pub fn dismissable(mut self, dismissable: bool) -> Self {
         self.dismissable = dismissable;
+        self
+    }
+
+    pub fn bare(mut self, padding: Pixels) -> Self {
+        self.bare = Some(padding);
         self
     }
 
@@ -107,7 +114,7 @@ impl DialogSpec {
             .when(header, |column| column.child(self.header(cx)))
             .children(body)
             .children(footer.map(|footer| div().flex().justify_end().gap(rems(0.5)).child(footer)))
-            .when(self.dismissable, |column| {
+            .when(self.dismissable && self.bare.is_none(), |column| {
                 column.child(
                     div().absolute().top(rems(-0.5)).right(rems(-0.5)).child(
                         IconButton::new("close-dialog", Icon::new(IconName::Close))
@@ -127,7 +134,9 @@ impl DialogSpec {
             .overlay_closable(self.dismissable)
             .keyboard(self.dismissable)
             .w(width)
-            .p(rems(1.5))
+            .p(self
+                .bare
+                .unwrap_or_else(|| rems(1.5).to_pixels(theme.scale.rem)))
             .rounded(theme.radius.lg)
             .child(column)
             .on_ok(move |_, window, cx| match &confirm {

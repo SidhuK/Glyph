@@ -18,6 +18,7 @@ pub struct DropdownMenu<T: Selectable + IntoElement + 'static> {
     trigger: T,
     anchor: Anchor,
     match_trigger: bool,
+    menu_width: Pixels,
     style: StyleRefinement,
     build: MenuBuilder,
 }
@@ -33,6 +34,7 @@ impl<T: Selectable + IntoElement + 'static> DropdownMenu<T> {
             trigger,
             anchor: Anchor::TopLeft,
             match_trigger: false,
+            menu_width: px(0.),
             style: StyleRefinement::default(),
             build: Rc::new(build),
         }
@@ -40,6 +42,11 @@ impl<T: Selectable + IntoElement + 'static> DropdownMenu<T> {
 
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = anchor;
+        self
+    }
+
+    pub fn menu_width(mut self, width: Pixels) -> Self {
+        self.menu_width = width;
         self
     }
 
@@ -62,7 +69,7 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
         });
         let bounds = bounds.read(cx).clone();
         let measured = bounds.clone();
-        let (build, match_trigger) = (self.build, self.match_trigger);
+        let (build, match_trigger, menu_width) = (self.build, self.match_trigger, self.menu_width);
         div()
             .keeps_window_still()
             .relative()
@@ -83,7 +90,7 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
                             let width = if match_trigger {
                                 bounds.get().size.width
                             } else {
-                                px(0.)
+                                menu_width
                             };
                             let menu = build(window, cx);
                             let view = MenuView::new(menu, dismiss, cx).min_width(width);

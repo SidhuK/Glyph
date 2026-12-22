@@ -1,61 +1,43 @@
-use std::{collections::HashMap, path::Path};
-
 use gpui::{
-    App, Context, Entity, FocusHandle, Focusable, Global, IntoElement, Render, Subscription,
-    WeakEntity, Window, WindowId, div, prelude::*, px,
+    App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, Subscription, Window, div,
+    prelude::*, px,
 };
 
 use super::{
-    Location, Navigation, NavigationEvent, PanelId, ShellContext, ShellLayout, ShellSettings,
-    layout::SIDEBAR, slots::ViewCache,
+    PanelId, ShellContext, ShellLayout, ShellSettings,
+    bloom::GlyphBloom,
+    indexing_notice::IndexingNotice,
+    layout::SIDEBAR,
+    layout_store::save_layout,
+    open_shells::{remember_shell, remember_space},
+    open_space::OpenSpace,
+    slots::ViewCache,
 };
 use crate::{
+    app::follow_geometry,
     commands::SPACE_CONTEXT,
-    sidebar::{Sidebar, SidebarState, sidebar_without_space},
+    community::offer_invite,
+    sidebar::sidebar_without_space,
     theme::{
         ActiveTheme as _,
         color::fade,
         motion::{Curve, SPRING_SNAPPY},
     },
-    ui::{ResizeHandle, ResizesPanes as _, animate, report_error},
+    ui::{ResizeHandle, ResizesPanes as _, animate},
 };
 
 const SIDEBAR_HANDLE: &str = "sidebar-resize";
-
-#[derive(Default)]
-struct OpenShells(HashMap<WindowId, WeakEntity<Shell>>);
-
-impl Global for OpenShells {}
-
-pub(super) fn init(cx: &mut App) {
-    cx.set_global(OpenShells::default());
-    cx.on_window_closed(|cx, id| {
-        cx.global_mut::<OpenShells>().0.remove(&id);
-    })
-    .detach();
-}
-
-pub fn shell_in(window: &Window, cx: &App) -> Option<Entity<Shell>> {
-    let shells = cx.global::<OpenShells>();
-    shells.0.get(&window.window_handle().window_id())?.upgrade()
-}
-
-struct OpenSpace {
-    context: ShellContext,
-    sidebar: Entity<Sidebar>,
-    _navigation: Subscription,
-}
 
 pub struct Shell {
     focus: FocusHandle,
     layout: Entity<ShellLayout>,
     space: Option<OpenSpace>,
     opening: bool,
+    pub(super) bloom: Entity<GlyphBloom>,
     pub(super) list: ViewCache<()>,
-    pub(super) locations: ViewCache<Location>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 2],
+    _changes: [Subscription; 4],
 }
 
 impl Focusable for Shell {
@@ -66,9 +48,7 @@ impl Focusable for Shell {
 
 impl Shell {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let id = window.window_handle().window_id();
-        let shell = cx.weak_entity();
-        cx.global_mut::<OpenShells>().0.insert(id, shell);
+        remember_shell(window, cx.weak_entity(), cx);
         let sizes = ShellSettings::get(cx).layout;
         let layout = cx.new(|_| ShellLayout::new(sizes));
         let focus = cx.focus_handle();
@@ -77,16 +57,25 @@ impl Shell {
             focus,
             _changes: [
                 cx.observe(&layout, |_, _, cx| cx.notify()),
+                cx.observe_global_in::<ShellSettings>(window, |shell, window, cx| {
+                    if shell.space.is_some() {
+                        window.defer(cx, offer_invite);
+                    }
+                }),
                 cx.observe_window_bounds(window, |shell, window, cx| {
                     let layout = shell.layout.clone();
                     layout.update(cx, |layout, cx| layout.follow_window(window, cx));
+                    follow_geometry(window, cx);
+                }),
+                cx.subscribe(&layout, |_, layout, _, cx| {
+                    save_layout(layout.read(cx).sizes(), cx);
                 }),
             ],
             layout,
             space: None,
             opening: false,
+            bloom: cx.new(|_| GlyphBloom::default()),
             list: ViewCache::default(),
-            locations: ViewCache::default(),
             panels: ViewCache::default(),
             last_panel: None,
         }
@@ -94,6 +83,11 @@ impl Shell {
 
     pub fn context(&self) -> Option<&ShellContext> {
         self.space.as_ref().map(|space| &space.context)
+    }
+
+    #[cfg(test)]
+    pub(super) fn panes(&self) -> Option<&Entity<super::panes::PaneArea>> {
+        self.space.as_ref().map(|space| &space.panes)
     }
 
     pub fn layout(&self) -> &Entity<ShellLayout> {
@@ -105,44 +99,25 @@ impl Shell {
         cx.notify();
     }
 
-    pub fn open_space(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
-        let path = match path.canonicalize() {
-            Ok(path) => path,
-            Err(error) => {
-                return cx.defer_in(window, move |_, window, cx| {
-                    report_error("Could not open the folder", &error, window, cx);
-                });
-            }
-        };
-        self.reset_views();
+    pub(super) fn is_opening(&self) -> bool {
+        self.opening
+    }
+
+    pub(super) fn set_space(
+        &mut self,
+        space: OpenSpace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        remember_space(window, Some(space.context.space.clone()), cx);
+        self.space = Some(space);
         self.show_sidebar(true, cx);
-        let navigation = cx.new(|_| Navigation::default());
-        let subscription = cx.subscribe(&navigation, |shell, navigation, event, cx| {
-            let NavigationEvent::Moved(location) = event;
-            let current = location.clone();
-            shell.locations.retain(|location| match location {
-                Location::Section(_) => true,
-                Location::File(_) => Some(location) == current.as_ref(),
-            });
-            debug_assert_eq!(navigation.read(cx).current(), current.as_ref());
-            cx.notify();
-        });
-        let context = ShellContext {
-            space: path.to_string_lossy().into_owned().into(),
-            navigation,
-            layout: self.layout.clone(),
-            sidebar: cx.new(|_| SidebarState::default()),
-        };
-        let sidebar = cx.new(|cx| Sidebar::new(context.clone(), cx));
-        self.space = Some(OpenSpace {
-            context,
-            sidebar,
-            _navigation: subscription,
-        });
+        window.defer(cx, offer_invite);
         cx.notify();
     }
 
-    pub fn close_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn clear_space(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        remember_space(window, None, cx);
         self.space = None;
         self.reset_views();
         window.focus(&self.focus, cx);
@@ -154,19 +129,10 @@ impl Shell {
             .update(cx, |layout, cx| layout.set_sidebar_collapsed(!shown, cx));
     }
 
-    fn reset_views(&mut self) {
+    pub(super) fn reset_views(&mut self) {
         self.list = ViewCache::default();
-        self.locations = ViewCache::default();
         self.panels = ViewCache::default();
         self.last_panel = None;
-    }
-
-    pub(super) fn reveal_folder(&mut self, folder: gpui::SharedString, cx: &mut Context<Self>) {
-        self.show_sidebar(true, cx);
-        if let Some(space) = &self.space {
-            let sidebar = space.context.sidebar.clone();
-            sidebar.update(cx, |sidebar, cx| sidebar.reveal(folder, cx));
-        }
     }
 
     fn render_sidebar(
@@ -220,13 +186,21 @@ impl Render for Shell {
         let collapsed = self.layout.read(cx).sidebar_hidden(window);
         let sidebar = self.render_sidebar(collapsed, window, cx);
         let context = self.context().cloned();
-        let main = match &context {
-            Some(context) => self
-                .render_main_area(context, collapsed, window, cx)
+        let panes = self.space.as_ref().map(|space| space.panes.clone());
+        let main = match context.as_ref().zip(panes) {
+            Some((context, panes)) => self
+                .render_main_area(context, panes, window, cx)
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
         let actions = self.render_window_actions(collapsed, cx);
+        let zen = ShellSettings::get(cx).zen;
+        let indexing = self.space.as_ref().filter(|_| !zen).and_then(|space| {
+            let indexing = space.indexing.read(cx);
+            indexing.is_running().then(|| IndexingNotice {
+                progress: indexing.progress().cloned(),
+            })
+        });
         let theme = cx.theme();
         let (layout, reset) = (self.layout.clone(), self.layout.clone());
         div()
@@ -262,5 +236,7 @@ impl Render for Shell {
             })
             .child(main)
             .child(actions)
+            .children(indexing)
+            .children(context.map(|context| context.appearance.clone()))
     }
 }

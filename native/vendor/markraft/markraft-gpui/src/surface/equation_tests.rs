@@ -47,6 +47,7 @@ fn shaped_equations(
     }
     let images = crate::images::Images::default();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: Some(&maths),
@@ -254,6 +255,7 @@ fn shaped_with_pages(source: &str, width: f32) -> Vec<LayoutLine> {
     let images = crate::images::Images::default();
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: Some(&maths),
@@ -318,6 +320,7 @@ fn a_formula_on_an_html_page_is_drawn_once_its_render_arrives() {
     let images = crate::images::Images::default();
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: Some(&maths),

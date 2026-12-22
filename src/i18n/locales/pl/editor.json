@@ -203,7 +203,8 @@
 		},
 		"languages": {
 			"plaintext": "Zwykły tekst"
-		}
+		},
+		"htmlWithoutScripts": "Skrypty i style strony nie działają w tym podglądzie."
 	},
 	"listCollapse": {
 		"collapseBranch": "Zwiń listę",
@@ -369,7 +370,12 @@
 		"copyAsCsv": "Kopiuj jako CSV",
 		"copyAsTsv": "Kopiuj jako zwykły tekst (rozdzielany tabulatorami)",
 		"copied": "Skopiowano tabelę",
-		"copyFailed": "Nie udało się skopiować tabeli"
+		"copyFailed": "Nie udało się skopiować tabeli",
+		"alignment": "Wyrównanie kolumny",
+		"alignDefault": "Domyślne",
+		"alignLeft": "Do lewej",
+		"alignCenter": "Do środka",
+		"alignRight": "Do prawej"
 	},
 	"sidePeek": {
 		"dialogLabel": "Podgląd notatki",
@@ -394,7 +400,13 @@
 		"label": "Właściwości",
 		"add": "Dodaj właściwość",
 		"addTag": "Dodaj tag",
-		"removeTag": "Usuń {{tag}}"
+		"removeTag": "Usuń {{tag}}",
+		"failed": "Nie udało się zmienić właściwości",
+		"listView": "Widok właściwości",
+		"rawView": "Widok źródłowy",
+		"unnamed": "Właściwość",
+		"suggestedTags": "Sugerowane tagi",
+		"clearColor": "Wyczyść kolor"
 	},
 	"linkSuggest": {
 		"create": "Utwórz „{{name}}”",
@@ -429,5 +441,95 @@
 			"done": "Zrobione",
 			"cancelled": "Anulowane"
 		}
+	},
+	"note": {
+		"placeholder": "Zacznij pisać lub naciśnij /, aby zobaczyć polecenia",
+		"saveFailed": "Nie można zapisać notatki",
+		"editRefused": "Tej zmiany nie można tu zapisać",
+		"copiedAsMarkdown": "Skopiowano notatkę jako Markdown",
+		"copyFailed": "Nie udało się skopiować notatki jako Markdown",
+		"unreadable": "Nie udało się otworzyć tej notatki",
+		"tryAgain": "Spróbuj ponownie",
+		"modeFailed": "Nie udało się przełączyć trybu",
+		"attachFailed": "Nie udało się dołączyć pliku",
+		"suggestFailed": "Nie udało się wczytać podpowiedzi"
+	},
+	"headingCollapse": {
+		"collapse": "Zwiń sekcję",
+		"expand": "Rozwiń sekcję"
+	},
+	"inlineToc": {
+		"empty": "Brak nagłówków",
+		"remove": "Usuń spis treści",
+		"confirm": "Usunąć ten spis treści z notatki?",
+		"confirmAction": "Usuń"
+	},
+	"conflict": {
+		"title": "Notatka zmieniła się na dysku",
+		"description": "Glyph znalazł na dysku nowszą wersję tej notatki. Wczytaj ją ponownie, nadpisz ją swoimi zmianami albo anuluj i edytuj dalej.",
+		"reload": "Wczytaj ponownie",
+		"overwrite": "Nadpisz",
+		"cancel": "Anuluj",
+		"pending": "Ta notatka zmieniła się na dysku. Wczytaj ją ponownie lub zapisz jeszcze raz po sprawdzeniu swoich zmian."
+	},
+	"linkDialog": {
+		"description": "Wklej adres URL albo zostaw pole puste, aby usunąć link."
+	},
+	"extract": {
+		"titleLabel": "Tytuł",
+		"titlePlaceholder": "Tytuł notatki",
+		"folderLabel": "Folder docelowy",
+		"spaceRoot": "Główny folder przestrzeni",
+		"topLevel": "Najwyższy poziom",
+		"create": "Utwórz",
+		"creating": "Tworzenie",
+		"selectFirst": "Zaznacz tekst do wyodrębnienia.",
+		"needsNote": "Najpierw zaznacz tekst w edytowalnej notatce.",
+		"done": "Wyodrębniono do notatki",
+		"failed": "Nie udało się wyodrębnić do notatki",
+		"notReplaced": "Notatka została utworzona, ale zaznaczenie nie zostało zastąpione.",
+		"open": "Otwórz",
+		"outsideSpace": "Wybierz folder w tej przestrzeni."
+	},
+	"math": {
+		"inline": "Równanie w wierszu",
+		"display": "Równanie wyróżnione",
+		"description": "Wpisz LaTeX. Naciśnij ⌘Enter, aby zastosować.",
+		"delete": "Usuń",
+		"cancel": "Anuluj",
+		"apply": "Zastosuj"
+	},
+	"people": {
+		"create": "Utwórz wzmiankę",
+		"notes_one": "{{count}} notatka",
+		"notes_other": "{{count}} notatek"
+	},
+	"find": {
+		"placeholder": "Znajdź w notatce",
+		"replacePlaceholder": "Zamień na",
+		"previous": "Poprzednie wystąpienie",
+		"next": "Następne wystąpienie",
+		"close": "Zamknij wyszukiwanie",
+		"replace": "Zamień",
+		"replaceAll": "Zamień wszystko",
+		"notReplaced_one": "Nie udało się zamienić {{count}} wystąpienia",
+		"notReplaced_other": "Nie udało się zamienić {{count}} wystąpień"
+	},
+	"vim": {
+		"notFound": "Nie znaleziono wzorca: {{pattern}}",
+		"invalidPattern": "Nieprawidłowy wzorzec: {{pattern}}",
+		"unknownCommand": "To nie jest polecenie edytora: {{command}}"
+	},
+	"menu": {
+		"cut": "Wytnij",
+		"copy": "Kopiuj",
+		"paste": "Wklej",
+		"pastePlain": "Wklej bez formatowania",
+		"selectAll": "Zaznacz wszystko",
+		"openLink": "Otwórz link",
+		"copyLink": "Kopiuj link",
+		"noGuesses": "Brak podpowiedzi",
+		"ignoreSpelling": "Ignoruj pisownię",
+		"learnSpelling": "Zapamiętaj pisownię"
 	}
 }

@@ -128,6 +128,8 @@ pub struct DocTypes {
     pub keyboard: Option<MarkTypeId>,
     /// Highlighted text, drawn over the view's highlight colour.
     pub highlight: Option<MarkTypeId>,
+    /// Coloured text, the colour named by a `color` attribute.
+    pub text_color: Option<MarkTypeId>,
     /// Superscript, drawn smaller and raised in the slot full-size text would
     /// take. Without it the text is drawn on the line like its neighbours.
     pub superscript: Option<MarkTypeId>,
@@ -206,6 +208,7 @@ impl DocTypes {
             underline: mark(names.underline),
             keyboard: mark(names.keyboard),
             highlight: mark(names.highlight),
+            text_color: mark(names.text_color),
             superscript: mark(names.superscript),
             subscript: mark(names.subscript),
             math: mark(names.math),

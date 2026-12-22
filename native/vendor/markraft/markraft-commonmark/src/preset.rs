@@ -41,6 +41,7 @@ use std::sync::Arc;
 
 use markraft_core::{Mark, Node, Schema};
 
+use crate::derive::Style;
 use crate::escape::{code_span_delimiters, escape_text, link_destination, link_title};
 use crate::house::{HardBreak, HouseStyleHandle};
 use crate::schema as md;
@@ -523,15 +524,10 @@ fn item_marker(node: &Node, index: usize, marker: &str) -> String {
     let Some(child) = node.maybe_child(index) else {
         return marker.to_string();
     };
-    let checked = child
-        .attrs()
-        .get("checked")
-        .and_then(|value| value.as_bool());
-    match checked {
-        Some(true) => format!("{marker}[x] "),
-        Some(false) => format!("{marker}[ ] "),
-        None => marker.to_string(),
+    if child.attrs().get("checked").is_none() {
+        return marker.to_string();
     }
+    format!("{marker}[{}] ", crate::textblock::task_symbol(child))
 }
 
 fn bullet_list(state: &mut SerializerState<'_>, node: &Node, _: Option<&Node>, _: usize) {
@@ -683,6 +679,9 @@ pub(crate) fn mark_rules_for(emphasis: char) -> MarkRules {
         };
         rules.insert(spec.mark.to_string(), rule);
     }
+    let plain = rules.remove(md::HIGHLIGHT);
+    rules.insert(md::HIGHLIGHT.to_string(), color_rule(plain));
+    rules.insert(md::TEXT_COLOR.to_string(), color_rule(None));
     rules.insert(md::CODE.to_string(), code_rule());
     rules.insert(md::MATH.to_string(), math_rule());
     // Text already spelled — a soft break, an empty link's `[](…)` — goes out
@@ -700,6 +699,62 @@ pub(crate) fn mark_rules_for(emphasis: char) -> MarkRules {
         },
     );
     rules
+}
+
+/// The tags Glyph writes a named colour or highlight with.
+pub(crate) fn color_tags(style: &Style) -> Option<(String, String)> {
+    match style {
+        Style::TextColor { color } => Some((
+            format!(
+                "<span data-glyph-color=\"{color}\" style=\"color: var(--glyph-inline-color-{color})\">"
+            ),
+            "</span>".to_owned(),
+        )),
+        Style::ColoredHighlight { color } => {
+            let fallback = match color.as_str() {
+                "blue" => "rgba(59, 155, 220, 0.22)",
+                "green" => "rgba(60, 207, 142, 0.24)",
+                "red" => "rgba(249, 112, 102, 0.2)",
+                _ => "rgba(240, 180, 41, 0.26)",
+            };
+            Some((
+                format!(
+                    "<mark data-glyph-highlight=\"{color}\" style=\"background-color: var(--glyph-inline-highlight-{color}, {fallback})\">"
+                ),
+                "</mark>".to_owned(),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// A mark that names a colour, written with its tags, and with `plain` where
+/// it names none.
+fn color_rule(plain: Option<MarkRule>) -> MarkRule {
+    let uncolored = plain.unwrap_or_else(|| MarkRule::fixed("", ""));
+    let tag = |plain: crate::serialize::MarkStringFn, opening: bool| {
+        let write: crate::serialize::MarkStringFn = Arc::new(move |state, target| {
+            let color = target.mark.attrs.get(md::COLOR_ATTR);
+            let color = color.and_then(|color| color.as_str()).unwrap_or_default();
+            if color.is_empty() {
+                return plain(state, target);
+            }
+            let color = color.to_owned();
+            let style = if state.schema().mark_id(md::TEXT_COLOR) == Some(target.mark.ty) {
+                Style::TextColor { color }
+            } else {
+                Style::ColoredHighlight { color }
+            };
+            let (open, close) = color_tags(&style).unwrap_or_default();
+            if opening { open } else { close }
+        });
+        write
+    };
+    MarkRule {
+        open: tag(uncolored.open.clone(), true),
+        close: tag(uncolored.close.clone(), false),
+        ..uncolored
+    }
 }
 
 /// A mark written as a delimiter run.

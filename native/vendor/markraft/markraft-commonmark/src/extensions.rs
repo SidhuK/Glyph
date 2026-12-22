@@ -84,8 +84,8 @@ use markraft_core::{
 use crate::derive::{BlockKind, Derived, derive};
 use crate::schema as md;
 use crate::textblock::{
-    Item, Items, block_kind, definition_candidates, definitions_context, derived_mark_types,
-    derived_marks, item_marker,
+    Item, Items, block_kind, definition_candidates, definitions_changed, definitions_context,
+    derived_mark_types, derived_marks, item_marker,
 };
 
 /// Input rules and corrections for the CommonMark preset, and the settling of
@@ -676,14 +676,13 @@ fn canonicalise(cx: &CorrectionContext<'_>) -> Vec<Change> {
     let first_round = cx.doc.ptr_eq(cx.tr.new_doc());
     let items = Items::from_nodes(schema, cx.node.children());
     let carets = caret_lines(cx, &items);
-    let candidates = definition_candidates(schema, cx.doc);
     // A caret leaving the spelling of an atom, even along its own line, is
     // what folds it again.
     let left = cx.selection_left && (left_a_line(cx, &items, &carets) || may_spell_an_atom(&items));
     if first_round
         && !edits_characters(cx)
         && !left
-        && candidates == definition_candidates(schema, cx.start_state.doc())
+        && !definitions_changed(schema, cx.start_state.doc(), cx.doc)
     {
         return Vec::new();
     }
@@ -691,8 +690,13 @@ fn canonicalise(cx: &CorrectionContext<'_>) -> Vec<Change> {
     if !lines.is_empty() {
         return lines;
     }
-    let ctx = definitions_context(&candidates);
     let text = items.text();
+    // Only a `]` can end the name of a definition.
+    let ctx = if text.contains(']') {
+        definitions_context(&definition_candidates(schema, cx.doc))
+    } else {
+        crate::derive::DeriveContext::new()
+    };
     let derived = derive(kind, &text, &ctx);
     let atoms = fold_atoms(cx, &derived);
     if !atoms.is_empty() {
@@ -722,10 +726,10 @@ fn follow_definitions(cx: &CorrectionContext<'_>) -> Vec<Change> {
     if !cx.doc.ptr_eq(cx.tr.new_doc()) {
         return Vec::new();
     }
-    let candidates = definition_candidates(schema, cx.doc);
-    if candidates == definition_candidates(schema, cx.start_state.doc()) {
+    if !definitions_changed(schema, cx.start_state.doc(), cx.doc) {
         return Vec::new();
     }
+    let candidates = definition_candidates(schema, cx.doc);
     let ctx = definitions_context(&candidates);
     let mut out = Vec::new();
     cx.doc.descendants(&mut |node, pos, _, _| {

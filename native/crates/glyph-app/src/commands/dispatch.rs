@@ -63,6 +63,10 @@ impl Command {
         registry::registration(self, cx)
             .is_some_and(|registration| (registration.enabled)(window, cx))
     }
+
+    pub fn runs_in_view(self, cx: &App) -> bool {
+        registry::is_view_command(self, cx)
+    }
 }
 
 #[cfg(test)]

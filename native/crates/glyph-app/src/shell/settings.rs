@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use glyph_core::settings::default_sidebar_order;
 use gpui::{App, Global, SharedString};
 
 use super::layout::LayoutSettings;
@@ -25,6 +26,8 @@ pub struct ShellSettings {
     pub periods: EnabledPeriods,
     pub ai_enabled: bool,
     pub archive_enabled: bool,
+    pub folio: bool,
+    pub zen: bool,
     pub license: Option<LicenseNotice>,
 }
 
@@ -41,11 +44,13 @@ impl Default for ShellSettings {
     fn default() -> Self {
         Self {
             layout: LayoutSettings::default(),
-            sidebar_order: SidebarItem::ALL.into(),
-            sidebar_visible: SidebarItem::VISIBLE_BY_DEFAULT.into(),
+            sidebar_order: default_sidebar_order(),
+            sidebar_visible: BTreeSet::new(),
             periods: EnabledPeriods::default(),
             ai_enabled: true,
             archive_enabled: true,
+            folio: false,
+            zen: false,
             license: None,
         }
     }

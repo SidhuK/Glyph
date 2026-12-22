@@ -333,6 +333,14 @@ fn recent_files_follow_renames_and_removals() {
     };
     recent_files_apply_change(&core, "/space", &remove).unwrap();
     assert_eq!(paths(), ["Workshop.md", "Archive/A.md"]);
+    recent_file_add(&core, "New.md", "/space").unwrap();
+    let rename = RecentFileChange::Rename {
+        from: "Workshop.md".to_string(),
+        to: "New.md".to_string(),
+        recursive: false,
+    };
+    recent_files_apply_change(&core, "/space", &rename).unwrap();
+    assert_eq!(paths(), ["New.md", "Archive/A.md"]);
 }
 
 #[test]

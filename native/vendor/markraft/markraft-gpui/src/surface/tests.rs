@@ -1,11 +1,10 @@
 use super::{
-    AtomShape, CELL_MIN_WIDTH, CELL_PADDING_X, CELL_PADDING_Y, CODE_FONT, CODE_INSET, Decoration,
-    LayoutLine, LayoutRow, Marker, PREVIEW_GAP, QUOTE_BAR, QUOTE_TONES, ROUNDED_FONT, Runs,
-    ShapeInput, TABLE_LINE, TableCell, TableScroll, UI_FONT, Widening, atom_label,
-    caret_cell_frame, cell_under, chrome_marker, column_demands, column_widths, decoration_of,
-    display_text, drawn_image, gap_below, max_indent, merge_row_centers, picture_source,
-    place_table, placeholder_face, quote_bar_color, quote_bars, reveal_offset, shape,
-    table_overflows, text_runs, unbreakable_units, visible_strips,
+    AtomShape, CELL_MIN_WIDTH, CODE_INSET, Decoration, LayoutLine, LayoutRow, Marker, PREVIEW_GAP,
+    QUOTE_BAR, QUOTE_TONES, ROUNDED_FONT, Runs, ShapeInput, TABLE_LINE, TableCell, TableScroll,
+    UI_FONT, Widening, atom_label, caret_cell_frame, cell_under, chrome_marker, column_demands,
+    column_widths, decoration_of, display_text, drawn_image, gap_below, max_indent,
+    merge_row_centers, picture_source, place_table, placeholder_face, quote_bar_color, quote_bars,
+    reveal_offset, shape, table_overflows, text_runs, unbreakable_units, visible_strips,
 };
 use super::{OBJECT, char_to_byte};
 use crate::style::EditorStyle;
@@ -22,6 +21,10 @@ use markraft_core::projection::{Line, RunContent, projection_of};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
+
+const CELL_PADDING_X: Pixels = px(8.);
+const CELL_PADDING_Y: Pixels = px(6.);
+const CODE_FONT: &str = ".AppleSystemUIFontMonospaced";
 
 /// A row carrying only the token range it stands for, which is all the
 /// caret and selection geometry decides with.
@@ -57,6 +60,9 @@ fn probe(index: usize, line: &markraft_core::projection::Line) -> LayoutLine {
         rendered: None,
         row_shifts: Vec::new(),
         align: markraft_core::kind::Align::Start,
+        fills: Vec::new(),
+        labels: Vec::new(),
+        replaced: None,
     }
 }
 
@@ -222,6 +228,7 @@ fn per_line<T>(
     let images = crate::images::Images::default();
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -724,6 +731,7 @@ fn shaped_in(
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let style = EditorStyle::notes();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -754,6 +762,7 @@ fn pill_labels(source: &str, resolves: fn(&str) -> bool) -> Vec<String> {
     let style = EditorStyle::notes();
     let wiki: crate::WikiResolver = Box::new(resolves);
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -786,6 +795,7 @@ fn fetching_atoms(source: &str) -> Vec<(String, Option<gpui::Size<Pixels>>)> {
     let types = callout_types();
     let style = EditorStyle::notes();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -856,6 +866,7 @@ fn runs_styled(
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let types = callout_types();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -874,7 +885,7 @@ fn runs_styled(
     let line = &projection.lines()[0];
     let font_size = style.font_size(None, false);
     let text = display_text(&input, line, 0, font_size, px(600.), &text_system());
-    let runs = text_runs(&input, line, &text, None, false, &style);
+    let runs = text_runs(&input, line, &text, None, false, &style, None);
     (text.text.to_string(), runs, style.clone())
 }
 
@@ -1297,7 +1308,7 @@ fn a_picture_takes_the_size_its_tag_asks_for() {
     let src = path.to_str().expect("a UTF-8 temp path");
     let images = crate::images::Images::default();
     let size = |declared| {
-        let (_, drawn) = drawn_image(&images, src, declared, px(100.)).expect("decodes");
+        let (_, drawn) = drawn_image(&images, src, declared, px(100.), Pixels::MAX).expect("decodes");
         (drawn.width, drawn.height)
     };
     assert_eq!(size((Some(40.), None)), (px(40.), px(20.)));
@@ -1400,11 +1411,11 @@ fn a_local_file_is_decoded_and_fitted_to_the_column() {
     std::fs::write(&path, PNG).expect("a writable temp directory");
     let src = path.to_str().expect("a UTF-8 temp path");
     let images = crate::images::Images::default();
-    let (_, drawn) = drawn_image(&images, src, (None, None), px(100.)).expect("the PNG decodes");
+    let (_, drawn) = drawn_image(&images, src, (None, None), px(100.), Pixels::MAX).expect("the PNG decodes");
     assert_eq!(drawn.width, px(2.), "a small image is not blown up");
     assert_eq!(drawn.height, px(1.));
-    assert!(drawn_image(&images, "https://host/a.png", (None, None), px(100.)).is_none());
-    assert!(drawn_image(&images, "/no/such/file.png", (None, None), px(100.)).is_none());
+    assert!(drawn_image(&images, "https://host/a.png", (None, None), px(100.), Pixels::MAX).is_none());
+    assert!(drawn_image(&images, "/no/such/file.png", (None, None), px(100.), Pixels::MAX).is_none());
     let _ = std::fs::remove_file(&path);
 }
 
@@ -1435,6 +1446,7 @@ fn a_picture_stays_in_view_under_its_spelled_out_source() {
     let style = EditorStyle::notes();
     let types = callout_types();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -1463,6 +1475,7 @@ fn a_picture_stays_in_view_under_its_spelled_out_source() {
     let after = projection.lines()[1].from();
     let lines = shape(
         &ShapeInput {
+            presenter: None,
             selection: after..after,
             composition: None,
             ..input
@@ -1496,6 +1509,7 @@ fn a_remote_picture_stays_in_view_under_its_spelled_out_source() {
     let types = callout_types();
     let shaped = |images: &crate::images::Images| {
         let input = ShapeInput {
+            presenter: None,
             images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: None,
@@ -1517,7 +1531,7 @@ fn a_remote_picture_stays_in_view_under_its_spelled_out_source() {
     assert_eq!(images.take_requests(), [source]);
     let fetcher: crate::RemoteImageFetcher = Arc::new(|_| Ok(PNG.to_vec()));
     assert!(
-        images.finish_remote(source, crate::images::fetch(&fetcher, source)),
+        images.finish_remote(source, crate::images::fetch(&fetcher, source, false)),
         "the fetch was still wanted when it arrived"
     );
     assert!(
@@ -1910,6 +1924,7 @@ fn placed_table(alignment: ColumnAlignment, natural: Pixels) -> Vec<LayoutLine> 
         &[alignment; 2],
         px(4.),
         px(7.),
+        gpui::size(CELL_PADDING_X, CELL_PADDING_Y),
     );
     cells
 }
@@ -1979,7 +1994,7 @@ fn a_bold_header_floors_its_column_at_the_width_the_bold_word_needs() {
         cell.min_width = measured;
     }
     let grid = [(0, 0), (0, 1), (1, 0), (1, 1)];
-    let (preferred, minimum) = column_demands(&cells, &grid, 2);
+    let (preferred, minimum) = column_demands(&cells, &grid, 2, CELL_PADDING_X);
     assert_eq!(
         preferred, minimum,
         "a one-word column cannot give anything up"
@@ -2509,6 +2524,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     // Caret in the heading.
     let heading_pos = projection.lines()[0].from();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -2532,6 +2548,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     // Caret in the bullet item.
     let bullet_pos = projection.lines()[1].from();
     let input = ShapeInput {
+        presenter: None,
         selection: bullet_pos..bullet_pos,
         ..input
     };
@@ -2543,6 +2560,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     let ordered_pos = projection.lines()[2].from();
     let rows = shape(
         &ShapeInput {
+            presenter: None,
             selection: ordered_pos..ordered_pos,
             composition: None,
             ..input
@@ -2557,6 +2575,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     let task_pos = projection.lines()[3].from();
     let rows = shape(
         &ShapeInput {
+            presenter: None,
             selection: task_pos..task_pos,
             composition: None,
             ..input
@@ -2570,6 +2589,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     );
     // Unfocused list keeps chrome.
     let input = ShapeInput {
+        presenter: None,
         selection: heading_pos..heading_pos,
         ..input
     };
@@ -2583,6 +2603,7 @@ fn the_caret_never_swaps_a_marker_for_its_spelling() {
     let pos = projection.lines()[0].from();
     let rows = shape(
         &ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: None,
@@ -2689,6 +2710,7 @@ fn a_focused_quote_draws_as_it_does_unfocused() {
     let spelling = markraft_commonmark::CommonMarkSpelling::new(state.schema().clone());
     let quote_pos = projection.lines()[0].from();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -2708,6 +2730,7 @@ fn a_focused_quote_draws_as_it_does_unfocused() {
     let para_pos = projection.lines()[1].from();
     let unfocused = shape(
         &ShapeInput {
+            presenter: None,
             selection: para_pos..para_pos,
             composition: None,
             ..input
@@ -2843,6 +2866,7 @@ fn the_reveal_key_changes_only_with_the_revealed_set() {
     let key = |offset: usize, composition: Option<usize>| {
         let pos = |offset| projection.lines()[0].offset_to_pos(offset).unwrap();
         let input = ShapeInput {
+            presenter: None,
             images: &images,
             messages: &crate::EditorMessages::ENGLISH,
             maths: None,
@@ -2914,6 +2938,7 @@ fn sync_state(
     let doc = state.doc();
     let selection = state.selection();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -3222,6 +3247,7 @@ fn shaped_revealing(
     let style = EditorStyle::notes();
     let types = callout_types();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: None,
@@ -3398,6 +3424,7 @@ fn shaped_math(
     }
     let images = crate::images::Images::default();
     let input = ShapeInput {
+        presenter: None,
         images: &images,
         messages: &crate::EditorMessages::ENGLISH,
         maths: Some(&maths),

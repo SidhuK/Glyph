@@ -1,3 +1,4 @@
+pub use glyph_core::settings::SidebarItem;
 use gpui::SharedString;
 
 use crate::{
@@ -6,76 +7,6 @@ use crate::{
     shell::{EnabledPeriods, Section},
     t,
 };
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum SidebarItem {
-    Agent,
-    NewNote,
-    NewCanvas,
-    Inbox,
-    AllNotes,
-    Databases,
-    Tasks,
-    Connections,
-    Calendar,
-    Search,
-    QuickNote,
-    Templates,
-    GitSync,
-    Archive,
-    PeriodNotes,
-}
-
-impl SidebarItem {
-    pub const ALL: [Self; 15] = [
-        Self::Agent,
-        Self::NewNote,
-        Self::NewCanvas,
-        Self::Inbox,
-        Self::AllNotes,
-        Self::Databases,
-        Self::Tasks,
-        Self::Connections,
-        Self::Calendar,
-        Self::Search,
-        Self::QuickNote,
-        Self::Templates,
-        Self::GitSync,
-        Self::Archive,
-        Self::PeriodNotes,
-    ];
-    pub const VISIBLE_BY_DEFAULT: [Self; 5] = [
-        Self::NewNote,
-        Self::NewCanvas,
-        Self::AllNotes,
-        Self::Databases,
-        Self::Connections,
-    ];
-
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Agent => "agent",
-            Self::NewNote => "newNote",
-            Self::NewCanvas => "newCanvas",
-            Self::Inbox => "inbox",
-            Self::AllNotes => "allNotes",
-            Self::Databases => "databases",
-            Self::Tasks => "tasks",
-            Self::Connections => "connections",
-            Self::Calendar => "calendar",
-            Self::Search => "search",
-            Self::QuickNote => "quickNote",
-            Self::Templates => "templates",
-            Self::GitSync => "gitSync",
-            Self::Archive => "archive",
-            Self::PeriodNotes => "periodNotes",
-        }
-    }
-
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|item| item.id() == id)
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Target {
@@ -197,10 +128,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ids_round_trip_and_periods_follow_settings() {
-        for item in SidebarItem::ALL {
-            assert_eq!(SidebarItem::from_id(item.id()), Some(item));
-        }
+    fn periods_follow_settings() {
         let periods = EnabledPeriods {
             month: true,
             ..EnabledPeriods::default()

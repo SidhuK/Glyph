@@ -83,7 +83,8 @@
 		},
 		"languages": {
 			"plaintext": "Texto simples"
-		}
+		},
+		"htmlWithoutScripts": "Scripts e estilos da página não são executados nesta prévia."
 	},
 	"listCollapse": {
 		"collapseBranch": "Recolher ramificação da lista",
@@ -249,7 +250,12 @@
 		"copyAsCsv": "Copiar como CSV",
 		"copyAsTsv": "Copiar como texto simples (separado por tabulações)",
 		"copied": "Tabela copiada",
-		"copyFailed": "Não foi possível copiar a tabela"
+		"copyFailed": "Não foi possível copiar a tabela",
+		"alignment": "Alinhamento da coluna",
+		"alignDefault": "Padrão",
+		"alignLeft": "Esquerda",
+		"alignCenter": "Centro",
+		"alignRight": "Direita"
 	},
 	"sidePeek": {
 		"dialogLabel": "Peek da nota",
@@ -273,7 +279,13 @@
 		"label": "Propriedades",
 		"add": "Adicionar propriedade",
 		"addTag": "Adicionar tag",
-		"removeTag": "Remover {{tag}}"
+		"removeTag": "Remover {{tag}}",
+		"failed": "Não foi possível alterar esta propriedade",
+		"listView": "Visualização de propriedades",
+		"rawView": "Visualização bruta",
+		"unnamed": "Propriedade",
+		"suggestedTags": "Tags sugeridas",
+		"clearColor": "Limpar cor"
 	},
 	"infoSidebar": {
 		"panelLabel": "Painel de informações da nota",
@@ -346,5 +358,95 @@
 			"done": "Concluída",
 			"cancelled": "Cancelada"
 		}
+	},
+	"note": {
+		"placeholder": "Comece a escrever ou pressione / para ver os comandos",
+		"saveFailed": "Não foi possível salvar a nota",
+		"editRefused": "Esta edição não pode ser salva aqui",
+		"copiedAsMarkdown": "Nota copiada como Markdown",
+		"copyFailed": "Não foi possível copiar a nota como Markdown",
+		"unreadable": "Não foi possível abrir esta nota",
+		"tryAgain": "Tentar novamente",
+		"modeFailed": "Não foi possível trocar de modo",
+		"attachFailed": "Não foi possível anexar o arquivo",
+		"suggestFailed": "Não foi possível carregar as sugestões"
+	},
+	"headingCollapse": {
+		"collapse": "Recolher seção",
+		"expand": "Expandir seção"
+	},
+	"inlineToc": {
+		"empty": "Nenhum título",
+		"remove": "Remover sumário",
+		"confirm": "Remover este sumário da nota?",
+		"confirmAction": "Remover"
+	},
+	"conflict": {
+		"title": "A nota mudou no disco",
+		"description": "O Glyph encontrou uma versão mais recente desta nota no disco. Recarregue essa versão, substitua-a pelas suas edições ou cancele e continue editando.",
+		"reload": "Recarregar",
+		"overwrite": "Substituir",
+		"cancel": "Cancelar",
+		"pending": "Esta nota mudou no disco. Recarregue-a ou salve novamente depois de revisar suas edições locais."
+	},
+	"linkDialog": {
+		"description": "Cole uma URL ou deixe em branco para remover o link."
+	},
+	"extract": {
+		"titleLabel": "Título",
+		"titlePlaceholder": "Título da nota",
+		"folderLabel": "Pasta de destino",
+		"spaceRoot": "Raiz do espaço",
+		"topLevel": "Nível superior",
+		"create": "Criar",
+		"creating": "Criando",
+		"selectFirst": "Selecione o texto a extrair.",
+		"needsNote": "Primeiro selecione texto em uma nota editável.",
+		"done": "Extraído para uma nota",
+		"failed": "Não foi possível extrair para uma nota",
+		"notReplaced": "A nota foi criada, mas a seleção não foi substituída.",
+		"open": "Abrir",
+		"outsideSpace": "Escolha uma pasta dentro deste espaço."
+	},
+	"math": {
+		"inline": "Equação em linha",
+		"display": "Equação em bloco",
+		"description": "Escreva em LaTeX. Pressione ⌘Enter para aplicar.",
+		"delete": "Excluir",
+		"cancel": "Cancelar",
+		"apply": "Aplicar"
+	},
+	"people": {
+		"create": "Criar menção",
+		"notes_one": "{{count}} nota",
+		"notes_other": "{{count}} notas"
+	},
+	"find": {
+		"placeholder": "Buscar na nota",
+		"replacePlaceholder": "Substituir por",
+		"previous": "Ocorrência anterior",
+		"next": "Próxima ocorrência",
+		"close": "Fechar busca",
+		"replace": "Substituir",
+		"replaceAll": "Substituir tudo",
+		"notReplaced_one": "Não foi possível substituir {{count}} ocorrência",
+		"notReplaced_other": "Não foi possível substituir {{count}} ocorrências"
+	},
+	"vim": {
+		"notFound": "Padrão não encontrado: {{pattern}}",
+		"invalidPattern": "Padrão inválido: {{pattern}}",
+		"unknownCommand": "Não é um comando do editor: {{command}}"
+	},
+	"menu": {
+		"cut": "Recortar",
+		"copy": "Copiar",
+		"paste": "Colar",
+		"pastePlain": "Colar sem formatação",
+		"selectAll": "Selecionar tudo",
+		"openLink": "Abrir link",
+		"copyLink": "Copiar link",
+		"noGuesses": "Nenhuma sugestão encontrada",
+		"ignoreSpelling": "Ignorar ortografia",
+		"learnSpelling": "Aprender ortografia"
 	}
 }

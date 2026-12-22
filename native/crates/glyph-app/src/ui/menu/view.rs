@@ -2,7 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent,
-    Pixels, Render, ScrollHandle, Window, canvas, deferred, div, prelude::*, px,
+    Pixels, Render, ScrollHandle, Subscription, Window, canvas, deferred, div, prelude::*, px,
 };
 use gpui_base::{Align, Placement, Positioner};
 
@@ -34,6 +34,7 @@ pub struct MenuView {
     row_bounds: Rc<Cell<Bounds<Pixels>>>,
     dismiss: DismissHandler,
     parent: Option<FocusHandle>,
+    _live: Option<Subscription>,
 }
 
 impl Focusable for MenuView {
@@ -43,7 +44,12 @@ impl Focusable for MenuView {
 }
 
 impl MenuView {
-    pub(super) fn new(menu: Menu, dismiss: DismissHandler, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(mut menu: Menu, dismiss: DismissHandler, cx: &mut Context<Self>) -> Self {
+        let live = menu.live.as_ref().map(|live| (live.watch)(cx));
+        if let Some(live) = menu.live.clone() {
+            menu.entries = (live.build)(cx).entries;
+            cx.defer(move |cx| (live.opened)(cx));
+        }
         let highlighted = menu
             .entries
             .iter()
@@ -58,6 +64,16 @@ impl MenuView {
             row_bounds: Rc::default(),
             dismiss,
             parent: None,
+            _live: live,
+        }
+    }
+
+    pub(super) fn rebuild(&mut self, cx: &mut Context<Self>) {
+        if let Some(live) = &self.menu.live {
+            self.menu.entries = (live.build)(cx).entries;
+            let count = self.menu.entries.len();
+            self.highlighted = self.highlighted.filter(|index| *index < count);
+            cx.notify();
         }
     }
 
@@ -177,7 +193,7 @@ impl MenuView {
     ) -> gpui::AnyElement {
         let highlighted = self.highlighted == Some(index);
         let bounds = self.row_bounds.clone();
-        row::menu_row(index, item, highlighted, cx)
+        row::menu_row(index, item, highlighted, self.menu.has_quiet_icons, cx)
             .when(highlighted, |row| {
                 row.child(
                     canvas(move |area, _, _| bounds.set(area), |_, _, _, _| {})

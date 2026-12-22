@@ -1,8 +1,14 @@
-use gpui::{Hsla, Pixels, SharedString, px, rgb, rgba};
+use gpui::{Hsla, Pixels, SharedString, Size, px, rgb, rgba, size};
 
 /// The system UI face, which a note's text is set in unless the host picks
 /// another.
 const DEFAULT_FONT_FAMILY: &str = ".SystemUIFont";
+
+/// SF Mono; Menlo is wider and heavier at this size.
+const CODE_FONT_FAMILY: &str = ".AppleSystemUIFontMonospaced";
+
+/// The smallest share of the text around it inline code is drawn at.
+const INLINE_CODE_SCALE: f32 = 0.86;
 
 /// Editor presentation, independent of document semantics and host window policy.
 #[derive(Clone, Debug, PartialEq)]
@@ -79,6 +85,14 @@ pub struct EditorStyle {
     /// scrollbar track stays between the two.
     pub top_overlay: Pixels,
     pub bottom_overlay: Pixels,
+    /// Room above the first line that scrolls with the document.
+    pub lead_in: Pixels,
+    /// Room below the last line that scrolls with the document.
+    pub lead_out: Pixels,
+    /// Room kept under the text of a note of several lines, whatever its host.
+    pub trailing: Pixels,
+    /// The widest a picture with a line to itself is drawn.
+    pub picture_width: Pixels,
     pub scrollbar: Hsla,
     /// Popups an extension anchors in the text, such as a typeahead menu.
     pub popup_background: Hsla,
@@ -88,6 +102,31 @@ pub struct EditorStyle {
     pub popup_selected: Hsla,
     /// The row the pointer is over.
     pub popup_hover: Hsla,
+    /// The font family of code and of source shown as text.
+    pub code_font: SharedString,
+    /// The OpenType features of `code_font`.
+    pub code_features: gpui::FontFeatures,
+    /// How large formulas are, as a share of the text around them.
+    pub math_scale: f32,
+    /// Whether a formula on a line of its own is set in display style.
+    pub math_display: bool,
+    /// The font family of headings.
+    pub heading_font: SharedString,
+    /// How large inline code is, as a share of the text around it.
+    pub inline_code_scale: f32,
+    /// The caret.
+    pub caret: Hsla,
+    /// The line under a link, `None` for the link's own color.
+    pub link_underline: Option<Hsla>,
+    /// The colors a `color` mark names, by name.
+    pub text_colors: Vec<(SharedString, Hsla)>,
+    /// The colors a `highlight` mark names, by name; one without a name takes
+    /// [`EditorStyle::highlight`].
+    pub highlight_colors: Vec<(SharedString, Hsla)>,
+    /// The room a table cell leaves around its text.
+    pub cell_padding: Size<Pixels>,
+    /// Whether a table spans the column with columns of one width.
+    pub fill_tables: bool,
 }
 
 impl Default for EditorStyle {
@@ -133,16 +172,40 @@ impl Default for EditorStyle {
             quote_indent: px(18.),
             top_overlay: px(0.),
             bottom_overlay: px(0.),
+            lead_in: px(0.),
+            lead_out: px(0.),
+            trailing: px(40.),
+            picture_width: Pixels::MAX,
             scrollbar: rgba(0x00000047).into(),
             popup_background: rgb(0xfcfbf8).into(),
             popup_border: rgb(0xd9d7d0).into(),
             popup_selected: rgb(0xedece7).into(),
             popup_hover: rgb(0xf4f3ef).into(),
+            code_font: CODE_FONT_FAMILY.into(),
+            code_features: gpui::FontFeatures::default(),
+            math_scale: 1.,
+            math_display: true,
+            heading_font: DEFAULT_FONT_FAMILY.into(),
+            inline_code_scale: INLINE_CODE_SCALE,
+            caret: rgb(0x74766e).into(),
+            link_underline: None,
+            text_colors: Vec::new(),
+            highlight_colors: Vec::new(),
+            cell_padding: size(px(8.), px(6.)),
+            fill_tables: false,
         }
     }
 }
 
 impl EditorStyle {
+    /// The face of code and of source shown as text.
+    pub fn code_face(&self) -> gpui::Font {
+        gpui::Font {
+            features: self.code_features.clone(),
+            ..gpui::font(self.code_font.clone())
+        }
+    }
+
     /// Compact, fixed-scale typography for a small floating note.
     pub fn notes() -> Self {
         Self {
@@ -195,12 +258,28 @@ impl EditorStyle {
             quote_indent: px(16.),
             top_overlay: px(0.),
             bottom_overlay: px(0.),
+            lead_in: px(0.),
+            lead_out: px(0.),
+            trailing: px(40.),
+            picture_width: Pixels::MAX,
             scrollbar: rgba(0x00000047).into(),
             // The host's popover palette, so an in-editor popup matches its pickers.
             popup_background: rgb(0xf8f8f8).into(),
             popup_border: rgb(0xdcdcdc).into(),
             popup_selected: rgb(0xe2e2e2).into(),
             popup_hover: rgb(0xededed).into(),
+            code_font: CODE_FONT_FAMILY.into(),
+            code_features: gpui::FontFeatures::default(),
+            math_scale: 1.,
+            math_display: true,
+            heading_font: DEFAULT_FONT_FAMILY.into(),
+            inline_code_scale: INLINE_CODE_SCALE,
+            caret: rgb(0x1f63d6).into(),
+            link_underline: None,
+            text_colors: Vec::new(),
+            highlight_colors: Vec::new(),
+            cell_padding: size(px(8.), px(6.)),
+            fill_tables: false,
         }
     }
 
@@ -235,6 +314,7 @@ impl EditorStyle {
             popup_border: rgb(0x383a40).into(),
             popup_selected: rgb(0x414246).into(),
             popup_hover: rgb(0x38393d).into(),
+            caret: rgb(0x4c9bff).into(),
             ..Self::notes()
         }
     }

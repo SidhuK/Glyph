@@ -5,6 +5,8 @@ mod query;
 mod rank;
 mod resting;
 mod results;
+mod search;
+mod snippet;
 
 pub use groups::{palette_actions, PaletteActionsInput};
 pub use move_note::{move_folders, move_results, MoveFolder};
@@ -14,6 +16,8 @@ pub use query::{
 };
 pub use rank::{rank_palette_result, step_palette_choice, step_palette_selection};
 pub use results::{palette_results, PaletteInput, PaletteMode, PaletteSources};
+pub use search::{palette_search, PaletteMatches};
+pub use snippet::{label_matches, snippet_parts, SnippetPart};
 
 use crate::shortcuts::CommandCategory;
 use crate::string_enum::string_enum;

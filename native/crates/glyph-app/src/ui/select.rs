@@ -177,7 +177,7 @@ impl RenderOnce for SelectTrigger {
                 }
                 trigger
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .hover(move |style| style.bg(colors.bg_active).text_color(colors.text_primary))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             })

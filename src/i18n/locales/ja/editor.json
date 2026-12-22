@@ -83,7 +83,8 @@
 		},
 		"languages": {
 			"plaintext": "プレーンテキスト"
-		}
+		},
+		"htmlWithoutScripts": "このプレビューではスクリプトとページのスタイルは実行されません。"
 	},
 	"listCollapse": {
 		"collapseBranch": "リストの枝を折りたたむ",
@@ -252,7 +253,12 @@
 		"copyAsCsv": "CSVとしてコピー",
 		"copyAsTsv": "プレーンテキスト（タブ区切り）としてコピー",
 		"copied": "表をコピーしました",
-		"copyFailed": "表をコピーできませんでした"
+		"copyFailed": "表をコピーできませんでした",
+		"alignment": "列の配置",
+		"alignDefault": "デフォルト",
+		"alignLeft": "左揃え",
+		"alignCenter": "中央揃え",
+		"alignRight": "右揃え"
 	},
 	"sidePeek": {
 		"dialogLabel": "ノートのプレビュー",
@@ -278,7 +284,13 @@
 		"label": "プロパティ",
 		"add": "プロパティを追加",
 		"addTag": "タグを追加",
-		"removeTag": "{{tag}} を削除"
+		"removeTag": "{{tag}} を削除",
+		"failed": "このプロパティを変更できませんでした",
+		"listView": "プロパティ表示",
+		"rawView": "ソース表示",
+		"unnamed": "プロパティ",
+		"suggestedTags": "おすすめのタグ",
+		"clearColor": "色を消去"
 	},
 	"infoSidebar": {
 		"panelLabel": "ノート情報パネル",
@@ -350,5 +362,95 @@
 			"done": "完了",
 			"cancelled": "キャンセル"
 		}
+	},
+	"note": {
+		"placeholder": "入力を始めるか、/ でコマンドを表示",
+		"saveFailed": "ノートを保存できませんでした",
+		"editRefused": "ここではこの編集を保存できません",
+		"copiedAsMarkdown": "ノートをMarkdownとしてコピーしました",
+		"copyFailed": "ノートをMarkdownとしてコピーできませんでした",
+		"unreadable": "このノートを開けませんでした",
+		"tryAgain": "再試行",
+		"modeFailed": "モードを切り替えられませんでした",
+		"attachFailed": "ファイルを添付できませんでした",
+		"suggestFailed": "候補を読み込めませんでした"
+	},
+	"headingCollapse": {
+		"collapse": "セクションを折りたたむ",
+		"expand": "セクションを展開"
+	},
+	"inlineToc": {
+		"empty": "見出しがありません",
+		"remove": "目次を削除",
+		"confirm": "この目次をノートから削除しますか?",
+		"confirmAction": "削除"
+	},
+	"conflict": {
+		"title": "ディスク上のノートが変更されました",
+		"description": "ディスク上にこのノートの新しいバージョンが見つかりました。そのバージョンを再読み込みするか、編集内容で上書きするか、キャンセルして編集を続けてください。",
+		"reload": "再読み込み",
+		"overwrite": "上書き",
+		"cancel": "キャンセル",
+		"pending": "このノートはディスク上で変更されました。再読み込みするか、ローカルの編集を確認してからもう一度保存してください。"
+	},
+	"linkDialog": {
+		"description": "URLを貼り付けるか、空のままにしてリンクを削除します。"
+	},
+	"extract": {
+		"titleLabel": "タイトル",
+		"titlePlaceholder": "ノートのタイトル",
+		"folderLabel": "保存先フォルダ",
+		"spaceRoot": "スペースのルート",
+		"topLevel": "最上位",
+		"create": "作成",
+		"creating": "作成中",
+		"selectFirst": "抽出するテキストを選択してください。",
+		"needsNote": "先に編集可能なノートでテキストを選択してください。",
+		"done": "ノートに抽出しました",
+		"failed": "ノートに抽出できませんでした",
+		"notReplaced": "ノートは作成されましたが、選択範囲は置き換えられませんでした。",
+		"open": "開く",
+		"outsideSpace": "このスペース内のフォルダを選択してください。"
+	},
+	"math": {
+		"inline": "インライン数式",
+		"display": "ディスプレイ数式",
+		"description": "LaTeX で入力し、⌘Enter で適用します。",
+		"delete": "削除",
+		"cancel": "キャンセル",
+		"apply": "適用"
+	},
+	"people": {
+		"create": "メンションを作成",
+		"notes_one": "{{count}} 件のノート",
+		"notes_other": "{{count}} 件のノート"
+	},
+	"find": {
+		"placeholder": "ノート内を検索",
+		"replacePlaceholder": "置換後の文字列",
+		"previous": "前の一致",
+		"next": "次の一致",
+		"close": "検索を閉じる",
+		"replace": "置換",
+		"replaceAll": "すべて置換",
+		"notReplaced_one": "{{count}} 件を置換できませんでした",
+		"notReplaced_other": "{{count}} 件を置換できませんでした"
+	},
+	"vim": {
+		"notFound": "パターンが見つかりません: {{pattern}}",
+		"invalidPattern": "無効なパターン: {{pattern}}",
+		"unknownCommand": "エディターのコマンドではありません: {{command}}"
+	},
+	"menu": {
+		"cut": "カット",
+		"copy": "コピー",
+		"paste": "ペースト",
+		"pastePlain": "書式なしでペースト",
+		"selectAll": "すべてを選択",
+		"openLink": "リンクを開く",
+		"copyLink": "リンクをコピー",
+		"noGuesses": "候補が見つかりません",
+		"ignoreSpelling": "スペルを無視",
+		"learnSpelling": "スペルを学習"
 	}
 }

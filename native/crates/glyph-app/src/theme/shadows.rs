@@ -23,6 +23,14 @@ pub fn ring(width: f32, color: Hsla) -> BoxShadow {
 }
 
 impl Theme {
+    pub fn sheet_shadow(&self) -> Vec<BoxShadow> {
+        let mut shadow = self.floating_shadow();
+        if !self.is_dark() {
+            shadow[0] = ring(0.5, self.colors.border_strong);
+        }
+        shadow
+    }
+
     pub fn floating_shadow(&self) -> Vec<BoxShadow> {
         if self.is_dark() {
             vec![

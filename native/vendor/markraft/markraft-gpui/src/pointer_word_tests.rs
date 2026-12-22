@@ -21,6 +21,7 @@ pub(crate) fn verify(
         WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
     for revealed in [false, true] {
         let input = surface::ShapeInput {
+            presenter: None,
             messages: &crate::EditorMessages::ENGLISH,
             images: &images,
             maths: None,

@@ -10,6 +10,7 @@ type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App)
 type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
 type HeaderItem = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement>>;
 pub(crate) type SidebarMenu = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Menu>;
+pub(crate) type NoteWindow = Rc<dyn Fn(&ShellContext, &str, &mut Window, &mut App)>;
 type Shown = Rc<dyn Fn(Option<&Location>, &App) -> bool>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -40,6 +41,17 @@ pub(super) struct List {
     pub build: ViewBuilder,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotePreview {
+    pub path: SharedString,
+    pub text: SharedString,
+    pub highlight: SharedString,
+}
+
+pub(crate) type OpenCalendar = Rc<dyn Fn(&ShellContext, &mut Window, &mut App)>;
+pub(crate) type AskAi = Rc<dyn Fn(&ShellContext, &str, &mut Window, &mut App)>;
+type NotePreviewBuilder = Rc<dyn Fn(&ShellContext, &NotePreview, &mut Window, &mut App) -> AnyView>;
+
 #[derive(Default)]
 struct AreaRegistry {
     sections: HashMap<Section, ViewBuilder>,
@@ -50,6 +62,11 @@ struct AreaRegistry {
     list: Option<List>,
     panels: Vec<(Panel, ViewBuilder)>,
     header: Vec<(i32, HeaderItem)>,
+    note_window: Option<NoteWindow>,
+    sidebar_calendar: Option<ViewBuilder>,
+    calendar_palette: Option<OpenCalendar>,
+    note_preview: Option<NotePreviewBuilder>,
+    ask_ai: Option<AskAi>,
 }
 
 impl Global for AreaRegistry {}
@@ -152,6 +169,97 @@ pub fn register_header_item(
     header.sort_by_key(|(order, _)| *order);
 }
 
+pub fn register_sidebar_calendar<V: Render>(
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let calendar = &mut cx.global_mut::<AreaRegistry>().sidebar_calendar;
+    let previous = calendar.replace(boxed(build));
+    assert!(previous.is_none(), "the sidebar calendar has two views");
+}
+
+pub(crate) fn sidebar_calendar(
+    context: &ShellContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().sidebar_calendar.clone()?;
+    Some(build(context, window, cx))
+}
+
+pub fn register_calendar_palette(
+    cx: &mut App,
+    open: impl Fn(&ShellContext, &mut Window, &mut App) + 'static,
+) {
+    let slot = &mut cx.global_mut::<AreaRegistry>().calendar_palette;
+    let previous = slot.replace(Rc::new(open));
+    assert!(previous.is_none(), "the calendar palette has two views");
+}
+
+pub(crate) fn calendar_palette(cx: &App) -> Option<OpenCalendar> {
+    cx.global::<AreaRegistry>().calendar_palette.clone()
+}
+
+pub fn register_ask_ai(
+    cx: &mut App,
+    ask: impl Fn(&ShellContext, &str, &mut Window, &mut App) + 'static,
+) {
+    let previous = cx.global_mut::<AreaRegistry>().ask_ai.replace(Rc::new(ask));
+    assert!(
+        previous.is_none(),
+        "questions for the assistant have two handlers"
+    );
+}
+
+pub(crate) fn ask_ai(cx: &App) -> Option<AskAi> {
+    cx.global::<AreaRegistry>().ask_ai.clone()
+}
+
+pub fn register_note_preview<V: Render>(
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &NotePreview, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let slot = &mut cx.global_mut::<AreaRegistry>().note_preview;
+    let previous = slot.replace(Rc::new(move |context, note, window, cx| {
+        build(context, note, window, cx).into()
+    }));
+    assert!(previous.is_none(), "note previews have two views");
+}
+
+pub(crate) fn note_preview(
+    context: &ShellContext,
+    note: &NotePreview,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().note_preview.clone()?;
+    Some(build(context, note, window, cx))
+}
+
+pub fn has_section(section: Section, cx: &App) -> bool {
+    cx.global::<AreaRegistry>().sections.contains_key(&section)
+}
+
+pub fn has_list(cx: &App) -> bool {
+    cx.global::<AreaRegistry>().list.is_some()
+}
+
+pub fn has_panel(panel: PanelId, cx: &App) -> bool {
+    let panels = &cx.global::<AreaRegistry>().panels;
+    panels.iter().any(|(known, _)| known.id == panel)
+}
+
+pub fn register_note_window(
+    cx: &mut App,
+    open: impl Fn(&ShellContext, &str, &mut Window, &mut App) + 'static,
+) {
+    cx.global_mut::<AreaRegistry>().note_window = Some(Rc::new(open));
+}
+
+pub(crate) fn note_window_opener(cx: &App) -> Option<NoteWindow> {
+    cx.global::<AreaRegistry>().note_window.clone()
+}
+
 pub(super) fn location_view(
     location: &Location,
     context: &ShellContext,
@@ -189,6 +297,11 @@ pub(crate) fn badge(section: Section, context: &ShellContext, cx: &App) -> Optio
 
 pub(super) fn list(cx: &App) -> Option<List> {
     cx.global::<AreaRegistry>().list.clone()
+}
+
+pub(super) fn shows_list(context: &ShellContext, cx: &App) -> bool {
+    let location = context.navigation.read(cx).current();
+    list(cx).is_some_and(|list| (list.shown)(location.as_ref(), cx))
 }
 
 pub(super) fn panels(location: Option<&Location>, cx: &App) -> Vec<Panel> {

@@ -64,10 +64,9 @@ pub(super) fn reserve_inline_widths(
         let glyph = glyphs[at].2;
         let next = glyphs.get(at + 1);
         let end = next.map_or(layout.width, |next| next.2.position.x);
-        let advance = end - glyph.position.x;
-        if advance < Pixels::ZERO {
-            return false;
-        }
+        // A glyph without an advance at the end of a line can stand a rounding
+        // error past the width.
+        let advance = (end - glyph.position.x).max(Pixels::ZERO);
         changes.push((at + 1, *width - advance));
     }
 

@@ -13,7 +13,7 @@ pub use dispatch::{DispatchError, dispatch};
 pub use manifest::{COMMANDS, Command, CommandCategory, CommandContext, CommandInfo};
 pub use menu_bar::{APP_NAME, MenuState, MenuText, RecentSpace, update_menu_state};
 pub use registry::{register, register_in_view, register_when, unhandled_commands};
-pub use shortcut::Shortcut;
+pub use shortcut::{Shortcut, normalize_key};
 
 use gpui::App;
 

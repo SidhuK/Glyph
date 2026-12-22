@@ -1,4 +1,8 @@
-use gpui::{Anchor, Context, FontWeight, IntoElement, Window, div, prelude::*, px, relative};
+use glyph_core::rel_path::basename;
+use gpui::{
+    Anchor, App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, SharedString,
+    Window, div, prelude::*, px, relative,
+};
 
 use super::{Sidebar, SidebarView};
 use crate::{
@@ -9,11 +13,20 @@ use crate::{
         ActiveTheme as _,
         motion::{Curve, SPRING_SMOOTH},
     },
-    ui::{DropdownMenu, FocusRing as _, Hinted as _, Icon, IconButton, animate},
+    ui::{
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, IconButton, Menu,
+        MenuItem, animate, appearance_glyph, show_context_menu,
+    },
 };
 
 const TAB: f32 = 26.;
 const TAB_GAP: f32 = 2.;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ViewTab {
+    pub view: SidebarView,
+    pub folder: Option<SharedString>,
+}
 
 impl Sidebar {
     pub(super) fn render_view_strip(
@@ -21,9 +34,13 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let active = self.context.sidebar.read(cx).view();
-        let position = SidebarView::ALL.iter().position(|view| *view == active);
-        let offset = position.unwrap_or_default() as f32 * (TAB + TAB_GAP);
+        let tab = self.tab(cx);
+        let active = tab.view;
+        let offset = self.tab_order(&tab, cx) as f32 * (TAB + TAB_GAP);
+        let title = match &tab.folder {
+            Some(folder) => basename(folder).to_owned().into(),
+            None => active.label(),
+        };
         let offset = animate(
             "sidebar-view",
             offset,
@@ -31,7 +48,20 @@ impl Sidebar {
             window,
             cx,
         );
-        let tabs = SidebarView::ALL.map(|view| self.render_tab(view, view == active, cx));
+        let folder_tabs = self.context.settings(cx).ui.sidebar_folder_tabs.iter();
+        let tabs: Vec<_> = SidebarView::ALL
+            .into_iter()
+            .map(|view| ViewTab { view, folder: None })
+            .chain(folder_tabs.map(|folder| ViewTab {
+                view: SidebarView::Files,
+                folder: Some(folder.clone().into()),
+            }))
+            .enumerate()
+            .map(|(index, shown)| {
+                let is_active = shown == tab;
+                self.render_tab(index, shown, is_active, cx)
+            })
+            .collect();
         let menu = sidebar_menu(active, cx).map(|build| {
             let context = self.context.clone();
             let theme = cx.theme();
@@ -66,7 +96,7 @@ impl Sidebar {
                     .line_height(relative(1.25))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.colors.text_secondary)
-                    .child(active.label()),
+                    .child(title),
             )
             .children(menu)
             .child(
@@ -88,15 +118,33 @@ impl Sidebar {
 
     fn render_tab(
         &self,
-        view: SidebarView,
+        index: usize,
+        tab: ViewTab,
         active: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let colors = theme.colors;
-        let state = self.context.sidebar.clone();
+        let context = self.context.clone();
+        let picked = tab.folder.as_ref().and_then(|folder| {
+            let icon = context.files.read(cx).appearance(folder)?.icon.clone()?;
+            appearance_glyph(&icon)
+        });
+        let icon = picked.unwrap_or_else(|| tab.view.icon().into());
+        let title = tab.folder.clone().unwrap_or_else(|| tab.view.label());
+        let menu = tab.folder.clone().map(|folder| {
+            let context = context.clone();
+            move |event: &MouseDownEvent, window: &mut Window, cx: &mut App| {
+                let (context, folder) = (context.clone(), folder.clone());
+                let label = t!("sidebar.removeFolderTab", folder = basename(&folder));
+                let menu = Menu::new().item(MenuItem::new(label, move |window, cx| {
+                    context.toggle_folder_tab(&folder, window, cx);
+                }));
+                show_context_menu(menu, event.position, window, cx);
+            }
+        });
         div()
-            .id(("sidebar-view", view as usize))
+            .id(("sidebar-view", index))
             .relative()
             .flex()
             .flex_none()
@@ -111,11 +159,38 @@ impl Sidebar {
                 colors.text_secondary
             })
             .when(!active, |tab| {
-                tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                tab.hover(move |style| style.text_color(colors.text_primary))
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             })
-            .focus_ring(cx)
-            .child(Icon::new(view.icon()).size(theme.scale.icon.md))
-            .on_click(move |_, _, cx| state.update(cx, |state, cx| state.show(view, cx)))
-            .hinted(view.label())
+            .inner_focus_ring(cx)
+            .child(icon.size(theme.scale.icon.md))
+            .on_click(move |_, _, cx| match &tab.folder {
+                Some(folder) => context.show_folder_tab(folder, cx),
+                None => context.show_sidebar_view(tab.view, cx),
+            })
+            .when_some(menu, |tab, menu| {
+                tab.on_mouse_down(MouseButton::Right, menu)
+            })
+            .hinted(title)
+    }
+
+    pub(super) fn tab(&self, cx: &App) -> ViewTab {
+        let sidebar = self.context.sidebar.read(cx);
+        ViewTab {
+            view: sidebar.view(),
+            folder: sidebar.folder_tab().cloned(),
+        }
+    }
+
+    pub(super) fn tab_order(&self, tab: &ViewTab, cx: &App) -> usize {
+        let tabs = &self.context.settings(cx).ui.sidebar_folder_tabs;
+        let folder = tab.folder.as_ref().and_then(|folder| {
+            let index = tabs.iter().position(|tab| tab == folder.as_ref())?;
+            Some(SidebarView::ALL.len() + index)
+        });
+        folder.unwrap_or_else(|| {
+            let position = SidebarView::ALL.iter().position(|view| *view == tab.view);
+            position.unwrap_or_default()
+        })
     }
 }

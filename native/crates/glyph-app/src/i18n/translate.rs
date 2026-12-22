@@ -26,6 +26,13 @@ pub fn translate(key: &str, count: Option<i64>, values: &[(&str, String)]) -> Sh
     translate_in(current_language(), key, count, values)
 }
 
+pub(super) fn translate_optional(key: &str) -> Option<SharedString> {
+    let key = qualified(key);
+    lookup(current_language(), &key, None)
+        .or_else(|| lookup(Language::English, &key, None))
+        .cloned()
+}
+
 pub fn translate_list(key: &str) -> &'static [SharedString] {
     let key = qualified(key);
     Catalog::of(current_language())

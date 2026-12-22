@@ -111,9 +111,12 @@ pub use crate::index::types::{
 pub use crate::index::unlinked_mentions::{
     LinkUnlinkedMentionsResult, UnlinkedMention, UnlinkedMentionsResult,
 };
-pub use crate::initial_space::{initial_space_resolve, InitialFileTree, InitialSpace, OpenedSpace};
+pub use crate::initial_space::{
+    initial_space_resolve, space_enter, EnteredSpace, InitialFileTree, InitialSpace, OpenedSpace,
+    SpaceEntry,
+};
 pub use crate::interface_state::{
-    interface_state_load, interface_state_update, InterfaceState, WindowFrame,
+    interface_state_load, interface_state_update, InterfaceState, PanelWidths, WindowFrame,
 };
 pub use crate::license::commands::{
     license_activate, license_bootstrap_status, license_clear_local,
@@ -127,6 +130,7 @@ pub use crate::note_text::wiki_link::{WikiLink, WikiLinkAnchor};
 pub use crate::notes::archive::{
     notes_archived_paths, notes_set_archived, NoteBatchFailure, NoteBatchResult,
 };
+pub use crate::notes::inbox::note_send_to_inbox;
 pub use crate::notes::properties::{
     note_frontmatter_parse_properties, note_frontmatter_render_properties,
 };

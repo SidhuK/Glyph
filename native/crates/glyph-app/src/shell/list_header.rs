@@ -3,7 +3,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use super::{ShellContext, ShellLayout, chrome::COLLAPSED_RESERVE, header::header_band};
+use super::{ShellContext, ShellLayout, chrome::COLLAPSED_RESERVE, panes::header_band};
 use crate::{theme::ActiveTheme as _, ui::WindowDrag as _};
 
 const LEFT: f32 = 20.;

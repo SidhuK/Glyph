@@ -16,7 +16,10 @@ use crate::{
         ActiveTheme as _,
         motion::{Curve, FAST},
     },
-    ui::{DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Selectable, animate},
+    ui::{
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Menu,
+        MenuItem, Selectable, animate,
+    },
 };
 
 const TRIGGER_WIDTH: f32 = 24.;
@@ -89,7 +92,7 @@ impl RenderOnce for CreateMenuTrigger {
             .rounded_r(theme.radius.r8)
             .text_color(colors.text_secondary)
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
             .active(move |style| style.bg(colors.bg_active))
             .when(self.open, |trigger| {
@@ -107,6 +110,15 @@ impl RenderOnce for CreateMenuTrigger {
 impl Sidebar {
     pub(super) fn render_create_row(&self, with_note: bool, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
+        let folder = self.context.new_note_dir(cx);
+        let mut title = if folder.is_empty() {
+            t!("sidebar.newNoteInRoot")
+        } else {
+            t!("sidebar.newNoteInFolder", folder = folder)
+        };
+        if let Some(shortcut) = shortcut_for(Command::NewNote, cx) {
+            title = format!("{title} ({})", shortcut.label()).into();
+        }
         let colors = theme.colors;
         let shortcut = shortcut_for(Command::NewNote, cx).map(|shortcut| {
             div()
@@ -129,6 +141,7 @@ impl Sidebar {
                     window.dispatch_action(Box::new(RunCommand(Command::NewNote)), cx)
                 },
             )
+            .hint(title)
             .creates();
             div().flex_1().min_w_0().child(match shortcut {
                 Some(shortcut) => row.trailing(shortcut),
@@ -142,7 +155,7 @@ impl Sidebar {
             .h(rems(ROW_HEIGHT))
             .items_center()
             .rounded(theme.radius.r8)
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.r8))
             .when(!with_note, |row| row.justify_end())
             .children(new_note)
             .child(

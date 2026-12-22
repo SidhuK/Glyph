@@ -1,78 +1,87 @@
-mod breadcrumbs;
+mod appearance;
+mod bloom;
+mod changes;
 mod chrome;
 mod commands;
+mod context;
 mod empty_state;
-mod header;
+mod indexing;
+mod indexing_notice;
 mod layout;
+mod layout_store;
 mod list_header;
 mod main_area;
 mod navigation;
+mod open_shells;
+mod open_space;
+mod panes;
 mod registry;
+mod session;
 mod settings;
 mod slots;
 mod spaces;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod view;
 mod welcome;
 
 use std::path::PathBuf;
 
-use gpui::{App, AppContext as _, Entity, SharedString};
+use gpui::{App, AppContext as _};
 
+pub use appearance::AppearanceHost;
+pub use changes::{SpaceChanges, SpaceEvent};
+pub use commands::{register_for_space, register_for_space_when};
+pub use context::{ShellContext, SpaceAccess};
+pub use indexing::Indexing;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};
 pub use list_header::ListHeader;
-pub use navigation::{Location, Navigation, NavigationEvent, Section};
+pub use navigation::{Location, Navigation, NavigationEvent, SearchJump, Section};
+pub use open_shells::{open_space_paths, shell_in};
 pub use registry::{
-    Panel, PanelId, register_badge, register_file_view, register_header_item, register_list,
-    register_panel, register_section, register_sidebar_menu, register_sidebar_view,
+    NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
+    register_calendar_palette, register_file_view, register_header_item, register_list,
+    register_note_preview, register_note_window, register_panel, register_section,
+    register_sidebar_calendar, register_sidebar_menu, register_sidebar_view,
 };
-pub(crate) use registry::{badge, sidebar_menu, sidebar_view};
+pub(crate) use registry::{
+    ask_ai, badge, calendar_palette, note_preview, note_window_opener, sidebar_calendar,
+    sidebar_menu, sidebar_view,
+};
 pub use settings::{EnabledPeriods, LicenseNotice, ShellSettings};
-pub use spaces::{choose_space, open_space};
-pub use view::{Shell, shell_in};
+pub use spaces::{choose_space, open_space, show_space_error};
+pub use view::Shell;
 
 use crate::{
     app,
     platform::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options},
-    sidebar::SidebarState,
 };
-
-#[derive(Clone)]
-pub struct ShellContext {
-    pub space: SharedString,
-    pub navigation: Entity<Navigation>,
-    pub layout: Entity<ShellLayout>,
-    pub sidebar: Entity<SidebarState>,
-}
-
-impl ShellContext {
-    pub fn open(&self, location: Location, cx: &mut App) {
-        self.navigation
-            .update(cx, |navigation, cx| navigation.open(location, cx));
-    }
-}
 
 pub fn init(settings: ShellSettings, cx: &mut App) {
     cx.set_global(settings);
     registry::init(cx);
-    view::init(cx);
+    open_shells::init(cx);
     commands::init(cx);
 }
 
 pub fn open_main_window(space: Option<PathBuf>, cx: &mut App) {
     let bounds = (MAIN_WINDOW_SIZE, MAIN_WINDOW_MIN);
-    let options = window_options(
+    let mut options = window_options(
         crate::commands::APP_NAME,
         bounds,
         app::window_background(cx),
         cx,
     );
+    if let Some(saved) = app::saved_bounds(cx) {
+        options.window_bounds = Some(saved);
+    }
     app::open_window(options, cx, move |window, cx| {
+        window.on_window_should_close(cx, |window, cx| {
+            app::close_window(window, cx);
+            false
+        });
         let shell = cx.new(|cx| Shell::new(window, cx));
-        if let Some(space) = space {
-            shell.update(cx, |shell, cx| shell.open_space(&space, window, cx));
-        }
+        shell.update(cx, |shell, cx| shell.start(space, window, cx));
         shell
     });
 }

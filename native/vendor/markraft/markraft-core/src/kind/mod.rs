@@ -237,6 +237,8 @@ pub struct DocTypeNames {
     pub keyboard: Option<&'static str>,
     /// Highlighted text.
     pub highlight: Option<&'static str>,
+    /// Coloured text, the colour named by a `color` attribute.
+    pub text_color: Option<&'static str>,
     /// Superscript.
     pub superscript: Option<&'static str>,
     /// Subscript.

@@ -164,11 +164,17 @@ pub struct Line {
 /// Everything about a line that does not depend on where it starts.
 #[derive(Debug, PartialEq, Eq)]
 struct LineBody {
+    ancestors: Vec<Ancestor>,
+    content: Arc<LineContent>,
+}
+
+/// What of a line stays when only its ancestors change.
+#[derive(Debug, PartialEq, Eq)]
+struct LineContent {
     /// Tokens from the line's start to its end: the textblock's content size,
     /// or zero for a leaf block.
     size: usize,
     kind: LineKind,
-    ancestors: Vec<Ancestor>,
     runs: Vec<Run>,
     /// Always at least one entry.
     rows: Vec<Row>,
@@ -210,12 +216,12 @@ impl Line {
 
     /// End of the line's content. Equal to [`Line::from`] for a leaf block.
     pub fn to(&self) -> usize {
-        self.start.pos + self.body.size
+        self.start.pos + self.body.content.size
     }
 
     /// Whether the line stands for a textblock or a block-level leaf.
     pub fn kind(&self) -> LineKind {
-        self.body.kind
+        self.body.content.kind
     }
 
     /// The chain from the document's first level down to the line's own block,
@@ -226,12 +232,12 @@ impl Line {
 
     /// The line's inline content.
     pub fn runs(&self) -> &[Run] {
-        &self.body.runs
+        &self.body.content.runs
     }
 
     /// The stretches between hard breaks. Always at least one entry.
     pub fn rows(&self) -> &[Row] {
-        &self.body.rows
+        &self.body.content.rows
     }
 
     /// The document position `rel` tokens past the line's start: where a
@@ -261,7 +267,7 @@ impl Line {
 
     /// Byte range of the line inside [`Projection::plain_text`].
     pub fn byte_range(&self) -> Range<usize> {
-        self.start.byte..self.start.byte + self.body.byte_len
+        self.start.byte..self.start.byte + self.body.content.byte_len
     }
 
     /// `char` offset of the line inside [`Projection::plain_text`].
@@ -282,6 +288,24 @@ impl Line {
         Arc::ptr_eq(&self.body, &other.body)
     }
 
+    /// Whether `self` and `other` share one body but for where the line's
+    /// top-level block stands in the document: a block added or removed counts
+    /// every one after it again, and changes nothing else about their lines.
+    pub fn same_but_counted(&self, other: &Line) -> bool {
+        let (body, held) = (&self.body, &other.body);
+        self.same_body(other)
+            || Arc::ptr_eq(&body.content, &held.content)
+                && body.ancestors.len() == held.ancestors.len()
+                && body.ancestors.iter().zip(&held.ancestors).enumerate().all(
+                    |(depth, (one, another))| {
+                        one.node_type == another.node_type
+                            && one.before_offset == another.before_offset
+                            && (depth == 0 || one.index == another.index)
+                            && one.attrs == another.attrs
+                    },
+                )
+    }
+
     /// The line's own block node type.
     pub fn node_type(&self) -> Option<NodeTypeId> {
         self.body.ancestors.last().map(|a| a.node_type)
@@ -290,7 +314,7 @@ impl Line {
     /// How many visible Unicode scalar values the line holds. Transparent
     /// inline-container boundaries contribute no characters.
     pub fn len(&self) -> usize {
-        self.body.positions.len().saturating_sub(1)
+        self.body.content.positions.len().saturating_sub(1)
     }
 
     /// Whether the line holds no content.
@@ -300,7 +324,11 @@ impl Line {
 
     /// Convert a visible character offset to its canonical editable position.
     pub fn offset_to_pos(&self, offset: usize) -> Option<usize> {
-        self.body.positions.get(offset).map(|rel| self.abs(*rel))
+        self.body
+            .content
+            .positions
+            .get(offset)
+            .map(|rel| self.abs(*rel))
     }
 
     /// Convert a document position to the corresponding visible character
@@ -310,7 +338,7 @@ impl Line {
             return None;
         }
         let rel = pos - self.from();
-        for run in &self.body.runs {
+        for run in &self.body.content.runs {
             if rel <= run.end {
                 return Some(run.char_from + rel.saturating_sub(run.start));
             }
@@ -326,7 +354,7 @@ impl Line {
     /// Whether `pos` is one of the line's canonical editable positions.
     fn is_position(&self, pos: usize) -> bool {
         pos.checked_sub(self.from())
-            .is_some_and(|rel| self.body.positions.binary_search(&rel).is_ok())
+            .is_some_and(|rel| self.body.content.positions.binary_search(&rel).is_ok())
     }
 
     fn text_start(&self) -> TextPoint {
@@ -339,9 +367,9 @@ impl Line {
 
     fn text_end(&self) -> TextPoint {
         TextPoint {
-            byte: self.start.byte + self.body.byte_len,
-            char: self.start.char + self.body.char_len,
-            utf16: self.start.utf16 + self.body.utf16_len,
+            byte: self.start.byte + self.body.content.byte_len,
+            char: self.start.char + self.body.content.char_len,
+            utf16: self.start.utf16 + self.body.content.utf16_len,
         }
     }
 }
@@ -635,15 +663,8 @@ impl Line {
                 })
                 .collect();
             Arc::new(LineBody {
-                size: self.body.size,
-                kind: self.body.kind,
                 ancestors,
-                runs: self.body.runs.clone(),
-                rows: self.body.rows.clone(),
-                positions: self.body.positions.clone(),
-                byte_len: self.body.byte_len,
-                char_len: self.body.char_len,
-                utf16_len: self.body.utf16_len,
+                content: self.body.content.clone(),
             })
         };
         Line {
@@ -753,20 +774,22 @@ impl<'a> Builder<'a> {
         self.lines.push(Line {
             start,
             body: Arc::new(LineBody {
-                size: 0,
-                kind: LineKind::LeafBlock,
                 ancestors: frames.iter().map(|frame| frame.ancestor(pos)).collect(),
-                runs: Vec::new(),
-                rows: vec![Row {
-                    start: 0,
-                    end: 0,
-                    char_from: 0,
-                    char_to: 0,
-                }],
-                positions: vec![0],
-                byte_len: 0,
-                char_len: 0,
-                utf16_len: 0,
+                content: Arc::new(LineContent {
+                    size: 0,
+                    kind: LineKind::LeafBlock,
+                    runs: Vec::new(),
+                    rows: vec![Row {
+                        start: 0,
+                        end: 0,
+                        char_from: 0,
+                        char_to: 0,
+                    }],
+                    positions: vec![0],
+                    byte_len: 0,
+                    char_len: 0,
+                    utf16_len: 0,
+                }),
             }),
         });
     }
@@ -800,15 +823,17 @@ impl<'a> Builder<'a> {
         self.lines.push(Line {
             start,
             body: Arc::new(LineBody {
-                size: block.content_size(),
-                kind: LineKind::Textblock,
                 ancestors: frames.iter().map(|frame| frame.ancestor(from)).collect(),
-                runs,
-                rows,
-                positions,
-                byte_len: self.text.len() - start.byte,
-                char_len: self.char_len - start.char,
-                utf16_len: self.utf16_len - start.utf16,
+                content: Arc::new(LineContent {
+                    size: block.content_size(),
+                    kind: LineKind::Textblock,
+                    runs,
+                    rows,
+                    positions,
+                    byte_len: self.text.len() - start.byte,
+                    char_len: self.char_len - start.char,
+                    utf16_len: self.utf16_len - start.utf16,
+                }),
             }),
         });
     }

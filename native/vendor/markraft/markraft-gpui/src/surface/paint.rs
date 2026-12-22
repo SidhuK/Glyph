@@ -252,6 +252,13 @@ pub(super) fn paint_atom(
     if atom.image.is_some() {
         return;
     }
+    if let Some(chip) = &atom.chip {
+        let middle = row.origin.y
+            + row.visual_top(atom.visual_row)
+            + row.visual_height(atom.visual_row) * 0.5;
+        paint_chip(chip, point(left, middle), row.line_height, window, cx);
+        return;
+    }
     if let Some(frame) = atom.frame {
         let frame_top = row.origin.y
             + row.visual_top(atom.visual_row)
@@ -303,6 +310,136 @@ pub(super) fn paint_atom(
 
 /// A picture glyph: a frame with a sun and a hill in it, drawn at [`PILL_ICON`]
 /// square from `origin`.
+/// Paint `chip` with its left edge's middle at `at`.
+fn paint_chip(
+    shaped: &ShapedChip,
+    at: Point<Pixels>,
+    line_height: Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let chip = &shaped.chip;
+    let height = chip.height.unwrap_or(line_height);
+    let at = at - point(px(0.), chip.lift);
+    let bounds = Bounds::new(at - point(px(0.), height / 2.), size(shaped.width, height));
+    if chip.background.is_some() || chip.border.is_some() {
+        window.paint_quad(quad(
+            bounds,
+            Corners::all(chip.radius),
+            chip.background.unwrap_or(gpui::transparent_black()),
+            if chip.border.is_some() {
+                px(1.)
+            } else {
+                px(0.)
+            },
+            chip.border.unwrap_or(gpui::transparent_black()),
+            BorderStyle::Solid,
+        ));
+    }
+    let icon = |x: Pixels,
+                side: Pixels,
+                path: &SharedString,
+                color: Hsla,
+                window: &mut Window,
+                cx: &App| {
+        let bounds = Bounds::new(point(x, at.y - side / 2.), size(side, side));
+        let _ = window.paint_svg(
+            bounds,
+            path.clone(),
+            None,
+            TransformationMatrix::unit(),
+            color,
+            cx,
+        );
+    };
+    let mut x = bounds.left() + chip.padding;
+    if let Some((path, color)) = &chip.icon {
+        icon(x, chip.icon_size, path, *color, window, cx);
+        x += chip.icon_size + chip.gap;
+    }
+    let _ = shaped.label.paint(
+        point(x, at.y - line_height / 2.),
+        line_height,
+        TextAlign::Left,
+        None,
+        window,
+        cx,
+    );
+    if let Some((path, color)) = &chip.suffix {
+        let x = x + shaped.label.width + chip.gap;
+        icon(x, chip.suffix_size, path, *color, window, cx);
+    }
+}
+
+/// Paint the fills behind runs of `row`.
+pub(super) fn paint_fills(row: &LayoutLine, window: &mut Window) {
+    for (range, fill) in &row.fills {
+        let rectangles = row.rectangles(range.clone(), false);
+        let last = rectangles.len().saturating_sub(1);
+        for (index, mut bounds) in rectangles.into_iter().enumerate() {
+            let starts = fill.starts && index == 0;
+            let ends = fill.ends && index == last;
+            if starts {
+                bounds.origin.x -= fill.reach;
+                bounds.size.width += fill.reach;
+            }
+            if ends {
+                bounds.size.width += fill.reach;
+            }
+            bounds.origin.y += fill.inset;
+            bounds.size.height -= fill.inset * 2.;
+            let round = |rounded: bool| if rounded { fill.radius } else { px(0.) };
+            let corners = Corners {
+                top_left: round(starts),
+                bottom_left: round(starts),
+                top_right: round(ends),
+                bottom_right: round(ends),
+            };
+            let line = |on: bool| if on { px(1.) } else { px(0.) };
+            window.paint_quad(quad(
+                bounds,
+                corners,
+                fill.color,
+                Edges {
+                    top: line(fill.edge.is_some()),
+                    bottom: line(fill.edge.is_some()),
+                    left: line(fill.edge.is_some() && starts),
+                    right: line(fill.edge.is_some() && ends),
+                },
+                fill.edge.unwrap_or(gpui::transparent_black()),
+                BorderStyle::Solid,
+            ));
+        }
+    }
+}
+
+/// Paint a presenter's labels around `row`, whose column starts at `left`.
+pub(super) fn paint_labels(row: &LayoutLine, left: Pixels, window: &mut Window, cx: &mut App) {
+    for label in &row.labels {
+        let x = left + label.x - if label.ends { label.line.width } else { px(0.) };
+        let (y, height) = match label.row {
+            Some((top, height)) => (row.origin.y - row.top_gap + top, height),
+            None => {
+                let text = row.rows.first().map(|inner| &inner.line);
+                let baseline = |ascent: Pixels, descent: Pixels| {
+                    (row.line_height - ascent - descent) / 2. + ascent
+                };
+                let shift = text.map_or(px(0.), |text| {
+                    baseline(text.ascent(), text.descent())
+                        - baseline(label.line.ascent, label.line.descent)
+                });
+                (
+                    row.origin.y + row.visual_text_top(0) + shift,
+                    row.line_height,
+                )
+            }
+        };
+        let _ = label
+            .line
+            .paint(point(x, y), height, TextAlign::Left, None, window, cx);
+    }
+}
+
 pub(super) fn paint_picture(origin: Point<Pixels>, style: &EditorStyle, window: &mut Window) {
     let unit = PILL_ICON / 12.;
     let at = |x: f32, y: f32| origin + point(unit * x, unit * y);

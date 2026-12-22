@@ -1,0 +1,121 @@
+use gpui::{AnyElement, App, Context, IntoElement as _, Window, div, prelude::*, px};
+
+use gpui_component::WindowExt as _;
+
+use super::{NoteEditor, NoteEvent};
+use crate::{
+    editor::{EditorMode, host::StoredText, session::SaveState},
+    t,
+    theme::ActiveTheme as _,
+    ui::{Button, ButtonVariant, DialogSpec, report_error},
+};
+
+impl NoteEditor {
+    pub fn set_mode(&mut self, mode: EditorMode, window: &mut Window, cx: &mut Context<Self>) {
+        if mode == self.mode || !self.is_shown() {
+            return;
+        }
+        let switching = self
+            .session
+            .update(cx, |session, cx| session.switch_mode(mode, cx));
+        cx.spawn_in(window, async move |_, cx| {
+            if let Err(error) = switching.await {
+                cx.update(|window, cx| {
+                    report_error(t!("editor:note.modeFailed"), &error, window, cx);
+                })
+                .ok();
+            }
+        })
+        .detach();
+    }
+
+    pub(super) fn ask_about_conflict(
+        &mut self,
+        found: StoredText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.session.downgrade();
+        DialogSpec::new(t!("editor:conflict.title"))
+            .description(t!("editor:conflict.description"))
+            .dismissable(false)
+            .footer(move |_, _| {
+                let (reload, overwrite) = (session.clone(), session.clone());
+                let found = found.clone();
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(
+                        Button::new("conflict-cancel", t!("editor:conflict.cancel"))
+                            .variant(ButtonVariant::Outline)
+                            .on_click(|_, window, cx| window.close_dialog(cx)),
+                    )
+                    .child(
+                        Button::new("conflict-overwrite", t!("editor:conflict.overwrite"))
+                            .variant(ButtonVariant::Outline)
+                            .on_click(move |_, window, cx: &mut App| {
+                                window.close_dialog(cx);
+                                overwrite
+                                    .update(cx, |session, cx| session.overwrite(cx))
+                                    .ok();
+                            }),
+                    )
+                    .child(
+                        Button::new("conflict-reload", t!("editor:conflict.reload"))
+                            .variant(ButtonVariant::Primary)
+                            .on_click(move |_, window, cx: &mut App| {
+                                window.close_dialog(cx);
+                                let found = found.clone();
+                                reload
+                                    .update(cx, |session, cx| session.replace_with(found, cx))
+                                    .ok();
+                            }),
+                    )
+            })
+            .open(window, cx);
+        cx.emit(NoteEvent::Conflict);
+    }
+
+    pub(super) fn notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let theme = cx.theme();
+        let ink = theme.colors.text_secondary;
+        let size = theme.scale.text.base;
+        let line = |text| div().text_size(size).text_color(ink).child(text);
+        match self.session.read(cx).state() {
+            SaveState::Conflict => Some(
+                div()
+                    .px(px(24.))
+                    .py(px(8.))
+                    .child(line(t!("editor:conflict.pending")))
+                    .into_any_element(),
+            ),
+            SaveState::Unreadable(error) => {
+                let error = error.clone();
+                Some(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .items_start()
+                        .gap(px(8.))
+                        .p(px(24.))
+                        .child(line(t!("editor:note.unreadable")))
+                        .child(
+                            div()
+                                .text_size(theme.scale.text.sm)
+                                .text_color(theme.colors.text_tertiary)
+                                .child(error),
+                        )
+                        .child(
+                            Button::new("reload-note", t!("editor:note.tryAgain"))
+                                .variant(ButtonVariant::Outline)
+                                .on_click(cx.listener(|note, _, _, cx| {
+                                    note.session.update(cx, |session, cx| session.load(cx));
+                                })),
+                        )
+                        .into_any_element(),
+                )
+            }
+            _ => None,
+        }
+    }
+}

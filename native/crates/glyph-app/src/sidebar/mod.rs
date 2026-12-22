@@ -1,49 +1,114 @@
+mod browse;
+mod counts;
 mod create_row;
+mod empty_state;
+mod file_lists;
+mod file_tree;
 mod frame;
 mod items;
 mod license_card;
+mod list_row;
 mod nav_row;
+mod pane;
 mod search_row;
 mod state;
+mod tags_pane;
 mod view_strip;
+
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashMap;
 
+use glyph_core::folio::FolioScope;
 use gpui::{
-    AnyElement, AnyView, Context, IntoElement, Render, Subscription, Window, div, prelude::*, px,
+    AnimationExt as _, AnyElement, AnyView, App, Context, Entity, IntoElement, Render,
+    SharedString, Subscription, Window, div, prelude::*, px,
 };
 
+pub use empty_state::SidebarEmptyState;
+pub use file_tree::{DraggedEntry, sort_menu};
 pub(crate) use frame::sidebar_without_space;
 pub use items::SidebarItem;
 pub use nav_row::{BadgeStyle, NavRow};
 pub use state::{SidebarEvent, SidebarState, SidebarView};
 
 use self::{
+    counts::NoteCounts,
+    file_lists::{PinnedPane, RecentsPane},
     frame::sidebar_frame,
     items::{NavItem, Target, nav_items},
+    tags_pane::TagsPane,
+    view_strip::ViewTab,
 };
 use crate::{
     commands::RunCommand,
-    shell::{Location, Section, ShellContext, ShellSettings, badge, sidebar_view},
+    shell::{
+        Location, Section, ShellContext, ShellSettings, badge, register_sidebar_view,
+        sidebar_calendar, sidebar_view,
+    },
+    theme::motion::{Curve, PANE_SLIDE},
 };
 
-pub fn init(_: &mut gpui::App) {}
+pub fn init(cx: &mut App) {
+    file_tree::init(cx);
+    register_sidebar_view(SidebarView::Pinned, cx, |context, _, cx| {
+        let context = context.clone();
+        cx.new(|cx| PinnedPane::new(context, cx))
+    });
+    register_sidebar_view(SidebarView::Recents, cx, |context, _, cx| {
+        let context = context.clone();
+        cx.new(|cx| RecentsPane::new(context, cx))
+    });
+    register_sidebar_view(SidebarView::Tags, cx, |context, _, cx| {
+        let context = context.clone();
+        cx.new(|cx| TagsPane::new(context, cx))
+    });
+}
+
+const SLIDE_OFFSET: f32 = 12.;
 
 pub struct Sidebar {
     context: ShellContext,
     views: HashMap<SidebarView, Option<AnyView>>,
-    _changes: [Subscription; 2],
+    shown: ViewTab,
+    slide: Slide,
+    calendar: Option<Option<AnyView>>,
+    counts: Entity<NoteCounts>,
+    _changes: [Subscription; 3],
+}
+
+#[derive(Clone, Copy, Default)]
+struct Slide {
+    turn: usize,
+    from: f32,
 }
 
 impl Sidebar {
+    fn calendar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyView> {
+        let context = self.context.clone();
+        self.calendar
+            .get_or_insert_with(|| sidebar_calendar(&context, window, cx))
+            .clone()
+    }
+
     pub fn new(context: ShellContext, cx: &mut Context<Self>) -> Self {
+        let counts = cx.new(|cx| NoteCounts::new(&context, cx));
         let changes = [
+            cx.observe(&counts, |_, _, cx| cx.notify()),
             cx.observe(&context.navigation, |_, _, cx| cx.notify()),
             cx.observe(&context.sidebar, |_, _, cx| cx.notify()),
         ];
         Self {
             context,
             views: HashMap::new(),
+            shown: ViewTab {
+                view: SidebarView::default(),
+                folder: None,
+            },
+            slide: Slide::default(),
+            calendar: None,
+            counts,
             _changes: changes,
         }
     }
@@ -57,24 +122,57 @@ impl Sidebar {
             .into_any_element(),
             Target::Section(section) => {
                 let context = self.context.clone();
-                let style = if section == Section::Inbox {
-                    BadgeStyle::Accent
-                } else {
-                    BadgeStyle::Count
-                };
                 NavRow::new(id, item.icon, item.label, move |_, _, cx| {
-                    context.open(Location::Section(section), cx)
+                    context.open_section(section, cx)
                 })
                 .active(self.is_active(section, cx))
-                .badge(badge(section, &self.context, cx), style)
+                .badge(self.badge(section, cx), BadgeStyle::Count)
                 .into_any_element()
             }
         }
     }
 
+    fn badge(&self, section: Section, cx: &App) -> Option<SharedString> {
+        let counted = self.counts.read(cx).label(section);
+        counted.or_else(|| badge(section, &self.context, cx))
+    }
+
     fn is_active(&self, section: Section, cx: &Context<Self>) -> bool {
-        self.context.navigation.read(cx).is_at(section)
-            || self.context.sidebar.read(cx).browsed() == Some(section)
+        let navigation = self.context.navigation.read(cx);
+        if navigation.is_at(section) && section != Section::AllNotes {
+            return true;
+        }
+        let sidebar = self.context.sidebar.read(cx);
+        let scope = self.context.shown_scope(cx);
+        match section {
+            Section::AllNotes => {
+                let is_elsewhere = matches!(
+                    navigation.current(),
+                    Some(Location::Section(open)) if open != Section::AllNotes
+                );
+                !is_elsewhere && scope == Some(&FolioScope::All)
+            }
+            Section::Inbox => {
+                let default = &self.context.settings(cx).note_creation.default_folder;
+                let shown = scope.and_then(FolioScope::folder);
+                sidebar.browsed() == Some(section)
+                    || shown.is_some_and(|shown| default.as_deref() == Some(shown.as_str()))
+            }
+            _ => sidebar.browsed() == Some(section),
+        }
+    }
+
+    fn follow_tab(&mut self, cx: &App) {
+        let tab = self.tab(cx);
+        if tab == self.shown {
+            return;
+        }
+        let forward = self.tab_order(&tab, cx) > self.tab_order(&self.shown, cx);
+        self.slide = Slide {
+            turn: self.slide.turn + 1,
+            from: if forward { SLIDE_OFFSET } else { -SLIDE_OFFSET },
+        };
+        self.shown = tab;
     }
 
     fn render_navigation(&self, cx: &Context<Self>) -> Vec<AnyElement> {
@@ -106,6 +204,8 @@ impl Sidebar {
 
 impl Render for Sidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_tab(cx);
+        let slide = self.slide;
         let navigation = self.render_navigation(cx);
         let strip = self.render_view_strip(window, cx).into_any_element();
         let active = self.context.sidebar.read(cx).view();
@@ -115,6 +215,10 @@ impl Render for Sidebar {
             .entry(active)
             .or_insert_with(|| sidebar_view(active, &context, window, cx))
             .clone();
+        let shows_calendar = ShellSettings::get(cx)
+            .sidebar_visible
+            .contains(&SidebarItem::Calendar);
+        let calendar = shows_calendar.then(|| self.calendar(window, cx)).flatten();
         let content = div()
             .flex()
             .flex_col()
@@ -139,8 +243,28 @@ impl Render for Sidebar {
                     .flex_1()
                     .min_h_0()
                     .overflow_hidden()
-                    .children(view),
-            );
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_h_0()
+                            .children(view)
+                            .with_animation(
+                                ("sidebar-pane", slide.turn),
+                                Curve::OutQuint.animation(PANE_SLIDE),
+                                move |pane, progress| {
+                                    if slide.turn == 0 {
+                                        return pane;
+                                    }
+                                    pane.opacity(progress)
+                                        .left(px(slide.from * (1. - progress)))
+                                },
+                            ),
+                    ),
+            )
+            .children(calendar);
         sidebar_frame(content, cx)
     }
 }

@@ -34,7 +34,7 @@ impl Sidebar {
             .cursor_pointer()
             .hover(move |style| style.border_color(colors.border_default))
             .active(move |style| style.bg(pressed))
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(Icon::new(IconName::SearchIcon).size(theme.scale.icon.sm))
             .child(
                 div()

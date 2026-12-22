@@ -11,7 +11,7 @@ use crate::{
 
 const DISABLED_OPACITY: f32 = 0.45;
 
-pub(crate) fn menu_row_frame(highlighted: bool, cx: &App) -> Div {
+pub fn menu_row_frame(highlighted: bool, cx: &App) -> Div {
     let theme = cx.theme();
     div()
         .flex()
@@ -40,6 +40,7 @@ pub(super) fn menu_row(
     index: usize,
     item: &MenuItem,
     highlighted: bool,
+    is_quiet: bool,
     cx: &App,
 ) -> Stateful<Div> {
     let theme = cx.theme();
@@ -47,6 +48,8 @@ pub(super) fn menu_row(
     let destructive = item.destructive && highlighted;
     let icon_color = if destructive {
         colors.text_error
+    } else if is_quiet {
+        colors.text_tertiary
     } else {
         colors.text_secondary
     };
