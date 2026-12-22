@@ -61,6 +61,7 @@ interface FileTreePaneProps {
 	activeFilePath: string | null;
 	activeDirPath: string | null;
 	openNotePath: string | null;
+	foldersOnly?: boolean;
 	onToggleDir: (dirPath: string) => void;
 	onLoadDir?: (dirPath: string, force?: boolean) => Promise<void>;
 	onSelectDir: (dirPath: string) => void;
@@ -280,6 +281,7 @@ interface TreeEntriesProps {
 	filePreviewsByPath?: Record<string, string | null | undefined>;
 	onVisiblePreviewPathsChange?: (paths: string[]) => void;
 	sortMode: FileTreeSortMode;
+	emptyTitle: string;
 }
 
 interface VirtualFileTreeRow {
@@ -371,6 +373,7 @@ function TreeEntries({
 	filePreviewsByPath = {},
 	onVisiblePreviewPathsChange,
 	sortMode,
+	emptyTitle,
 }: TreeEntriesProps) {
 	const archivedPaths = useArchivedPaths();
 	const { t } = useTranslation("shell");
@@ -492,7 +495,7 @@ function TreeEntries({
 	if (!archivedPaths.data)
 		return <div className="fileTreeEmpty">{t("noteCollections.loading")}</div>;
 	if (virtualRows.length === 0)
-		return <SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />;
+		return <SidebarEmptyState icon={Folder01Icon} title={emptyTitle} />;
 
 	return (
 		<ul ref={listRef} className="fileTreeList" style={{ height: rowVirtualizer.getTotalSize() }}>
@@ -588,6 +591,7 @@ export const FileTreePane = memo(function FileTreePane({
 	activeFilePath,
 	activeDirPath,
 	openNotePath,
+	foldersOnly = false,
 	onToggleDir,
 	onLoadDir,
 	onSelectDir,
@@ -615,6 +619,7 @@ export const FileTreePane = memo(function FileTreePane({
 	onTogglePinnedFile,
 }: FileTreePaneProps) {
 	const { t } = useTranslation("shell");
+	const emptyTitle = t(foldersOnly ? "noteCollections.noFolders" : "noteCollections.noFiles");
 	const { itemAppearance, setItemAppearance, fileTreeSortMode: sortMode } = useFileTreeContext();
 	const { spacePath, setError } = useSpace();
 	const [showFolderFileCounts, setShowFolderFileCounts] = useState(false);
@@ -1029,6 +1034,7 @@ export const FileTreePane = memo(function FileTreePane({
 		onToggleSidebarFolderTab,
 		taskSummariesByPath,
 		sortMode,
+		emptyTitle,
 	};
 
 	return (
@@ -1087,7 +1093,7 @@ export const FileTreePane = memo(function FileTreePane({
 							onVisiblePreviewPathsChange={handleVisiblePreviewPathsChange}
 						/>
 					) : (
-						<SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />
+						<SidebarEmptyState icon={Folder01Icon} title={emptyTitle} />
 					)}
 				</FileTreeRootDrop>
 			) : hasVisibleRootEntries ? (
@@ -1095,7 +1101,7 @@ export const FileTreePane = memo(function FileTreePane({
 					<TreeEntries entries={rootEntries} {...sharedTreeProps} />
 				</FileTreeRootDrop>
 			) : (
-				<SidebarEmptyState icon={Folder01Icon} title={t("noteCollections.noFiles")} />
+				<SidebarEmptyState icon={Folder01Icon} title={emptyTitle} />
 			)}
 		</m.aside>
 	);

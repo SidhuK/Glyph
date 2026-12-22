@@ -1,0 +1,46 @@
+import { useTranslation } from "react-i18next";
+import { MiniFolder } from "./MiniFolder";
+import { HEADING_HEIGHT } from "./homeLayout";
+import type { HomeFolder } from "./homeModel";
+
+interface HomeHeadingProps {
+	title: string;
+	countLabel: string | null;
+	innerFolders: HomeFolder[];
+	onPlace: (path: string) => void;
+	onClose: (() => void) | null;
+}
+
+export function HomeHeading({
+	title,
+	countLabel,
+	innerFolders,
+	onPlace,
+	onClose,
+}: HomeHeadingProps) {
+	const { t } = useTranslation("shell");
+	return (
+		<div className="homeHeading" style={{ height: HEADING_HEIGHT }}>
+			<h2>{title}</h2>
+			{countLabel ? <span className="homeHeadingCount">{countLabel}</span> : null}
+			<span className="homeInnerFolders">
+				{innerFolders.map((folder) => (
+					<button
+						key={folder.path}
+						type="button"
+						className="homeInside"
+						onClick={() => onPlace(folder.path)}
+					>
+						<MiniFolder color={folder.color} />
+						{folder.name}
+					</button>
+				))}
+			</span>
+			{onClose ? (
+				<button type="button" onClick={onClose}>
+					{t("home.close")}
+				</button>
+			) : null}
+		</div>
+	);
+}

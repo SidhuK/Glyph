@@ -12,15 +12,13 @@ import {
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace, useUILayoutContext } from "../../contexts";
 import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
-import {
-	STATUS_PROPERTY_COLORS_QUERY_KEY,
-	normalizeStatusColors,
-} from "../../hooks/useStatusPropertyColors";
+import { useMinuteClock } from "../../hooks/useMinuteClock";
+import { statusPropertyColorsQueryOptions } from "../../hooks/useStatusPropertyColors";
 import { useTaskSummariesForPaths } from "../../hooks/useTaskSummariesForPaths";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { prefetchNote } from "../../lib/navigationPrefetch";
 import type { FileTreeSortMode } from "../../lib/settings";
-import { type FileTreeAppearance, invoke } from "../../lib/tauri";
+import type { FileTreeAppearance } from "../../lib/tauri";
 import { toast } from "../../lib/toast";
 import { isDeleteKey, isEditableTarget } from "../../utils/keyboard";
 import { isMarkdownPath, normalizeRelPath, parentDir } from "../../utils/path";
@@ -42,13 +40,14 @@ interface FolioNotesListPaneProps {
 	onCreateFromTemplateInDir: (dirPath: string) => void;
 	onRequestCreateFolder: (dirPath: string) => void;
 	onDuplicateFile: (path: string) => Promise<string | null>;
+	renamingPath: string | null;
+	onRenamingPathChange: (path: string | null) => void;
 }
 
 const FOLIO_NOTE_ROW_ESTIMATE = 104;
 const FOLIO_FILE_ROW_ESTIMATE = 42;
 /** Matches --scroll-fade-size: the list's top fade covers this blank band until it scrolls. */
 const FOLIO_LIST_TOP_FADE = 12;
-const FOLIO_RELATIVE_TIME_REFRESH_MS = 60_000;
 const NO_STATUS_COLORS: Record<string, EditorTextColor> = {};
 
 function sqliteNoCase(value: string): string {
@@ -135,6 +134,8 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	onCreateFromTemplateInDir,
 	onRequestCreateFolder,
 	onDuplicateFile,
+	renamingPath,
+	onRenamingPathChange,
 }: FolioNotesListPaneProps) {
 	const { t } = useTranslation("shell");
 	const { spacePath } = useSpace();
@@ -165,7 +166,6 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		isLoading,
 		fetchNextPage,
 	} = useFolioNotes(folioScope, folioSortMode, deferredSearchQuery, pinnedFiles, templateFolder);
-	const [renamingPath, setRenamingPath] = useState<string | null>(null);
 	const [appearancePickerTarget, setAppearancePickerTarget] = useState<{
 		path: string;
 		anchor: Element | null;
@@ -175,17 +175,10 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	const paneRef = useRef<HTMLElement | null>(null);
 	const searchInputRef = useRef<HTMLInputElement | null>(null);
 	const listRef = useRef<HTMLUListElement | null>(null);
-	const { data: clockNowMs } = useQuery({
-		queryKey: ["folio", "relative-time-clock"],
-		queryFn: () => Date.now(),
-		initialData: () => Date.now(),
-		refetchInterval: FOLIO_RELATIVE_TIME_REFRESH_MS,
-	});
-	const nowMs = Math.max(clockNowMs, contentUpdatedAtMs);
-	const { data: statusColors = NO_STATUS_COLORS } = useQuery({
-		queryKey: [...STATUS_PROPERTY_COLORS_QUERY_KEY, spacePath],
-		queryFn: async () => normalizeStatusColors(await invoke("databases_status_colors_get")),
-	});
+	const nowMs = Math.max(useMinuteClock(), contentUpdatedAtMs);
+	const { data: statusColors = NO_STATUS_COLORS } = useQuery(
+		statusPropertyColorsQueryOptions(spacePath),
+	);
 	const pinnedRanks = useMemo(() => {
 		const ranks = new Map<string, number>();
 		pinnedFiles.forEach((path, index) => ranks.set(path, index));
@@ -272,10 +265,10 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			await onOpenFile(path);
 			if (onRenameFile && (folioScope.kind === "all" || folioScope.kind === "folder")) {
 				setSearchQuery("");
-				setRenamingPath(path);
+				onRenamingPathChange(path);
 			}
 		},
-		[folioScope.kind, onNewFileInDir, onOpenFile, onRenameFile],
+		[folioScope.kind, onNewFileInDir, onOpenFile, onRenameFile, onRenamingPathChange],
 	);
 	const openNoteInNewTab = useCallback(
 		(path: string) => {
@@ -291,30 +284,27 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		},
 		[onNavigateBreadcrumbPath, setActiveDirPath, setFolioScope],
 	);
-	const renameNote = useCallback((path: string) => {
-		setRenamingPath(path);
-	}, []);
 	const cancelRename = useCallback(() => {
-		setRenamingPath(null);
-	}, []);
+		onRenamingPathChange(null);
+	}, [onRenamingPathChange]);
 	const commitRename = useCallback(
 		async (path: string, nextName: string) => {
 			if (!onRenameFile) return false;
 			const renamed = await onRenameFile(path, nextName);
 			if (renamed) {
-				setRenamingPath(null);
+				onRenamingPathChange(null);
 				return true;
 			}
 			return false;
 		},
-		[onRenameFile],
+		[onRenameFile, onRenamingPathChange],
 	);
 	const duplicateFile = useCallback(
 		async (path: string) => {
 			const duplicatedPath = await onDuplicateFile(path);
-			if (duplicatedPath) setRenamingPath(duplicatedPath);
+			if (duplicatedPath) onRenamingPathChange(duplicatedPath);
 		},
-		[onDuplicateFile],
+		[onDuplicateFile, onRenamingPathChange],
 	);
 	const deleteNote = useCallback(
 		async (path: string) => {
@@ -454,7 +444,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								onOpenInNewTab={openNoteInNewTab}
 								onShowInFolder={showNoteInFolder}
 								onPrefetch={prefetchNote}
-								onRename={onRenameFile ? renameNote : undefined}
+								onRename={onRenameFile ? onRenamingPathChange : undefined}
 								onDelete={deleteNote}
 								onDuplicate={duplicateFile}
 								onNewFileInDir={onNewFileInDir}

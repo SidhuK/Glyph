@@ -6,6 +6,7 @@ import { FolioNotesListPane } from "./FolioNotesListPane";
 
 interface FolioWorkspaceProps {
 	children: ReactNode;
+	showsNotesList: boolean;
 	activeTabPath: string | null;
 	onOpenFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
@@ -16,10 +17,13 @@ interface FolioWorkspaceProps {
 	onCreateFromTemplateInDir: (dirPath: string) => void;
 	onRequestCreateFolder: (dirPath: string) => void;
 	onDuplicateFile: (path: string) => Promise<string | null>;
+	renamingPath: string | null;
+	onRenamingPathChange: (path: string | null) => void;
 }
 
 export const FolioWorkspace = memo(function FolioWorkspace({
 	children,
+	showsNotesList,
 	activeTabPath,
 	onOpenFile,
 	onOpenFileInNewTab,
@@ -30,6 +34,8 @@ export const FolioWorkspace = memo(function FolioWorkspace({
 	onCreateFromTemplateInDir,
 	onRequestCreateFolder,
 	onDuplicateFile,
+	renamingPath,
+	onRenamingPathChange,
 }: FolioWorkspaceProps) {
 	const { folioNotesWidth, setFolioNotesWidth, commitFolioNotesWidth } = useUILayoutContext();
 	const resize = useResizablePanel({
@@ -50,27 +56,33 @@ export const FolioWorkspace = memo(function FolioWorkspace({
 
 	return (
 		<div className="folioWorkspace" style={style}>
-			<FolioNotesListPane
-				activeTabPath={activeTabPath}
-				onOpenFile={onOpenFile}
-				onOpenFileInNewTab={onOpenFileInNewTab}
-				onNavigateBreadcrumbPath={onNavigateBreadcrumbPath}
-				onRenameFile={onRenameFile}
-				onDeleteFile={onDeleteFile}
-				onNewFileInDir={onNewFileInDir}
-				onCreateFromTemplateInDir={onCreateFromTemplateInDir}
-				onRequestCreateFolder={onRequestCreateFolder}
-				onDuplicateFile={onDuplicateFile}
-			/>
-			<div
-				ref={resize.resizeRef}
-				className="folioNotesResizeHandle"
-				onPointerDown={resize.handlePointerDown}
-				onPointerMove={resize.handlePointerMove}
-				onPointerUp={resize.handlePointerUp}
-				onPointerCancel={resize.handlePointerUp}
-				data-window-drag-ignore
-			/>
+			{showsNotesList ? (
+				<>
+					<FolioNotesListPane
+						activeTabPath={activeTabPath}
+						onOpenFile={onOpenFile}
+						onOpenFileInNewTab={onOpenFileInNewTab}
+						onNavigateBreadcrumbPath={onNavigateBreadcrumbPath}
+						onRenameFile={onRenameFile}
+						onDeleteFile={onDeleteFile}
+						onNewFileInDir={onNewFileInDir}
+						onCreateFromTemplateInDir={onCreateFromTemplateInDir}
+						onRequestCreateFolder={onRequestCreateFolder}
+						onDuplicateFile={onDuplicateFile}
+						renamingPath={renamingPath}
+						onRenamingPathChange={onRenamingPathChange}
+					/>
+					<div
+						ref={resize.resizeRef}
+						className="folioNotesResizeHandle"
+						onPointerDown={resize.handlePointerDown}
+						onPointerMove={resize.handlePointerMove}
+						onPointerUp={resize.handlePointerUp}
+						onPointerCancel={resize.handlePointerUp}
+						data-window-drag-ignore
+					/>
+				</>
+			) : null}
 			<div className="folioEditorHost">{children}</div>
 		</div>
 	);

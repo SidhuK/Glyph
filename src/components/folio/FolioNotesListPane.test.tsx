@@ -251,6 +251,8 @@ describe("FolioNotesListPane", () => {
 					onCreateFromTemplateInDir={vi.fn()}
 					onRequestCreateFolder={vi.fn()}
 					onDuplicateFile={vi.fn(async () => null)}
+					renamingPath={null}
+					onRenamingPathChange={vi.fn()}
 				/>
 			</QueryClientProvider>,
 		);

@@ -335,11 +335,14 @@ function uiReducer(state: UIState, action: UIAction): UIState {
 			return { ...state, settingsTab: action.value };
 		case "onSpacePathChanged":
 			if (action.hasSpace) {
-				return state.sidebarCollapsed ? { ...state, sidebarCollapsed: false } : state;
+				return { ...state, sidebarCollapsed: false, folioScope: DEFAULT_FOLIO_SCOPE };
 			}
-			return state.openMarkdownTabs.length > 0 || state.activeMarkdownTabPath !== null
-				? { ...state, openMarkdownTabs: [], activeMarkdownTabPath: null }
-				: state;
+			return {
+				...state,
+				openMarkdownTabs: [],
+				activeMarkdownTabPath: null,
+				folioScope: DEFAULT_FOLIO_SCOPE,
+			};
 		case "hydrateSpaceSettings":
 			return {
 				...state,

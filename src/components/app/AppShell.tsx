@@ -32,7 +32,12 @@ import { usePeriodNote } from "../../hooks/usePeriodNote";
 import { useResizablePanel } from "../../hooks/useResizablePanel";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import type { TagRefactorAction } from "../../hooks/useTagRefactor";
-import { ACTIVITY_TIMELINE_TAB_ID, INBOX_TAB_ID, ARCHIVE_TAB_ID } from "../../lib/activityTimeline";
+import {
+	ACTIVITY_TIMELINE_TAB_ID,
+	ARCHIVE_TAB_ID,
+	INBOX_TAB_ID,
+	isNotesHome,
+} from "../../lib/activityTimeline";
 import { AGENT_VIEW_TAB_ID } from "../../lib/agentView";
 import { dispatchEditorMenuAction, dispatchFileTreeStartRename } from "../../lib/appEvents";
 import {
@@ -41,11 +46,7 @@ import {
 } from "../../lib/database/openDatabasesRequest";
 import { DATABASES_TAB_ID } from "../../lib/databases";
 import { scheduleScrollFileTreePathIntoView } from "../../lib/fileTreeScroll";
-import {
-	prefetchAllDocs,
-	prefetchDatabasesLanding,
-	prefetchNote,
-} from "../../lib/navigationPrefetch";
+import { prefetchDatabasesLanding, prefetchNote } from "../../lib/navigationPrefetch";
 import {
 	type PeriodKind,
 	isPeriodNoteEnabled,
@@ -73,6 +74,7 @@ import { onWindowDragMouseDown } from "../../utils/window";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
 import { CommunityInviteDialog } from "../community/CommunityInviteDialog";
 import { useCommunityInviteLaunch } from "../community/useCommunityInvite";
+import { prefetchNotesHome } from "../home/homeQueries";
 import { SettingsDialog } from "../settings/SettingsDialog";
 import { CalendarPaletteController, preloadCalendarPalette } from "./CalendarPaletteController";
 import { IndexingNotice } from "./IndexingNotice";
@@ -81,7 +83,7 @@ import { Sidebar } from "./Sidebar";
 import { SidebarToggleButton } from "./SidebarToggleButton";
 import { WindowChromeUpdateButton } from "./WindowChromeUpdateButton";
 import { trackWindowChromeActionsWidth } from "./windowChromeWidth";
-import { loadActivityTimelinePane, loadDatabasesPane } from "./prefetchablePanes";
+import { loadDatabasesPane, loadNotesHome } from "./prefetchablePanes";
 import { useAppCommands } from "./useAppCommands";
 import { useDocumentExport } from "./useDocumentExport";
 import type { PaletteLaunchMode } from "./commandPaletteHelpers";
@@ -152,6 +154,8 @@ export function AppShell() {
 		sidebarCollapsed: sidebarCollapsedState,
 		setSidebarCollapsed: setSidebarCollapsedState,
 		folioMode,
+		folioScope,
+		setFolioScope,
 		paletteOpen,
 		setPaletteOpen,
 		openMarkdownTabs,
@@ -199,6 +203,7 @@ export function AppShell() {
 	const noteSidePeekEnabled = settingsQuery.data?.ui.noteSidePeek ?? false;
 	const resumeLastSession =
 		settingsQuery.data?.ui.resumeLastSession ?? (settingsQuery.isError ? false : null);
+	const [renamingNotePath, setRenamingNotePath] = useState<string | null>(null);
 	const [notePeek, setNotePeek] = useState<{
 		spacePath: string;
 		relPath: string;
@@ -432,6 +437,7 @@ export function AppShell() {
 	if (spacePath !== peekNavigation.spacePath || activeTabPath !== peekNavigation.activeTabPath) {
 		setPeekNavigation({ spacePath, activeTabPath });
 		if (notePeek) setNotePeek(null);
+		if (renamingNotePath !== activeTabPath) setRenamingNotePath(null);
 	}
 
 	const closeNotePeek = useCallback(() => {
@@ -803,17 +809,28 @@ export function AppShell() {
 		await attachContextFiles(tabs);
 	}, [attachContextFiles, openMarkdownTabs, setError]);
 
-	const newNoteFolder =
+	const openHomeFolder =
+		isNotesHome(activeTabPath, folioMode) && folioScope.kind === "folder"
+			? folioScope.folderPrefix
+			: "";
+	const usualNewNoteFolder =
 		settingsSpacePath === spacePath && defaultNewNoteFolder
 			? defaultNewNoteFolder
 			: (activeDirPath ?? (activeFilePath ? parentDir(activeFilePath) : ""));
+	const newNoteFolder = openHomeFolder || usualNewNoteFolder;
 
 	const createNoteInSelectedFolder = useCallback(
 		async (title?: string) => {
 			if (!spacePath) return null;
-			return fileTree.onNewFileInDir(newNoteFolder, title);
+			const path = await fileTree.onNewFileInDir(newNoteFolder, title);
+			if (!path) return null;
+			await openWorkspaceFile(path);
+			if (!title && (folioScope.kind === "all" || folioScope.kind === "folder")) {
+				setRenamingNotePath(path);
+			}
+			return path;
 		},
-		[fileTree, newNoteFolder, spacePath],
+		[fileTree, folioScope.kind, newNoteFolder, openWorkspaceFile, spacePath],
 	);
 	const createCanvasInSelectedFolder = useCallback(async () => {
 		if (!spacePath) return null;
@@ -924,8 +941,9 @@ export function AppShell() {
 		openPalette("search");
 	}, [openCommandPalette, openPalette, spacePath]);
 	const openAllDocsTab = useCallback(() => {
+		setFolioScope({ kind: "all" });
 		openSpecialTab(ACTIVITY_TIMELINE_TAB_ID);
-	}, [openSpecialTab]);
+	}, [openSpecialTab, setFolioScope]);
 	const openTasksTab = useCallback(() => {
 		openSpecialTab(TASKS_TAB_ID);
 	}, [openSpecialTab]);
@@ -964,9 +982,9 @@ export function AppShell() {
 		void prefetchDatabasesLanding(databaseId);
 	}, []);
 	const prefetchAllDocsTab = useCallback(() => {
-		void loadActivityTimelinePane();
-		void prefetchAllDocs(null);
-	}, []);
+		void loadNotesHome();
+		prefetchNotesHome(templateFolder);
+	}, [templateFolder]);
 
 	const handleCopyOpenNoteAsMarkdown = useCallback(async () => {
 		if (!activeMarkdownTabPath) return;
@@ -1372,6 +1390,10 @@ export function AppShell() {
 				onOpenFileInNewTab={openWorkspaceFileInNewTab}
 				onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
 				onOpenCommandPalette={openCommandPalette}
+				onOpenDailyNote={requestOpenDailyNote}
+				onNewNote={handleNewNoteFromMenu}
+				renamingNotePath={renamingNotePath}
+				onRenamingNotePathChange={setRenamingNotePath}
 				panes={panes}
 				splitLayout={splitLayout}
 				focusedPaneId={focusedPaneId}
@@ -1433,11 +1455,7 @@ export function AppShell() {
 						onOpenDatabase={(id) => openDatabasesTab(id)}
 						templateFolder={templateFolder}
 						onCreateFromTemplate={(template) => void handlePickTemplate(template, "")}
-						onCreateNote={(title) =>
-							void createNoteInSelectedFolder(title).then(async (path) => {
-								if (path) await openWorkspaceFile(path);
-							})
-						}
+						onCreateNote={(title) => void createNoteInSelectedFolder(title)}
 						onEditShortcuts={() => openSettings("shortcuts")}
 						moveSourcePath={movePickerSourcePath}
 						onMove={(sourcePath, directory) =>

@@ -1,0 +1,167 @@
+.homeShelf {
+	z-index: 1;
+}
+
+.homePane .shelfFolder {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transition: opacity var(--quick);
+}
+
+.shelfFolder[data-faded] {
+	opacity: 0.32;
+}
+
+.shelfName,
+.shelfCount {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.shelfName {
+	margin-top: 10px;
+	font-size: 13.5px;
+	line-height: 19px;
+	font-weight: 600;
+}
+
+.shelfCount {
+	color: var(--text-secondary);
+	font-size: 12px;
+	line-height: 17px;
+}
+
+.glyphFolder,
+.miniFolder {
+	--body: oklch(from var(--hue) var(--l) max(c, 0.13) h);
+	--light: color-mix(in oklab, var(--body) 76%, white);
+	--shade: color-mix(in oklab, var(--body) 90%, black);
+	--back: color-mix(in oklab, var(--body) 80%, black);
+	--mark: white;
+}
+
+.glyphFolder[data-color="none"],
+.miniFolder[data-color="none"] {
+	--body: oklch(0.925 0.027 78);
+	--light: oklch(0.955 0.02 78);
+	--shade: oklch(0.885 0.032 76);
+	--back: oklch(0.85 0.035 76);
+	--mark: oklch(0.66 0.045 72);
+}
+
+.glyphFolder[data-color="gray"] {
+	--body: oklch(0.72 0.01 260);
+}
+
+.glyphFolder {
+	position: relative;
+	display: block;
+	perspective: 420px;
+}
+
+.dark .glyphFolder {
+	filter: brightness(0.9);
+}
+
+.glyphFolderBack,
+.glyphFolderFront > svg {
+	position: absolute;
+	left: 0;
+	overflow: visible;
+}
+
+.glyphFolderBack {
+	fill: var(--back);
+}
+
+.glyphFolderFront {
+	position: absolute;
+	left: 0;
+	z-index: 3;
+	transform-origin: 50% 100%;
+	filter: drop-shadow(0 -1px 1.5px rgb(0 0 0 / 0.13))
+		drop-shadow(0 5px 8px color-mix(in srgb, var(--shade) 32%, transparent));
+}
+
+.dark .glyphFolderFront {
+	filter: drop-shadow(0 -1px 1.5px rgb(0 0 0 / 0.25)) drop-shadow(0 5px 8px rgb(0 0 0 / 0.3));
+}
+
+.glyphFolderLight {
+	stop-color: var(--light);
+}
+
+.glyphFolderBody {
+	stop-color: var(--body);
+}
+
+.glyphFolderShade {
+	stop-color: var(--shade);
+}
+
+.glyphFolderMark {
+	position: absolute;
+	right: 12px;
+	bottom: 11px;
+	display: grid;
+	color: var(--mark);
+	opacity: 0.85;
+}
+
+.glyphFolderMark[data-chosen] {
+	right: 10px;
+	bottom: 9px;
+	opacity: 1;
+}
+
+.glyphStar {
+	display: block;
+	width: 17px;
+	height: 17px;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	fill: none;
+}
+
+.glyphFolderSheet {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 78px;
+	height: 92px;
+	padding: 7px 8px;
+	overflow: hidden;
+	border-radius: 7px;
+	background: #fff;
+	box-shadow:
+		0 0 0 0.5px rgb(0 0 0 / 0.1),
+		0 1px 3px rgb(0 0 0 / 0.12);
+	color: #6f6c68;
+	font-size: 6.5px;
+	line-height: 10px;
+}
+
+.glyphFolderSheet strong {
+	display: block;
+	color: #2b2927;
+	font-size: 7.5px;
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.glyphFolderSheet span {
+	display: block;
+	white-space: pre-line;
+}
+
+.miniFolder {
+	flex: none;
+	fill: var(--body);
+}
+
+.miniFolder[data-color="none"] {
+	fill: var(--back);
+}

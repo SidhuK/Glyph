@@ -376,6 +376,13 @@ export interface AllDocsItem {
 	status?: string | null;
 }
 
+export interface NoteActivityItem {
+	note_path: string;
+	title: string;
+	created: string;
+	updated: string;
+}
+
 export interface CalendarDayActivity {
 	date: string;
 	hasDailyNote: boolean;
@@ -1289,9 +1296,19 @@ interface TauriCommands {
 			sort_mode?: FileTreeSortMode | null;
 			query?: string | null;
 			pinned_paths?: string[] | null;
+			paths?: string[] | null;
 			archived?: boolean;
 		},
 		AllDocsItem[]
+	>;
+	all_docs_activity: CommandDef<
+		{
+			tag?: string | null;
+			person?: string | null;
+			query?: string | null;
+			excluded_folder_prefix?: string | null;
+		},
+		NoteActivityItem[]
 	>;
 	all_docs_count: CommandDef<
 		{

@@ -1,4 +1,4 @@
-import { INBOX_TAB_ID, ARCHIVE_TAB_ID } from "../../lib/activityTimeline";
+import { INBOX_TAB_ID, ARCHIVE_TAB_ID, isNotesHome } from "../../lib/activityTimeline";
 import { m } from "motion/react";
 import {
 	type CSSProperties,
@@ -27,6 +27,7 @@ import type { SplitEditorNode } from "../../lib/splitEditor";
 import type { FsEntry } from "../../lib/tauri";
 import { toast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
+import { isWorkspaceDocumentPath } from "../../utils/path";
 import { AIFloatingHost } from "../ai/AIFloatingHost";
 import { useAiPanelSession } from "../ai/aiPanelSession";
 import type { CreateMarkdownFileOptions } from "../editor/types";
@@ -43,6 +44,15 @@ const NoteSidePeek = lazy(() =>
 		default: module.NoteSidePeek,
 	})),
 );
+
+function showsFolioNotesList(panes: Record<string, WorkspaceEditorPane>): boolean {
+	const visiblePaths = Object.values(panes).map((pane) => pane.activeTabPath);
+	if (visiblePaths.some((path) => path === INBOX_TAB_ID || path === ARCHIVE_TAB_ID)) return false;
+	return (
+		!visiblePaths.some((path) => isNotesHome(path, true)) ||
+		visiblePaths.some((path) => path !== null && isWorkspaceDocumentPath(path))
+	);
+}
 
 function EmptyStateCommandPaletteHint({
 	onOpenCommandPalette,
@@ -115,6 +125,10 @@ interface MainContentProps {
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenFolioFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenCommandPalette: () => void;
+	onOpenDailyNote: () => void;
+	onNewNote: () => void;
+	renamingNotePath: string | null;
+	onRenamingNotePathChange: (path: string | null) => void;
 	panes: Record<string, WorkspaceEditorPane>;
 	splitLayout: SplitEditorNode;
 	focusedPaneId: string;
@@ -157,6 +171,10 @@ export const MainContent = memo(function MainContent({
 	onOpenFileInNewTab,
 	onOpenFolioFileInNewTab,
 	onOpenCommandPalette,
+	onOpenDailyNote,
+	onNewNote,
+	renamingNotePath,
+	onRenamingNotePathChange,
 	panes,
 	splitLayout,
 	focusedPaneId,
@@ -299,6 +317,8 @@ export const MainContent = memo(function MainContent({
 					onOpenFile={onOpenFile}
 					onBrowseFile={onBrowseFile}
 					onOpenFileInNewTab={onOpenFileInNewTab}
+					onOpenDailyNote={onOpenDailyNote}
+					onNewNote={onNewNote}
 					onStartRenamePath={onStartRenamePath}
 					onNavigateBreadcrumbPath={onNavigateBreadcrumbPath}
 					onLoadBreadcrumbDir={onLoadBreadcrumbDir}
@@ -328,6 +348,8 @@ export const MainContent = memo(function MainContent({
 			onBrowseFile,
 			onOpenFileInNewTab,
 			onOpenCommandPalette,
+			onOpenDailyNote,
+			onNewNote,
 			onGoBackInPane,
 			onGoForwardInPane,
 			onStartRenamePath,
@@ -398,11 +420,9 @@ export const MainContent = memo(function MainContent({
 		<>
 			<main className="mainArea" data-right-sidebar-open={rightSidebarOpen ? "true" : undefined}>
 				<div className="canvasWrapper">
-					{folioMode &&
-					!Object.values(panes).some(
-						(pane) => pane.activeTabPath === INBOX_TAB_ID || pane.activeTabPath === ARCHIVE_TAB_ID,
-					) ? (
+					{folioMode ? (
 						<FolioWorkspace
+							showsNotesList={showsFolioNotesList(panes)}
 							activeTabPath={activeTabPath}
 							onOpenFile={onOpenFolioFile}
 							onOpenFileInNewTab={onOpenFolioFileInNewTab}
@@ -413,6 +433,8 @@ export const MainContent = memo(function MainContent({
 							onCreateFromTemplateInDir={fileTree.onCreateFromTemplateInDir}
 							onRequestCreateFolder={fileTree.onRequestCreateFolder}
 							onDuplicateFile={fileTree.onDuplicateFile}
+							renamingPath={renamingNotePath}
+							onRenamingPathChange={onRenamingNotePathChange}
 						>
 							{editorCanvas}
 						</FolioWorkspace>

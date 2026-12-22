@@ -2,8 +2,10 @@ import { format, parseISO, startOfDay } from "date-fns";
 import { getDailyNoteDateFromPath } from "../../../lib/dailyNotes";
 import type { AllDocsItem } from "../../../lib/tauri";
 
-interface ActivityNote {
-	note: AllDocsItem;
+export type ActivityNote = Pick<AllDocsItem, "note_path" | "title" | "created" | "updated">;
+
+interface ActivityDayNote {
+	note: ActivityNote;
 	isDaily: boolean;
 	/** Created on this day; otherwise this day is its latest edit. */
 	created: boolean;
@@ -12,7 +14,7 @@ interface ActivityNote {
 export interface ActivityDay {
 	dateKey: string;
 	date: Date;
-	notes: Map<string, ActivityNote>;
+	notes: Map<string, ActivityDayNote>;
 }
 
 export function activityDateKey(date: Date): string {
@@ -25,12 +27,12 @@ function parseDateKey(value: string): string | null {
 }
 
 export function buildActivityDays(
-	notes: AllDocsItem[],
+	notes: ActivityNote[],
 	dailyNotesFolder: string | null,
 ): Map<string, ActivityDay> {
 	const days = new Map<string, ActivityDay>();
 
-	const addNote = (key: string, note: AllDocsItem, created: boolean, dailyDate: string | null) => {
+	const addNote = (key: string, note: ActivityNote, created: boolean, dailyDate: string | null) => {
 		let day = days.get(key);
 		if (!day) {
 			day = { dateKey: key, date: startOfDay(parseISO(key)), notes: new Map() };
@@ -54,13 +56,8 @@ export function buildActivityDays(
 	return days;
 }
 
-/** Days with activity, newest first. */
-export function daysNewestFirst(days: Map<string, ActivityDay>): ActivityDay[] {
-	return [...days.values()].sort((left, right) => right.date.getTime() - left.date.getTime());
-}
-
 /** Daily note first, then most recently edited. */
-export function sortedDayNotes(day: ActivityDay): ActivityNote[] {
+export function sortedDayNotes(day: ActivityDay): ActivityDayNote[] {
 	return [...day.notes.values()].sort((left, right) => {
 		if (left.isDaily !== right.isDaily) return left.isDaily ? -1 : 1;
 		return Date.parse(right.note.updated) - Date.parse(left.note.updated);

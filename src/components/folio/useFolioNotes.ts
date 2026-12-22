@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { AllDocsPage } from "../../lib/navigationPrefetch";
 import type { FileTreeSortMode } from "../../lib/settings/model";
@@ -18,6 +18,11 @@ export interface FolioItem extends Omit<AllDocsItem, "created" | "updated"> {
 	created: string | null;
 	updated: string | null;
 	is_markdown: boolean;
+}
+
+interface FolioNotesFilter {
+	paths?: string[] | null;
+	includeFiles?: boolean;
 }
 
 const FOLIO_NOTES_PAGE_SIZE = 200;
@@ -78,6 +83,7 @@ async function listNotesPage(
 	sortMode: FileTreeSortMode,
 	query: string,
 	pinnedPaths: string[],
+	paths: string[] | null,
 	offset: number,
 ): Promise<AllDocsPage> {
 	const items = await invoke("all_docs_list", {
@@ -87,12 +93,38 @@ async function listNotesPage(
 		sort_mode: sortMode,
 		query: query.trim() || null,
 		pinned_paths: pinnedPaths,
+		...(paths ? { paths } : {}),
 	});
 	const pageItems = items.slice(0, FOLIO_NOTES_PAGE_SIZE);
 	return {
 		items: pageItems,
 		nextOffset: items.length > FOLIO_NOTES_PAGE_SIZE ? offset + pageItems.length : null,
 	};
+}
+
+export function folioNotesQueryOptions(
+	scope: FolioScope,
+	sortMode: FileTreeSortMode,
+	query: string,
+	pinnedPaths: string[],
+	paths: string[] | null = null,
+) {
+	return infiniteQueryOptions({
+		queryKey: [
+			"navigation",
+			"all-docs",
+			"folio",
+			...scopeQueryKey(scope),
+			sortMode,
+			query.trim(),
+			pinnedPaths,
+			...(paths ? [paths] : []),
+		],
+		queryFn: ({ pageParam }) =>
+			listNotesPage(scope, sortMode, query, pinnedPaths, paths, pageParam),
+		initialPageParam: 0,
+		getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
+	});
 }
 
 function fileMatchesQuery(file: FolioItem, query: string): boolean {
@@ -122,28 +154,19 @@ export function useFolioNotes(
 	query: string,
 	pinnedPaths: string[],
 	templateFolder: string | null,
+	{ paths = null, includeFiles = true }: FolioNotesFilter = {},
 ) {
 	const folderPrefix =
 		scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) || null : null;
 	// Templates only show when their folder is browsed; All notes, tags and people skip them.
 	const hiddenTemplateFolder = scope.kind === "folder" ? null : templateFolder;
-	const includesNonMarkdownFiles = scope.kind !== "tag" && scope.kind !== "person";
+	const includesNonMarkdownFiles =
+		includeFiles && scope.kind !== "tag" && scope.kind !== "person";
 	const showNonMarkdownFiles = useShowNonMarkdownFiles();
 
-	const notesQuery = useInfiniteQuery({
-		queryKey: [
-			"navigation",
-			"all-docs",
-			"folio",
-			...scopeQueryKey(scope),
-			sortMode,
-			query.trim(),
-			pinnedPaths,
-		],
-		queryFn: ({ pageParam }) => listNotesPage(scope, sortMode, query, pinnedPaths, pageParam),
-		initialPageParam: 0,
-		getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-	});
+	const notesQuery = useInfiniteQuery(
+		folioNotesQueryOptions(scope, sortMode, query, pinnedPaths, paths),
+	);
 	const filesQuery = useQuery({
 		queryKey: ["navigation", "all-docs", "folio-files", folderPrefix],
 		queryFn: () => listNonMarkdownFiles(folderPrefix),

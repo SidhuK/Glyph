@@ -261,10 +261,11 @@ export const SidebarContent = memo(function SidebarContent({
 	} = useUILayoutContext();
 	const notesListVisible =
 		folioMode && activeTopSection !== "inbox" && activeTopSection !== "archive";
-	const shownScope = notesListVisible ? folioScope : null;
+	const browsesNotes = folioMode || activeTopSection === "all-notes";
+	const shownScope = notesListVisible || activeTopSection === "all-notes" ? folioScope : null;
 	const shownFolderPath = shownScope?.kind === "folder" ? shownScope.folderPrefix : null;
 	const allNotesSelected =
-		activeTopSection === "all-notes" || (activeTopSection === null && shownScope?.kind === "all");
+		(activeTopSection === null || activeTopSection === "all-notes") && shownScope?.kind === "all";
 	// Files › Inbox and the Inbox row are one place, so selecting either lights the row.
 	const inboxFolderSelected =
 		shownFolderPath !== null &&
@@ -388,22 +389,12 @@ export const SidebarContent = memo(function SidebarContent({
 		},
 		[onOpenFile, onRenameDir, pendingNewNotePath],
 	);
-	const showAllFolioDocs = useCallback(() => {
-		if (!folioMode) return;
-		setFolioScope({ kind: "all" });
-		onPrefetchAllDocs();
-	}, [folioMode, onPrefetchAllDocs, setFolioScope]);
-
-	const handleOpenAllNotes = useCallback(() => {
-		onOpenAllDocs();
-		showAllFolioDocs();
-	}, [onOpenAllDocs, showAllFolioDocs]);
 	const activeSidebarView: SidebarView =
 		sidebarView.kind === "folder" && !sidebarFolderTabs.includes(sidebarView.path)
 			? { kind: "files" }
 			: sidebarView;
 	const activeFolderPath = activeSidebarView.kind === "folder" ? activeSidebarView.path : null;
-	const handleSelectFolioFolder = useCallback(
+	const handleBrowseFolder = useCallback(
 		(dirPath: string) => {
 			onSelectDir(dirPath);
 			if (!dirPath) {
@@ -417,38 +408,38 @@ export const SidebarContent = memo(function SidebarContent({
 	const handleSidebarViewChange = useCallback(
 		(view: SidebarViewKind) => {
 			if (
-				folioMode &&
+				browsesNotes &&
 				activeSidebarView.kind !== view &&
 				(activeSidebarView.kind === "folder" ||
 					view === "files" ||
 					view === "pinned" ||
 					view === "recents")
 			) {
-				handleSelectFolioFolder("");
+				handleBrowseFolder("");
 			}
 			if (activeSidebarView.kind === view) return;
 			setSidebarView({ kind: view });
-			if (activeSidebarView.kind === "folder" && !folioMode) {
+			if (activeSidebarView.kind === "folder" && !browsesNotes) {
 				onSelectDir("");
 			}
 			if (view === "tags") {
 				void ensureTagsFresh();
 			}
 		},
-		[activeSidebarView.kind, ensureTagsFresh, folioMode, handleSelectFolioFolder, onSelectDir],
+		[activeSidebarView.kind, ensureTagsFresh, browsesNotes, handleBrowseFolder, onSelectDir],
 	);
 	const sidebarPaneSlide = useSidebarPaneSlide(activeSidebarView, sidebarFolderTabs);
 	const handleSelectSidebarFolder = useCallback(
 		(folderPath: string) => {
 			if (!sidebarFolderTabs.includes(folderPath)) return;
 			setSidebarView({ kind: "folder", path: folderPath });
-			if (folioMode) {
-				handleSelectFolioFolder(folderPath);
+			if (browsesNotes) {
+				handleBrowseFolder(folderPath);
 				return;
 			}
 			onSelectDir(folderPath);
 		},
-		[folioMode, handleSelectFolioFolder, onSelectDir, sidebarFolderTabs],
+		[browsesNotes, handleBrowseFolder, onSelectDir, sidebarFolderTabs],
 	);
 	const handleToggleSidebarFolderTab = useCallback(
 		async (folderPath: string) => {
@@ -483,23 +474,23 @@ export const SidebarContent = memo(function SidebarContent({
 	);
 	const handleSelectTag = useCallback(
 		(tag: string) => {
-			if (!folioMode) {
+			if (!browsesNotes) {
 				onSelectTag(tag);
 				return;
 			}
 			setFolioScope({ kind: "tag", tag });
 		},
-		[folioMode, onSelectTag, setFolioScope],
+		[browsesNotes, onSelectTag, setFolioScope],
 	);
 	const handleSelectPerson = useCallback(
 		(handle: string) => {
-			if (!folioMode) {
+			if (!browsesNotes) {
 				onSelectTag(handle);
 				return;
 			}
 			setFolioScope({ kind: "person", handle });
 		},
-		[folioMode, onSelectTag, setFolioScope],
+		[browsesNotes, onSelectTag, setFolioScope],
 	);
 
 	if (!spacePath) {
@@ -596,7 +587,7 @@ export const SidebarContent = memo(function SidebarContent({
 								aria-current={allNotesSelected ? "page" : undefined}
 								onClick={() => {
 									cancelAllDocsHoverPrefetch();
-									handleOpenAllNotes();
+									onOpenAllDocs();
 								}}
 								{...allDocsHoverPrefetchProps}
 								onFocus={onPrefetchAllDocs}
@@ -771,10 +762,11 @@ export const SidebarContent = memo(function SidebarContent({
 							expandedDirs={expandedDirs}
 							activeFilePath={folioMode ? null : activeFilePath}
 							openNotePath={activeFilePath}
-							activeDirPath={folioMode ? shownFolderPath : activeDirPath}
+							activeDirPath={browsesNotes ? shownFolderPath : activeDirPath}
+							foldersOnly={folioMode}
 							onToggleDir={onToggleDir}
 							onLoadDir={onLoadDir}
-							onSelectDir={folioMode ? handleSelectFolioFolder : onSelectDir}
+							onSelectDir={browsesNotes ? handleBrowseFolder : onSelectDir}
 							onOpenFile={onOpenFile}
 							onPrefetchFile={onPrefetchFile}
 							onNewFileInDir={onNewFileInDir}

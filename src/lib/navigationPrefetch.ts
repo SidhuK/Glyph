@@ -16,7 +16,7 @@ import { invoke } from "./tauri";
 
 const NOTE_PREFETCH_GC_TIME_MS = 60 * 1000;
 export const NAVIGATION_STALE_TIME_MS = 5 * 60 * 1000;
-const ALL_DOCS_LIST_LIMIT = 2000;
+const ALL_DOCS_COUNT_LABEL_LIMIT = 2000;
 const ALL_DOCS_PAGE_SIZE = 48;
 export const ACTIVITY_DOCS_PAGE_SIZE = 40;
 
@@ -44,6 +44,13 @@ const compareAllDocsItems = (left: AllDocsItem, right: AllDocsItem) =>
 	Date.parse(right.updated) - Date.parse(left.updated) ||
 	left.note_path.localeCompare(right.note_path);
 
+export interface NoteActivityScope {
+	tag: string | null;
+	person: string | null;
+	query: string;
+	templateFolder: string | null;
+}
+
 export const navigationQueryKeys = {
 	all: ["navigation"] as const,
 	notes: () => [...navigationQueryKeys.all, "notes"] as const,
@@ -61,8 +68,8 @@ export const navigationQueryKeys = {
 			pageSize,
 		] as const,
 	allDocs: () => [...navigationQueryKeys.all, "all-docs"] as const,
-	allDocsList: (folderPrefix?: string | null) =>
-		[...navigationQueryKeys.allDocs(), normalizeAllDocsFolder(folderPrefix)] as const,
+	noteActivity: (scope: NoteActivityScope) =>
+		[...navigationQueryKeys.allDocs(), "activity", scope] as const,
 	allDocsPages: (folderPrefix?: string | null, pageSize = ACTIVITY_DOCS_PAGE_SIZE) =>
 		[
 			...navigationQueryKeys.allDocs(),
@@ -216,7 +223,7 @@ export async function prefetchDatabasesLanding(initialDatabaseId?: string | null
 
 export function formatAllDocsCountLabel(count: number): string | null {
 	if (count <= 0) return null;
-	if (count > ALL_DOCS_LIST_LIMIT) return `${ALL_DOCS_LIST_LIMIT}+`;
+	if (count > ALL_DOCS_COUNT_LABEL_LIMIT) return `${ALL_DOCS_COUNT_LABEL_LIMIT}+`;
 	return String(count);
 }
 
@@ -255,14 +262,6 @@ async function loadAllDocsPage(
 	};
 }
 
-async function loadAllDocs() {
-	return invoke("all_docs_list", {
-		limit: ALL_DOCS_LIST_LIMIT,
-		offset: 0,
-		folder_prefix: null,
-	});
-}
-
 export function allDocsPagesQueryOptions(
 	folderPrefix?: string | null,
 	pageSize = ACTIVITY_DOCS_PAGE_SIZE,
@@ -282,10 +281,16 @@ export function allDocsPagesQueryOptions(
 	};
 }
 
-export function allDocsListQueryOptions() {
+export function noteActivityQueryOptions(scope: NoteActivityScope) {
 	return {
-		queryKey: navigationQueryKeys.allDocsList(),
-		queryFn: () => loadAllDocs(),
+		queryKey: navigationQueryKeys.noteActivity(scope),
+		queryFn: () =>
+			invoke("all_docs_activity", {
+				tag: scope.tag,
+				person: scope.person,
+				query: scope.query,
+				excluded_folder_prefix: scope.templateFolder,
+			}),
 		staleTime: NAVIGATION_STALE_TIME_MS,
 	};
 }
@@ -296,10 +301,6 @@ export function allDocsCountQueryOptions(folderPrefix?: string | null) {
 		queryFn: () => loadAllDocsCount(folderPrefix),
 		staleTime: NAVIGATION_STALE_TIME_MS,
 	};
-}
-
-export function prefetchAllDocs(folderPrefix?: string | null, pageSize = ACTIVITY_DOCS_PAGE_SIZE) {
-	return queryClient.prefetchInfiniteQuery(allDocsPagesQueryOptions(folderPrefix, pageSize));
 }
 
 function rebuildAllDocsPages(
@@ -364,16 +365,6 @@ function updateAllDocsCaches(
 ) {
 	const queries = queryClient.getQueryCache().findAll({ queryKey: navigationQueryKeys.allDocs() });
 	for (const query of queries) {
-		if (!Array.isArray(query.queryKey)) {
-			continue;
-		}
-		if (query.queryKey.length === 3) {
-			const folderKey = normalizeAllDocsFolder(String(query.queryKey[2] ?? ""));
-			const current = queryClient.getQueryData<AllDocsItem[]>(query.queryKey);
-			if (!current) continue;
-			queryClient.setQueryData<AllDocsItem[]>(query.queryKey, updater(current, folderKey));
-			continue;
-		}
 		if (query.queryKey.length !== 5 || query.queryKey[2] !== "pages") {
 			continue;
 		}
@@ -398,18 +389,13 @@ function findCachedAllDocsItem(path: string): AllDocsItem | null {
 	const normalizedPath = normalizeAllDocsPath(path);
 	const queries = queryClient.getQueryCache().findAll({ queryKey: navigationQueryKeys.allDocs() });
 	for (const query of queries) {
-		if (!Array.isArray(query.queryKey)) {
+		if (query.queryKey.length !== 5 || query.queryKey[2] !== "pages") {
 			continue;
 		}
-		const current =
-			query.queryKey.length === 3
-				? queryClient.getQueryData<AllDocsItem[]>(query.queryKey)
-				: query.queryKey.length === 5 && query.queryKey[2] === "pages"
-					? queryClient
-							.getQueryData<AllDocsPagesData>(query.queryKey)
-							?.pages.flatMap((page) => page.items)
-					: null;
-		const item = current?.find((note) => normalizeAllDocsPath(note.note_path) === normalizedPath);
+		const item = queryClient
+			.getQueryData<AllDocsPagesData>(query.queryKey)
+			?.pages.flatMap((page) => page.items)
+			.find((note) => normalizeAllDocsPath(note.note_path) === normalizedPath);
 		if (item) return item;
 	}
 	return null;

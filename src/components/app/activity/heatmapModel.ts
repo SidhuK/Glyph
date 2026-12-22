@@ -4,7 +4,7 @@ import { type ActivityDay, activityDateKey } from "./activityDays";
 /** A calendar year, or `null` for the trailing year ending today. */
 export type HeatmapPeriod = number | null;
 
-type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
+export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface HeatmapCell {
 	dateKey: string;
@@ -45,7 +45,7 @@ function periodBounds(period: HeatmapPeriod, today: Date, weekStartsOn: Day) {
 }
 
 /** GitHub-style quartiles over active days, so one bulk-edit day can't wash out the rest. */
-function levelFor(count: number, thresholds: [number, number, number]): HeatmapLevel {
+export function levelFor(count: number, thresholds: [number, number, number]): HeatmapLevel {
 	if (count === 0) return 0;
 	if (count <= thresholds[0]) return 1;
 	if (count <= thresholds[1]) return 2;
@@ -53,7 +53,7 @@ function levelFor(count: number, thresholds: [number, number, number]): HeatmapL
 	return 4;
 }
 
-function quartiles(counts: number[]): [number, number, number] {
+export function quartiles(counts: number[]): [number, number, number] {
 	const sorted = [...counts].sort((left, right) => left - right);
 	const at = (fraction: number) => sorted[Math.floor((sorted.length - 1) * fraction)] ?? 0;
 	return [at(0.25), at(0.5), at(0.75)];

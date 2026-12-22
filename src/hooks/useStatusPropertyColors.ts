@@ -1,14 +1,12 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { type EditorTextColor, isEditorTextColor } from "../components/editor/textColors";
 import { statusColorKey } from "../lib/statusProperties";
 import { invoke } from "../lib/tauri";
 
-export const STATUS_PROPERTY_COLORS_QUERY_KEY = ["navigation", "status-property-colors"] as const;
+const STATUS_PROPERTY_COLORS_QUERY_KEY = ["navigation", "status-property-colors"] as const;
 
-export function normalizeStatusColors(
-	colors: Record<string, string>,
-): Record<string, EditorTextColor> {
+function normalizeStatusColors(colors: Record<string, string>): Record<string, EditorTextColor> {
 	const next: Record<string, EditorTextColor> = {};
 	for (const [statusId, color] of Object.entries(colors)) {
 		if (isEditorTextColor(color)) {
@@ -16,6 +14,13 @@ export function normalizeStatusColors(
 		}
 	}
 	return next;
+}
+
+export function statusPropertyColorsQueryOptions(spacePath: string | null) {
+	return queryOptions({
+		queryKey: [...STATUS_PROPERTY_COLORS_QUERY_KEY, spacePath],
+		queryFn: async () => normalizeStatusColors(await invoke("databases_status_colors_get")),
+	});
 }
 
 export function useStatusPropertyColors() {

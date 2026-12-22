@@ -1,5 +1,3 @@
-import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useReducedMotion } from "motion/react";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,31 +6,23 @@ import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
 import { Button } from "../ui/shadcn/button";
 import { CanvasPaneAwait } from "./CanvasPaneAwait";
 import { ActivityFeed } from "./activity/ActivityFeed";
-import { ActivityHeatmap } from "./activity/ActivityHeatmap";
-import { useActivityDateLabel } from "./activity/useActivityDateLabel";
 import { useActivityRows, useActivityVirtualization } from "./activity/useActivityFeedRows";
-import { useActivityTimelineData } from "./activity/useActivityTimelineData";
+import { useNoteCollection } from "./activity/useNoteCollection";
 
 interface ActivityTimelinePaneProps {
-	kind?: "all" | "inbox" | "archive";
+	kind: "inbox" | "archive";
 	onOpenFile: (relPath: string) => Promise<void>;
 }
 
 export const ActivityTimelinePane = memo(function ActivityTimelinePane({
-	kind = "all",
+	kind,
 	onOpenFile,
 }: ActivityTimelinePaneProps) {
 	const { itemAppearance } = useFileTreeContext();
 	const { t } = useTranslation("shell");
 	const { spacePath } = useSpace();
-	const {
-		dailyNotesFolder,
-		templateFolder,
-		defaultNewNoteFolder,
-		settingsSpacePath,
-		openSettings,
-		archiveEnabled,
-	} = useUILayoutContext();
+	const { templateFolder, defaultNewNoteFolder, settingsSpacePath, openSettings, archiveEnabled } =
+		useUILayoutContext();
 	const folder = kind === "inbox" && settingsSpacePath === spacePath ? defaultNewNoteFolder : null;
 	const needsSetup =
 		(kind === "inbox" && !folder) ||
@@ -40,20 +30,14 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	const shouldReduceMotion = useReducedMotion() ?? false;
 	const [paneElement, setPaneElement] = useState<HTMLElement | null>(null);
 	const [selectedNotePath, setSelectedNotePath] = useState<string | null>(null);
-	const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
-	const formatDate = useActivityDateLabel("long");
-	const { feedNotes, notesQuery, taskSummariesByPath, heatmapDays, selectedDay, feedDays, today } =
-		useActivityTimelineData({
-			dailyNotesFolder,
-			templateFolder,
-			folder,
-			archived: kind === "archive",
-			enabled: Boolean(spacePath) && !needsSetup,
-			timeline: kind === "all",
-			selectedDayKey,
-		});
-	const hasMore = !needsSetup && !selectedDay && notesQuery.hasNextPage;
-	const virtualRows = useActivityRows(feedDays, kind === "all" ? undefined : feedNotes);
+	const { notes, notesQuery, taskSummariesByPath } = useNoteCollection({
+		folder,
+		templateFolder,
+		archived: kind === "archive",
+		enabled: Boolean(spacePath) && !needsSetup,
+	});
+	const hasMore = !needsSetup && notesQuery.hasNextPage;
+	const virtualRows = useActivityRows(notes);
 	const { rowVirtualizer, virtualItems } = useActivityVirtualization(paneElement, virtualRows);
 
 	useVirtualLoadMore({
@@ -68,9 +52,7 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	if (needsSetup) {
 		return (
 			<section className="activityTimelinePane">
-				<h1 className="activityTimelineTitle">
-					{t(kind === "archive" ? "sidebar.archive" : "sidebar.inbox")}
-				</h1>
+				<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
 				<Button className="self-start" variant="ghost" onClick={() => openSettings("space")}>
 					{t(
 						kind === "archive" ? "noteCollections.enableArchive" : "noteCollections.configureInbox",
@@ -98,35 +80,9 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	return (
 		<section ref={setPaneElement} className="activityTimelinePane">
 			<header className="activityTimelineHeader">
-				<h1 className="activityTimelineTitle">
-					{t(kind === "all" ? "sidebar.allNotes" : `sidebar.${kind}`)}
-				</h1>
+				<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
 			</header>
-			{kind === "all" ? (
-				<ActivityHeatmap
-					days={heatmapDays}
-					today={today}
-					selectedDayKey={selectedDay?.dateKey ?? null}
-					onSelectDay={setSelectedDayKey}
-				/>
-			) : null}
-			{selectedDay ? (
-				<div className="activityDayFilter">
-					<span className="activityDayFilterChip">
-						<HugeiconsIcon icon={Calendar03Icon} size="var(--icon-sm)" />
-						{formatDate(selectedDay.date)}
-						<button
-							type="button"
-							aria-label={t("activity.showAllNotes")}
-							title={t("activity.showAllNotes")}
-							onClick={() => setSelectedDayKey(null)}
-						>
-							<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-sm)" />
-						</button>
-					</span>
-				</div>
-			) : null}
-			{!feedNotes.length && kind !== "all" ? (
+			{notes.length === 0 ? (
 				<div className="databaseLoadingState">
 					{t(kind === "inbox" ? "noteCollections.inboxEmpty" : "noteCollections.archiveEmpty")}
 				</div>

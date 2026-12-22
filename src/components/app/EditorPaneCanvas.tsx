@@ -9,14 +9,18 @@ import {
 	useState,
 } from "react";
 import { useAISidebarContext, useSpace, useUILayoutContext } from "../../contexts";
-import { ACTIVITY_TIMELINE_TAB_ID, INBOX_TAB_ID, ARCHIVE_TAB_ID } from "../../lib/activityTimeline";
+import {
+	ACTIVITY_TIMELINE_TAB_ID,
+	ARCHIVE_TAB_ID,
+	INBOX_TAB_ID,
+	isNotesHome,
+} from "../../lib/activityTimeline";
 import { AGENT_VIEW_TAB_ID } from "../../lib/agentView";
 import type { DatabasesOpenRequest } from "../../lib/database/openDatabasesRequest";
 import { DATABASES_TAB_ID } from "../../lib/databases";
 import {
 	getPrefetchedDatabaseDocument,
 	getPrefetchedNote,
-	prefetchAllDocs,
 	prefetchDatabasesLanding,
 	prefetchNote,
 } from "../../lib/navigationPrefetch";
@@ -27,12 +31,14 @@ import type { FsEntry, GitCommitDiff } from "../../lib/tauri";
 import { isExcalidrawPath, isMarkdownPath, isPdfPath } from "../../utils/path";
 import { onWindowDragMouseDown } from "../../utils/window";
 import type { CreateMarkdownFileOptions, ExtractToNoteActions } from "../editor/types";
+import { prefetchNotesHome } from "../home/homeQueries";
 import { CanvasPaneAwait } from "./CanvasPaneAwait";
 import { TabBar } from "./TabBar";
 import {
 	loadActivityTimelinePane,
 	loadDatabasesPane,
 	loadMarkdownEditorPane,
+	loadNotesHome,
 	loadTasksPane,
 } from "./prefetchablePanes";
 import type { WorkspaceEditorPane } from "./useTabManager";
@@ -40,6 +46,7 @@ import type { WorkspaceEditorPane } from "./useTabManager";
 const MarkdownEditorPane = lazy(loadMarkdownEditorPane);
 const DatabasesPane = lazy(loadDatabasesPane);
 const ActivityTimelinePane = lazy(loadActivityTimelinePane);
+const NotesHome = lazy(loadNotesHome);
 const TasksPane = lazy(loadTasksPane);
 const AIPanel = lazy(() =>
 	holdStartupReveal(
@@ -82,6 +89,8 @@ interface EditorPaneCanvasProps {
 	onOpenFile: (relPath: string) => Promise<void>;
 	onBrowseFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
+	onOpenDailyNote: () => void;
+	onNewNote: () => void;
 	onStartRenamePath: (path: string) => void;
 	onNavigateBreadcrumbPath: (dirPath: string) => void;
 	onLoadBreadcrumbDir: (dirPath: string) => Promise<void>;
@@ -108,6 +117,8 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	onOpenFile,
 	onBrowseFile,
 	onOpenFileInNewTab,
+	onOpenDailyNote,
+	onNewNote,
 	onStartRenamePath,
 	onNavigateBreadcrumbPath,
 	onLoadBreadcrumbDir,
@@ -122,7 +133,8 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	onInfoSidebarOpenChange,
 	databasesOpenRequest,
 }: EditorPaneCanvasProps) {
-	const { zenMode } = useUILayoutContext();
+	const { spacePath } = useSpace();
+	const { zenMode, folioMode, templateFolder } = useUILayoutContext();
 	const handlePrefetchTab = useCallback(
 		(target: string | null) => {
 			if (!target) return;
@@ -130,8 +142,8 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 				void loadMarkdownEditorPane();
 				prefetchNote(target);
 			} else if (target === ACTIVITY_TIMELINE_TAB_ID) {
-				void loadActivityTimelinePane();
-				void prefetchAllDocs(null);
+				void loadNotesHome();
+				prefetchNotesHome(templateFolder);
 			} else if (target === DATABASES_TAB_ID) {
 				void loadDatabasesPane();
 				void prefetchDatabasesLanding(databasesOpenRequest.databaseId);
@@ -139,11 +151,22 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 				void loadTasksPane();
 			}
 		},
-		[databasesOpenRequest.databaseId],
+		[databasesOpenRequest.databaseId, templateFolder],
 	);
 
 	const viewerPath = pane.activeTabPath;
-	const content = viewerPath ? (
+	const showsNotesHome = isNotesHome(viewerPath, folioMode);
+	const content = showsNotesHome ? (
+		<Suspense fallback={<CanvasPaneAwait variant="home" />}>
+			<NotesHome
+				key={spacePath}
+				focused={focused}
+				onOpenFile={onBrowseFile}
+				onOpenDailyNote={onOpenDailyNote}
+				onNewNote={onNewNote}
+			/>
+		</Suspense>
+	) : viewerPath ? (
 		<EditorPaneContent
 			key={pane.activeTabId}
 			viewerPath={viewerPath}
@@ -164,8 +187,8 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 			className="canvasPaneHost"
 			data-editor-pane-id={pane.id}
 			data-space-connections={viewerPath === SPACE_CONNECTIONS_TAB_ID ? "true" : undefined}
+			data-notes-home={showsNotesHome ? "true" : undefined}
 			data-all-docs={
-				viewerPath === ACTIVITY_TIMELINE_TAB_ID ||
 				viewerPath === INBOX_TAB_ID ||
 				viewerPath === ARCHIVE_TAB_ID ||
 				viewerPath === TASKS_TAB_ID
@@ -257,22 +280,12 @@ function EditorPaneContent({
 		[setDirtyByPath, viewerPath],
 	);
 
-	if (
-		viewerPath === ACTIVITY_TIMELINE_TAB_ID ||
-		viewerPath === INBOX_TAB_ID ||
-		viewerPath === ARCHIVE_TAB_ID
-	) {
+	if (viewerPath === INBOX_TAB_ID || viewerPath === ARCHIVE_TAB_ID) {
 		return (
 			<Suspense fallback={<CanvasPaneAwait variant="all-docs" />}>
 				<ActivityTimelinePane
 					key={viewerPath}
-					kind={
-						viewerPath === INBOX_TAB_ID
-							? "inbox"
-							: viewerPath === ARCHIVE_TAB_ID
-								? "archive"
-								: "all"
-					}
+					kind={viewerPath === INBOX_TAB_ID ? "inbox" : "archive"}
 					onOpenFile={onBrowseFile}
 				/>
 			</Suspense>

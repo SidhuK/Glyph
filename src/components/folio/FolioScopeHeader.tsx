@@ -5,11 +5,10 @@ import { type RefObject, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpace, useUILayoutContext } from "../../contexts";
 import type { FileTreeSortMode } from "../../lib/settings";
-import { basename } from "../../utils/path";
-import { formatDatabaseTagLabel } from "../database/databaseTagLabel";
 import { FileTreeSortMenu } from "../filetree/FileTreeSortMenu";
 import { FolioFilterField } from "./FolioFilterField";
 import { keepKeysOutOfFolioList } from "./folioListKeys";
+import { folioScopeName } from "./folioScopeName";
 import type { FolioScope } from "./folioScopes";
 
 interface FolioScopeHeaderProps {
@@ -29,18 +28,10 @@ function sortFieldLabel(sortMode: FileTreeSortMode, t: TFunction<"shell">): stri
 }
 
 function scopeTitle(scope: FolioScope, inboxFolder: string, t: TFunction<"shell">): string {
-	switch (scope.kind) {
-		case "folder":
-			if (!scope.folderPrefix) return t("sidebar.allNotes");
-			if (scope.folderPrefix === inboxFolder) return t("sidebar.inbox");
-			return basename(scope.folderPrefix);
-		case "tag":
-			return `#${formatDatabaseTagLabel(scope.tag)}`;
-		case "person":
-			return `@${scope.handle.replace(/^@/, "")}`;
-		default:
-			return t("sidebar.allNotes");
+	if (scope.kind === "folder" && scope.folderPrefix && scope.folderPrefix === inboxFolder) {
+		return t("sidebar.inbox");
 	}
+	return folioScopeName(scope) ?? t("sidebar.allNotes");
 }
 
 export const FolioScopeHeader = memo(function FolioScopeHeader({

@@ -2033,6 +2033,7 @@ pub fn run() {
             notes::archive::notes_archived_paths,
             notes::archive::notes_set_archived,
             index::commands::all_docs_list,
+            index::commands::all_docs_activity,
             index::commands::all_docs_count,
             index::calendar::index_calendar_activity,
             index::calendar::index_calendar_notes_for_date,

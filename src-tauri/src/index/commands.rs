@@ -20,8 +20,8 @@ use super::tags::{
 };
 use super::types::{
     BacklinkItem, IndexProgress, IndexRebuildResult, LocalConnectionsEdge, LocalConnectionsNode,
-    LocalConnectionsTagEdge, LocalConnectionsTagNode, LocalNoteConnections, PersonCount,
-    SearchResult, SpaceConnectionKind, SpaceConnections, SpaceConnectionsEdge,
+    LocalConnectionsTagEdge, LocalConnectionsTagNode, LocalNoteConnections, NoteActivityItem,
+    PersonCount, SearchResult, SpaceConnectionKind, SpaceConnections, SpaceConnectionsEdge,
     SpaceConnectionsNode, SpaceConnectionsTagEdge, SpaceConnectionsTagNode, TagCount,
 };
 use super::unlinked_mentions::{find_unlinked_mentions, UnlinkedMentionsResult};
@@ -252,12 +252,24 @@ pub fn index_set_people_mentions_as_tags_enabled(enabled: bool) -> Result<(), St
     Ok(())
 }
 
+fn normalize_note_paths(paths: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    paths
+        .into_iter()
+        .map(|path| path.trim().trim_matches('/').replace('\\', "/"))
+        .filter(|path| !path.is_empty())
+        .filter(|path| seen.insert(path.clone()))
+        .collect()
+}
+
 struct NoteScope {
     archived: bool,
     folder_prefix: Option<String>,
     excluded_folder_prefix: Option<String>,
     tag: Option<String>,
     person_tag: Option<String>,
+    query: Option<String>,
+    paths: Option<Vec<String>>,
 }
 
 impl NoteScope {
@@ -274,7 +286,21 @@ impl NoteScope {
             excluded_folder_prefix: normalize_folder_prefix(excluded_folder_prefix),
             tag: tag.as_deref().and_then(normalize_tag),
             person_tag: person.as_deref().and_then(person_handle_to_tag),
+            query: None,
+            paths: None,
         }
+    }
+
+    fn matching(mut self, query: Option<String>) -> Self {
+        self.query = query
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty());
+        self
+    }
+
+    fn limited_to(mut self, paths: Option<Vec<String>>) -> Self {
+        self.paths = paths.map(normalize_note_paths);
+        self
     }
 
     fn push_filters(
@@ -313,6 +339,22 @@ impl NoteScope {
             );
             params.push(rusqlite::types::Value::from(person_tag.clone()));
         }
+        if let Some(query) = self.query.as_ref() {
+            filters.push(
+                "(n.path LIKE ? ESCAPE '\\' OR n.title LIKE ? ESCAPE '\\' OR n.preview LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM tags filtered_search WHERE filtered_search.note_id = n.id AND filtered_search.tag LIKE ? ESCAPE '\\'))",
+            );
+            let contains = format!("%{}%", escape_like(query));
+            params.push(rusqlite::types::Value::from(contains.clone()));
+            params.push(rusqlite::types::Value::from(contains.clone()));
+            params.push(rusqlite::types::Value::from(contains.clone()));
+            params.push(rusqlite::types::Value::from(contains));
+        }
+        if let Some(paths) = self.paths.as_ref() {
+            filters.push("n.path IN (SELECT value FROM json_each(?))");
+            params.push(rusqlite::types::Value::from(
+                serde_json::Value::from(paths.as_slice()).to_string(),
+            ));
+        }
     }
 }
 
@@ -328,23 +370,16 @@ pub async fn all_docs_list(
     sort_mode: Option<String>,
     query: Option<String>,
     pinned_paths: Option<Vec<String>>,
+    paths: Option<Vec<String>>,
     archived: Option<bool>,
 ) -> Result<Vec<AllDocsItem>, String> {
     let root = state.root_for_window(&window)?;
     let limit = limit.unwrap_or(2_000).clamp(1, 5_000) as i64;
     let offset = offset.unwrap_or(0) as i64;
-    let scope = NoteScope::new(archived, folder_prefix, None, tag, person);
-    let query = query
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let mut seen_pinned_paths = HashSet::new();
-    let pinned_paths = pinned_paths
-        .unwrap_or_default()
-        .into_iter()
-        .map(|path| path.trim().trim_matches('/').replace('\\', "/"))
-        .filter(|path| !path.is_empty())
-        .filter(|path| seen_pinned_paths.insert(path.clone()))
-        .collect::<Vec<_>>();
+    let scope = NoteScope::new(archived, folder_prefix, None, tag, person)
+        .matching(query)
+        .limited_to(paths);
+    let pinned_paths = normalize_note_paths(pinned_paths.unwrap_or_default());
     let pinned_paths_len = pinned_paths.len();
     let pinned_paths_json =
         serde_json::to_string(&pinned_paths).map_err(|error| error.to_string())?;
@@ -375,16 +410,6 @@ pub async fn all_docs_list(
         );
         let mut filters = Vec::new();
         scope.push_filters(&mut filters, &mut params);
-        if let Some(query) = query.as_ref() {
-            filters.push(
-                "(n.path LIKE ? ESCAPE '\\' OR n.title LIKE ? ESCAPE '\\' OR n.preview LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM tags filtered_search WHERE filtered_search.note_id = n.id AND filtered_search.tag LIKE ? ESCAPE '\\'))",
-            );
-            let contains = format!("%{}%", escape_like(query));
-            params.push(rusqlite::types::Value::from(contains.clone()));
-            params.push(rusqlite::types::Value::from(contains.clone()));
-            params.push(rusqlite::types::Value::from(contains.clone()));
-            params.push(rusqlite::types::Value::from(contains));
-        }
         sql.push_str("WHERE ");
         sql.push_str(&filters.join(" AND "));
         sql.push(' ');
@@ -478,6 +503,44 @@ pub async fn all_docs_list(
             });
         }
         Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn all_docs_activity(
+    window: WebviewWindow,
+    state: State<'_, SpaceState>,
+    tag: Option<String>,
+    person: Option<String>,
+    query: Option<String>,
+    excluded_folder_prefix: Option<String>,
+) -> Result<Vec<NoteActivityItem>, String> {
+    let root = state.root_for_window(&window)?;
+    let scope = NoteScope::new(None, None, excluded_folder_prefix, tag, person).matching(query);
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<NoteActivityItem>, String> {
+        let conn = open_db(&root)?;
+        let mut filters = Vec::new();
+        let mut params = Vec::new();
+        scope.push_filters(&mut filters, &mut params);
+        let sql = format!(
+            "SELECT n.path, n.title, n.created, n.updated FROM notes n WHERE {} ORDER BY n.updated DESC, n.id DESC",
+            filters.join(" AND ")
+        );
+        let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(rusqlite::params_from_iter(params.iter()), |row| {
+                Ok(NoteActivityItem {
+                    note_path: row.get(0)?,
+                    title: row.get(1)?,
+                    created: row.get(2)?,
+                    updated: row.get(3)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?

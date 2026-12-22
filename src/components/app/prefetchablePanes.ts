@@ -21,6 +21,13 @@ export const loadActivityTimelinePane = () =>
 		})),
 	);
 
+export const loadNotesHome = () =>
+	holdStartupReveal(
+		import("../home/NotesHome").then((module) => ({
+			default: module.NotesHome,
+		})),
+	);
+
 export const loadTasksPane = () =>
 	holdStartupReveal(
 		import("../tasks/TasksPane").then((module) => ({
