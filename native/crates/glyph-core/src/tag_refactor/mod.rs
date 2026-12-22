@@ -1,22 +1,22 @@
 pub mod commands;
 pub mod frontmatter;
 pub mod inline;
-
-use serde::Serialize;
+pub mod presentation;
 
 use crate::index::tags::{
     normalize_tag, parse_all_tags, tag_matches_hierarchy, PEOPLE_TAG_NAMESPACE,
 };
 use crate::notes::frontmatter::split_frontmatter;
+use crate::string_enum::string_enum;
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SkipReason {
-    UnsafeFrontmatter,
-    TagOutsideEditableText,
-    ChangedSincePreview,
-    NotInPreview,
-    Io,
+string_enum! {
+    pub enum SkipReason {
+        UnsafeFrontmatter => "unsafe_frontmatter",
+        TagOutsideEditableText => "tag_outside_editable_text",
+        ChangedSincePreview => "changed_since_preview",
+        NotInPreview => "not_in_preview",
+        Io => "io",
+    }
 }
 
 pub(crate) struct TagRefactor {

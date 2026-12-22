@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod service;
 pub mod store;
+pub mod trial;
 pub mod types;
 
 pub const DEFAULT_GUMROAD_PRODUCT_ID: &str = "jfc0rwnuPw7VuqCyw5ctTw==";

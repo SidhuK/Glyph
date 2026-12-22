@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod ai_chat;
 pub mod ai_claude_code;
 pub mod ai_codex;
 pub mod ai_cursor;
@@ -9,6 +10,8 @@ pub mod ai_rig;
 pub mod api;
 pub mod app_core;
 pub mod attachment_storage;
+pub mod canvas;
+pub mod community_invite;
 pub mod custom_theme;
 pub mod daily_note_rollover;
 pub mod databases;

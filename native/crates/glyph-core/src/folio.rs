@@ -70,7 +70,7 @@ impl FolioScope {
     pub fn name(&self) -> Option<String> {
         match self {
             Self::Folder(folder) if !folder.is_empty() => Some(basename(folder).to_string()),
-            Self::Tag(tag) => Some(format!("#{}", tag_label(tag))),
+            Self::Tag(tag) => Some(tag_label(tag)),
             Self::Person(handle) => {
                 Some(format!("@{}", handle.strip_prefix('@').unwrap_or(handle)))
             }
@@ -302,6 +302,7 @@ mod tests {
             FolioScope::Person("@ada".into()).name(),
             Some("@ada".into())
         );
+        assert_eq!(FolioScope::Tag("work".into()).name(), Some("#work".into()));
         assert_eq!(FolioScope::All.name(), None);
         let inbox = folio_collection_for_tab(Some(INBOX_TAB_ID), None);
         assert_eq!(folio_collection_for_tab(Some("a.md"), inbox), inbox);

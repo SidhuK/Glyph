@@ -1,4 +1,5 @@
 pub mod build;
+pub mod inbox;
 pub mod parse;
 
 pub use build::{build_note_deeplink, is_glyph_deeplink, is_same_space_path, NoteLinkError};

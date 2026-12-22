@@ -38,6 +38,10 @@ impl CodeFenceTracker {
         }
     }
 
+    pub fn is_code_line(&mut self, line: &str) -> bool {
+        self.update(line) || self.is_inside()
+    }
+
     pub fn is_inside(&self) -> bool {
         self.open.is_some()
     }

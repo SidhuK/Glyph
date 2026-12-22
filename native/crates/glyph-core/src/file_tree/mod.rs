@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod entries;
+pub mod kinds;
 pub mod names;
 
 pub use actions::{

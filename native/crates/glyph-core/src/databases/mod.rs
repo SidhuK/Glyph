@@ -6,6 +6,7 @@ pub mod board_values;
 pub mod columns;
 pub mod commands;
 pub mod filter;
+pub mod filter_options;
 pub mod icons;
 pub mod lanes;
 pub mod presets;
