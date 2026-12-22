@@ -359,7 +359,8 @@
 		"copyFailed": "ノートをMarkdownとしてコピーできませんでした",
 		"unreadable": "このノートを開けませんでした",
 		"tryAgain": "再試行",
-		"modeFailed": "モードを切り替えられませんでした"
+		"modeFailed": "モードを切り替えられませんでした",
+		"attachFailed": "ファイルを添付できませんでした"
 	},
 	"headingCollapse": {
 		"collapse": "セクションを折りたたむ",
@@ -378,5 +379,24 @@
 		"overwrite": "上書き",
 		"cancel": "キャンセル",
 		"pending": "このノートはディスク上で変更されました。再読み込みするか、ローカルの編集を確認してからもう一度保存してください。"
+	},
+	"linkDialog": {
+		"description": "URLを貼り付けるか、空のままにしてリンクを削除します。"
+	},
+	"extract": {
+		"titleLabel": "タイトル",
+		"titlePlaceholder": "ノートのタイトル",
+		"folderLabel": "保存先フォルダ",
+		"spaceRoot": "スペースのルート",
+		"topLevel": "最上位",
+		"create": "作成",
+		"creating": "作成中",
+		"selectFirst": "抽出するテキストを選択してください。",
+		"needsNote": "先に編集可能なノートでテキストを選択してください。",
+		"done": "ノートに抽出しました",
+		"failed": "ノートに抽出できませんでした",
+		"notReplaced": "ノートは作成されましたが、選択範囲は置き換えられませんでした。",
+		"open": "開く",
+		"outsideSpace": "このスペース内のフォルダを選択してください。"
 	}
 }

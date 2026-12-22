@@ -81,7 +81,9 @@ impl RenderOnce for TextField {
             .border_1()
             .border_color(border)
             .when(focused, |field| {
-                field.shadow(vec![ring(FOCUS_RING_WIDTH, fade(border, 50.))])
+                field
+                    .bg(colors.bg_primary)
+                    .shadow(vec![ring(FOCUS_RING_WIDTH, fade(border, 50.))])
             })
             .when(self.disabled, |field| field.opacity(DISABLED_OPACITY))
             .children(self.leading)

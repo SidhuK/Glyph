@@ -1,6 +1,6 @@
 use std::{ops::Range, rc::Rc, sync::Arc};
 
-use gpui::{AppContext as _, Context, Entity, Window};
+use gpui::{AppContext as _, Context, Entity, Window, px};
 use markraft_core::{
     Node, Selection, TransactionSpec,
     projection::{Line, Projection},
@@ -12,6 +12,7 @@ use crate::{
     editor::{
         EditorMode,
         present::{GlyphPresenter, Metrics, editor_style},
+        ribbon,
         session::{NoteSession, SessionEvent},
         settings::ActiveSettings,
         text::{
@@ -142,7 +143,7 @@ impl NoteEditor {
             } else {
                 Setup::new(markdown::schema().clone())
                     .types(markdown::types().clone())
-                    .kind(Arc::new(MarkdownKind::default()))
+                    .kind(Arc::new(MarkdownKind))
                     .extensions(markdown::extensions())
             };
             EditorView::new(setup.doc(doc), cx)
@@ -193,6 +194,9 @@ impl NoteEditor {
         };
         let height = window.viewport_size().height;
         let mut style = editor_style(&theme, &metrics);
+        if self.shows_ribbon(cx) {
+            style.bottom_overlay = px(ribbon::CLEARANCE);
+        }
         style.lead_in = self.options.surface.lead_in(height);
         style.lead_out = self.options.surface.lead_out(height);
         if let Some(raw) = &mut self.raw {
@@ -265,6 +269,9 @@ impl NoteEditor {
                 .update(cx, |session, cx| session.edited(doc, cx));
             self.check_links(false, cx);
             self.keep_folded_branches(window, cx);
+        }
+        if let EditorEvent::FilesPasted(item) = event {
+            self.paste_files(item, window, cx);
         }
         self.report_refusal(window, cx);
         cx.notify();

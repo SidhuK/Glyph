@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use gpui::{App, ClipboardItem, Context, Window};
-use markraft_commonmark::{Formatter, HouseStyleHandle};
 use markraft_core::{
     AttrValue, Attrs, EditorState, MarkTypeId, NodeTypeId, TransactionSpec,
     commands::{self as core_commands, Command as Edit},
@@ -90,10 +89,18 @@ impl NoteEditor {
             Command::CalloutWarning => self.insert(Blocks::callout("warning"), cx),
             Command::CalloutError => self.insert(Blocks::callout("error"), cx),
             Command::LinkClear => self.edit_view(cx, |view, cx| view.set_link(None, cx)),
-            command => match paint_of(command) {
-                Some(paint) => self.paint(paint, window, cx),
-                None => {}
-            },
+            Command::LinkSet => self.ask_for_link(window, cx),
+            Command::ExtractSelectionToNote => self.ask_to_extract(window, cx),
+            Command::InsertImage => self.pick_pictures(window, cx),
+            Command::PasteWithoutFormatting => {
+                self.edit_view(cx, |view, cx| view.paste_plain(cx));
+                self.focus_text(window, cx);
+            }
+            command => {
+                if let Some(paint) = paint_of(command) {
+                    self.paint(paint, window, cx);
+                }
+            }
         }
     }
 
@@ -188,7 +195,7 @@ impl NoteEditor {
         let Some(mark) = mark else {
             return;
         };
-        let set = Formatter::new(HouseStyleHandle::default()).set_color(mark, color);
+        let set = markdown::formatter().set_color(mark, color);
         let formatting: markraft_core::kind::Formatting =
             Arc::new(move |state| set(state).map_err(|refusal| refusal.to_string()));
         self.edit_view(cx, |view, cx| view.run_formatting(&formatting, cx));

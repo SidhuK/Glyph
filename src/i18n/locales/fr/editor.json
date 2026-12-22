@@ -352,7 +352,8 @@
 		"copyFailed": "Impossible de copier la note en Markdown",
 		"unreadable": "Impossible d’ouvrir cette note",
 		"tryAgain": "Réessayer",
-		"modeFailed": "Impossible de changer de mode"
+		"modeFailed": "Impossible de changer de mode",
+		"attachFailed": "Impossible de joindre le fichier"
 	},
 	"headingCollapse": {
 		"collapse": "Réduire la section",
@@ -371,5 +372,24 @@
 		"overwrite": "Remplacer",
 		"cancel": "Annuler",
 		"pending": "Cette note a changé sur le disque. Rechargez-la ou enregistrez à nouveau après avoir vérifié vos modifications locales."
+	},
+	"linkDialog": {
+		"description": "Collez une URL ou laissez le champ vide pour supprimer le lien."
+	},
+	"extract": {
+		"titleLabel": "Titre",
+		"titlePlaceholder": "Titre de la note",
+		"folderLabel": "Dossier de destination",
+		"spaceRoot": "Racine de l’espace",
+		"topLevel": "Niveau supérieur",
+		"create": "Créer",
+		"creating": "Création",
+		"selectFirst": "Sélectionnez le texte à extraire.",
+		"needsNote": "Sélectionnez d’abord du texte dans une note modifiable.",
+		"done": "Extrait vers une note",
+		"failed": "Impossible d’extraire vers une note",
+		"notReplaced": "La note a été créée, mais la sélection n’a pas été remplacée.",
+		"open": "Ouvrir",
+		"outsideSpace": "Choisissez un dossier dans cet espace."
 	}
 }

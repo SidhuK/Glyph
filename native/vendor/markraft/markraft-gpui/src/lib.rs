@@ -2720,6 +2720,12 @@ impl EditorView {
         }
     }
 
+    /// Paste the clipboard's text as the characters it is, as Paste and Match
+    /// Style does.
+    pub fn paste_plain(&mut self, cx: &mut Context<Self>) {
+        self.paste(clipboard::PasteMode::Plain, cx);
+    }
+
     fn paste(&mut self, mode: clipboard::PasteMode, cx: &mut Context<Self>) {
         let item = cx
             .read_from_clipboard()

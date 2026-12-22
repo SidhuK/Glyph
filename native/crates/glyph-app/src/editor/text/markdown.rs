@@ -1,8 +1,7 @@
 use std::sync::{Arc, LazyLock};
 
 use markraft_commonmark::{
-    CommonMarkCodecs, CommonMarkSpelling, FormatCommand, Formatter, HouseStyleHandle,
-    SourceDocument, commonmark_doc_type_names, commonmark_extensions, commonmark_schema,
+    CommonMarkSpelling, FormatCommand, Formatter, SourceDocument, commonmark_doc_type_names, commonmark_extensions, commonmark_schema,
 };
 use markraft_core::{
     Attrs, Extension, MarkTypeId, Node, Schema,
@@ -12,6 +11,8 @@ use markraft_core::{
         SourceSpelling,
     },
 };
+
+use super::codecs::{NoteCodecs, house_style};
 
 static SCHEMA: LazyLock<Schema> = LazyLock::new(commonmark_schema);
 static TYPES: LazyLock<DocTypes> = LazyLock::new(|| DocTypes {
@@ -34,8 +35,8 @@ pub fn extensions() -> Extension {
     commonmark_extensions(schema())
 }
 
-pub fn codecs() -> CommonMarkCodecs {
-    CommonMarkCodecs::new(schema().clone(), HouseStyleHandle::default())
+pub fn formatter() -> Formatter {
+    Formatter::new(house_style())
 }
 
 pub fn parse(text: &str) -> Result<Node, String> {
@@ -45,15 +46,7 @@ pub fn parse(text: &str) -> Result<Node, String> {
 }
 
 #[derive(Default)]
-pub struct MarkdownKind {
-    house: HouseStyleHandle,
-}
-
-impl MarkdownKind {
-    fn formatter(&self) -> Formatter {
-        Formatter::new(self.house.clone())
-    }
-}
+pub struct MarkdownKind;
 
 fn formatting(command: FormatCommand) -> Option<Formatting> {
     Some(Arc::new(move |state| {
@@ -63,7 +56,7 @@ fn formatting(command: FormatCommand) -> Option<Formatting> {
 
 impl DocumentKind for MarkdownKind {
     fn codecs(&self) -> Option<Arc<dyn Codecs>> {
-        Some(Arc::new(codecs()))
+        Some(Arc::new(NoteCodecs::default()))
     }
 
     fn spelling(&self) -> Option<Arc<dyn SourceSpelling>> {
@@ -71,13 +64,13 @@ impl DocumentKind for MarkdownKind {
     }
 
     fn toggle_mark(&self, ty: MarkTypeId, _: Attrs) -> Option<Formatting> {
-        formatting(self.formatter().toggle_style(ty))
+        formatting(formatter().toggle_style(ty))
     }
 
     fn set_link(&self, _: MarkTypeId, url: Option<&str>) -> Option<Formatting> {
         formatting(match url {
-            Some(url) => self.formatter().set_link(url, ""),
-            None => self.formatter().unlink(),
+            Some(url) => formatter().set_link(url, ""),
+            None => formatter().unlink(),
         })
     }
 
@@ -87,11 +80,11 @@ impl DocumentKind for MarkdownKind {
         text: &str,
         policy: ReadingReplacementPolicy,
     ) -> Option<Formatting> {
-        formatting(self.formatter().replace_reading(range, text, policy))
+        formatting(formatter().replace_reading(range, text, policy))
     }
 
     fn wrap_split(&self, split: Command) -> Command {
-        self.formatter().keeping_styles(split)
+        formatter().keeping_styles(split)
     }
 
     fn enter_rule(&self) -> Option<Command> {
@@ -99,6 +92,6 @@ impl DocumentKind for MarkdownKind {
     }
 
     fn break_spelling(&self) -> Option<&'static str> {
-        Some(self.house.get().hard_break.marker())
+        Some(house_style().get().hard_break.marker())
     }
 }

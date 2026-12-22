@@ -1,3 +1,5 @@
+mod attachments;
+mod extract;
 mod links;
 mod media;
 mod notes;
@@ -8,6 +10,8 @@ use std::{path::PathBuf, sync::Arc};
 use glyph_core::{Core, api::settings_load_for_window, settings::AppSettings};
 use gpui::{App, AppContext as _, SharedString, Task};
 
+pub use attachments::Attachment;
+pub use extract::Extracted;
 pub use links::{Embed, LinkChoice};
 pub use media::PictureSource;
 

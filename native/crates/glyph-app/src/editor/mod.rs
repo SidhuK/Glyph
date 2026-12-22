@@ -1,4 +1,5 @@
 mod commands;
+mod dialogs;
 mod edits;
 mod file;
 mod host;
@@ -10,6 +11,7 @@ mod note;
 mod options;
 mod present;
 mod raw;
+mod ribbon;
 mod session;
 mod settings;
 mod space;
@@ -27,7 +29,7 @@ pub use host::{
 };
 pub use mode::EditorMode;
 pub use mode_switch::ModeSwitch;
-pub use note::{EditorOptions, NoteEditor, NoteEvent, Surface};
+pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Surface};
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;

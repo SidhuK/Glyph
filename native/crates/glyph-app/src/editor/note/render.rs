@@ -1,10 +1,11 @@
 use gpui::{
-    App, Context, IntoElement, ParentElement as _, Pixels, Render, Size, Styled as _, Window, div,
+    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, Size, Styled as _, Window, div,
     prelude::*,
 };
 
 use super::NoteEditor;
 use crate::{
+    editor::ribbon::ribbon,
     commands::EDITOR_CONTEXT,
     theme::{ActiveTheme as _, Appearance, AppearanceSettings},
 };
@@ -27,6 +28,12 @@ impl LookKey {
     }
 }
 
+impl NoteEditor {
+    pub(super) fn shows_ribbon(&self, cx: &App) -> bool {
+        self.can_format(cx) && self.settings.format_bar && self.options.surface.has_ribbon()
+    }
+}
+
 impl Render for NoteEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let look = LookKey::now(window, cx);
@@ -35,9 +42,14 @@ impl Render for NoteEditor {
             self.apply_look(window, cx);
         }
         let body_color = cx.theme().colors.editor_body_color;
+        let bar = self.shows_ribbon(cx).then(|| {
+            let format = self.active_format(cx);
+            ribbon(&cx.entity(), &format, cx).into_any_element()
+        });
         div()
             .key_context(EDITOR_CONTEXT)
             .track_focus(&self.focus)
+            .relative()
             .flex()
             .flex_col()
             .size_full()
@@ -50,7 +62,11 @@ impl Render for NoteEditor {
                     .min_h_0()
                     .capture_any_mouse_down(cx.listener(Self::pressed))
                     .capture_any_mouse_up(cx.listener(Self::released))
+                    .on_drop(cx.listener(|note, paths: &ExternalPaths, window, cx| {
+                        note.dropped(paths, window, cx);
+                    }))
                     .child(view)
             }))
+            .children(bar)
     }
 }

@@ -442,7 +442,8 @@
 		"copyFailed": "Could not copy note as Markdown",
 		"unreadable": "Could not open this note",
 		"tryAgain": "Try again",
-		"modeFailed": "Could not switch mode"
+		"modeFailed": "Could not switch mode",
+		"attachFailed": "Couldn’t attach file"
 	},
 	"headingCollapse": {
 		"collapse": "Collapse section",
@@ -461,5 +462,24 @@
 		"overwrite": "Overwrite",
 		"cancel": "Cancel",
 		"pending": "This note changed on disk. Reload it or save again after reviewing your local edits."
+	},
+	"linkDialog": {
+		"description": "Paste a URL, or leave it blank to remove the link."
+	},
+	"extract": {
+		"titleLabel": "Title",
+		"titlePlaceholder": "Note title",
+		"folderLabel": "Destination folder",
+		"spaceRoot": "Space root",
+		"topLevel": "Top level",
+		"create": "Create",
+		"creating": "Creating",
+		"selectFirst": "Select text to extract.",
+		"needsNote": "Select text in an editable note first.",
+		"done": "Extracted to note",
+		"failed": "Could not extract to note",
+		"notReplaced": "Note created, but selection was not replaced.",
+		"open": "Open",
+		"outsideSpace": "Choose a folder inside this space."
 	}
 }

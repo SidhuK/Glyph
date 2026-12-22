@@ -346,7 +346,8 @@
 		"copyFailed": "Notiz konnte nicht als Markdown kopiert werden",
 		"unreadable": "Diese Notiz konnte nicht geöffnet werden",
 		"tryAgain": "Erneut versuchen",
-		"modeFailed": "Modus konnte nicht gewechselt werden"
+		"modeFailed": "Modus konnte nicht gewechselt werden",
+		"attachFailed": "Datei konnte nicht angehängt werden"
 	},
 	"headingCollapse": {
 		"collapse": "Abschnitt einklappen",
@@ -365,5 +366,24 @@
 		"overwrite": "Überschreiben",
 		"cancel": "Abbrechen",
 		"pending": "Diese Notiz wurde auf der Festplatte geändert. Lade sie neu oder speichere erneut, nachdem du deine lokalen Änderungen geprüft hast."
+	},
+	"linkDialog": {
+		"description": "Füge eine URL ein oder lass das Feld leer, um den Link zu entfernen."
+	},
+	"extract": {
+		"titleLabel": "Titel",
+		"titlePlaceholder": "Notiztitel",
+		"folderLabel": "Zielordner",
+		"spaceRoot": "Space-Stammordner",
+		"topLevel": "Oberste Ebene",
+		"create": "Erstellen",
+		"creating": "Wird erstellt",
+		"selectFirst": "Wähle Text zum Auslagern aus.",
+		"needsNote": "Wähle zuerst Text in einer bearbeitbaren Notiz aus.",
+		"done": "In Notiz ausgelagert",
+		"failed": "Konnte nicht in eine Notiz auslagern",
+		"notReplaced": "Notiz erstellt, aber die Auswahl wurde nicht ersetzt.",
+		"open": "Öffnen",
+		"outsideSpace": "Wähle einen Ordner in diesem Space."
 	}
 }

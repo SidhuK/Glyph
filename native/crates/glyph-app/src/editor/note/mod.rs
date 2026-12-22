@@ -1,6 +1,10 @@
 mod actions;
 mod events;
+mod extract;
+mod files;
+mod format;
 mod folds;
+mod links;
 mod opening;
 mod pointer;
 mod raw;
@@ -24,6 +28,8 @@ use super::{
 };
 
 pub use actions::Paint;
+pub use format::Format;
+pub use links::EXAMPLE_ADDRESS;
 use pointer::Press;
 use raw::RawView;
 use render::LookKey;

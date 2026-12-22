@@ -3,10 +3,8 @@ use std::path::PathBuf;
 use base64::Engine as _;
 use glyph_core::{
     api::{
-        ImageSourceRequest, space_import_images, space_resolve_image_sources_batch,
-        space_save_pasted_image,
+        ImageSourceRequest, space_resolve_image_sources_batch,
     },
-    attachment_storage::attachment_target_dir,
 };
 
 use super::{
@@ -71,46 +69,5 @@ impl NoteSpace {
             .into_iter()
             .map(|path| path.map(|path| self.root.join(path)));
         Ok(paths.collect())
-    }
-
-    fn attachment_dir(&self) -> String {
-        let settings = self.settings().editor;
-        attachment_target_dir(
-            settings.attachment_storage_mode,
-            Some(&settings.attachment_folder),
-            &self.path,
-        )
-    }
-
-    pub fn save_picture(
-        &self,
-        mime: &str,
-        bytes: &[u8],
-        name: Option<String>,
-    ) -> Result<String, String> {
-        let data = base64::engine::general_purpose::STANDARD.encode(bytes);
-        let saved = space_save_pasted_image(
-            &self.core,
-            &self.window,
-            self.path.to_string(),
-            self.attachment_dir(),
-            format!("data:{mime};base64,{data}"),
-            name,
-        )?;
-        Ok(saved.href)
-    }
-
-    pub fn import_pictures(&self, files: Vec<PathBuf>) -> Result<Vec<String>, String> {
-        let files = files
-            .into_iter()
-            .map(|file| file.to_string_lossy().into_owned());
-        let saved = space_import_images(
-            &self.core,
-            &self.window,
-            self.path.to_string(),
-            self.attachment_dir(),
-            files.collect(),
-        )?;
-        Ok(saved.into_iter().map(|image| image.href).collect())
     }
 }

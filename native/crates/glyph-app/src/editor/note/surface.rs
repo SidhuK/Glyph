@@ -8,6 +8,10 @@ pub enum Surface {
 }
 
 impl Surface {
+    pub fn has_ribbon(self) -> bool {
+        self == Self::Pane
+    }
+
     pub fn lead_in(self, height: Pixels) -> Pixels {
         match self {
             Self::Pane => height * 0.09 + px(18.),

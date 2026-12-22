@@ -30,5 +30,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-alt-5", markraft::Heading5, CONTEXT),
         KeyBinding::new("cmd-alt-6", markraft::Heading6, CONTEXT),
         KeyBinding::new("cmd-y", markraft::Redo, CONTEXT),
+        KeyBinding::new("shift-home", markraft::SelectHome, CONTEXT),
+        KeyBinding::new("shift-end", markraft::SelectEnd, CONTEXT),
     ]);
 }

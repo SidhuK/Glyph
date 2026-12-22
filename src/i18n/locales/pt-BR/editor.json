@@ -355,7 +355,8 @@
 		"copyFailed": "Não foi possível copiar a nota como Markdown",
 		"unreadable": "Não foi possível abrir esta nota",
 		"tryAgain": "Tentar novamente",
-		"modeFailed": "Não foi possível trocar de modo"
+		"modeFailed": "Não foi possível trocar de modo",
+		"attachFailed": "Não foi possível anexar o arquivo"
 	},
 	"headingCollapse": {
 		"collapse": "Recolher seção",
@@ -374,5 +375,24 @@
 		"overwrite": "Substituir",
 		"cancel": "Cancelar",
 		"pending": "Esta nota mudou no disco. Recarregue-a ou salve novamente depois de revisar suas edições locais."
+	},
+	"linkDialog": {
+		"description": "Cole uma URL ou deixe em branco para remover o link."
+	},
+	"extract": {
+		"titleLabel": "Título",
+		"titlePlaceholder": "Título da nota",
+		"folderLabel": "Pasta de destino",
+		"spaceRoot": "Raiz do espaço",
+		"topLevel": "Nível superior",
+		"create": "Criar",
+		"creating": "Criando",
+		"selectFirst": "Selecione o texto a extrair.",
+		"needsNote": "Primeiro selecione texto em uma nota editável.",
+		"done": "Extraído para uma nota",
+		"failed": "Não foi possível extrair para uma nota",
+		"notReplaced": "A nota foi criada, mas a seleção não foi substituída.",
+		"open": "Abrir",
+		"outsideSpace": "Escolha uma pasta dentro deste espaço."
 	}
 }

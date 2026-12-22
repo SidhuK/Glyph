@@ -438,7 +438,8 @@
 		"copyFailed": "Nie udało się skopiować notatki jako Markdown",
 		"unreadable": "Nie udało się otworzyć tej notatki",
 		"tryAgain": "Spróbuj ponownie",
-		"modeFailed": "Nie udało się przełączyć trybu"
+		"modeFailed": "Nie udało się przełączyć trybu",
+		"attachFailed": "Nie udało się dołączyć pliku"
 	},
 	"headingCollapse": {
 		"collapse": "Zwiń sekcję",
@@ -457,5 +458,24 @@
 		"overwrite": "Nadpisz",
 		"cancel": "Anuluj",
 		"pending": "Ta notatka zmieniła się na dysku. Wczytaj ją ponownie lub zapisz jeszcze raz po sprawdzeniu swoich zmian."
+	},
+	"linkDialog": {
+		"description": "Wklej adres URL albo zostaw pole puste, aby usunąć link."
+	},
+	"extract": {
+		"titleLabel": "Tytuł",
+		"titlePlaceholder": "Tytuł notatki",
+		"folderLabel": "Folder docelowy",
+		"spaceRoot": "Główny folder przestrzeni",
+		"topLevel": "Najwyższy poziom",
+		"create": "Utwórz",
+		"creating": "Tworzenie",
+		"selectFirst": "Zaznacz tekst do wyodrębnienia.",
+		"needsNote": "Najpierw zaznacz tekst w edytowalnej notatce.",
+		"done": "Wyodrębniono do notatki",
+		"failed": "Nie udało się wyodrębnić do notatki",
+		"notReplaced": "Notatka została utworzona, ale zaznaczenie nie zostało zastąpione.",
+		"open": "Otwórz",
+		"outsideSpace": "Wybierz folder w tej przestrzeni."
 	}
 }

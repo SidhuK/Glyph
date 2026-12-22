@@ -1,9 +1,11 @@
 use gpui::{
-    App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _, Transformation, Window,
+    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _, Transformation, Window,
     div, percentage, prelude::*, svg,
 };
 
 use crate::{assets::IconName, theme::ActiveTheme as _};
+
+const SWATCH_LETTER: &str = "A";
 
 #[derive(IntoElement, Clone)]
 pub struct Icon {
@@ -67,6 +69,10 @@ impl RenderOnce for Icon {
 pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
+    Letter {
+        ink: Option<Hsla>,
+        fill: Option<Hsla>,
+    },
 }
 
 impl From<IconName> for Glyph {
@@ -101,7 +107,7 @@ pub struct SizedGlyph {
 }
 
 impl RenderOnce for SizedGlyph {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         match self.glyph {
             Glyph::Icon(icon) => icon.size(self.size).into_any_element(),
             Glyph::Emoji(emoji) => div()
@@ -114,6 +120,23 @@ impl RenderOnce for SizedGlyph {
                 .line_height(self.size)
                 .child(emoji)
                 .into_any_element(),
+            Glyph::Letter { ink, fill } => {
+                let theme = cx.theme();
+                div()
+                    .flex()
+                    .flex_none()
+                    .size(self.size)
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme.radius.sm)
+                    .text_size(theme.scale.text.sm)
+                    .line_height(self.size)
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(ink.unwrap_or(theme.colors.text_primary))
+                    .when_some(fill, |letter, fill| letter.bg(fill))
+                    .child(SWATCH_LETTER)
+                    .into_any_element()
+            }
         }
     }
 }

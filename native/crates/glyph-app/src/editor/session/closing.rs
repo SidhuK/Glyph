@@ -10,18 +10,14 @@ use crate::editor::host::{SharedHost, Version};
 
 static PENDING: Mutex<Vec<(SharedString, JoinHandle<()>)>> = Mutex::new(Vec::new());
 
-fn take(wanted: impl Fn(&SharedString) -> bool) -> Vec<JoinHandle<()>> {
+fn join(wanted: impl Fn(&SharedString) -> bool) {
     let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
     let (taken, kept) = pending.drain(..).partition(|(id, _)| wanted(id));
     *pending = kept;
     let taken: Vec<(SharedString, JoinHandle<()>)> = taken;
-    taken.into_iter().map(|(_, handle)| handle).collect()
-}
-
-fn join(handles: Vec<JoinHandle<()>>) {
-    for handle in handles {
+    for (note, handle) in taken {
         if handle.join().is_err() {
-            tracing::error!("a note could not be saved while it closed");
+            tracing::error!(%note, "a note could not be saved while it closed");
         }
     }
 }
@@ -48,9 +44,9 @@ pub fn write_in_background(host: SharedHost, text: String, expected: Version) {
 }
 
 pub fn wait_for(id: &SharedString) {
-    join(take(|pending| pending == id));
+    join(|pending| pending == id);
 }
 
 pub fn finish() {
-    join(take(|_| true));
+    join(|_| true);
 }
