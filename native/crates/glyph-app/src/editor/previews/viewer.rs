@@ -29,7 +29,7 @@ fn page(
         space,
     });
     let options = EditorOptions {
-        surface: Surface::Embedded,
+        surface: Surface::Inline,
         mode: EditorMode::Preview,
         read_only: true,
         ..EditorOptions::default()
@@ -65,9 +65,11 @@ pub fn open_viewer(
             let theme = cx.theme();
             let colors = theme.colors;
             div()
+                .id("viewer")
                 .w_full()
                 .h(px(height))
-                .overflow_hidden()
+                .when(kind == PreviewKind::Html, |page| page.p(px(PADDING)))
+                .overflow_y_scroll()
                 .rounded(theme.radius.lg)
                 .border_1()
                 .border_color(colors.border_default)
