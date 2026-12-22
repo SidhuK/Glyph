@@ -4,7 +4,7 @@ Glyph is a macOS-only Tauri app: React/TypeScript frontend in `src/` (`@` maps t
 
 ## Commands
 
-Run freely after making changes:
+Run these only when the user asks. Otherwise say what wasn't checked, and flag risky changes such as note saving or the index:
 
 ```bash
 vp check                       # Oxfmt, Oxlint, and TypeScript checks
@@ -14,7 +14,7 @@ cd src-tauri && cargo check    # Typecheck Rust
 cd src-tauri && cargo clippy   # Lint Rust
 ```
 
-On the user's Mac, never run `vp dev` or `vp run tauri dev`, and don't drive the app with computer-use, browser or simulator tools.
+On the user's Mac, ask once per visual task before running `vp dev` or `vp run tauri dev`, or driving the app with computer-use, browser or simulator tools. If the user agrees, take before/after screenshots of each affected state. Without a yes, don't run or drive the app.
 
 In Amp orbs, verify UI changes in the real app on a virtual Linux display: `amp orb services ensure` starts `.agents/visual-service`, and the orb notes describe the capture and input scripts. Take one final screenshot per affected state, and record video only when motion or interaction is under review. After two failed clicks or captures, stop guessing coordinates and diagnose the problem instead.
 
@@ -28,7 +28,7 @@ PR screenshots and recordings go on the `pr-assets` branch, never in `main` or a
 
 ## Ask first
 
-- **Sub-agents:** ask the user which model to use before spawning any.
+- **Sub-agents:** for wide searches or audits, use up to 3 Sonnet agents to explore and 1 Opus agent to check, without asking. Use none for small tasks. Ask before using other models or more agents, unless the user already named them.
 - **Persisted-format cutovers:** ask before a hard cutover that changes settings, durable documents or the index schema. Otherwise cut over hard with no backward-compatibility shims, and don't suggest compatibility layers unless core functionality is broken.
 - **Suppressions:** `oxlint-disable`, `@ts-ignore` and `@ts-expect-error` need explicit human approval.
 - **New test files:** only when asked. Updating existing tests that your change breaks is fine.
