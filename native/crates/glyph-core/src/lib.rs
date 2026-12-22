@@ -36,6 +36,7 @@ pub mod note_mutation;
 pub mod note_properties;
 pub mod note_text;
 pub mod notes;
+pub mod palette;
 pub mod paths;
 pub mod period_notes;
 pub mod pinned_files;
