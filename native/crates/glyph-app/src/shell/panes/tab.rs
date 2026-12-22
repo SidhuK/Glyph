@@ -105,7 +105,7 @@ impl Tab {
             .items_center()
             .justify_center()
             .rounded_full()
-            .focus_ring(cx);
+            .inner_focus_ring(cx);
         if self.tab.is_pinned {
             return button
                 .group("unpin")
@@ -221,7 +221,7 @@ impl RenderOnce for Tab {
             })
             .hover(move |style| style.text_color(colors.text_primary))
             .cursor_pointer()
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(text)
             .on_drag(dragged, move |tab, _, _, cx| {
                 let label = tab.label.clone();

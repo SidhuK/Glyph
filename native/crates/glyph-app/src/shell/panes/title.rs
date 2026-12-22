@@ -91,7 +91,7 @@ impl PaneArea {
             .max_w(width)
             .cursor_text()
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .hover(move |style| style.bg(colors.bg_hover))
             .child(label)
             .on_click(cx.listener(move |area, _, window, cx| {

@@ -131,7 +131,7 @@ impl RenderOnce for IconButton {
                 }
                 button
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .when(!self.selected, |button| {
                         button.hover(move |style| {
                             style.bg(colors.bg_hover).text_color(colors.text_primary)

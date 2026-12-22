@@ -102,7 +102,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .border_1()
                     .border_color(gpui::transparent_black())
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .when(selected, |item| item.bg(colors.bg_active))
                     .when(!selected, |item| {
                         item.hover(move |style| style.bg(colors.bg_hover))

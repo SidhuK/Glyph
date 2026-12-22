@@ -7,12 +7,8 @@ use gpui::{
 
 use super::nav_row::ROW_HEIGHT;
 use crate::{
-    theme::{
-        ActiveTheme as _,
-        color::{fade, mix},
-        ring,
-    },
-    ui::{Glyph, Hinted as _},
+    theme::{ActiveTheme as _, color::mix},
+    ui::{FocusRing as _, Glyph, Hinted as _},
 };
 
 const TWO_LINES: f32 = 39.;
@@ -160,10 +156,7 @@ impl RenderOnce for ListRow {
             .tab_index(0)
             .when(self.active, |row| row.bg(colors.state_selected))
             .hover(move |style| style.bg(hover).text_color(primary))
-            .focus_visible(move |mut style| {
-                style.box_shadow = Some(vec![ring(1.5, fade(accent, 55.))]);
-                style
-            })
+            .inner_focus_ring(cx)
             .child(icon)
             .child(
                 div()

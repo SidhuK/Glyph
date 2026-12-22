@@ -204,7 +204,10 @@ impl RenderOnce for Button {
                 }
                 button
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .map(|button| match self.variant {
+                        ButtonVariant::Ghost | ButtonVariant::Link => button.inner_focus_ring(cx),
+                        _ => button.focus_ring(cx),
+                    })
                     .hover(move |style| {
                         let style = style.bg(colors.fill_hover);
                         if underlined { style.underline() } else { style }

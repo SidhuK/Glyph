@@ -144,7 +144,7 @@ impl RenderOnce for NavRow {
             .when(!self.creates, |row| {
                 row.hover(move |style| style.bg(hover).text_color(primary))
             })
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(
                 div()
                     .flex_none()

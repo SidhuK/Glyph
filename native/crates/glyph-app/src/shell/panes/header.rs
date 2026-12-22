@@ -98,7 +98,7 @@ impl PaneArea {
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(ink)
                 .child(arrow)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .keeps_window_still()
                 .when(!enabled, |button| button.opacity(DISABLED_OPACITY))
                 .when(enabled, |button| {

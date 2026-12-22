@@ -161,7 +161,7 @@ impl Sidebar {
             .when(!active, |tab| {
                 tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
             })
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(icon.size(theme.scale.icon.md))
             .on_click(move |_, _, cx| match &tab.folder {
                 Some(folder) => context.show_folder_tab(folder, cx),
