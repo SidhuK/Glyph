@@ -263,14 +263,27 @@
 			"checkbox": "Case à cocher",
 			"tags": "Étiquettes",
 			"status": "Statut",
-			"priority": "Priorité"
+			"priority": "Priorité",
+			"list": "Liste",
+			"nested": "Données imbriquées"
 		}
 	},
 	"properties": {
 		"label": "Propriétés",
 		"add": "Ajouter une propriété",
 		"addTag": "Ajouter un tag",
-		"removeTag": "Retirer {{tag}}"
+		"removeTag": "Retirer {{tag}}",
+		"addItem": "Ajouter un élément",
+		"removeItem": "Retirer {{item}}",
+		"nestedReadOnly": "Les données imbriquées ne sont modifiables que dans la vue brute",
+		"saveFailed": "Impossible de modifier la propriété",
+		"errors": {
+			"empty_name": "Saisissez un nom de propriété",
+			"duplicate_name": "Une propriété portant ce nom existe déjà",
+			"missing_property": "Cette propriété n'est plus dans la note",
+			"unsafe_layout": "Ces propriétés utilisent une mise en forme qui ne peut pas être modifiée sans risque. Utilisez la vue brute",
+			"note_changed": "La note a changé pendant l'enregistrement. Réessayez"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "Panneau d’informations de la note",

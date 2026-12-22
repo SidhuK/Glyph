@@ -1,31 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStatusPropertyColors } from "../../hooks/useStatusPropertyColors";
-import type { NoteProperty, TagCount } from "../../lib/tauri";
+import type { TagCount } from "../../lib/tauri";
 import { invoke } from "../../lib/tauri";
 import { Plus } from "../Icons";
 import { Button } from "../ui/shadcn/button";
 import { NotePropertiesToolbar } from "./noteProperties/NotePropertiesToolbar";
 import { NotePropertyRow } from "./noteProperties/NotePropertyRow";
 import { RawFrontmatterEditor } from "./noteProperties/RawFrontmatterEditor";
-import { emptyProperty, normalizeForKind, normalizeTagToken } from "./noteProperties/utils";
-
-function normalizeFrontmatter(fm: string | null): string | null {
-	if (fm == null) return null;
-	const trimmed = fm.trim();
-	return trimmed.length ? trimmed : null;
-}
+import { useNoteProperties } from "./noteProperties/useNoteProperties";
+import { normalizeTagToken } from "./noteProperties/utils";
 
 interface NotePropertiesPanelProps {
 	frontmatter: string | null;
 	sourcePath?: string | null;
 	onChange: (frontmatter: string | null) => void;
-}
-
-interface NotePropertiesEditorState {
-	properties: NoteProperty[];
-	propertyRowIds: string[];
-	rawDraft: string;
 }
 
 export function NotePropertiesPanel({
@@ -34,69 +23,20 @@ export function NotePropertiesPanel({
 	onChange,
 }: NotePropertiesPanelProps) {
 	const { t } = useTranslation("editor");
-	const [mode, setMode] = useState<"properties" | "raw">("properties");
-	const [editorState, setEditorState] = useState<NotePropertiesEditorState>({
-		properties: [],
-		propertyRowIds: [],
-		rawDraft: frontmatter ?? "",
-	});
+	const {
+		mode,
+		setMode,
+		rows,
+		rawDraft,
+		updateProperty,
+		renameProperty,
+		removeProperty,
+		addProperty,
+		changeRaw,
+	} = useNoteProperties({ frontmatter, sourcePath, onChange });
 	const [availableTags, setAvailableTags] = useState<TagCount[]>([]);
 	const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
 	const { colors: statusColors, setStatusColor } = useStatusPropertyColors();
-	const lastCommittedFrontmatterRef = useRef<string | null>(null);
-	const propertyRowIdCounterRef = useRef(0);
-	const parseRequestIdRef = useRef(0);
-	const renderRequestIdRef = useRef(0);
-	const { properties, propertyRowIds, rawDraft } = editorState;
-
-	const pruneRowScopedState = (nextRowIds: string[]) => {
-		setTagDrafts((current) =>
-			Object.fromEntries(
-				nextRowIds.flatMap((rowId) => (rowId in current ? [[rowId, current[rowId] ?? ""]] : [])),
-			),
-		);
-	};
-
-	useEffect(() => {
-		const nextRawDraft = frontmatter ?? "";
-		if (mode === "raw") {
-			parseRequestIdRef.current += 1;
-			setEditorState((current) =>
-				current.rawDraft === nextRawDraft ? current : { ...current, rawDraft: nextRawDraft },
-			);
-			return;
-		}
-		if (
-			normalizeFrontmatter(frontmatter) ===
-			normalizeFrontmatter(lastCommittedFrontmatterRef.current)
-		) {
-			parseRequestIdRef.current += 1;
-			setEditorState((current) =>
-				current.rawDraft === nextRawDraft ? current : { ...current, rawDraft: nextRawDraft },
-			);
-			return;
-		}
-		const requestId = ++parseRequestIdRef.current;
-		setEditorState((current) =>
-			current.rawDraft === nextRawDraft ? current : { ...current, rawDraft: nextRawDraft },
-		);
-		void invoke("note_frontmatter_parse_properties", { frontmatter })
-			.then((parsed) => {
-				if (requestId !== parseRequestIdRef.current) return;
-				const nextRowIds = parsed.map(() => `property-row-${propertyRowIdCounterRef.current++}`);
-				setEditorState({
-					properties: parsed,
-					propertyRowIds: nextRowIds,
-					rawDraft: nextRawDraft,
-				});
-				setTagDrafts({});
-				lastCommittedFrontmatterRef.current = normalizeFrontmatter(frontmatter);
-			})
-			.catch(() => {
-				if (requestId !== parseRequestIdRef.current) return;
-				setMode("raw");
-			});
-	}, [frontmatter, mode]);
 
 	useEffect(() => {
 		void invoke("tags_list", { limit: 40 })
@@ -104,140 +44,58 @@ export function NotePropertiesPanel({
 			.catch(() => setAvailableTags([]));
 	}, []);
 
-	const canShowProperties = useMemo(
-		() => properties.length > 0 || !rawDraft.trim(),
-		[properties.length, rawDraft],
-	);
-
-	const commitProperties = (
-		nextProperties: NoteProperty[],
-		nextRowIds: string[] = propertyRowIds,
-	) => {
-		const requestId = ++renderRequestIdRef.current;
-		setEditorState((current) => ({
-			...current,
-			properties: nextProperties,
-			propertyRowIds: nextRowIds,
-		}));
-		pruneRowScopedState(nextRowIds);
-		void invoke("note_frontmatter_render_properties", {
-			properties: nextProperties,
-		})
-			.then((nextFrontmatter) => {
-				if (requestId !== renderRequestIdRef.current) return;
-				setEditorState((current) => ({
-					...current,
-					rawDraft: nextFrontmatter ?? "",
-				}));
-				lastCommittedFrontmatterRef.current = normalizeFrontmatter(nextFrontmatter);
-				onChange(nextFrontmatter);
-			})
-			.catch(() => {});
-	};
-
-	const updateProperty = (index: number, patch: Partial<NoteProperty>) => {
-		commitProperties(
-			properties.map((property, currentIndex) =>
-				currentIndex === index ? normalizeForKind({ ...property, ...patch }) : property,
-			),
-		);
-	};
+	const setTagDraft = (rowId: string, value: string) =>
+		setTagDrafts((current) => ({ ...current, [rowId]: value }));
 
 	return (
 		<div className="notePropertiesPanel">
 			<NotePropertiesToolbar
 				mode={mode}
-				canShowProperties={canShowProperties}
+				canShowProperties={rows.length > 0 || !rawDraft.trim()}
 				onModeChange={setMode}
 			/>
 			{mode === "raw" ? (
-				<RawFrontmatterEditor
-					value={rawDraft}
-					onChange={(nextValue, nextRawDraft) => {
-						setEditorState((current) => ({
-							...current,
-							rawDraft: nextRawDraft,
-						}));
-						onChange(nextValue);
-					}}
-				/>
+				<RawFrontmatterEditor value={rawDraft} onChange={changeRaw} />
 			) : (
 				<div className="notePropertiesList">
-					{properties.map((property, index) => {
-						const rowId = propertyRowIds[index] ?? `property-row-fallback-${index}`;
-						return (
-							<NotePropertyRow
-								key={rowId}
-								rowId={rowId}
-								index={index}
-								property={property}
-								sourcePath={sourcePath}
-								availableTags={availableTags}
-								tagDraft={tagDrafts[rowId] ?? ""}
-								statusColors={statusColors}
-								onSetTagDraft={(nextRowId, value) =>
-									setTagDrafts((current) => ({
-										...current,
-										[nextRowId]: value,
-									}))
-								}
-								onAddTag={(nextRowId, propertyIndex, rawValue) => {
-									const nextTag = normalizeTagToken(rawValue);
-									if (!nextTag) return;
-									const currentTags = properties[propertyIndex]?.value_list ?? [];
-									if (currentTags.includes(nextTag)) {
-										setTagDrafts((current) => ({
-											...current,
-											[nextRowId]: "",
-										}));
-										return;
-									}
-									updateProperty(propertyIndex, {
-										value_list: [...currentTags, nextTag],
-									});
-									setTagDrafts((current) => ({
-										...current,
-										[nextRowId]: "",
-									}));
-								}}
-								onRemoveTag={(propertyIndex, tag) =>
-									updateProperty(propertyIndex, {
-										value_list: (properties[propertyIndex]?.value_list ?? []).filter(
-											(currentTag) => currentTag !== tag,
-										),
-									})
-								}
-								onUpdate={updateProperty}
-								onStatusColorChange={setStatusColor}
-								onRemove={(propertyIndex) => {
-									const removedRowId = propertyRowIds[propertyIndex];
-									if (removedRowId) {
-										setTagDrafts((current) => {
-											const next = { ...current };
-											delete next[removedRowId];
-											return next;
-										});
-									}
-									commitProperties(
-										properties.filter((_, currentIndex) => currentIndex !== propertyIndex),
-										propertyRowIds.filter((_, currentIndex) => currentIndex !== propertyIndex),
-									);
-								}}
-							/>
-						);
-					})}
+					{rows.map(({ id, property }, index) => (
+						<NotePropertyRow
+							key={id}
+							rowId={id}
+							index={index}
+							property={property}
+							sourcePath={sourcePath}
+							availableTags={availableTags}
+							tagDraft={tagDrafts[id] ?? ""}
+							statusColors={statusColors}
+							onSetTagDraft={setTagDraft}
+							onAddTag={(rowId, propertyIndex, rawValue) => {
+								const nextTag = normalizeTagToken(rawValue);
+								if (!nextTag) return;
+								setTagDraft(rowId, "");
+								if (property.value_list.includes(nextTag)) return;
+								updateProperty(propertyIndex, {
+									value_list: [...property.value_list, nextTag],
+								});
+							}}
+							onRemoveTag={(propertyIndex, tag) =>
+								updateProperty(propertyIndex, {
+									value_list: property.value_list.filter((currentTag) => currentTag !== tag),
+								})
+							}
+							onUpdate={updateProperty}
+							onRename={renameProperty}
+							onStatusColorChange={setStatusColor}
+							onRemove={removeProperty}
+						/>
+					))}
 					<div className="notePropertyAddWrap">
 						<Button
 							type="button"
 							variant="ghost"
 							size="xs"
 							className="notePropertyAddButton"
-							onClick={() =>
-								commitProperties(
-									[...properties, emptyProperty()],
-									[...propertyRowIds, `property-row-${propertyRowIdCounterRef.current++}`],
-								)
-							}
+							onClick={addProperty}
 						>
 							<span className="notePropertyAddIcon" aria-hidden="true">
 								<Plus size="var(--icon-sm)" />

@@ -391,14 +391,27 @@
 			"checkbox": "Checkbox",
 			"tags": "Tags",
 			"status": "Status",
-			"priority": "Priority"
+			"priority": "Priority",
+			"list": "List",
+			"nested": "Nested data"
 		}
 	},
 	"properties": {
 		"label": "Properties",
 		"add": "Add property",
 		"addTag": "Add tag",
-		"removeTag": "Remove {{tag}}"
+		"removeTag": "Remove {{tag}}",
+		"addItem": "Add item",
+		"removeItem": "Remove {{item}}",
+		"nestedReadOnly": "Nested data can only be edited in the raw view",
+		"saveFailed": "Couldn't change the property",
+		"errors": {
+			"empty_name": "Enter a property name",
+			"duplicate_name": "A property with that name already exists",
+			"missing_property": "This property is no longer in the note",
+			"unsafe_layout": "These properties use a layout that can't be edited safely. Use the raw view instead",
+			"note_changed": "The note changed while the edit was being saved. Try again"
+		}
 	},
 	"linkSuggest": {
 		"create": "Create “{{name}}”",

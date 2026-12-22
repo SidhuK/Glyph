@@ -271,14 +271,27 @@
 			"checkbox": "체크박스",
 			"tags": "태그",
 			"status": "상태",
-			"priority": "우선순위"
+			"priority": "우선순위",
+			"list": "목록",
+			"nested": "중첩 데이터"
 		}
 	},
 	"properties": {
 		"label": "속성",
 		"add": "속성 추가",
 		"addTag": "태그 추가",
-		"removeTag": "{{tag}} 제거"
+		"removeTag": "{{tag}} 제거",
+		"addItem": "항목 추가",
+		"removeItem": "{{item}} 제거",
+		"nestedReadOnly": "중첩 데이터는 Raw 보기에서만 편집할 수 있습니다",
+		"saveFailed": "속성을 변경할 수 없습니다",
+		"errors": {
+			"empty_name": "속성 이름을 입력하세요",
+			"duplicate_name": "같은 이름의 속성이 이미 있습니다",
+			"missing_property": "이 속성은 더 이상 노트에 없습니다",
+			"unsafe_layout": "속성 형식을 안전하게 편집할 수 없습니다. Raw 보기를 사용하세요",
+			"note_changed": "저장하는 동안 노트가 변경되었습니다. 다시 시도하세요"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "노트 정보 패널",

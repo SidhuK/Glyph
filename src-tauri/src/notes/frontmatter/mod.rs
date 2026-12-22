@@ -2,7 +2,7 @@ use serde_yaml::{Mapping, Value};
 
 mod edit;
 
-pub use edit::{existing_frontmatter_key, set_frontmatter_key, set_yaml_key};
+pub use edit::{existing_frontmatter_key, rename_yaml_key, set_frontmatter_key, set_yaml_key};
 
 pub fn split_frontmatter(markdown: &str) -> (Option<&str>, &str) {
     if let Some(rest) = markdown.strip_prefix("---\n") {

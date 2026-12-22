@@ -387,14 +387,27 @@
 			"date": "Data",
 			"checkbox": "Pole wyboru",
 			"tags": "Tagi",
-			"priority": "Priorytet"
+			"priority": "Priorytet",
+			"list": "Lista",
+			"nested": "Dane zagnieżdżone"
 		}
 	},
 	"properties": {
 		"label": "Właściwości",
 		"add": "Dodaj właściwość",
 		"addTag": "Dodaj tag",
-		"removeTag": "Usuń {{tag}}"
+		"removeTag": "Usuń {{tag}}",
+		"addItem": "Dodaj element",
+		"removeItem": "Usuń {{item}}",
+		"nestedReadOnly": "Dane zagnieżdżone można edytować tylko w widoku surowym",
+		"saveFailed": "Nie udało się zmienić właściwości",
+		"errors": {
+			"empty_name": "Wpisz nazwę właściwości",
+			"duplicate_name": "Właściwość o tej nazwie już istnieje",
+			"missing_property": "Tej właściwości nie ma już w notatce",
+			"unsafe_layout": "Te właściwości mają układ, którego nie można bezpiecznie edytować. Użyj widoku surowego",
+			"note_changed": "Notatka zmieniła się podczas zapisywania. Spróbuj ponownie"
+		}
 	},
 	"linkSuggest": {
 		"create": "Utwórz „{{name}}”",

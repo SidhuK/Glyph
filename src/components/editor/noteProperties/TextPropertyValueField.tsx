@@ -7,13 +7,14 @@ import { Button } from "../../ui/shadcn/button";
 import { Input } from "../../ui/shadcn/input";
 import { WikiLinkSuggestionList, useWikiLinkAutocomplete } from "../hooks/useWikiLinkAutocomplete";
 import { findWikiLinkSpans } from "../markdown/wikiLinkCodec";
+import type { NotePropertyValuePatch } from "./NotePropertyValueField";
 import { WikiLinkedText } from "./WikiLinkedText";
 import { formatPropertyDate } from "./utils";
 
 interface TextPropertyValueFieldProps {
 	property: NoteProperty;
 	sourcePath?: string | null;
-	onUpdate: (patch: Partial<NoteProperty>) => void;
+	onUpdate: (patch: NotePropertyValuePatch) => void;
 }
 
 export function TextPropertyValueField({

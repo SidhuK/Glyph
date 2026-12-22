@@ -481,6 +481,12 @@ export const NoteInlineEditor = memo(function NoteInlineEditor({
 	});
 
 	const handleFrontmatterChange = (next: string | null) => {
+		if (previousRelPathRef.current !== relPath) {
+			toast.error(t("properties.saveFailed"), {
+				description: t("properties.errors.note_changed"),
+			});
+			return;
+		}
 		const normalizedFrontmatter = next?.trim().length ? next : null;
 		setFrontmatterDraft(normalizedFrontmatter ?? "");
 		frontmatterRef.current = normalizedFrontmatter;

@@ -1,9 +1,13 @@
+import { useTranslation } from "react-i18next";
 import type { NoteProperty, TagCount } from "../../../lib/tauri";
 import { Toggle } from "../../base/toggle/toggle";
 import { PropertyOptionPicker } from "../../status/PropertyOptionPicker";
 import type { EditorTextColor } from "../textColors";
 import { TextPropertyValueField } from "./TextPropertyValueField";
+import { NotePropertyListField } from "./NotePropertyListField";
 import { NotePropertyTagField } from "./NotePropertyTagField";
+
+export type NotePropertyValuePatch = Partial<Omit<NoteProperty, "key">>;
 
 export interface NotePropertyValueFieldProps {
 	rowId: string;
@@ -16,7 +20,7 @@ export interface NotePropertyValueFieldProps {
 	onSetTagDraft: (rowId: string, value: string) => void;
 	onAddTag: (rowId: string, index: number, rawValue: string) => void;
 	onRemoveTag: (index: number, tag: string) => void;
-	onUpdate: (index: number, patch: Partial<NoteProperty>) => void;
+	onUpdate: (index: number, patch: NotePropertyValuePatch) => void;
 	onStatusColorChange: (status: string, color: EditorTextColor | null) => void;
 }
 
@@ -34,6 +38,7 @@ export function NotePropertyValueField({
 	onUpdate,
 	onStatusColorChange,
 }: NotePropertyValueFieldProps) {
+	const { t } = useTranslation("editor");
 	if (property.kind === "status") {
 		const currentValue = property.value_text ?? "";
 		return (
@@ -87,6 +92,25 @@ export function NotePropertyValueField({
 				onAddTag={onAddTag}
 				onRemoveTag={onRemoveTag}
 			/>
+		);
+	}
+
+	if (property.kind === "list") {
+		return (
+			<NotePropertyListField
+				name={property.key}
+				items={property.value_list}
+				sourcePath={sourcePath}
+				onChange={(items) => onUpdate(index, { value_list: items })}
+			/>
+		);
+	}
+
+	if (property.kind === "nested") {
+		return (
+			<pre className="notePropertyNestedValue" title={t("properties.nestedReadOnly")}>
+				{property.value_text}
+			</pre>
 		);
 	}
 

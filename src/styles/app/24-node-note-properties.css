@@ -718,6 +718,22 @@ button.notePropertyTagAdd {
 	line-height: 1.35;
 }
 
+.notePropertyListItem {
+	--chip-tone: var(--palette-gray, var(--text-secondary));
+}
+
+.notePropertyNestedValue {
+	width: 100%;
+	margin: 0;
+	padding: 5px 0;
+	color: var(--text-secondary);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 .notePropertyTagInput::placeholder {
 	color: var(--text-placeholder);
 }

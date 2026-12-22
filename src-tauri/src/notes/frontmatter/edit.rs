@@ -280,6 +280,31 @@ pub fn set_yaml_key(
         .ok_or_else(unsafe_edit)
 }
 
+pub fn rename_yaml_key(yaml: &str, from: &str, to: &str) -> Result<String, String> {
+    let unsafe_edit = || format!("Cannot safely rename the '{from}' property in this frontmatter");
+    let mapping = parse_frontmatter_mapping(Some(yaml))?;
+    let source = Value::String(from.to_string());
+    let target = Value::String(to.to_string());
+    if mapping.contains_key(&target) {
+        return Err(unsafe_edit());
+    }
+    let block = find_block(yaml, &mapping, &source).ok_or_else(unsafe_edit)?;
+    let key_text = serde_yaml::to_string(&target).map_err(|e| e.to_string())?;
+    let mut candidate = yaml.to_string();
+    candidate.replace_range(
+        block.start..block.start + block.key_text.len(),
+        key_text.trim_end(),
+    );
+    let expected: Mapping = mapping
+        .into_iter()
+        .map(|(key, value)| (if key == source { target.clone() } else { key }, value))
+        .collect();
+    if parse_frontmatter_mapping(Some(&candidate)).ok().as_ref() != Some(&expected) {
+        return Err(unsafe_edit());
+    }
+    Ok(candidate)
+}
+
 pub fn existing_frontmatter_key(markdown: &str, key: &str) -> Result<String, String> {
     let mapping = parse_frontmatter_mapping(split_frontmatter(markdown).0)?;
     if mapping.contains_key(key) {
@@ -325,7 +350,7 @@ pub fn set_frontmatter_key(
 mod tests {
     use serde_yaml::Value;
 
-    use super::{existing_frontmatter_key, set_frontmatter_key};
+    use super::{existing_frontmatter_key, rename_yaml_key, set_frontmatter_key};
 
     fn list(items: &[&str]) -> Value {
         Value::Sequence(
@@ -385,6 +410,17 @@ mod tests {
             next.unwrap(),
             "---\nsummary: |-\n  a\n  b\nstatus: todo\n---\nBody"
         );
+    }
+
+    #[test]
+    fn renames_only_the_key_text() {
+        let yaml = "# top\n\"old name\": # why\n  - a # first\n  - 2\nrating: 5";
+        assert_eq!(
+            rename_yaml_key(yaml, "old name", "aliases").unwrap(),
+            yaml.replace("\"old name\"", "aliases")
+        );
+        assert!(rename_yaml_key(yaml, "old name", "rating").is_err());
+        assert!(rename_yaml_key("{title: A}", "title", "name").is_err());
     }
 
     #[test]
