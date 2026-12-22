@@ -44,7 +44,7 @@ interface FolioNotesListPaneProps {
 	onDuplicateFile: (path: string) => Promise<string | null>;
 }
 
-const FOLIO_NOTE_ROW_ESTIMATE = 86;
+const FOLIO_NOTE_ROW_ESTIMATE = 104;
 const FOLIO_FILE_ROW_ESTIMATE = 42;
 /** Matches --scroll-fade-size: the list's top fade covers this blank band until it scrolls. */
 const FOLIO_LIST_TOP_FADE = 12;
