@@ -26,11 +26,12 @@ pub use crate::daily_note_rollover::commands::{
 pub use crate::daily_note_rollover::types::{
     RolloverCandidate, RolloverMoveItem, RolloverMoveResult,
 };
+pub use crate::databases::change::databases_change;
 pub use crate::databases::commands::{
     databases_create, databases_create_row, databases_delete, databases_get, databases_list,
     databases_preview_context, databases_query_rows, databases_set_pinned,
     databases_status_color_set, databases_status_colors_get, databases_update,
-    databases_update_cell, DatabaseCreateRowInitialValue, NewDatabaseView,
+    databases_update_cell, DatabaseCreateRowInitialValue, NewDatabaseView, ROW_PAGE_SIZE,
 };
 pub use crate::databases::lanes::{
     databases_lane_values, databases_rename_lane, DatabaseLaneRenameRequest,

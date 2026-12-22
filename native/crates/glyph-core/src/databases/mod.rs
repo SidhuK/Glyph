@@ -3,6 +3,7 @@ pub mod board_order;
 #[cfg(test)]
 mod board_tests;
 pub mod board_values;
+pub mod change;
 pub mod columns;
 pub mod commands;
 pub mod filter;
