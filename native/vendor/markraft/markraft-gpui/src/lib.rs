@@ -1097,11 +1097,7 @@ impl EditorView {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                let caret_visible = this.row_at(this.head()).is_some_and(|(row, offset)| {
-                    this.scroll
-                        .bounds()
-                        .contains(&row.caret(offset, this.caret.upstream()))
-                });
+                let caret_visible = this.shows_caret();
                 this.shaping
                     .finish_math(&this.types, this.analysis.equations(), results);
                 // Async metrics can move the last visible caret below the
@@ -1215,9 +1211,24 @@ impl EditorView {
         cx.notify();
     }
 
+    /// Whether the caret stands inside the viewport: where the last frame drew
+    /// it, moved by what the scroll was set to since.
+    fn shows_caret(&self) -> bool {
+        self.row_at(self.head()).is_some_and(|(row, offset)| {
+            let mut caret = row.caret(offset, self.caret.upstream());
+            if let Some((_, drawn_at)) = self.frame.placed() {
+                caret.y += self.scroll.offset().y - drawn_at;
+            }
+            self.scroll.bounds().contains(&caret)
+        })
+    }
+
     /// Shape every line again: the presenter changed its mind about text that
-    /// did not change.
+    /// did not change. A caret the reader could see stays in view.
     pub fn refresh_presentation(&mut self, cx: &mut Context<Self>) {
+        if self.shows_caret() {
+            self.caret.ask_reveal();
+        }
         self.shaping.refresh_presentation();
         cx.notify();
     }
