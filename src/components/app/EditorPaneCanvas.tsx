@@ -179,9 +179,7 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 			data-space-connections={viewerPath === SPACE_CONNECTIONS_TAB_ID ? "true" : undefined}
 			data-notes-home={showsNotesHome ? "true" : undefined}
 			data-all-docs={
-				viewerPath === INBOX_TAB_ID ||
-				viewerPath === ARCHIVE_TAB_ID ||
-				viewerPath === TASKS_TAB_ID
+				viewerPath === INBOX_TAB_ID || viewerPath === ARCHIVE_TAB_ID || viewerPath === TASKS_TAB_ID
 					? "true"
 					: undefined
 			}

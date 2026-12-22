@@ -25,9 +25,10 @@ export function buildYear(
 	const thresholds = quartiles(counts.filter((count) => count > 0));
 	return {
 		stats,
-		weeks: weeks.map(
-			(week, index): YearWeek => ({ ...week, level: levelFor(counts[index], thresholds) }),
-		),
+		weeks: weeks.map((week, index): YearWeek => ({
+			...week,
+			level: levelFor(counts[index], thresholds),
+		})),
 	};
 }
 

@@ -40,6 +40,11 @@
 	--mark: white;
 }
 
+.dark .glyphFolder,
+.dark .miniFolder {
+	--body: oklch(from var(--hue) var(--l) clamp(0.13, c, 0.15) h);
+}
+
 .glyphFolder[data-color="none"],
 .miniFolder[data-color="none"] {
 	--body: oklch(0.925 0.027 78);

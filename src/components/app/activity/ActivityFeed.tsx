@@ -30,10 +30,7 @@ export function ActivityFeed({
 	onOpenFile,
 }: ActivityFeedProps) {
 	return (
-		<div
-			className="activityFeed"
-			style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
-		>
+		<div className="activityFeed" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
 			{virtualItems.map((virtualRow) => {
 				const row = virtualRows[virtualRow.index];
 				if (!row) return null;

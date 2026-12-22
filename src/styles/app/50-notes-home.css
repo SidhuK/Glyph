@@ -125,6 +125,10 @@
 	--l: 0.79;
 }
 
+.dark .homeFrame [data-color="yellow"] {
+	--l: 0.86;
+}
+
 .homeFrame [data-color="green"] {
 	--hue: var(--glyph-inline-color-green);
 }

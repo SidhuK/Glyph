@@ -97,7 +97,9 @@ export function HomeSurface({
 							countLabel={countLabel()}
 							folder={place !== null && !span ? { color: colorOf(place, itemAppearance) } : null}
 							onAbove={openAbove}
-							onClose={span ? () => onSpan(null) : scopeName && place === null ? () => onPlace(null) : null}
+							onClose={
+								span ? () => onSpan(null) : scopeName && place === null ? () => onPlace(null) : null
+							}
 						/>
 					) : null}
 					<HomeCards
@@ -113,7 +115,11 @@ export function HomeSurface({
 						scrollMargin={top + cardsTop}
 						onOpenNote={onOpenNote}
 					/>
-					{isEmpty ? <p className="homeNotice" style={{ marginTop: cardsTop }}>{t("home.empty")}</p> : null}
+					{isEmpty ? (
+						<p className="homeNotice" style={{ marginTop: cardsTop }}>
+							{t("home.empty")}
+						</p>
+					) : null}
 				</>
 			) : null}
 			{error ? (

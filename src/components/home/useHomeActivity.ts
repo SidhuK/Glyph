@@ -29,13 +29,7 @@ interface HomeActivityRequest {
 	files: FolioItem[];
 }
 
-export function useHomeActivity({
-	view,
-	span,
-	glance,
-	previousPlace,
-	files,
-}: HomeActivityRequest) {
+export function useHomeActivity({ view, span, glance, previousPlace, files }: HomeActivityRequest) {
 	const { itemAppearance } = useFileTreeContext();
 	const { dailyNotesFolder, templateFolder } = useUILayoutContext();
 	const { place, tag, person } = view;

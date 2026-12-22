@@ -494,8 +494,7 @@ function TreeEntries({
 	}
 	if (!archivedPaths.data)
 		return <div className="fileTreeEmpty">{t("noteCollections.loading")}</div>;
-	if (virtualRows.length === 0)
-		return <SidebarEmptyState icon={Folder01Icon} title={emptyTitle} />;
+	if (virtualRows.length === 0) return <SidebarEmptyState icon={Folder01Icon} title={emptyTitle} />;
 
 	return (
 		<ul ref={listRef} className="fileTreeList" style={{ height: rowVirtualizer.getTotalSize() }}>

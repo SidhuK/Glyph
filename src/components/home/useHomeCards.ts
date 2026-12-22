@@ -20,28 +20,24 @@ interface HomeCardsRequest {
 	files: FolioItem[];
 }
 
-export function useHomeCards({
-	view,
-	spanPaths,
-	recent,
-	recentHasMore,
-	files,
-}: HomeCardsRequest) {
+export function useHomeCards({ view, spanPaths, recent, recentHasMore, files }: HomeCardsRequest) {
 	const { folioScope, templateFolder } = useUILayoutContext();
-	const { notes, hasNextPage, isFetchingNextPage, isLoading, fetchNextPage, error } =
-		useFolioNotes(folioScope, HOME_SORT, "", NO_PINS, templateFolder, {
+	const { notes, hasNextPage, isFetchingNextPage, isLoading, fetchNextPage, error } = useFolioNotes(
+		folioScope,
+		HOME_SORT,
+		"",
+		NO_PINS,
+		templateFolder,
+		{
 			paths: spanPaths,
 			includeFiles: false,
-		});
+		},
+	);
 	const cards = useMemo(() => {
 		const hidden = hiddenTemplates(view.place, templateFolder);
 		const inSpan = spanPaths && new Set(spanPaths);
 		const alreadyLoaded = () =>
-			recent.filter(
-				(note) =>
-					matchesView(note, view) &&
-					(!inSpan || inSpan.has(note.note_path)),
-			);
+			recent.filter((note) => matchesView(note, view) && (!inSpan || inSpan.has(note.note_path)));
 		const shown = (isLoading ? alreadyLoaded() : notes).filter(
 			(note) => !isInTemplatesFolder(note.note_path, hidden),
 		);

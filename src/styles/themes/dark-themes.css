@@ -60,8 +60,8 @@
 }
 
 /* Glyph: the charcoal base with a sky-blue accent (OKLCH hue ~256; pale tints past ~265
-   read violet). Palette blue leans indigo and cyan stays true cyan so neither reads as
-   the accent. */
+   read violet). Palette blue is a deeper sky blue and cyan stays true cyan so neither
+   reads as the accent. */
 :where(:root, .appearanceThemePreview).dark:not([data-dark-theme]),
 :where(:root, .appearanceThemePreview).dark[data-dark-theme="glyph-default-dark"] {
 	--border-focus: rgba(124, 180, 255, 0.6);
@@ -76,7 +76,7 @@
 	--palette-yellow: #facc15;
 	--palette-green: #a3e635;
 	--palette-cyan: #22d3ee;
-	--palette-blue: #a5a0ff;
+	--palette-blue: #69a1fb;
 	--palette-purple: #c084fc;
 	--palette-gray: #a3a3a3;
 }

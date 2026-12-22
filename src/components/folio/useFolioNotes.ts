@@ -160,8 +160,7 @@ export function useFolioNotes(
 		scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) || null : null;
 	// Templates only show when their folder is browsed; All notes, tags and people skip them.
 	const hiddenTemplateFolder = scope.kind === "folder" ? null : templateFolder;
-	const includesNonMarkdownFiles =
-		includeFiles && scope.kind !== "tag" && scope.kind !== "person";
+	const includesNonMarkdownFiles = includeFiles && scope.kind !== "tag" && scope.kind !== "person";
 	const showNonMarkdownFiles = useShowNonMarkdownFiles();
 
 	const notesQuery = useInfiniteQuery(
