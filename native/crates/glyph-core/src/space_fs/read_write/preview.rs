@@ -1,0 +1,118 @@
+use crate::Core;
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+};
+
+use crate::paths;
+
+use super::super::helpers::{deny_hidden_rel_path, file_mtime_ms};
+use super::super::types::{TextFilePreviewDoc, TextFilePreviewDocBatch};
+
+const TEXT_PREVIEW_DEFAULT_MAX_BYTES: u64 = 1_048_576;
+const TEXT_PREVIEW_MAX_BYTES_CAP: u64 = 5_242_880;
+const TEXT_PREVIEW_BATCH_MAX_PATHS: usize = 100;
+const TEXT_PREVIEW_BATCH_MAX_TOTAL_BYTES: u64 =
+    TEXT_PREVIEW_BATCH_MAX_PATHS as u64 * TEXT_PREVIEW_DEFAULT_MAX_BYTES;
+
+fn read_text_preview(
+    root: &Path,
+    path: &str,
+    max_bytes: Option<u32>,
+) -> Result<TextFilePreviewDoc, String> {
+    let rel = PathBuf::from(path);
+    deny_hidden_rel_path(&rel)?;
+    let abs = paths::join_under(root, &rel)?;
+    if !abs.exists() {
+        return Err("path does not exist".to_string());
+    }
+    if !abs.is_file() {
+        return Err("path is not a file".to_string());
+    }
+    let total_bytes = std::fs::metadata(&abs).map_err(|e| e.to_string())?.len();
+    let requested = max_bytes
+        .map(|value| value as u64)
+        .unwrap_or(TEXT_PREVIEW_DEFAULT_MAX_BYTES);
+    let max = requested.clamp(1, TEXT_PREVIEW_MAX_BYTES_CAP);
+
+    let file = std::fs::File::open(&abs).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(max + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    let truncated = bytes.len() as u64 > max;
+    if truncated {
+        bytes.truncate(max as usize);
+    }
+
+    Ok(TextFilePreviewDoc {
+        rel_path: rel.to_string_lossy().to_string(),
+        text: String::from_utf8_lossy(&bytes).into_owned(),
+        mtime_ms: file_mtime_ms(&abs),
+        truncated,
+        bytes_read: bytes.len() as u64,
+        total_bytes,
+    })
+}
+
+pub fn space_read_text_preview(
+    core: &Core,
+    window: &str,
+    path: String,
+    max_bytes: Option<u32>,
+) -> Result<TextFilePreviewDoc, String> {
+    let root = core.space().root_for_window(window)?;
+    read_text_preview(&root, &path, max_bytes)
+}
+
+pub fn space_read_text_previews_batch(
+    core: &Core,
+    window: &str,
+    paths: Vec<String>,
+    max_bytes: Option<u32>,
+) -> Result<Vec<TextFilePreviewDocBatch>, String> {
+    if paths.len() > TEXT_PREVIEW_BATCH_MAX_PATHS {
+        return Err(format!(
+            "too many preview paths (maximum {TEXT_PREVIEW_BATCH_MAX_PATHS})"
+        ));
+    }
+
+    let per_path_max = max_bytes
+        .map(|value| value as u64)
+        .unwrap_or(TEXT_PREVIEW_DEFAULT_MAX_BYTES)
+        .clamp(1, TEXT_PREVIEW_MAX_BYTES_CAP);
+    let aggregate_budget = per_path_max.saturating_mul(paths.len() as u64);
+    if aggregate_budget > TEXT_PREVIEW_BATCH_MAX_TOTAL_BYTES {
+        return Err(format!(
+            "preview batch byte budget exceeded (maximum {TEXT_PREVIEW_BATCH_MAX_TOTAL_BYTES})"
+        ));
+    }
+
+    let root = core.space().root_for_window(window)?;
+    Ok({
+        let mut results = Vec::with_capacity(paths.len());
+        for path in paths {
+            match read_text_preview(&root, &path, max_bytes) {
+                Ok(preview) => results.push(TextFilePreviewDocBatch {
+                    rel_path: preview.rel_path,
+                    text: Some(preview.text),
+                    mtime_ms: Some(preview.mtime_ms),
+                    truncated: Some(preview.truncated),
+                    bytes_read: Some(preview.bytes_read),
+                    total_bytes: Some(preview.total_bytes),
+                    error: None,
+                }),
+                Err(error) => results.push(TextFilePreviewDocBatch {
+                    rel_path: path,
+                    text: None,
+                    mtime_ms: None,
+                    truncated: None,
+                    bytes_read: None,
+                    total_bytes: None,
+                    error: Some(error),
+                }),
+            }
+        }
+        results
+    })
+}

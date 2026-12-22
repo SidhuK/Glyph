@@ -4,3 +4,41 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "AGPL-3.0-only"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+time = { version = "0.3", features = ["formatting", "parsing"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+dirs = "6"
+notify = "6"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = [
+	"rustls-tls",
+	"rustls-tls-native-roots",
+	"json",
+	"stream",
+] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+url = "2"
+icu_normalizer = { version = "2.1", default-features = false, features = ["compiled_data"] }
+futures-util = { version = "0.3", features = ["sink"] }
+futures-channel = "0.3"
+tokio-util = "0.7"
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "rt-multi-thread", "sync", "time"] }
+rig-core = { version = "0.24.0", default-features = false, features = ["reqwest-rustls"] }
+schemars = "0.8"
+minisign-verify = "0.2"
+semver = { version = "1", features = ["serde"] }
+flate2 = "1"
+tar = "0.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-text = "20"
