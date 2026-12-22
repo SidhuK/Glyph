@@ -1,5 +1,6 @@
 mod keys;
 mod links;
+mod panels;
 mod render;
 mod saving;
 

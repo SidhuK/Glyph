@@ -1,31 +1,29 @@
-use std::rc::Rc;
-
 use glyph_core::api::DatabaseViewDefinition;
 use gpui::{
     AnyElement, Context, Entity, FocusHandle, FontWeight, IntoElement, KeyDownEvent, Render,
     SharedString, Subscription, Window, div, prelude::*, px,
 };
 
-use super::view_names::{next_view_name, stepped_view, view_after_deleting};
+use super::view_names::stepped_view;
 use crate::{
     assets::IconName,
     databases::{
         name_field::{NameField, NameFieldEvent},
-        state::{ActiveView, Collections},
+        state::Collections,
     },
     t,
     theme::{ActiveTheme as _, motion},
     ui::{
         DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton,
-        Menu, MenuItem, animate,
+        animate,
     },
 };
 
 const TAB_HEIGHT: f32 = 28.;
 const LABEL_WIDTH: f32 = 132.;
 const CLUSTER_WIDTH: f32 = 500.;
-const BOARD: &str = "board";
-const TABLE: &str = "table";
+pub(super) const BOARD: &str = "board";
+pub(super) const TABLE: &str = "table";
 const GROUP: &str = "collection-view-tabs";
 
 struct Renaming {
@@ -35,7 +33,7 @@ struct Renaming {
 }
 
 pub struct ViewTabs {
-    collections: Entity<Collections>,
+    pub(super) collections: Entity<Collections>,
     renaming: Option<Renaming>,
     focus: FocusHandle,
     _changes: Subscription,
@@ -51,7 +49,7 @@ impl ViewTabs {
         }
     }
 
-    fn start_rename(&mut self, view: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn start_rename(&mut self, view: &str, window: &mut Window, cx: &mut Context<Self>) {
         let active = self.collections.read(cx).active().cloned();
         let views = active
             .iter()
@@ -74,112 +72,6 @@ impl ViewTabs {
             _events: events,
         });
         cx.notify();
-    }
-
-    fn rename(&self, view: String, name: String, cx: &mut Context<Self>) {
-        if name.is_empty() {
-            return;
-        }
-        self.collections.update(cx, |collections, cx| {
-            collections.change(
-                move |database| {
-                    if let Some(view) = database.view_mut(&view) {
-                        view.name.clone_from(&name);
-                    }
-                },
-                cx,
-            );
-        });
-    }
-
-    fn select(&self, view: &str, cx: &mut Context<Self>) {
-        self.collections
-            .update(cx, |collections, cx| collections.select_view(view, cx));
-    }
-
-    fn add_view(&self, cx: &mut Context<Self>) {
-        self.collections.update(cx, |collections, cx| {
-            let Some(active) = collections.active().cloned() else {
-                return;
-            };
-            let views = &active.document.database.views;
-            let name = next_view_name(views, &views[0].layout);
-            let view = DatabaseViewDefinition::from_template(&name, &views[0]);
-            let id = view.id.clone();
-            collections.change(
-                move |database| {
-                    if database.view_mut(&view.id).is_none() {
-                        database.views.push(view.clone());
-                    }
-                },
-                cx,
-            );
-            collections.select_view(&id, cx);
-        });
-    }
-
-    fn delete_view(collections: &Entity<Collections>, cx: &mut gpui::App) {
-        collections.update(cx, |collections, cx| {
-            let Some(active) = collections.active().cloned() else {
-                return;
-            };
-            let deleted = active.view.id.clone();
-            let views = &active.document.database.views;
-            let Some(next) = view_after_deleting(views, &deleted) else {
-                return;
-            };
-            collections.change(
-                move |database| database.views.retain(|view| view.id != deleted),
-                cx,
-            );
-            collections.select_view(&next, cx);
-        });
-    }
-
-    fn view_menu(&self, active: &Rc<ActiveView>, cx: &mut Context<Self>) -> Menu {
-        let layout = |label, icon, layout: &'static str| {
-            let collections = self.collections.clone();
-            MenuItem::new(label, move |_, cx| {
-                collections.update(cx, |collections, cx| {
-                    collections.change_view(move |view| view.layout = layout.to_owned(), cx);
-                });
-            })
-            .icon(icon)
-            .checked(active.view.layout == layout)
-        };
-        let (tabs, view) = (cx.entity().downgrade(), active.view.id.clone());
-        let collections = self.collections.clone();
-        Menu::new()
-            .label(t!("collections.viewMenu.viewType"))
-            .item(layout(
-                t!("collections.viewMenu.table"),
-                IconName::TableIcon,
-                TABLE,
-            ))
-            .item(layout(
-                t!("collections.viewMenu.board"),
-                IconName::LayoutThreeColumnIcon,
-                BOARD,
-            ))
-            .separator()
-            .item(
-                MenuItem::new(t!("collections.viewMenu.rename"), move |window, cx| {
-                    let started = tabs.update(cx, |tabs, cx| tabs.start_rename(&view, window, cx));
-                    if let Err(error) = started {
-                        tracing::debug!(%error, "the pane closed before the view was renamed");
-                    }
-                })
-                .icon(IconName::Edit),
-            )
-            .separator()
-            .item(
-                MenuItem::new(t!("collections.viewMenu.deleteView"), move |_, cx| {
-                    Self::delete_view(&collections, cx);
-                })
-                .icon(IconName::Delete)
-                .destructive()
-                .disabled(active.document.database.views.len() < 2),
-            )
     }
 
     fn render_field(&self, renaming: &Renaming, cx: &Context<Self>) -> AnyElement {
@@ -227,8 +119,10 @@ impl ViewTabs {
             false => (colors.text_tertiary, colors.text_secondary),
         };
         let (id, renamed) = (view.id.clone(), view.id.clone());
+        let for_test = view.id.clone();
         div()
             .id(SharedString::from(view.id.clone()))
+            .debug_selector(move || format!("view-{for_test}"))
             .relative()
             .flex()
             .flex_none()

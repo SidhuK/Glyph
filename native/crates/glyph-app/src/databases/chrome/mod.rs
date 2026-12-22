@@ -2,6 +2,7 @@ mod search;
 mod title;
 mod toolbar;
 mod top_bar;
+mod view_changes;
 mod view_names;
 mod view_tabs;
 

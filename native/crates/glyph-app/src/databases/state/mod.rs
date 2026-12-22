@@ -4,6 +4,8 @@ mod columns;
 mod lane_rename;
 mod loading;
 mod moving;
+mod reading;
+mod refreshing;
 mod row_actions;
 mod rows;
 mod signal;
