@@ -1,0 +1,1426 @@
+{
+	"en": {
+		"monthYear": {
+			"template": "{month} {year}",
+			"months": [
+				"January",
+				"February",
+				"March",
+				"April",
+				"May",
+				"June",
+				"July",
+				"August",
+				"September",
+				"October",
+				"November",
+				"December"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"Sunday",
+				"Monday",
+				"Tuesday",
+				"Wednesday",
+				"Thursday",
+				"Friday",
+				"Saturday"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"Sun",
+				"Mon",
+				"Tue",
+				"Wed",
+				"Thu",
+				"Fri",
+				"Sat"
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"S",
+				"M",
+				"T",
+				"W",
+				"T",
+				"F",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday}, {month} {day}",
+			"months": [
+				"Jan",
+				"Feb",
+				"Mar",
+				"Apr",
+				"May",
+				"Jun",
+				"Jul",
+				"Aug",
+				"Sep",
+				"Oct",
+				"Nov",
+				"Dec"
+			],
+			"weekdays": [
+				"Sun",
+				"Mon",
+				"Tue",
+				"Wed",
+				"Thu",
+				"Fri",
+				"Sat"
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday}, {month} {day}",
+			"months": [
+				"January",
+				"February",
+				"March",
+				"April",
+				"May",
+				"June",
+				"July",
+				"August",
+				"September",
+				"October",
+				"November",
+				"December"
+			],
+			"weekdays": [
+				"Sunday",
+				"Monday",
+				"Tuesday",
+				"Wednesday",
+				"Thursday",
+				"Friday",
+				"Saturday"
+			]
+		},
+		"monthDay": {
+			"template": "{month} {day}",
+			"months": [
+				"Jan",
+				"Feb",
+				"Mar",
+				"Apr",
+				"May",
+				"Jun",
+				"Jul",
+				"Aug",
+				"Sep",
+				"Oct",
+				"Nov",
+				"Dec"
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{month} {day}, {year}",
+			"months": [
+				"Jan",
+				"Feb",
+				"Mar",
+				"Apr",
+				"May",
+				"Jun",
+				"Jul",
+				"Aug",
+				"Sep",
+				"Oct",
+				"Nov",
+				"Dec"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday}, {month} {day}, {year}",
+			"months": [
+				"January",
+				"February",
+				"March",
+				"April",
+				"May",
+				"June",
+				"July",
+				"August",
+				"September",
+				"October",
+				"November",
+				"December"
+			],
+			"weekdays": [
+				"Sunday",
+				"Monday",
+				"Tuesday",
+				"Wednesday",
+				"Thursday",
+				"Friday",
+				"Saturday"
+			]
+		}
+	},
+	"es": {
+		"monthYear": {
+			"template": "{month} de {year}",
+			"months": [
+				"enero",
+				"febrero",
+				"marzo",
+				"abril",
+				"mayo",
+				"junio",
+				"julio",
+				"agosto",
+				"septiembre",
+				"octubre",
+				"noviembre",
+				"diciembre"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"domingo",
+				"lunes",
+				"martes",
+				"miércoles",
+				"jueves",
+				"viernes",
+				"sábado"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"dom",
+				"lun",
+				"mar",
+				"mié",
+				"jue",
+				"vie",
+				"sáb"
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"D",
+				"L",
+				"M",
+				"X",
+				"J",
+				"V",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday}, {day} {month}",
+			"months": [
+				"ene",
+				"feb",
+				"mar",
+				"abr",
+				"may",
+				"jun",
+				"jul",
+				"ago",
+				"sept",
+				"oct",
+				"nov",
+				"dic"
+			],
+			"weekdays": [
+				"dom",
+				"lun",
+				"mar",
+				"mié",
+				"jue",
+				"vie",
+				"sáb"
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday}, {day} de {month}",
+			"months": [
+				"enero",
+				"febrero",
+				"marzo",
+				"abril",
+				"mayo",
+				"junio",
+				"julio",
+				"agosto",
+				"septiembre",
+				"octubre",
+				"noviembre",
+				"diciembre"
+			],
+			"weekdays": [
+				"domingo",
+				"lunes",
+				"martes",
+				"miércoles",
+				"jueves",
+				"viernes",
+				"sábado"
+			]
+		},
+		"monthDay": {
+			"template": "{day} {month}",
+			"months": [
+				"ene",
+				"feb",
+				"mar",
+				"abr",
+				"may",
+				"jun",
+				"jul",
+				"ago",
+				"sept",
+				"oct",
+				"nov",
+				"dic"
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{day} {month} {year}",
+			"months": [
+				"ene",
+				"feb",
+				"mar",
+				"abr",
+				"may",
+				"jun",
+				"jul",
+				"ago",
+				"sept",
+				"oct",
+				"nov",
+				"dic"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday}, {day} de {month} de {year}",
+			"months": [
+				"enero",
+				"febrero",
+				"marzo",
+				"abril",
+				"mayo",
+				"junio",
+				"julio",
+				"agosto",
+				"septiembre",
+				"octubre",
+				"noviembre",
+				"diciembre"
+			],
+			"weekdays": [
+				"domingo",
+				"lunes",
+				"martes",
+				"miércoles",
+				"jueves",
+				"viernes",
+				"sábado"
+			]
+		}
+	},
+	"ja": {
+		"monthYear": {
+			"template": "{year}年{month}月",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}年",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"日曜日",
+				"月曜日",
+				"火曜日",
+				"水曜日",
+				"木曜日",
+				"金曜日",
+				"土曜日"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"日",
+				"月",
+				"火",
+				"水",
+				"木",
+				"金",
+				"土"
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"日",
+				"月",
+				"火",
+				"水",
+				"木",
+				"金",
+				"土"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{month}月{day}日({weekday})",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": [
+				"日",
+				"月",
+				"火",
+				"水",
+				"木",
+				"金",
+				"土"
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{month}月{day}日{weekday}",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": [
+				"日曜日",
+				"月曜日",
+				"火曜日",
+				"水曜日",
+				"木曜日",
+				"金曜日",
+				"土曜日"
+			]
+		},
+		"monthDay": {
+			"template": "{month}月{day}日",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{year}/{month}/{day2}",
+			"months": [
+				"01",
+				"02",
+				"03",
+				"04",
+				"05",
+				"06",
+				"07",
+				"08",
+				"09",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{year}年{month}月{day}日{weekday}",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": [
+				"日曜日",
+				"月曜日",
+				"火曜日",
+				"水曜日",
+				"木曜日",
+				"金曜日",
+				"土曜日"
+			]
+		}
+	},
+	"de": {
+		"monthYear": {
+			"template": "{month} {year}",
+			"months": [
+				"Januar",
+				"Februar",
+				"März",
+				"April",
+				"Mai",
+				"Juni",
+				"Juli",
+				"August",
+				"September",
+				"Oktober",
+				"November",
+				"Dezember"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"Sonntag",
+				"Montag",
+				"Dienstag",
+				"Mittwoch",
+				"Donnerstag",
+				"Freitag",
+				"Samstag"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"So",
+				"Mo",
+				"Di",
+				"Mi",
+				"Do",
+				"Fr",
+				"Sa"
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"S",
+				"M",
+				"D",
+				"M",
+				"D",
+				"F",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday}, {day}. {month}",
+			"months": [
+				"Jan.",
+				"Feb.",
+				"März",
+				"Apr.",
+				"Mai",
+				"Juni",
+				"Juli",
+				"Aug.",
+				"Sept.",
+				"Okt.",
+				"Nov.",
+				"Dez."
+			],
+			"weekdays": [
+				"So.",
+				"Mo.",
+				"Di.",
+				"Mi.",
+				"Do.",
+				"Fr.",
+				"Sa."
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday}, {day}. {month}",
+			"months": [
+				"Januar",
+				"Februar",
+				"März",
+				"April",
+				"Mai",
+				"Juni",
+				"Juli",
+				"August",
+				"September",
+				"Oktober",
+				"November",
+				"Dezember"
+			],
+			"weekdays": [
+				"Sonntag",
+				"Montag",
+				"Dienstag",
+				"Mittwoch",
+				"Donnerstag",
+				"Freitag",
+				"Samstag"
+			]
+		},
+		"monthDay": {
+			"template": "{day}. {month}",
+			"months": [
+				"Jan.",
+				"Feb.",
+				"März",
+				"Apr.",
+				"Mai",
+				"Juni",
+				"Juli",
+				"Aug.",
+				"Sept.",
+				"Okt.",
+				"Nov.",
+				"Dez."
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{day2}.{month}.{year}",
+			"months": [
+				"01",
+				"02",
+				"03",
+				"04",
+				"05",
+				"06",
+				"07",
+				"08",
+				"09",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday}, {day}. {month} {year}",
+			"months": [
+				"Januar",
+				"Februar",
+				"März",
+				"April",
+				"Mai",
+				"Juni",
+				"Juli",
+				"August",
+				"September",
+				"Oktober",
+				"November",
+				"Dezember"
+			],
+			"weekdays": [
+				"Sonntag",
+				"Montag",
+				"Dienstag",
+				"Mittwoch",
+				"Donnerstag",
+				"Freitag",
+				"Samstag"
+			]
+		}
+	},
+	"fr": {
+		"monthYear": {
+			"template": "{month} {year}",
+			"months": [
+				"janvier",
+				"février",
+				"mars",
+				"avril",
+				"mai",
+				"juin",
+				"juillet",
+				"août",
+				"septembre",
+				"octobre",
+				"novembre",
+				"décembre"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"dimanche",
+				"lundi",
+				"mardi",
+				"mercredi",
+				"jeudi",
+				"vendredi",
+				"samedi"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"dim.",
+				"lun.",
+				"mar.",
+				"mer.",
+				"jeu.",
+				"ven.",
+				"sam."
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"D",
+				"L",
+				"M",
+				"M",
+				"J",
+				"V",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday} {day} {month}",
+			"months": [
+				"janv.",
+				"févr.",
+				"mars",
+				"avr.",
+				"mai",
+				"juin",
+				"juil.",
+				"août",
+				"sept.",
+				"oct.",
+				"nov.",
+				"déc."
+			],
+			"weekdays": [
+				"dim.",
+				"lun.",
+				"mar.",
+				"mer.",
+				"jeu.",
+				"ven.",
+				"sam."
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday} {day} {month}",
+			"months": [
+				"janvier",
+				"février",
+				"mars",
+				"avril",
+				"mai",
+				"juin",
+				"juillet",
+				"août",
+				"septembre",
+				"octobre",
+				"novembre",
+				"décembre"
+			],
+			"weekdays": [
+				"dimanche",
+				"lundi",
+				"mardi",
+				"mercredi",
+				"jeudi",
+				"vendredi",
+				"samedi"
+			]
+		},
+		"monthDay": {
+			"template": "{day} {month}",
+			"months": [
+				"janv.",
+				"févr.",
+				"mars",
+				"avr.",
+				"mai",
+				"juin",
+				"juil.",
+				"août",
+				"sept.",
+				"oct.",
+				"nov.",
+				"déc."
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{day} {month} {year}",
+			"months": [
+				"janv.",
+				"févr.",
+				"mars",
+				"avr.",
+				"mai",
+				"juin",
+				"juil.",
+				"août",
+				"sept.",
+				"oct.",
+				"nov.",
+				"déc."
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday} {day} {month} {year}",
+			"months": [
+				"janvier",
+				"février",
+				"mars",
+				"avril",
+				"mai",
+				"juin",
+				"juillet",
+				"août",
+				"septembre",
+				"octobre",
+				"novembre",
+				"décembre"
+			],
+			"weekdays": [
+				"dimanche",
+				"lundi",
+				"mardi",
+				"mercredi",
+				"jeudi",
+				"vendredi",
+				"samedi"
+			]
+		}
+	},
+	"ko": {
+		"monthYear": {
+			"template": "{year}년 {month}",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}년",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"일요일",
+				"월요일",
+				"화요일",
+				"수요일",
+				"목요일",
+				"금요일",
+				"토요일"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"일",
+				"월",
+				"화",
+				"수",
+				"목",
+				"금",
+				"토"
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"일",
+				"월",
+				"화",
+				"수",
+				"목",
+				"금",
+				"토"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{month} {day}일 ({weekday})",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": [
+				"일",
+				"월",
+				"화",
+				"수",
+				"목",
+				"금",
+				"토"
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{month} {day}일 {weekday}",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": [
+				"일요일",
+				"월요일",
+				"화요일",
+				"수요일",
+				"목요일",
+				"금요일",
+				"토요일"
+			]
+		},
+		"monthDay": {
+			"template": "{month} {day}일",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{year}. {month}. {day}.",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{year}년 {month} {day}일 {weekday}",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": [
+				"일요일",
+				"월요일",
+				"화요일",
+				"수요일",
+				"목요일",
+				"금요일",
+				"토요일"
+			]
+		}
+	},
+	"pt-BR": {
+		"monthYear": {
+			"template": "{month} de {year}",
+			"months": [
+				"janeiro",
+				"fevereiro",
+				"março",
+				"abril",
+				"maio",
+				"junho",
+				"julho",
+				"agosto",
+				"setembro",
+				"outubro",
+				"novembro",
+				"dezembro"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"domingo",
+				"segunda-feira",
+				"terça-feira",
+				"quarta-feira",
+				"quinta-feira",
+				"sexta-feira",
+				"sábado"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"dom.",
+				"seg.",
+				"ter.",
+				"qua.",
+				"qui.",
+				"sex.",
+				"sáb."
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"D",
+				"S",
+				"T",
+				"Q",
+				"Q",
+				"S",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday}, {day} de {month}",
+			"months": [
+				"jan.",
+				"fev.",
+				"mar.",
+				"abr.",
+				"mai.",
+				"jun.",
+				"jul.",
+				"ago.",
+				"set.",
+				"out.",
+				"nov.",
+				"dez."
+			],
+			"weekdays": [
+				"dom.",
+				"seg.",
+				"ter.",
+				"qua.",
+				"qui.",
+				"sex.",
+				"sáb."
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday}, {day} de {month}",
+			"months": [
+				"janeiro",
+				"fevereiro",
+				"março",
+				"abril",
+				"maio",
+				"junho",
+				"julho",
+				"agosto",
+				"setembro",
+				"outubro",
+				"novembro",
+				"dezembro"
+			],
+			"weekdays": [
+				"domingo",
+				"segunda-feira",
+				"terça-feira",
+				"quarta-feira",
+				"quinta-feira",
+				"sexta-feira",
+				"sábado"
+			]
+		},
+		"monthDay": {
+			"template": "{day} de {month}",
+			"months": [
+				"jan.",
+				"fev.",
+				"mar.",
+				"abr.",
+				"mai.",
+				"jun.",
+				"jul.",
+				"ago.",
+				"set.",
+				"out.",
+				"nov.",
+				"dez."
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{day} de {month} de {year}",
+			"months": [
+				"jan.",
+				"fev.",
+				"mar.",
+				"abr.",
+				"mai.",
+				"jun.",
+				"jul.",
+				"ago.",
+				"set.",
+				"out.",
+				"nov.",
+				"dez."
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday}, {day} de {month} de {year}",
+			"months": [
+				"janeiro",
+				"fevereiro",
+				"março",
+				"abril",
+				"maio",
+				"junho",
+				"julho",
+				"agosto",
+				"setembro",
+				"outubro",
+				"novembro",
+				"dezembro"
+			],
+			"weekdays": [
+				"domingo",
+				"segunda-feira",
+				"terça-feira",
+				"quarta-feira",
+				"quinta-feira",
+				"sexta-feira",
+				"sábado"
+			]
+		}
+	},
+	"pl": {
+		"monthYear": {
+			"template": "{month} {year}",
+			"months": [
+				"styczeń",
+				"luty",
+				"marzec",
+				"kwiecień",
+				"maj",
+				"czerwiec",
+				"lipiec",
+				"sierpień",
+				"wrzesień",
+				"październik",
+				"listopad",
+				"grudzień"
+			],
+			"weekdays": []
+		},
+		"year": {
+			"template": "{year}",
+			"months": [],
+			"weekdays": []
+		},
+		"weekday": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"niedziela",
+				"poniedziałek",
+				"wtorek",
+				"środa",
+				"czwartek",
+				"piątek",
+				"sobota"
+			]
+		},
+		"weekdayShort": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"niedz.",
+				"pon.",
+				"wt.",
+				"śr.",
+				"czw.",
+				"pt.",
+				"sob."
+			]
+		},
+		"weekdayNarrow": {
+			"template": "{weekday}",
+			"months": [],
+			"weekdays": [
+				"N",
+				"P",
+				"W",
+				"Ś",
+				"C",
+				"P",
+				"S"
+			]
+		},
+		"weekdayShortDay": {
+			"template": "{weekday}, {day} {month}",
+			"months": [
+				"sty",
+				"lut",
+				"mar",
+				"kwi",
+				"maj",
+				"cze",
+				"lip",
+				"sie",
+				"wrz",
+				"paź",
+				"lis",
+				"gru"
+			],
+			"weekdays": [
+				"niedz.",
+				"pon.",
+				"wt.",
+				"śr.",
+				"czw.",
+				"pt.",
+				"sob."
+			]
+		},
+		"weekdayLongDay": {
+			"template": "{weekday}, {day} {month}",
+			"months": [
+				"stycznia",
+				"lutego",
+				"marca",
+				"kwietnia",
+				"maja",
+				"czerwca",
+				"lipca",
+				"sierpnia",
+				"września",
+				"października",
+				"listopada",
+				"grudnia"
+			],
+			"weekdays": [
+				"niedziela",
+				"poniedziałek",
+				"wtorek",
+				"środa",
+				"czwartek",
+				"piątek",
+				"sobota"
+			]
+		},
+		"monthDay": {
+			"template": "{day} {month}",
+			"months": [
+				"sty",
+				"lut",
+				"mar",
+				"kwi",
+				"maj",
+				"cze",
+				"lip",
+				"sie",
+				"wrz",
+				"paź",
+				"lis",
+				"gru"
+			],
+			"weekdays": []
+		},
+		"medium": {
+			"template": "{day} {month} {year}",
+			"months": [
+				"sty",
+				"lut",
+				"mar",
+				"kwi",
+				"maj",
+				"cze",
+				"lip",
+				"sie",
+				"wrz",
+				"paź",
+				"lis",
+				"gru"
+			],
+			"weekdays": []
+		},
+		"full": {
+			"template": "{weekday}, {day} {month} {year}",
+			"months": [
+				"stycznia",
+				"lutego",
+				"marca",
+				"kwietnia",
+				"maja",
+				"czerwca",
+				"lipca",
+				"sierpnia",
+				"września",
+				"października",
+				"listopada",
+				"grudnia"
+			],
+			"weekdays": [
+				"niedziela",
+				"poniedziałek",
+				"wtorek",
+				"środa",
+				"czwartek",
+				"piątek",
+				"sobota"
+			]
+		}
+	}
+}

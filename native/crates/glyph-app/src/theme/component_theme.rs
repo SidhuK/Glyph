@@ -46,7 +46,7 @@ fn colors(theme: &Theme, mut colors: ThemeColor) -> ThemeColor {
     colors.background = glyph.bg_primary;
     colors.foreground = glyph.text_primary;
     colors.muted = glyph.bg_secondary;
-    colors.muted_foreground = glyph.text_tertiary;
+    colors.muted_foreground = glyph.text_placeholder;
     colors.border = glyph.border_default;
     colors.input = glyph.border_default;
     colors.ring = glyph.border_focus;

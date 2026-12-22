@@ -1,9 +1,10 @@
-use gpui::Hsla;
+use gpui::{Hsla, SharedString};
 
 use super::{
     Theme,
     color::{fade, hex, mix},
 };
+use crate::i18n::translate;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TextColor {
@@ -44,6 +45,10 @@ impl TextColor {
 
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|color| color.id() == id)
+    }
+
+    pub fn label(self) -> SharedString {
+        translate(&format!("editor:colors.{}", self.id()), None, &[])
     }
 
     pub fn resolve(self, theme: &Theme) -> Hsla {

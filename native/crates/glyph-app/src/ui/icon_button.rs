@@ -1,0 +1,135 @@
+use std::rc::Rc;
+
+use gpui::{
+    App, ClickEvent, ElementId, Hsla, IntoElement, MouseButton, Pixels, RenderOnce, Window, div,
+    prelude::*, px,
+};
+use gpui_base::Selectable;
+
+use super::{FocusRing as _, Glyph, Hint, Hinted as _, button::ClickHandler};
+use crate::theme::ActiveTheme as _;
+
+const DISABLED_OPACITY: f32 = 0.45;
+
+#[derive(IntoElement)]
+pub struct IconButton {
+    id: ElementId,
+    glyph: Glyph,
+    size: Pixels,
+    icon_size: Option<Pixels>,
+    color: Option<Hsla>,
+    round: bool,
+    disabled: bool,
+    selected: bool,
+    hint: Option<Hint>,
+    on_click: Option<ClickHandler>,
+}
+
+impl IconButton {
+    pub fn new(id: impl Into<ElementId>, glyph: impl Into<Glyph>) -> Self {
+        Self {
+            id: id.into(),
+            glyph: glyph.into(),
+            size: px(28.),
+            icon_size: None,
+            color: None,
+            round: false,
+            disabled: false,
+            selected: false,
+            hint: None,
+            on_click: None,
+        }
+    }
+
+    pub fn size(mut self, size: Pixels) -> Self {
+        self.size = size;
+        self
+    }
+
+    pub fn icon_size(mut self, size: Pixels) -> Self {
+        self.icon_size = Some(size);
+        self
+    }
+
+    pub fn color(mut self, color: Hsla) -> Self {
+        self.color = Some(color);
+        self
+    }
+
+    pub fn round(mut self) -> Self {
+        self.round = true;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn hint(mut self, hint: impl Into<Hint>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    pub fn on_click(
+        mut self,
+        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_click = Some(Rc::new(handler));
+        self
+    }
+}
+
+impl Selectable for IconButton {
+    fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    fn is_selected(&self) -> bool {
+        self.selected
+    }
+}
+
+impl RenderOnce for IconButton {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = cx.theme();
+        let colors = theme.colors;
+        let radius = if self.round { self.size } else { theme.radius.md };
+        div()
+            .id(self.id)
+            .flex()
+            .flex_none()
+            .size(self.size)
+            .items_center()
+            .justify_center()
+            .rounded(radius)
+            .text_color(self.color.unwrap_or(colors.text_secondary))
+            .when(self.selected, |button| {
+                button.bg(colors.bg_active).text_color(colors.text_primary)
+            })
+            .child(self.glyph.size(self.icon_size.unwrap_or(theme.scale.icon.md)))
+            .map(|button| {
+                if self.disabled {
+                    return button.opacity(DISABLED_OPACITY);
+                }
+                button
+                    .tab_index(0)
+                    .focus_ring(cx)
+                    .when(!self.selected, |button| {
+                        button.hover(move |style| {
+                            style.bg(colors.bg_hover).text_color(colors.text_primary)
+                        })
+                    })
+                    .active(move |style| style.bg(colors.bg_active))
+                    .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                        window.prevent_default();
+                        cx.stop_propagation();
+                    })
+                    .when_some(self.on_click, |button, handler| {
+                        button.on_click(move |event, window, cx| handler(event, window, cx))
+                    })
+            })
+            .when_some(self.hint, |button, hint| button.hinted(hint))
+    }
+}
