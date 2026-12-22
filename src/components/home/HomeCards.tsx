@@ -11,7 +11,6 @@ import type { EditorTextColor } from "../editor/textColors";
 import { NoteCard } from "./NoteCard";
 import { type Spot, layoutCards, measurePreview } from "./homeLayout";
 import { colorOf, topFolderOf } from "./homeModel";
-import { previewFrom } from "./homePreview";
 import type { HomeCardList } from "./useHomeCards";
 import type { HomeDates } from "./useHomeDates";
 
@@ -22,7 +21,6 @@ const LOAD_AHEAD = 24;
 
 interface HomeCardsProps {
 	list: HomeCardList;
-	search: string;
 	place: string | null;
 	dates: HomeDates;
 	width: number;
@@ -35,7 +33,6 @@ interface HomeCardsProps {
 
 export function HomeCards({
 	list,
-	search,
 	place,
 	dates,
 	width,
@@ -54,11 +51,7 @@ export function HomeCards({
 		[cards],
 	);
 	const tasks = useTaskSummariesForPaths(taskPaths, true);
-	const previews = useMemo(
-		() => cards.map((note) => previewFrom(note.preview, search)),
-		[cards, search],
-	);
-	const lineLengths = useMemo(() => previews.map(measurePreview), [previews]);
+	const lineLengths = useMemo(() => cards.map((note) => measurePreview(note.preview)), [cards]);
 	const { spots, cardWidth, height } = useMemo(
 		() => layoutCards(lineLengths, width),
 		[lineLengths, width],
@@ -103,7 +96,7 @@ export function HomeCards({
 							note={note}
 							title={dates.titleOf(path)}
 							age={dates.ageOf(note)}
-							preview={previews[index]}
+							preview={note.preview}
 							index={index}
 							spot={spot}
 							width={cardWidth}

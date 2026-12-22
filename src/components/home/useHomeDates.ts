@@ -20,7 +20,6 @@ export function useHomeDates(now: Date, today: Date) {
 	const labels = useMemo(
 		() => ({
 			weekday: dateFormatter(i18n.language, { weekday: "long" }),
-			longDay: dateFormatter(i18n.language, { month: "long", day: "numeric" }),
 			shortDay: dateFormatter(i18n.language, { month: "short", day: "numeric" }),
 			dailyNote: dateFormatter(i18n.language, { weekday: "long", month: "short", day: "numeric" }),
 			fullDate:
@@ -55,7 +54,7 @@ export function useHomeDates(now: Date, today: Date) {
 		if (daysAgo < 7) return labels.weekday(date);
 		return isSameYear(date, now) ? labels.shortDay(date) : labels.fullDate(date);
 	};
-	return { weekday: labels.weekday(today), longDay: labels.longDay(today), titleOf, ageOf };
+	return { titleOf, ageOf };
 }
 
 export type HomeDates = ReturnType<typeof useHomeDates>;

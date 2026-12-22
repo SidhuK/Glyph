@@ -7,7 +7,7 @@ export const HOME_SORT = "modified-desc" as const;
 export const NO_PINS: string[] = [];
 
 export function wholeSpaceActivityOptions(templateFolder: string | null) {
-	return noteActivityQueryOptions({ tag: null, person: null, query: "", templateFolder });
+	return noteActivityQueryOptions({ tag: null, person: null, templateFolder });
 }
 
 export function prefetchNotesHome(templateFolder: string | null) {

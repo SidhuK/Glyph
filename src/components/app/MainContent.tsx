@@ -125,8 +125,6 @@ interface MainContentProps {
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenFolioFileInNewTab: (relPath: string) => Promise<void>;
 	onOpenCommandPalette: () => void;
-	onOpenDailyNote: () => void;
-	onNewNote: () => void;
 	renamingNotePath: string | null;
 	onRenamingNotePathChange: (path: string | null) => void;
 	panes: Record<string, WorkspaceEditorPane>;
@@ -171,8 +169,6 @@ export const MainContent = memo(function MainContent({
 	onOpenFileInNewTab,
 	onOpenFolioFileInNewTab,
 	onOpenCommandPalette,
-	onOpenDailyNote,
-	onNewNote,
 	renamingNotePath,
 	onRenamingNotePathChange,
 	panes,
@@ -317,8 +313,6 @@ export const MainContent = memo(function MainContent({
 					onOpenFile={onOpenFile}
 					onBrowseFile={onBrowseFile}
 					onOpenFileInNewTab={onOpenFileInNewTab}
-					onOpenDailyNote={onOpenDailyNote}
-					onNewNote={onNewNote}
 					onStartRenamePath={onStartRenamePath}
 					onNavigateBreadcrumbPath={onNavigateBreadcrumbPath}
 					onLoadBreadcrumbDir={onLoadBreadcrumbDir}
@@ -348,8 +342,6 @@ export const MainContent = memo(function MainContent({
 			onBrowseFile,
 			onOpenFileInNewTab,
 			onOpenCommandPalette,
-			onOpenDailyNote,
-			onNewNote,
 			onGoBackInPane,
 			onGoForwardInPane,
 			onStartRenamePath,

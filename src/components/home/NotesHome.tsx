@@ -1,45 +1,37 @@
 import { startOfDay } from "date-fns";
 import { MotionConfig } from "motion/react";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useFileTreeContext, useUILayoutContext } from "../../contexts";
 import { useMinuteClock } from "../../hooks/useMinuteClock";
 import { basename, parentDir } from "../../utils/path";
 import { folioScopeName } from "../folio/folioScopeName";
-import { HomeHeader } from "./HomeHeader";
 import { HomeSurface } from "./HomeSurface";
 import { colorOf } from "./homeModel";
 import { useHomeDates } from "./useHomeDates";
 import { useHomeNotes } from "./useHomeNotes";
-import { useSearchShortcut } from "./useSearchShortcut";
 import { YearTray } from "./year/YearTray";
 import type { DaySpan } from "./year/daySpan";
 
 interface NotesHomeProps {
-	focused: boolean;
 	onOpenFile: (path: string) => Promise<void>;
-	onOpenDailyNote: () => void;
-	onNewNote: () => void;
 }
 
 function scrollPaneToTop(marker: HTMLElement | null) {
 	marker?.closest(".homePane")?.scrollTo({ top: 0 });
 }
 
-export function NotesHome({ focused, onOpenFile, onOpenDailyNote, onNewNote }: NotesHomeProps) {
+export function NotesHome({ onOpenFile }: NotesHomeProps) {
 	const { itemAppearance, setActiveDirPath } = useFileTreeContext();
 	const { folioScope, setFolioScope } = useUILayoutContext();
-	const [query, setQuery] = useState("");
 	const [span, setSpan] = useState<DaySpan | null>(null);
 	const [yearOpen, setYearOpen] = useState(false);
 	const [glance, setGlance] = useState<string | null>(null);
 	const [pane, setPane] = useState<HTMLElement | null>(null);
-	const { frame, searchInput } = useSearchShortcut(focused);
-	const search = useDeferredValue(query.trim());
 	const nowMs = useMinuteClock();
 	const todayMs = startOfDay(nowMs).getTime();
 	const today = useMemo(() => new Date(todayMs), [todayMs]);
 	const dates = useHomeDates(new Date(nowMs), today);
-	const home = useHomeNotes(search, span, glance);
+	const home = useHomeNotes(span, glance);
 	const { place } = home.view;
 	const { focus, trayDays } = home.activity;
 	const scopeName = folioScopeName(folioScope);
@@ -60,7 +52,6 @@ export function NotesHome({ focused, onOpenFile, onOpenDailyNote, onNewNote }: N
 	return (
 		<MotionConfig reducedMotion="user">
 			<div
-				ref={frame}
 				className="homeFrame"
 				tabIndex={-1}
 				data-year={yearOpen ? "open" : undefined}
@@ -79,26 +70,12 @@ export function NotesHome({ focused, onOpenFile, onOpenDailyNote, onNewNote }: N
 						}
 					}}
 				>
-					<span key={`${viewKey}${search}`} ref={scrollPaneToTop} hidden />
+					<span key={viewKey} ref={scrollPaneToTop} hidden />
 					<div className="homeColumn">
-						<HomeHeader
-							dates={dates}
-							query={query}
-							scopeName={scopeName}
-							searchInput={searchInput}
-							onQuery={setQuery}
-							onSubmit={() => {
-								const [first] = home.cards.cards;
-								if (search && first) openNote(first.note_path);
-							}}
-							onOpenDailyNote={onOpenDailyNote}
-							onNewNote={onNewNote}
-						/>
 						<HomeSurface
 							home={home}
 							dates={dates}
 							today={today}
-							search={search}
 							scopeName={scopeName}
 							span={span}
 							flying={flight.flying}

@@ -1018,13 +1018,7 @@
 		"noPreviewYet": "プレビューはまだありません"
 	},
 	"home": {
-		"search": "ノートを検索",
-		"searchIn": "{{name}} を検索",
-		"todaysNote": "今日のノート",
-		"newNote": "新規ノート",
 		"recent": "最近のノート",
-		"found": "見つかったノート",
-		"noMatches": "「{{query}}」に一致するノートはありません",
 		"close": "閉じる",
 		"noteCount_other": "{{count}} 件のノート",
 		"noteCountIn_other": "{{name}} に {{count}} 件のノート",

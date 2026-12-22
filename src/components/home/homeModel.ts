@@ -59,20 +59,15 @@ export function topFolderOf(path: string): string | null {
 	return slash < 0 ? null : path.slice(0, slash);
 }
 
+export function foldersAbove(place: string): string[] {
+	const parent = parentDir(place);
+	return parent ? [...foldersAbove(parent), parent] : [];
+}
+
 export function hiddenTemplates(place: string | null, templateFolder: string | null) {
 	return place !== null && isInTemplatesFolder(`${place}/_`, templateFolder)
 		? null
 		: templateFolder;
-}
-
-export function matchesSearch(note: FolioItem, search: string): boolean {
-	return (
-		!search ||
-		[note.title, note.note_path, note.preview, ...note.tags]
-			.join("\n")
-			.toLowerCase()
-			.includes(search.toLowerCase())
-	);
 }
 
 export function matchesView(note: FolioItem, { place, tag, person }: HomeView): boolean {

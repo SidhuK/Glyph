@@ -1390,8 +1390,6 @@ export function AppShell() {
 				onOpenFileInNewTab={openWorkspaceFileInNewTab}
 				onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
 				onOpenCommandPalette={openCommandPalette}
-				onOpenDailyNote={requestOpenDailyNote}
-				onNewNote={handleNewNoteFromMenu}
 				renamingNotePath={renamingNotePath}
 				onRenamingNotePathChange={setRenamingNotePath}
 				panes={panes}

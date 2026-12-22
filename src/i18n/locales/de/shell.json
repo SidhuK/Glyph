@@ -1006,13 +1006,7 @@
 		"noPreviewYet": "Noch keine Vorschau"
 	},
 	"home": {
-		"search": "Notizen durchsuchen",
-		"searchIn": "{{name}} durchsuchen",
-		"todaysNote": "Heutige Notiz",
-		"newNote": "Neue Notiz",
 		"recent": "Zuletzt",
-		"found": "Gefunden",
-		"noMatches": "Keine Notizen passen zu „{{query}}“",
 		"close": "Schließen",
 		"noteCount_one": "{{count}} Notiz",
 		"noteCount_other": "{{count}} Notizen",

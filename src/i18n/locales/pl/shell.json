@@ -1074,13 +1074,7 @@
 		"noPreviewYet": "Brak podglądu"
 	},
 	"home": {
-		"search": "Szukaj notatek",
-		"searchIn": "Szukaj w {{name}}",
-		"todaysNote": "Dzisiejsza notatka",
-		"newNote": "Nowa notatka",
 		"recent": "Ostatnie",
-		"found": "Znalezione",
-		"noMatches": "Brak notatek pasujących do „{{query}}”",
 		"close": "Zamknij",
 		"noteCount_one": "{{count}} notatka",
 		"noteCount_few": "{{count}} notatki",

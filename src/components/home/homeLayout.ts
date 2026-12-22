@@ -14,7 +14,7 @@ export const FOLDER = { width: 118, height: 87, peek: 34, label: 50 };
 export const HEADING_HEIGHT = 46;
 export const MAX_LINES = 8;
 const LEAST_COLUMNS = 5;
-const CROWD = { from: 11, columns: 9, room: 860 };
+const WIDE_SHELF = { columns: 10, room: 860 };
 const FOLDER_GAP = { least: 18, most: 34, row: 20 };
 const CARD = { gap: 16, least: 206, most: 5 };
 const CARD_CHROME = 80;
@@ -25,8 +25,9 @@ const WIDE_LETTERS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff0
 
 export function layoutShelf(count: number, width: number) {
 	const fit = Math.floor((width + FOLDER_GAP.least) / (FOLDER.width + FOLDER_GAP.least));
-	const least = count >= CROWD.from && width >= CROWD.room ? CROWD.columns : LEAST_COLUMNS;
-	const columns = Math.max(1, Math.min(count, Math.max(least, fit)));
+	const least = width >= WIDE_SHELF.room ? WIDE_SHELF.columns : LEAST_COLUMNS;
+	const rows = Math.max(1, Math.ceil(count / Math.max(least, fit)));
+	const columns = Math.max(1, Math.ceil(count / rows));
 	const room = (width - FOLDER_GAP.least * (columns - 1)) / columns;
 	const scale = Math.min(1, room / FOLDER.width);
 	const folderWidth = FOLDER.width * scale;
@@ -37,19 +38,19 @@ export function layoutShelf(count: number, width: number) {
 		x: (index % columns) * (folderWidth + gap),
 		y: Math.floor(index / columns) * rowHeight,
 	}));
-	return { spots, scale, height: count ? Math.ceil(count / columns) * rowHeight : 0 };
+	return { spots, scale, height: count ? rows * rowHeight : 0 };
 }
 
 export type ShelfLayout = ReturnType<typeof layoutShelf>;
 
-export function folderMouth(shelf: ShelfLayout, index: number): Spot {
+export function folderMouth(shelf: ShelfLayout, headingHeight: number, index: number): Spot {
 	const spot = shelf.spots[index];
 	return {
 		x: spot.x + (FOLDER.width / 2) * shelf.scale,
 		y:
 			spot.y -
 			shelf.height -
-			HEADING_HEIGHT +
+			headingHeight +
 			(FOLDER.peek + FOLDER.height / 2) * shelf.scale,
 	};
 }

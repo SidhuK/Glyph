@@ -1019,13 +1019,7 @@
 		"noPreviewYet": "Ainda sem prévia"
 	},
 	"home": {
-		"search": "Pesquisar notas",
-		"searchIn": "Pesquisar em {{name}}",
-		"todaysNote": "Nota de hoje",
-		"newNote": "Nova nota",
 		"recent": "Recentes",
-		"found": "Encontradas",
-		"noMatches": "Nenhuma nota corresponde a “{{query}}”",
 		"close": "Fechar",
 		"noteCount_one": "{{count}} nota",
 		"noteCount_other": "{{count}} notas",

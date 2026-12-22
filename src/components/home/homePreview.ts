@@ -6,7 +6,6 @@ export type HomeLine =
 
 const TASK_LINE = /^\s*[-*+]\s+\[([ xX])\]\s+/;
 const PAPER_MARKS = /^[#>\-*\s]+|\[[ xX]\]\s/gm;
-const LEAD = 24;
 
 export function homePreviewLines(preview: string, limit: number): HomeLine[] {
 	const lines: HomeLine[] = [];
@@ -27,16 +26,4 @@ export function homePreviewLines(preview: string, limit: number): HomeLine[] {
 
 export function paperText(preview: string): string {
 	return preview.replace(PAPER_MARKS, "");
-}
-
-export function previewFrom(preview: string, query: string): string {
-	if (!query) return preview;
-	const wanted = query.toLowerCase();
-	const lines = preview.split("\n");
-	const at = lines.findIndex((line) => line.toLowerCase().includes(wanted));
-	if (at < 0) return preview;
-	const [line, ...rest] = lines.slice(at);
-	const before = line.toLowerCase().indexOf(wanted);
-	const start = before > LEAD ? line.lastIndexOf(" ", before - LEAD / 2) + 1 : 0;
-	return [start ? `…${line.slice(start)}` : line, ...rest].join("\n");
 }

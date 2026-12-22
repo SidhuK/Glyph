@@ -979,13 +979,7 @@
 		"noPreviewYet": "No preview yet"
 	},
 	"home": {
-		"search": "Search notes",
-		"searchIn": "Search {{name}}",
-		"todaysNote": "Today’s note",
-		"newNote": "New note",
 		"recent": "Recent",
-		"found": "Found",
-		"noMatches": "No notes match “{{query}}”",
 		"close": "Close",
 		"noteCount_one": "{{count}} note",
 		"noteCount_other": "{{count}} notes",

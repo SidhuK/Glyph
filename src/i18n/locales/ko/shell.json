@@ -1018,13 +1018,7 @@
 		"noPreviewYet": "아직 미리보기가 없습니다"
 	},
 	"home": {
-		"search": "노트 검색",
-		"searchIn": "{{name}}에서 검색",
-		"todaysNote": "오늘의 노트",
-		"newNote": "새 노트",
 		"recent": "최근 노트",
-		"found": "찾은 노트",
-		"noMatches": "“{{query}}”와 일치하는 노트가 없습니다",
 		"close": "닫기",
 		"noteCount_other": "노트 {{count}}개",
 		"noteCountIn_other": "{{name}}의 노트 {{count}}개",

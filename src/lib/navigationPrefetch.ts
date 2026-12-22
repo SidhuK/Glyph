@@ -47,7 +47,6 @@ const compareAllDocsItems = (left: AllDocsItem, right: AllDocsItem) =>
 export interface NoteActivityScope {
 	tag: string | null;
 	person: string | null;
-	query: string;
 	templateFolder: string | null;
 }
 
@@ -288,7 +287,6 @@ export function noteActivityQueryOptions(scope: NoteActivityScope) {
 			invoke("all_docs_activity", {
 				tag: scope.tag,
 				person: scope.person,
-				query: scope.query,
 				excluded_folder_prefix: scope.templateFolder,
 			}),
 		staleTime: NAVIGATION_STALE_TIME_MS,

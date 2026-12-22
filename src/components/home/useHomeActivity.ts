@@ -12,7 +12,6 @@ import {
 	countByTopFolder,
 	hiddenTemplates,
 	isInside,
-	matchesSearch,
 	newestFirst,
 	withDates,
 } from "./homeModel";
@@ -24,13 +23,12 @@ const NO_FILES: FolioItem[] = [];
 
 interface HomeActivityRequest {
 	view: HomeView;
-	search: string;
 	span: DaySpan | null;
 	glance: string | null;
 	files: FolioItem[];
 }
 
-export function useHomeActivity({ view, search, span, glance, files }: HomeActivityRequest) {
+export function useHomeActivity({ view, span, glance, files }: HomeActivityRequest) {
 	const { itemAppearance } = useFileTreeContext();
 	const { dailyNotesFolder, templateFolder } = useUILayoutContext();
 	const { place, tag, person } = view;
@@ -39,7 +37,6 @@ export function useHomeActivity({ view, search, span, glance, files }: HomeActiv
 		...noteActivityQueryOptions({
 			tag,
 			person,
-			query: search,
 			templateFolder: hiddenTemplates(place, templateFolder),
 		}),
 		placeholderData: keepPreviousData,
@@ -51,13 +48,7 @@ export function useHomeActivity({ view, search, span, glance, files }: HomeActiv
 		() => buildFolders(newestFirst<DatedPath>(allNotes, files), itemAppearance),
 		[allNotes, files, itemAppearance],
 	);
-	const foundFiles = useMemo(
-		() =>
-			tag !== null || person !== null
-				? NO_FILES
-				: files.filter((file) => matchesSearch(file, search)),
-		[files, person, search, tag],
-	);
+	const foundFiles = tag !== null || person !== null ? NO_FILES : files;
 	const foundItems = useMemo(
 		() => newestFirst<ActivityNote>(foundNotes, withDates(foundFiles)),
 		[foundFiles, foundNotes],

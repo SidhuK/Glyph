@@ -514,11 +514,10 @@ pub async fn all_docs_activity(
     state: State<'_, SpaceState>,
     tag: Option<String>,
     person: Option<String>,
-    query: Option<String>,
     excluded_folder_prefix: Option<String>,
 ) -> Result<Vec<NoteActivityItem>, String> {
     let root = state.root_for_window(&window)?;
-    let scope = NoteScope::new(None, None, excluded_folder_prefix, tag, person).matching(query);
+    let scope = NoteScope::new(None, None, excluded_folder_prefix, tag, person);
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<NoteActivityItem>, String> {
         let conn = open_db(&root)?;
         let mut filters = Vec::new();

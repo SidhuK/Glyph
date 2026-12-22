@@ -6,7 +6,6 @@ import {
 	type HomeView,
 	hiddenTemplates,
 	isInside,
-	matchesSearch,
 	matchesView,
 	newestFirst,
 	noteTime,
@@ -15,7 +14,6 @@ import { HOME_SORT, NO_PINS } from "./homeQueries";
 
 interface HomeCardsRequest {
 	view: HomeView;
-	search: string;
 	spanPaths: string[] | null;
 	recent: FolioItem[];
 	recentHasMore: boolean;
@@ -24,7 +22,6 @@ interface HomeCardsRequest {
 
 export function useHomeCards({
 	view,
-	search,
 	spanPaths,
 	recent,
 	recentHasMore,
@@ -32,7 +29,7 @@ export function useHomeCards({
 }: HomeCardsRequest) {
 	const { folioScope, templateFolder } = useUILayoutContext();
 	const { notes, hasNextPage, isFetchingNextPage, isLoading, fetchNextPage, error } =
-		useFolioNotes(folioScope, HOME_SORT, search, NO_PINS, templateFolder, {
+		useFolioNotes(folioScope, HOME_SORT, "", NO_PINS, templateFolder, {
 			paths: spanPaths,
 			includeFiles: false,
 		});
@@ -43,7 +40,6 @@ export function useHomeCards({
 			recent.filter(
 				(note) =>
 					matchesView(note, view) &&
-					matchesSearch(note, search) &&
 					(!inSpan || inSpan.has(note.note_path)),
 			);
 		const shown = (isLoading ? alreadyLoaded() : notes).filter(
@@ -66,7 +62,6 @@ export function useHomeCards({
 		notes,
 		recent,
 		recentHasMore,
-		search,
 		spanPaths,
 		templateFolder,
 		view,

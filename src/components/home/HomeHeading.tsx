@@ -1,9 +1,13 @@
+import type { RefCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { basename } from "../../utils/path";
 import { MiniFolder } from "./MiniFolder";
 import { HEADING_HEIGHT } from "./homeLayout";
 import type { HomeFolder } from "./homeModel";
 
 interface HomeHeadingProps {
+	sizeRef: RefCallback<HTMLElement>;
+	above: string[];
 	title: string;
 	countLabel: string | null;
 	innerFolders: HomeFolder[];
@@ -12,6 +16,8 @@ interface HomeHeadingProps {
 }
 
 export function HomeHeading({
+	sizeRef,
+	above,
 	title,
 	countLabel,
 	innerFolders,
@@ -20,7 +26,12 @@ export function HomeHeading({
 }: HomeHeadingProps) {
 	const { t } = useTranslation("shell");
 	return (
-		<div className="homeHeading" style={{ height: HEADING_HEIGHT }}>
+		<div ref={sizeRef} className="homeHeading" style={{ minHeight: HEADING_HEIGHT }}>
+			{above.map((path) => (
+				<button key={path} type="button" className="homeAbove" onClick={() => onPlace(path)}>
+					{basename(path)}
+				</button>
+			))}
 			<h2>{title}</h2>
 			{countLabel ? <span className="homeHeadingCount">{countLabel}</span> : null}
 			<span className="homeInnerFolders">

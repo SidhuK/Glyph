@@ -1305,7 +1305,6 @@ interface TauriCommands {
 		{
 			tag?: string | null;
 			person?: string | null;
-			query?: string | null;
 			excluded_folder_prefix?: string | null;
 		},
 		NoteActivityItem[]

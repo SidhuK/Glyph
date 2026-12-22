@@ -5,8 +5,9 @@ import { invalidateAllDocsPrefetch } from "../../lib/navigationPrefetch";
 import { HomeCards } from "./HomeCards";
 import { HomeHeading } from "./HomeHeading";
 import { HomeShelf } from "./HomeShelf";
-import { HEADING_HEIGHT, folderMouth, layoutShelf } from "./homeLayout";
-import { useElementSize } from "./useElementSize";
+import { folderMouth, layoutShelf } from "./homeLayout";
+import { foldersAbove } from "./homeModel";
+import { useElementHeight, useElementSize } from "./useElementSize";
 import type { HomeDates } from "./useHomeDates";
 import type { HomeNotes } from "./useHomeNotes";
 import { type DaySpan, spanLabel } from "./year/daySpan";
@@ -15,7 +16,6 @@ interface HomeSurfaceProps {
 	home: HomeNotes;
 	dates: HomeDates;
 	today: Date;
-	search: string;
 	scopeName: string | null;
 	span: DaySpan | null;
 	flying: boolean;
@@ -30,7 +30,6 @@ export function HomeSurface({
 	home,
 	dates,
 	today,
-	search,
 	scopeName,
 	span,
 	flying,
@@ -42,32 +41,32 @@ export function HomeSurface({
 }: HomeSurfaceProps) {
 	const { t, i18n } = useTranslation("shell");
 	const { ref, width, top } = useElementSize(0);
+	const heading = useElementHeight();
 	const { view, activity, cards, isLoading, error } = home;
 	const { folders, count } = activity;
 	const shelf = useMemo(() => layoutShelf(folders.length, width), [folders.length, width]);
-	const mouths = useMemo(
-		() => new Map(folders.map(({ path }, index) => [path, folderMouth(shelf, index)] as const)),
-		[folders, shelf],
-	);
 	const headingTitle = () => {
 		if (span) return spanLabel(span, today, i18n.language);
-		if (search) {
-			return count || cards.cards.length
-				? t("home.found")
-				: t("home.noMatches", { query: search });
-		}
 		return scopeName ?? (folders.length ? t("home.recent") : null);
 	};
 	const countLabel = () => {
-		if (!span && !search && !scopeName) return null;
+		if (!span && !scopeName) return null;
 		return span && scopeName
 			? t("home.noteCountIn", { count, name: scopeName })
 			: t("home.noteCount", { count });
 	};
 	const close = () => (span ? onSpan(null) : onPlace(null));
 	const title = headingTitle();
+	const headingHeight = title ? heading.height : 0;
+	const mouths = useMemo(
+		() =>
+			new Map(
+				folders.map(({ path }, index) => [path, folderMouth(shelf, headingHeight, index)] as const),
+			),
+		[folders, headingHeight, shelf],
+	);
 	const isSettled = !error && !cards.isLoading;
-	const isEmpty = isSettled && !search && !span && count === 0 && cards.cards.length === 0;
+	const isEmpty = isSettled && !span && count === 0 && cards.cards.length === 0;
 	const isReady = width > 0 && !isLoading;
 	return (
 		<div ref={ref} className="homeSurface" aria-busy={isLoading}>
@@ -85,6 +84,8 @@ export function HomeSurface({
 					/>
 					{title ? (
 						<HomeHeading
+							sizeRef={heading.ref}
+							above={view.place && !span ? foldersAbove(view.place) : []}
 							title={title}
 							countLabel={countLabel()}
 							innerFolders={activity.innerFolders}
@@ -94,14 +95,13 @@ export function HomeSurface({
 					) : null}
 					<HomeCards
 						list={cards}
-						search={search}
 						place={view.place}
 						dates={dates}
 						width={width}
 						mouths={mouths}
 						flying={flying}
 						pane={pane}
-						scrollMargin={top + shelf.height + (title ? HEADING_HEIGHT : 0)}
+						scrollMargin={top + shelf.height + headingHeight}
 						onOpenNote={onOpenNote}
 					/>
 					{isEmpty ? <p className="homeNotice">{t("home.empty")}</p> : null}

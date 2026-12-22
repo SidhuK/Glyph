@@ -1034,13 +1034,7 @@
 		"noPreviewYet": "Aún no hay vista previa"
 	},
 	"home": {
-		"search": "Buscar notas",
-		"searchIn": "Buscar en {{name}}",
-		"todaysNote": "Nota de hoy",
-		"newNote": "Nueva nota",
 		"recent": "Recientes",
-		"found": "Encontradas",
-		"noMatches": "Ninguna nota coincide con «{{query}}»",
 		"close": "Cerrar",
 		"noteCount_one": "{{count}} nota",
 		"noteCount_other": "{{count}} notas",

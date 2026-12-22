@@ -89,8 +89,6 @@ interface EditorPaneCanvasProps {
 	onOpenFile: (relPath: string) => Promise<void>;
 	onBrowseFile: (relPath: string) => Promise<void>;
 	onOpenFileInNewTab: (relPath: string) => Promise<void>;
-	onOpenDailyNote: () => void;
-	onNewNote: () => void;
 	onStartRenamePath: (path: string) => void;
 	onNavigateBreadcrumbPath: (dirPath: string) => void;
 	onLoadBreadcrumbDir: (dirPath: string) => Promise<void>;
@@ -117,8 +115,6 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	onOpenFile,
 	onBrowseFile,
 	onOpenFileInNewTab,
-	onOpenDailyNote,
-	onNewNote,
 	onStartRenamePath,
 	onNavigateBreadcrumbPath,
 	onLoadBreadcrumbDir,
@@ -158,13 +154,7 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	const showsNotesHome = isNotesHome(viewerPath, folioMode);
 	const content = showsNotesHome ? (
 		<Suspense fallback={<CanvasPaneAwait variant="home" />}>
-			<NotesHome
-				key={spacePath}
-				focused={focused}
-				onOpenFile={onBrowseFile}
-				onOpenDailyNote={onOpenDailyNote}
-				onNewNote={onNewNote}
-			/>
+			<NotesHome key={spacePath} onOpenFile={onBrowseFile} />
 		</Suspense>
 	) : viewerPath ? (
 		<EditorPaneContent
