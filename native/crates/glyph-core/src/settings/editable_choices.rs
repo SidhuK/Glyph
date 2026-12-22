@@ -144,12 +144,8 @@ pub(super) fn width_modes(_: &AppSettings) -> Vec<SettingChoice> {
     EditorWidthMode::ALL
         .iter()
         .map(|mode| {
-            let label = match mode {
-                EditorWidthMode::Compact => "Compact",
-                EditorWidthMode::Comfortable => "Comfortable",
-                EditorWidthMode::Wide => "Wide",
-            };
-            SettingChoice::text(mode.as_str(), label)
+            let key = format!("settings.general:editorPresentation.editorWidth.options.{mode}");
+            SettingChoice::key(mode.as_str(), key)
         })
         .collect()
 }

@@ -448,5 +448,53 @@
 			"saveFailed": "Couldn't save the shortcut.",
 			"conflict": "{{shortcut}} is already used by {{action}}."
 		}
+	},
+	"space": {
+		"folderOutside": "Selected folder must be inside the current space.",
+		"dailyNotes": {
+			"sectionTitle": "Daily notes",
+			"folder": "Folder",
+			"description": "Glyph stores dated notes relative to the active space.",
+			"clear": "Clear daily notes folder"
+		},
+		"attachments": {
+			"sectionTitle": "Attachments",
+			"location": "Location",
+			"description": "Where to save images and files you paste into notes.",
+			"resetFolder": "Reset attachments folder",
+			"resetSubfolder": "Reset attachment subfolder",
+			"options": {
+				"space-root": "At the top of your space",
+				"specific-folder": "One folder for all attachments",
+				"note-folder": "Next to each note",
+				"note-subfolder": "In a subfolder with the note"
+			},
+			"help": {
+				"space-root": "Saved at the top level of your space.",
+				"specific-folder": "All attachments go in one folder.",
+				"note-folder": "Saved next to the note they are attached to.",
+				"note-subfolder": "Attachments go in this subfolder inside the note's folder."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Quick notes",
+			"folder": "Folder",
+			"description": "New quick notes are added to today's note in this folder.",
+			"reset": "Reset quick notes folder"
+		},
+		"searchIndex": {
+			"sectionTitle": "Search index",
+			"status": "Status",
+			"description": "Use this when search results look outdated after large note or file changes.",
+			"ready": "Index is ready.",
+			"noSpace": "No space selected.",
+			"completed": "Index rebuild completed.",
+			"rebuild": "Rebuild",
+			"rebuilding": "Rebuilding…",
+			"peopleMentions": {
+				"label": "People mentions as tags",
+				"description": "When enabled, standalone @mentions are indexed and shown as people in the sidebar and search."
+			}
+		}
 	}
 }
