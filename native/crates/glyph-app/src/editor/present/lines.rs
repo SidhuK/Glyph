@@ -16,7 +16,10 @@ use super::{
 };
 use crate::{
     editor::languages::language_label,
-    theme::{Theme, color::fade},
+    theme::{
+        Theme,
+        color::{fade, mix},
+    },
 };
 
 const CODE_SCALE: f32 = 0.875;
@@ -54,7 +57,8 @@ impl LineRules<'_> {
             BlockKind::Task(TaskMark::Cancelled) => 45.,
             _ => return None,
         };
-        Some(fade(self.theme.colors.text_tertiary, share))
+        let colors = &self.theme.colors;
+        Some(mix(colors.text_tertiary, share, colors.bg_primary))
     }
 
     fn text(&self, flow: &FlowLine) -> TextLook {

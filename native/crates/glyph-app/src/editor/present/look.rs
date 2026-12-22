@@ -48,7 +48,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
         heading_font: theme.fonts.heading.clone(),
         inline_code_scale: 0.9,
         caret: colors.interactive_accent,
-        link_underline: Some(fade(colors.text_tertiary, 55.)),
+        link_underline: Some(mix(colors.text_tertiary, 55., colors.bg_primary)),
         text_colors: TextColor::ALL
             .iter()
             .map(|color| (color.id().into(), color.resolve(theme)))

@@ -91,7 +91,7 @@ pub fn layer(mark: RawMark, theme: &Theme) -> Layer {
     let colors = &theme.colors;
     let accent = colors.interactive_accent;
     let quiet = fade(colors.text_tertiary, 74.);
-    let link = || Layer::ink(accent).underlined(fade(accent, 42.));
+    let link = || Layer::ink(accent).underlined(mix(accent, 42., colors.bg_primary));
     let pill = |color, edge| Fill {
         color,
         edge,
@@ -143,7 +143,7 @@ pub fn layer(mark: RawMark, theme: &Theme) -> Layer {
         }
         RawMark::Strike => {
             let mut struck = Layer::default();
-            struck.text.strike = Some(fade(colors.text_primary, 62.));
+            struck.text.strike = Some(mix(colors.text_primary, 62., colors.bg_primary));
             struck
         }
         RawMark::Code => Layer::default().mono(theme).filled(pill(
@@ -155,9 +155,8 @@ pub fn layer(mark: RawMark, theme: &Theme) -> Layer {
         RawMark::BareLink => link().mono(theme),
         RawMark::Address => Layer::ink(mix(accent, 70., colors.text_secondary)).mono(theme),
         RawMark::Wiki { embed: false } => link(),
-        RawMark::Wiki { embed: true } => {
-            Layer::ink(mix(accent, 84., colors.text_primary)).underlined(fade(accent, 42.))
-        }
+        RawMark::Wiki { embed: true } => Layer::ink(mix(accent, 84., colors.text_primary))
+            .underlined(mix(accent, 42., colors.bg_primary)),
         RawMark::Tag => Layer::ink(mix(accent, 72., colors.text_primary))
             .weight(FontWeight::SEMIBOLD)
             .filled(pill(mix(accent, 8., colors.bg_secondary), None)),

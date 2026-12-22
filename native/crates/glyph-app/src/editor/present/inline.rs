@@ -5,7 +5,10 @@ use markraft_gpui::{Chip, Span, SpanFill, SpanLook, TextLook};
 use super::tokens::{TokenKind, split_tag, tokens_in};
 use crate::{
     assets::IconName,
-    theme::{TagTone, Theme, color::fade},
+    theme::{
+        TagTone, Theme,
+        color::{fade, mix},
+    },
 };
 
 const PICTURES: [&str; 11] = [
@@ -233,7 +236,7 @@ impl InlineRules<'_> {
         Chip {
             text: label.to_owned().into(),
             color: Some(ink),
-            underline: Some(fade(colors.text_tertiary, share)),
+            underline: Some(mix(colors.text_tertiary, share, colors.bg_primary)),
             icon: Some((IconName::WikiLinkFileIcon.path(), colors.text_tertiary)),
             suffix: Some((
                 IconName::WikiLinkArrowIcon.path_with_stroke(1.75),
