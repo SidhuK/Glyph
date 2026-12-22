@@ -41,6 +41,17 @@ pub(super) struct List {
     pub build: ViewBuilder,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotePreview {
+    pub path: SharedString,
+    pub text: SharedString,
+    pub highlight: SharedString,
+}
+
+pub(crate) type OpenCalendar = Rc<dyn Fn(&ShellContext, &mut Window, &mut App)>;
+pub(crate) type AskAi = Rc<dyn Fn(&ShellContext, &str, &mut Window, &mut App)>;
+type NotePreviewBuilder = Rc<dyn Fn(&ShellContext, &NotePreview, &mut Window, &mut App) -> AnyView>;
+
 #[derive(Default)]
 struct AreaRegistry {
     sections: HashMap<Section, ViewBuilder>,
@@ -53,6 +64,9 @@ struct AreaRegistry {
     header: Vec<(i32, HeaderItem)>,
     note_window: Option<NoteWindow>,
     sidebar_calendar: Option<ViewBuilder>,
+    calendar_palette: Option<OpenCalendar>,
+    note_preview: Option<NotePreviewBuilder>,
+    ask_ai: Option<AskAi>,
 }
 
 impl Global for AreaRegistry {}
@@ -171,6 +185,55 @@ pub(crate) fn sidebar_calendar(
 ) -> Option<AnyView> {
     let build = cx.global::<AreaRegistry>().sidebar_calendar.clone()?;
     Some(build(context, window, cx))
+}
+
+pub fn register_calendar_palette(
+    cx: &mut App,
+    open: impl Fn(&ShellContext, &mut Window, &mut App) + 'static,
+) {
+    let slot = &mut cx.global_mut::<AreaRegistry>().calendar_palette;
+    let previous = slot.replace(Rc::new(open));
+    assert!(previous.is_none(), "the calendar palette has two views");
+}
+
+pub(crate) fn calendar_palette(cx: &App) -> Option<OpenCalendar> {
+    cx.global::<AreaRegistry>().calendar_palette.clone()
+}
+
+pub fn register_ask_ai(
+    cx: &mut App,
+    ask: impl Fn(&ShellContext, &str, &mut Window, &mut App) + 'static,
+) {
+    let previous = cx.global_mut::<AreaRegistry>().ask_ai.replace(Rc::new(ask));
+    assert!(
+        previous.is_none(),
+        "questions for the assistant have two handlers"
+    );
+}
+
+pub(crate) fn ask_ai(cx: &App) -> Option<AskAi> {
+    cx.global::<AreaRegistry>().ask_ai.clone()
+}
+
+pub fn register_note_preview<V: Render>(
+    cx: &mut App,
+    build: impl Fn(&ShellContext, &NotePreview, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let slot = &mut cx.global_mut::<AreaRegistry>().note_preview;
+    let previous = slot.replace(Rc::new(move |context, note, window, cx| {
+        build(context, note, window, cx).into()
+    }));
+    assert!(previous.is_none(), "note previews have two views");
+}
+
+pub(crate) fn note_preview(
+    context: &ShellContext,
+    note: &NotePreview,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().note_preview.clone()?;
+    Some(build(context, note, window, cx))
 }
 
 pub fn has_section(section: Section, cx: &App) -> bool {

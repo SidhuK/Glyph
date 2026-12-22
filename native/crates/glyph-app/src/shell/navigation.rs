@@ -108,11 +108,22 @@ pub enum NavigationEvent {
         to: SharedString,
     },
     TabsChanged,
+    JumpRequested(SharedString),
+    DatabaseRequested,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchJump {
+    pub path: SharedString,
+    pub query: SharedString,
+    pub match_index: u32,
 }
 
 #[derive(Default)]
 pub struct Navigation {
     tabs: WorkspaceTabs,
+    jump: Option<SearchJump>,
+    database: Option<SharedString>,
 }
 
 impl EventEmitter<NavigationEvent> for Navigation {}
@@ -191,6 +202,27 @@ impl Navigation {
         if self.tabs.focused_pane_id() != pane {
             self.change(cx, |tabs| tabs.focus_pane(pane));
         }
+    }
+
+    pub fn request_jump(&mut self, jump: SearchJump, cx: &mut Context<Self>) {
+        let path = jump.path.clone();
+        self.jump = Some(jump);
+        self.open(Location::File(path.clone()), cx);
+        cx.emit(NavigationEvent::JumpRequested(path));
+    }
+
+    pub fn take_jump(&mut self, path: &str) -> Option<SearchJump> {
+        self.jump.take_if(|jump| jump.path == path)
+    }
+
+    pub fn request_database(&mut self, id: SharedString, cx: &mut Context<Self>) {
+        self.database = Some(id);
+        self.open(Location::Section(Section::Databases), cx);
+        cx.emit(NavigationEvent::DatabaseRequested);
+    }
+
+    pub fn take_database_request(&mut self) -> Option<SharedString> {
+        self.database.take()
     }
 
     pub fn go_back(&mut self, cx: &mut Context<Self>) {

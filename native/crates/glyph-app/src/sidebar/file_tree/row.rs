@@ -25,6 +25,7 @@ use crate::{
 const PREVIEW_HEIGHT: f32 = 39.;
 const INDENT_GAP: f32 = 8.;
 const ROW_INSET: f32 = 8.;
+const ROW_BORDER: f32 = 1.;
 const DRAGGED_OPACITY: f32 = 0.34;
 
 pub(super) struct RowContext {
@@ -98,8 +99,8 @@ impl FileTree {
                     .h(rems(ROW_HEIGHT))
                     .items_center()
                     .gap(px(8.))
-                    .pl(px(ROW_INSET) + indent(row.depth, cx))
-                    .pr(px(ROW_INSET))
+                    .pl(px(ROW_INSET + ROW_BORDER) + indent(row.depth, cx))
+                    .pr(px(ROW_INSET + ROW_BORDER))
                     .children(spacer)
                     .child(input)
                     .into_any_element()
@@ -218,8 +219,8 @@ impl FileTree {
             .when(preview.is_some(), |row| row.h(px(PREVIEW_HEIGHT)))
             .items_center()
             .gap(px(8.))
-            .pl(px(ROW_INSET) + indent(row.depth, cx))
-            .pr(px(ROW_INSET))
+            .pl(px(ROW_INSET + ROW_BORDER) + indent(row.depth, cx))
+            .pr(px(ROW_INSET + ROW_BORDER))
             .rounded(theme.radius.r8)
             .text_size(theme.scale.text.base)
             .text_color(name_color)

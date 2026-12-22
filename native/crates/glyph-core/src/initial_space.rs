@@ -150,7 +150,7 @@ mod tests {
         let path = core.dir.join("fresh").to_string_lossy().to_string();
         let entered = space_enter(&core, "main", &path, SpaceEntry::Create).unwrap();
         let root = entered.space.info.root;
-        assert_eq!(registered_spaces_list(&core), [root.clone()]);
+        assert_eq!(registered_spaces_list(&core), std::slice::from_ref(&root));
         assert_eq!(entered.settings.current_space_path, Some(root));
         assert!(space_enter(&core, "main", "/missing/space", SpaceEntry::Open).is_err());
     }

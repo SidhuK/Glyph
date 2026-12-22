@@ -1,0 +1,372 @@
+{
+	"en": {
+		"day": {
+			"names": {
+				"0": "today",
+				"1": "tomorrow",
+				"-1": "yesterday"
+			},
+			"past": {
+				"one": "{n} day ago",
+				"other": "{n} days ago"
+			},
+			"future": {
+				"one": "in {n} day",
+				"other": "in {n} days"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "this hour"
+			},
+			"past": {
+				"one": "{n} hour ago",
+				"other": "{n} hours ago"
+			},
+			"future": {
+				"one": "in {n} hour",
+				"other": "in {n} hours"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "this minute"
+			},
+			"past": {
+				"one": "{n} minute ago",
+				"other": "{n} minutes ago"
+			},
+			"future": {
+				"one": "in {n} minute",
+				"other": "in {n} minutes"
+			}
+		}
+	},
+	"es": {
+		"day": {
+			"names": {
+				"0": "hoy",
+				"1": "mañana",
+				"2": "pasado mañana",
+				"-2": "anteayer",
+				"-1": "ayer"
+			},
+			"past": {
+				"one": "hace {n} día",
+				"other": "hace {n} días",
+				"many": "hace {n} días"
+			},
+			"future": {
+				"one": "dentro de {n} día",
+				"other": "dentro de {n} días",
+				"many": "dentro de {n} días"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "esta hora"
+			},
+			"past": {
+				"one": "hace {n} hora",
+				"other": "hace {n} horas",
+				"many": "hace {n} horas"
+			},
+			"future": {
+				"one": "dentro de {n} hora",
+				"other": "dentro de {n} horas",
+				"many": "dentro de {n} horas"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "este minuto"
+			},
+			"past": {
+				"one": "hace {n} minuto",
+				"other": "hace {n} minutos",
+				"many": "hace {n} minutos"
+			},
+			"future": {
+				"one": "dentro de {n} minuto",
+				"other": "dentro de {n} minutos",
+				"many": "dentro de {n} minutos"
+			}
+		}
+	},
+	"ja": {
+		"day": {
+			"names": {
+				"0": "今日",
+				"1": "明日",
+				"2": "明後日",
+				"-2": "一昨日",
+				"-1": "昨日"
+			},
+			"past": {
+				"other": "{n} 日前"
+			},
+			"future": {
+				"other": "{n} 日後"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "1 時間以内"
+			},
+			"past": {
+				"other": "{n} 時間前"
+			},
+			"future": {
+				"other": "{n} 時間後"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "1 分以内"
+			},
+			"past": {
+				"other": "{n} 分前"
+			},
+			"future": {
+				"other": "{n} 分後"
+			}
+		}
+	},
+	"de": {
+		"day": {
+			"names": {
+				"0": "heute",
+				"1": "morgen",
+				"2": "übermorgen",
+				"-2": "vorgestern",
+				"-1": "gestern"
+			},
+			"past": {
+				"one": "vor {n} Tag",
+				"other": "vor {n} Tagen"
+			},
+			"future": {
+				"one": "in {n} Tag",
+				"other": "in {n} Tagen"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "in dieser Stunde"
+			},
+			"past": {
+				"one": "vor {n} Stunde",
+				"other": "vor {n} Stunden"
+			},
+			"future": {
+				"one": "in {n} Stunde",
+				"other": "in {n} Stunden"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "in dieser Minute"
+			},
+			"past": {
+				"one": "vor {n} Minute",
+				"other": "vor {n} Minuten"
+			},
+			"future": {
+				"one": "in {n} Minute",
+				"other": "in {n} Minuten"
+			}
+		}
+	},
+	"fr": {
+		"day": {
+			"names": {
+				"0": "aujourd’hui",
+				"1": "demain",
+				"2": "après-demain",
+				"-2": "avant-hier",
+				"-1": "hier"
+			},
+			"past": {
+				"one": "il y a {n} jour",
+				"other": "il y a {n} jours",
+				"many": "il y a {n} jours"
+			},
+			"future": {
+				"one": "dans {n} jour",
+				"other": "dans {n} jours",
+				"many": "dans {n} jours"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "cette heure-ci"
+			},
+			"past": {
+				"one": "il y a {n} heure",
+				"other": "il y a {n} heures",
+				"many": "il y a {n} heures"
+			},
+			"future": {
+				"one": "dans {n} heure",
+				"other": "dans {n} heures",
+				"many": "dans {n} heures"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "cette minute-ci"
+			},
+			"past": {
+				"one": "il y a {n} minute",
+				"other": "il y a {n} minutes",
+				"many": "il y a {n} minutes"
+			},
+			"future": {
+				"one": "dans {n} minute",
+				"other": "dans {n} minutes",
+				"many": "dans {n} minutes"
+			}
+		}
+	},
+	"ko": {
+		"day": {
+			"names": {
+				"0": "오늘",
+				"1": "내일",
+				"2": "모레",
+				"-2": "그저께",
+				"-1": "어제"
+			},
+			"past": {
+				"other": "{n}일 전"
+			},
+			"future": {
+				"other": "{n}일 후"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "현재 시간"
+			},
+			"past": {
+				"other": "{n}시간 전"
+			},
+			"future": {
+				"other": "{n}시간 후"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "현재 분"
+			},
+			"past": {
+				"other": "{n}분 전"
+			},
+			"future": {
+				"other": "{n}분 후"
+			}
+		}
+	},
+	"pt-BR": {
+		"day": {
+			"names": {
+				"0": "hoje",
+				"1": "amanhã",
+				"2": "depois de amanhã",
+				"-2": "anteontem",
+				"-1": "ontem"
+			},
+			"past": {
+				"one": "há {n} dia",
+				"other": "há {n} dias",
+				"many": "há {n} dias"
+			},
+			"future": {
+				"one": "em {n} dia",
+				"other": "em {n} dias",
+				"many": "em {n} dias"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "esta hora"
+			},
+			"past": {
+				"one": "há {n} hora",
+				"other": "há {n} horas",
+				"many": "há {n} horas"
+			},
+			"future": {
+				"one": "em {n} hora",
+				"other": "em {n} horas",
+				"many": "em {n} horas"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "este minuto"
+			},
+			"past": {
+				"one": "há {n} minuto",
+				"other": "há {n} minutos",
+				"many": "há {n} minutos"
+			},
+			"future": {
+				"one": "em {n} minuto",
+				"other": "em {n} minutos",
+				"many": "em {n} minutos"
+			}
+		}
+	},
+	"pl": {
+		"day": {
+			"names": {
+				"0": "dzisiaj",
+				"1": "jutro",
+				"2": "pojutrze",
+				"-2": "przedwczoraj",
+				"-1": "wczoraj"
+			},
+			"past": {
+				"one": "{n} dzień temu",
+				"few": "{n} dni temu",
+				"many": "{n} dni temu"
+			},
+			"future": {
+				"one": "za {n} dzień",
+				"few": "za {n} dni",
+				"many": "za {n} dni"
+			}
+		},
+		"hour": {
+			"names": {
+				"0": "ta godzina"
+			},
+			"past": {
+				"one": "{n} godzinę temu",
+				"few": "{n} godziny temu",
+				"many": "{n} godzin temu"
+			},
+			"future": {
+				"one": "za {n} godzinę",
+				"few": "za {n} godziny",
+				"many": "za {n} godzin"
+			}
+		},
+		"minute": {
+			"names": {
+				"0": "ta minuta"
+			},
+			"past": {
+				"one": "{n} minutę temu",
+				"few": "{n} minuty temu",
+				"many": "{n} minut temu"
+			},
+			"future": {
+				"one": "za {n} minutę",
+				"few": "za {n} minuty",
+				"many": "za {n} minut"
+			}
+		}
+	}
+}

@@ -1,12 +1,20 @@
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::LazyLock,
+};
 
-use glyph_core::{AppInfo, Core, CoreConfig, api::AppSettings, settings::SettingsScope};
+use glyph_core::{
+    AppInfo, Core, CoreConfig, api::AppSettings, index::paths::init_index_root,
+    settings::SettingsScope,
+};
 use gpui::TestAppContext;
 use tempfile::TempDir;
 
 use super::Preferences;
 
 const WELCOMED: &str = ".glyph/Glyph/onboarding-note-v2.json";
+
+static INDEX_FOLDER: LazyLock<TempDir> = LazyLock::new(|| tempfile::tempdir().unwrap());
 
 pub struct TestApp {
     pub core: Core,
@@ -15,6 +23,7 @@ pub struct TestApp {
 
 impl TestApp {
     pub fn start(cx: &mut TestAppContext) -> Self {
+        init_index_root(INDEX_FOLDER.path()).unwrap();
         let folder = tempfile::tempdir().unwrap();
         let info = AppInfo {
             name: "Glyph".into(),
