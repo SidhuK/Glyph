@@ -631,15 +631,6 @@
 	color: color-mix(in srgb, var(--text-secondary) 92%, var(--text-primary));
 }
 
-.rfNodeNoteEditorRaw .cm-raw-frontmatter-value.is-boolean,
-.rfNodeNoteEditorRaw .cm-raw-frontmatter-value.is-number {
-	color: color-mix(in srgb, var(--callout-warning) 72%, var(--text-primary));
-}
-
-.rfNodeNoteEditorRaw .cm-raw-frontmatter-value.is-date {
-	color: color-mix(in srgb, var(--callout-tip) 70%, var(--text-primary));
-}
-
 .rfNodeNoteEditorRaw .cm-raw-frontmatter-list-mark {
 	color: color-mix(in srgb, var(--interactive-accent) 52%, var(--text-tertiary));
 	font-weight: var(--font-semibold);

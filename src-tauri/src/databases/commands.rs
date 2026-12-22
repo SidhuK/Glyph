@@ -509,10 +509,6 @@ fn create_new_row_markdown(
     ))
 }
 
-fn word_count(markdown: &str) -> u32 {
-    markdown.split_whitespace().count() as u32
-}
-
 const MAX_ROW_CREATE_COLLISION_INDEX: usize = 1_000;
 
 fn backlink_note_paths(root: &Path, note_path: &str) -> Result<Vec<String>, String> {
@@ -871,19 +867,10 @@ pub async fn databases_preview_context(
         let row = row_by_path(&root, &note_path)?;
         let backlinks = backlink_note_paths(&root, &note_path)?;
         let line_count = markdown.lines().count() as u32;
-        let word_count = word_count(&markdown);
-        let character_count = markdown.chars().count() as u32;
-        let reading_time_minutes = ((word_count as f32) / 200.0).ceil().max(1.0) as u32;
         Ok(DatabasePreviewContext {
-            note_path,
-            title: row.title,
-            markdown,
             created: row.created,
             updated: row.updated,
-            word_count,
-            character_count,
             line_count,
-            reading_time_minutes,
             backlinks,
         })
     })

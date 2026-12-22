@@ -17,16 +17,12 @@ pub struct AiChatHistorySummary {
     pub provider: Option<AiProviderKind>,
     pub created_at_ms: u64,
     pub cancelled: bool,
-    pub profile_name: String,
     pub model: String,
-    pub message_count: usize,
     pub preview: String,
 }
 
 #[derive(Deserialize, Default)]
 struct StoredProfile {
-    #[serde(default)]
-    name: String,
     #[serde(default)]
     provider: Option<AiProviderKind>,
     #[serde(default)]
@@ -141,9 +137,7 @@ fn list_history_impl(
             provider: history.profile.provider.clone(),
             created_at_ms,
             cancelled: history.cancelled,
-            profile_name: history.profile.name,
             model: history.profile.model,
-            message_count: history.messages.len(),
             preview: preview_from_messages(&history.messages),
         });
     }

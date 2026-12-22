@@ -1287,11 +1287,6 @@ pub(crate) fn show_main_window_for_app(app: &tauri::AppHandle) -> Result<(), Str
 }
 
 #[tauri::command]
-fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
-    show_main_window_for_app(&app)
-}
-
-#[tauri::command]
 fn reveal_main_window_after_startup(window: tauri::WebviewWindow) -> Result<(), String> {
     if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst) {
         return Ok(());
@@ -1947,7 +1942,6 @@ pub fn run() {
             floating_window::hide_quick_search_window,
             floating_window::fit_quick_search_window,
             quick_search::quick_search_open_in_main,
-            show_main_window,
             reveal_main_window_after_startup,
             read_clipboard_plain_text,
             floating_window::set_quick_note_global_shortcut,
@@ -2026,13 +2020,13 @@ pub fn run() {
             pinned_files::commands::pinned_files_delete_path,
             index::commands::index_rebuild,
             index::commands::index_sync,
-            index::commands::search,
             index::commands::search_advanced,
             index::commands::search_parse_and_run,
             index::commands::index_set_people_mentions_as_tags_enabled,
             notes::archive::notes_archived_paths,
             notes::archive::notes_set_archived,
             index::commands::all_docs_list,
+            index::commands::all_docs_activity,
             index::commands::all_docs_count,
             index::calendar::index_calendar_activity,
             index::calendar::index_calendar_notes_for_date,

@@ -3,7 +3,6 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
-use crate::ai_rig::events::AiStatusEvent;
 use crate::ai_rig::providers::build_transcript;
 use crate::ai_rig::types::{
     AiAssistantMode, AiChunkEvent, AiErrorEvent, AiMessage, AiProfile, AiStoredToolEvent,
@@ -164,15 +163,6 @@ pub async fn run_with_codex(
     thread_hint: Option<&str>,
 ) -> Result<(String, bool, Vec<AiStoredToolEvent>), String> {
     let root = space_root.ok_or_else(|| "No space is open".to_string())?;
-
-    let _ = app.emit(
-        "ai:status",
-        AiStatusEvent {
-            job_id: job_id.to_string(),
-            status: "thinking".to_string(),
-            detail: None,
-        },
-    );
 
     let model = if profile.model.trim().is_empty() {
         "gpt-5.1-codex"

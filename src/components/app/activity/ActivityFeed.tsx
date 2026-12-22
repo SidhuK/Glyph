@@ -1,17 +1,13 @@
 import type { VirtualItem, Virtualizer } from "@tanstack/react-virtual";
-import { isSameDay, startOfDay, subDays } from "date-fns";
 import { memo } from "react";
-import { useTranslation } from "react-i18next";
 import type { FileTreeAppearance, NoteTaskSummary } from "../../../lib/tauri";
 import { TaskProgressIndicator } from "../../checklists/TaskProgressIndicator";
 import { springPresets } from "../../ui/animations";
 import { AllDocsCard, prepareAllDocsCardProps } from "../AllDocsCard";
-import type { ActivityDay } from "./activityDays";
-import type { ActivityVirtualRow } from "./useActivityFeedRows";
-import { useActivityDateLabel } from "./useActivityDateLabel";
+import type { ActivityCardRow } from "./useActivityFeedRows";
 
 interface ActivityFeedProps {
-	virtualRows: ActivityVirtualRow[];
+	virtualRows: ActivityCardRow[];
 	virtualItems: VirtualItem[];
 	rowVirtualizer: Virtualizer<HTMLElement, HTMLDivElement>;
 	itemAppearance: Record<string, FileTreeAppearance>;
@@ -33,20 +29,8 @@ export function ActivityFeed({
 	onSelectNote,
 	onOpenFile,
 }: ActivityFeedProps) {
-	const { t } = useTranslation("shell");
-	if (virtualRows.length === 0) {
-		return (
-			<div className="activityFeed">
-				<div className="databaseLoadingState">{t("activity.empty")}</div>
-			</div>
-		);
-	}
-
 	return (
-		<div
-			className="activityFeed is-virtualized"
-			style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
-		>
+		<div className="activityFeed" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
 			{virtualItems.map((virtualRow) => {
 				const row = virtualRows[virtualRow.index];
 				if (!row) return null;
@@ -60,19 +44,15 @@ export function ActivityFeed({
 							transform: `translateY(${virtualRow.start - rowVirtualizer.options.scrollMargin}px)`,
 						}}
 					>
-						{row.kind === "header" ? (
-							<ActivityDayHeaderRow day={row.day} />
-						) : (
-							<ActivityCardsRow
-								row={row}
-								itemAppearance={itemAppearance}
-								selectedNotePath={selectedNotePath}
-								taskSummariesByPath={taskSummariesByPath}
-								shouldReduceMotion={shouldReduceMotion}
-								onSelectNote={onSelectNote}
-								onOpenFile={onOpenFile}
-							/>
-						)}
+						<ActivityCardsRow
+							row={row}
+							itemAppearance={itemAppearance}
+							selectedNotePath={selectedNotePath}
+							taskSummariesByPath={taskSummariesByPath}
+							shouldReduceMotion={shouldReduceMotion}
+							onSelectNote={onSelectNote}
+							onOpenFile={onOpenFile}
+						/>
 					</div>
 				);
 			})}
@@ -80,36 +60,8 @@ export function ActivityFeed({
 	);
 }
 
-const ActivityDayHeaderRow = memo(function ActivityDayHeaderRow({ day }: { day: ActivityDay }) {
-	const { t, i18n } = useTranslation("shell");
-	const formatDate = useActivityDateLabel("long");
-	const today = startOfDay(new Date());
-	const isToday = isSameDay(day.date, today);
-	const label = isToday
-		? t("activity.today")
-		: isSameDay(day.date, subDays(today, 1))
-			? t("activity.yesterday")
-			: new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(day.date);
-	return (
-		<section className="activityDayGroup activityDayHeaderRow" data-today={isToday || undefined}>
-			<div className="activityDayRail" aria-hidden="true" />
-			<header className="activityDayHeader">
-				<div className="activityDayHeading">
-					<h2>{label}</h2>
-					<time className="activityDayDate" dateTime={day.dateKey}>
-						{formatDate(day.date)}
-					</time>
-				</div>
-				<span className="activityDayCounts">
-					{t("activity.noteCount", { count: day.notes.size })}
-				</span>
-			</header>
-		</section>
-	);
-});
-
 interface ActivityCardsRowProps {
-	row: Extract<ActivityVirtualRow, { kind: "cards" }>;
+	row: ActivityCardRow;
 	itemAppearance: Record<string, FileTreeAppearance>;
 	selectedNotePath: string | null;
 	taskSummariesByPath: Record<string, NoteTaskSummary>;
@@ -128,17 +80,13 @@ const ActivityCardsRow = memo(function ActivityCardsRow({
 	onOpenFile,
 }: ActivityCardsRowProps) {
 	return (
-		<section
-			className={row.timeline ? "activityDayGroup activityDayCardsRow" : "activityCardsOnlyRow"}
-		>
-			{row.timeline ? <div className="activityDayRail" aria-hidden="true" /> : null}
-			<div className="activityNoteGrid allDocsGrid">
+		<section className="activityCardsOnlyRow">
+			<div className="allDocsGrid">
 				{row.notes.map((note, noteIndex) => {
 					const absoluteNoteIndex = row.startIndex + noteIndex;
 					const cardProps = prepareAllDocsCardProps({
 						note,
 						index: absoluteNoteIndex,
-						sectionIndex: row.dayIndex,
 						selectedNotePath,
 						taskSummariesByPath,
 						selectNote: onSelectNote,

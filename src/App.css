@@ -87,6 +87,10 @@
 @import "./styles/app/50b-community-howto-content.css";
 @import "./styles/app/50b-community-howto-motion.css";
 @import "./styles/app/50c-community-dialog-tiles.css";
+@import "./styles/app/50-notes-home.css";
+@import "./styles/app/50-notes-home-shelf.css";
+@import "./styles/app/50-notes-home-cards.css";
+@import "./styles/app/50d-year-tray.css";
 
 .shadow,
 .shadow-xs,

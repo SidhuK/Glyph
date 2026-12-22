@@ -61,7 +61,6 @@ pub struct AiContextManifest {
 pub struct AiContextBuildResponse {
     pub payload: String,
     pub manifest: AiContextManifest,
-    pub resolved_paths: Vec<String>,
 }
 
 fn normalize_rel(raw: &str) -> Option<String> {
@@ -231,7 +230,6 @@ pub async fn ai_context_build(
             .clamp(200, MAX_CHAR_BUDGET);
         let mut parts: Vec<String> = Vec::new();
         let mut items: Vec<AiContextManifestItem> = Vec::new();
-        let mut resolved_paths: Vec<String> = Vec::new();
         let mut seen = std::collections::BTreeSet::<String>::new();
 
         for attachment in request.attachments {
@@ -271,7 +269,6 @@ pub async fn ai_context_build(
                         Err(_) => continue,
                     };
                     seen.insert(rel.clone());
-                    resolved_paths.push(rel.clone());
                     push_manifest_item(
                         "file",
                         rel.clone(),
@@ -290,7 +287,6 @@ pub async fn ai_context_build(
             let abs = paths::join_under(&root, &PathBuf::from(&path))?;
             if let Ok(text) = std::fs::read_to_string(&abs) {
                 seen.insert(path.clone());
-                resolved_paths.push(path.clone());
                 push_manifest_item(
                     "file",
                     path.clone(),
@@ -304,7 +300,6 @@ pub async fn ai_context_build(
 
         let payload = parts.join("\n\n---\n\n");
         Ok(AiContextBuildResponse {
-            resolved_paths,
             manifest: AiContextManifest {
                 total_chars: payload.len(),
                 est_tokens: estimate_tokens(payload.len()),

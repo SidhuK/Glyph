@@ -180,15 +180,9 @@ describe("MarkdownEditorPane", () => {
 		}
 		if (command === "databases_preview_context") {
 			return Promise.resolve({
-				note_path: params.note_path,
-				title: "Note",
-				markdown: "",
 				created: "2026-04-23T10:00:00.000Z",
 				updated: "2026-04-23T10:00:00.000Z",
-				word_count: 0,
-				character_count: 0,
 				line_count: 1,
-				reading_time_minutes: 1,
 				backlinks: [],
 			});
 		}

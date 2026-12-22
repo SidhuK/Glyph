@@ -282,12 +282,6 @@
 	},
 	"license": {
 		"sectionTitle": "Licencja",
-		"status": {
-			"licensed": "Licencja aktywna",
-			"trialActive": "Okres próbny aktywny",
-			"trialExpired": "Okres próbny wygasł",
-			"communityBuild": "Wersja społecznościowa"
-		},
 		"trialStatus": {
 			"label": "Okres próbny",
 			"description": "Czas pozostały w bieżącym okresie próbnym na tym urządzeniu."

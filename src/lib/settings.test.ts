@@ -515,7 +515,7 @@ describe("attachment storage settings", () => {
 	});
 
 	it("recognizes note-subfolder as a valid attachment storage mode", async () => {
-		const { isAttachmentStorageMode } = await import("./settings");
+		const { isAttachmentStorageMode } = await import("./settings/definitions");
 
 		expect(isAttachmentStorageMode("note-subfolder")).toBe(true);
 		expect(isAttachmentStorageMode("invalid-mode")).toBe(false);

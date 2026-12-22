@@ -1,11 +1,12 @@
 import { normalizeInlineMarkdown } from "../../lib/markdownUtils";
 
-type PreviewLineKind = "heading" | "quote" | "list" | "code" | "body";
+type PreviewLineKind = "heading" | "quote" | "task" | "list" | "code" | "body";
 
 export type PreviewLine = {
 	key: string;
 	kind: PreviewLineKind;
 	text: string;
+	checked: boolean;
 };
 
 const TABLE_SEPARATOR_ROW = /^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$/;
@@ -18,9 +19,14 @@ function plainText(markdown: string): string {
 	return normalizeInlineMarkdown(markdown.replace(MARKDOWN_ESCAPE, "$1"));
 }
 
-function pushPreviewLine(parsed: PreviewLine[], kind: PreviewLineKind, markdown: string) {
+function pushPreviewLine(
+	parsed: PreviewLine[],
+	kind: PreviewLineKind,
+	markdown: string,
+	checked = false,
+) {
 	const text = plainText(markdown);
-	if (text) parsed.push({ key: `${kind}:${parsed.length}:${text}`, kind, text });
+	if (text) parsed.push({ key: `${kind}:${parsed.length}:${text}`, kind, text, checked });
 }
 
 export function previewLines(preview: string): PreviewLine[] {
@@ -73,9 +79,9 @@ export function previewLines(preview: string): PreviewLine[] {
 			continue;
 		}
 
-		const taskMatch = line.match(/^(?:(?:[-*+]|\d+\.)\s+)?\\?\[[ xX/-]\\?\]\s+(.*)$/);
+		const taskMatch = line.match(/^(?:(?:[-*+]|\d+[.)])\s+)?\\?\[([ xX/-])\\?\]\s+(.*)$/);
 		if (taskMatch) {
-			pushPreviewLine(parsed, "list", taskMatch[1] ?? "");
+			pushPreviewLine(parsed, "task", taskMatch[2] ?? "", taskMatch[1]?.toLowerCase() === "x");
 			continue;
 		}
 

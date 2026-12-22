@@ -1,13 +1,7 @@
 import { priorityLabel, priorityOptionFromValue, priorityRank } from "../priorityProperties";
 import { statusColorKey, statusLabel, statusOptionFromValue } from "../statusProperties";
-import { resolveDatabaseColumns } from "./columns";
 import { databaseCellValueFromRow } from "./config";
-import type {
-	DatabaseCellValue,
-	DatabaseColumn,
-	DatabasePropertyOption,
-	DatabaseRow,
-} from "./types";
+import type { DatabaseCellValue, DatabaseColumn, DatabaseRow } from "./types";
 
 export const DATABASE_BOARD_EMPTY_LANE_ID = "__empty__";
 
@@ -63,20 +57,6 @@ export function getDatabaseGroupColumns(columns: DatabaseColumn[]): DatabaseColu
 	return columns.filter(isDatabaseGroupColumn);
 }
 
-export function resolveDatabaseGroupColumns(
-	columns: DatabaseColumn[],
-	availableProperties: DatabasePropertyOption[] = [],
-): DatabaseColumn[] {
-	return getDatabaseGroupColumns(resolveDatabaseColumns(columns, availableProperties));
-}
-
-export function resolveBoardGroupColumns(
-	columns: DatabaseColumn[],
-	availableProperties: DatabasePropertyOption[] = [],
-): DatabaseColumn[] {
-	return getBoardGroupColumns(resolveDatabaseColumns(columns, availableProperties));
-}
-
 export function emptyBoardLaneLabel(column: DatabaseColumn | null): string {
 	if (!column) return "No value yet";
 	if (column.type === "tags" || column.property_kind === "tags") {
@@ -88,10 +68,6 @@ export function emptyBoardLaneLabel(column: DatabaseColumn | null): string {
 	const label = column.label.trim();
 	if (label) return `No ${label.toLowerCase()} yet`;
 	return "No value yet";
-}
-
-export function defaultBoardGroupColumnId(columns: DatabaseColumn[]): string | null {
-	return getBoardGroupColumns(columns)[0]?.id ?? null;
 }
 
 function checkboxLaneLabel(value: boolean | null): string {

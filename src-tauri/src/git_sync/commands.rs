@@ -238,11 +238,8 @@ fn parse_history_commits(raw: &str) -> Vec<GitHistoryCommit> {
 }
 
 fn parse_history_commit_line(line: &str) -> Option<GitHistoryCommit> {
-    let mut parts = line.splitn(6, '\u{1f}');
+    let mut parts = line.splitn(3, '\u{1f}');
     let hash = parts.next()?.to_string();
-    let short_hash = parts.next()?.to_string();
-    let author_name = parts.next()?.to_string();
-    let author_email = parts.next()?.to_string();
     let timestamp_ms = parts
         .next()
         .and_then(|value| value.parse::<i64>().ok())
@@ -251,10 +248,7 @@ fn parse_history_commit_line(line: &str) -> Option<GitHistoryCommit> {
     let subject = parts.next().unwrap_or_default().to_string();
     Some(GitHistoryCommit {
         hash,
-        short_hash,
         rel_path: String::new(),
-        author_name,
-        author_email,
         timestamp_ms,
         subject,
         added_count: 0,

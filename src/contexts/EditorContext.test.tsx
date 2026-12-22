@@ -24,7 +24,6 @@ interface HarnessProps {
 
 interface CapturedEditorContext {
 	saveCurrentEditor: () => Promise<boolean>;
-	hasUnsavedChanges: () => boolean;
 	getCurrentMarkdown: (relPath: string) => string | null;
 }
 
@@ -107,7 +106,6 @@ describe("EditorContext", () => {
 		if (!registeredContext) {
 			throw new Error("Expected editor context to be available");
 		}
-		expect(registeredContext.hasUnsavedChanges()).toBe(true);
 		expect(registeredContext.getCurrentMarkdown("notes/daily.md")).toBe("second version");
 
 		await act(async () => {

@@ -32,7 +32,12 @@ import { usePeriodNote } from "../../hooks/usePeriodNote";
 import { useResizablePanel } from "../../hooks/useResizablePanel";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import type { TagRefactorAction } from "../../hooks/useTagRefactor";
-import { ACTIVITY_TIMELINE_TAB_ID, INBOX_TAB_ID, ARCHIVE_TAB_ID } from "../../lib/activityTimeline";
+import {
+	ACTIVITY_TIMELINE_TAB_ID,
+	ARCHIVE_TAB_ID,
+	INBOX_TAB_ID,
+	isNotesHome,
+} from "../../lib/activityTimeline";
 import { AGENT_VIEW_TAB_ID } from "../../lib/agentView";
 import { dispatchEditorMenuAction, dispatchFileTreeStartRename } from "../../lib/appEvents";
 import {
@@ -41,11 +46,7 @@ import {
 } from "../../lib/database/openDatabasesRequest";
 import { DATABASES_TAB_ID } from "../../lib/databases";
 import { scheduleScrollFileTreePathIntoView } from "../../lib/fileTreeScroll";
-import {
-	prefetchAllDocs,
-	prefetchDatabasesLanding,
-	prefetchNote,
-} from "../../lib/navigationPrefetch";
+import { prefetchDatabasesLanding, prefetchNote } from "../../lib/navigationPrefetch";
 import {
 	type PeriodKind,
 	isPeriodNoteEnabled,
@@ -73,6 +74,9 @@ import { onWindowDragMouseDown } from "../../utils/window";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
 import { CommunityInviteDialog } from "../community/CommunityInviteDialog";
 import { useCommunityInviteLaunch } from "../community/useCommunityInvite";
+import { FolioListContext } from "../folio/FolioListContext";
+import { useFolioListScope } from "../folio/useFolioListScope";
+import { prefetchNotesHome } from "../home/homeQueries";
 import { SettingsDialog } from "../settings/SettingsDialog";
 import { CalendarPaletteController, preloadCalendarPalette } from "./CalendarPaletteController";
 import { IndexingNotice } from "./IndexingNotice";
@@ -81,7 +85,7 @@ import { Sidebar } from "./Sidebar";
 import { SidebarToggleButton } from "./SidebarToggleButton";
 import { WindowChromeUpdateButton } from "./WindowChromeUpdateButton";
 import { trackWindowChromeActionsWidth } from "./windowChromeWidth";
-import { loadActivityTimelinePane, loadDatabasesPane } from "./prefetchablePanes";
+import { loadDatabasesPane, loadNotesHome } from "./prefetchablePanes";
 import { useAppCommands } from "./useAppCommands";
 import { useDocumentExport } from "./useDocumentExport";
 import type { PaletteLaunchMode } from "./commandPaletteHelpers";
@@ -152,6 +156,8 @@ export function AppShell() {
 		sidebarCollapsed: sidebarCollapsedState,
 		setSidebarCollapsed: setSidebarCollapsedState,
 		folioMode,
+		folioScope,
+		setFolioScope,
 		paletteOpen,
 		setPaletteOpen,
 		openMarkdownTabs,
@@ -199,6 +205,7 @@ export function AppShell() {
 	const noteSidePeekEnabled = settingsQuery.data?.ui.noteSidePeek ?? false;
 	const resumeLastSession =
 		settingsQuery.data?.ui.resumeLastSession ?? (settingsQuery.isError ? false : null);
+	const [renamingNotePath, setRenamingNotePath] = useState<string | null>(null);
 	const [notePeek, setNotePeek] = useState<{
 		spacePath: string;
 		relPath: string;
@@ -432,6 +439,7 @@ export function AppShell() {
 	if (spacePath !== peekNavigation.spacePath || activeTabPath !== peekNavigation.activeTabPath) {
 		setPeekNavigation({ spacePath, activeTabPath });
 		if (notePeek) setNotePeek(null);
+		if (renamingNotePath !== activeTabPath) setRenamingNotePath(null);
 	}
 
 	const closeNotePeek = useCallback(() => {
@@ -803,17 +811,28 @@ export function AppShell() {
 		await attachContextFiles(tabs);
 	}, [attachContextFiles, openMarkdownTabs, setError]);
 
-	const newNoteFolder =
+	const openHomeFolder =
+		isNotesHome(activeTabPath, folioMode) && folioScope.kind === "folder"
+			? folioScope.folderPrefix
+			: "";
+	const usualNewNoteFolder =
 		settingsSpacePath === spacePath && defaultNewNoteFolder
 			? defaultNewNoteFolder
 			: (activeDirPath ?? (activeFilePath ? parentDir(activeFilePath) : ""));
+	const newNoteFolder = openHomeFolder || usualNewNoteFolder;
 
 	const createNoteInSelectedFolder = useCallback(
 		async (title?: string) => {
 			if (!spacePath) return null;
-			return fileTree.onNewFileInDir(newNoteFolder, title);
+			const path = await fileTree.onNewFileInDir(newNoteFolder, title);
+			if (!path) return null;
+			await openWorkspaceFile(path);
+			if (!title && (folioScope.kind === "all" || folioScope.kind === "folder")) {
+				setRenamingNotePath(path);
+			}
+			return path;
 		},
-		[fileTree, newNoteFolder, spacePath],
+		[fileTree, folioScope.kind, newNoteFolder, openWorkspaceFile, spacePath],
 	);
 	const createCanvasInSelectedFolder = useCallback(async () => {
 		if (!spacePath) return null;
@@ -897,22 +916,40 @@ export function AppShell() {
 	);
 	useSpaceChangePropagation(spaceChangeHost);
 
+	const {
+		listScope,
+		collection: folioCollection,
+		browseCollection,
+	} = useFolioListScope(activeTabPath);
+	const folioList = useMemo(
+		() => ({
+			listScope,
+			renamingPath: renamingNotePath,
+			setRenamingPath: setRenamingNotePath,
+		}),
+		[listScope, renamingNotePath],
+	);
+	const openInboxTab = useCallback(() => {
+		browseCollection("inbox");
+		openSpecialTab(INBOX_TAB_ID);
+	}, [browseCollection, openSpecialTab]);
+	const openArchiveTab = useCallback(() => {
+		browseCollection("archive");
+		openSpecialTab(ARCHIVE_TAB_ID);
+	}, [browseCollection, openSpecialTab]);
 	const activeTopSection = useMemo<
 		"agent" | "all-notes" | "inbox" | "archive" | "connections" | "databases" | "tasks" | null
 	>(() => {
-		if (activeTabPath === INBOX_TAB_ID) return "inbox";
-		if (activeTabPath === ARCHIVE_TAB_ID) return "archive";
 		if (activeTabPath === AGENT_VIEW_TAB_ID) return "agent";
-		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID && !folioMode) return "all-notes";
 		if (activeTabPath === SPACE_CONNECTIONS_TAB_ID) return "connections";
 		if (activeTabPath === DATABASES_TAB_ID) return "databases";
 		if (activeTabPath === TASKS_TAB_ID) return "tasks";
-		if (!folioMode) return null;
-		const visibleTabPaths = Object.values(panes).map((pane) => pane.activeTabPath);
-		if (visibleTabPaths.includes(INBOX_TAB_ID)) return "inbox";
-		if (visibleTabPaths.includes(ARCHIVE_TAB_ID)) return "archive";
+		if (folioMode) return folioCollection;
+		if (activeTabPath === INBOX_TAB_ID) return "inbox";
+		if (activeTabPath === ARCHIVE_TAB_ID) return "archive";
+		if (activeTabPath === ACTIVITY_TIMELINE_TAB_ID) return "all-notes";
 		return null;
-	}, [activeTabPath, folioMode, panes]);
+	}, [activeTabPath, folioCollection, folioMode]);
 	const openCommandPalette = useCallback(() => {
 		openPalette("commands");
 	}, [openPalette]);
@@ -924,8 +961,9 @@ export function AppShell() {
 		openPalette("search");
 	}, [openCommandPalette, openPalette, spacePath]);
 	const openAllDocsTab = useCallback(() => {
+		setFolioScope({ kind: "all" });
 		openSpecialTab(ACTIVITY_TIMELINE_TAB_ID);
-	}, [openSpecialTab]);
+	}, [openSpecialTab, setFolioScope]);
 	const openTasksTab = useCallback(() => {
 		openSpecialTab(TASKS_TAB_ID);
 	}, [openSpecialTab]);
@@ -964,9 +1002,9 @@ export function AppShell() {
 		void prefetchDatabasesLanding(databaseId);
 	}, []);
 	const prefetchAllDocsTab = useCallback(() => {
-		void loadActivityTimelinePane();
-		void prefetchAllDocs(null);
-	}, []);
+		void loadNotesHome();
+		prefetchNotesHome(templateFolder);
+	}, [templateFolder]);
 
 	const handleCopyOpenNoteAsMarkdown = useCallback(async () => {
 		if (!activeMarkdownTabPath) return;
@@ -1328,8 +1366,8 @@ export function AppShell() {
 						spacePath={spacePath}
 						onOpenAllDocs={openAllDocsTab}
 						onOpenTasks={openTasksTab}
-						onOpenInbox={() => openSpecialTab(INBOX_TAB_ID)}
-						onOpenArchive={() => openSpecialTab(ARCHIVE_TAB_ID)}
+						onOpenInbox={openInboxTab}
+						onOpenArchive={openArchiveTab}
 						onOpenConnections={openConnectionsView}
 						onOpenAgent={openAgentView}
 						onOpenDatabases={(databaseId) => openDatabasesTab(databaseId)}
@@ -1355,54 +1393,56 @@ export function AppShell() {
 					/>
 				</>
 			) : null}
-			<MainContent
-				fileTree={{
-					createMarkdownFileAtPath: fileTree.createMarkdownFileAtPath,
-					openNonMarkdownExternally: fileTree.openNonMarkdownExternally,
-					onRenameDir: fileTree.onRenameDir,
-					onDeletePath: fileTree.onDeletePath,
-					onNewFileInDir: fileTree.onNewFileInDir,
-					onCreateFromTemplateInDir: (dirPath) => void openTemplatePicker(dirPath),
-					onRequestCreateFolder: (dirPath) => fileTree.requestCreateFolder(dirPath),
-					onDuplicateFile: duplicateFileWithActiveEditorFlush,
-				}}
-				onOpenFile={openWorkspaceFile}
-				onBrowseFile={openBrowseNote}
-				onOpenFolioFile={openFolioWorkspaceFile}
-				onOpenFileInNewTab={openWorkspaceFileInNewTab}
-				onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
-				onOpenCommandPalette={openCommandPalette}
-				panes={panes}
-				splitLayout={splitLayout}
-				focusedPaneId={focusedPaneId}
-				childrenByDir={childrenByDir}
-				activeTabPath={activeTabPath}
-				setActiveTabId={setActiveTabId}
-				focusPane={focusPane}
-				setDirtyByPath={setDirtyByPath}
-				closeTab={closeTab}
-				toggleTabPinned={toggleTabPinned}
-				reorderTabs={reorderTabs}
-				openBlankTabInPane={openBlankTabInPane}
-				openFileInPane={openFileInPane}
-				splitPaneWithFile={splitPaneWithFile}
-				moveTabToPane={moveTabToPane}
-				resizeSplit={resizeSplit}
-				onStartRenamePath={handleStartRenameFromTab}
-				onNavigateBreadcrumbPath={handleNavigateBreadcrumbPath}
-				onLoadBreadcrumbDir={fileTree.loadDir}
-				onGoBackInPane={goBackInPane}
-				onGoForwardInPane={goForwardInPane}
-				databasesOpenRequest={databasesOpenRequest}
-				dailyNoteSetupNoticeRequest={dailyNoteSetupNoticeRequest}
-				onOpenDailyNotesSettings={() => openSettings("space")}
-				onRightSidebarOpenChange={setRightSidebarOpen}
-				peekNotePath={notePeek && notePeek.spacePath === spacePath ? notePeek.relPath : null}
-				onCloseNotePeek={closeNotePeek}
-				onOpenPeekedNote={() => {
-					void openPeekedNote();
-				}}
-			/>
+			<FolioListContext.Provider value={folioList}>
+				<MainContent
+					fileTree={{
+						createMarkdownFileAtPath: fileTree.createMarkdownFileAtPath,
+						openNonMarkdownExternally: fileTree.openNonMarkdownExternally,
+						onRenameDir: fileTree.onRenameDir,
+						onDeletePath: fileTree.onDeletePath,
+						onNewFileInDir: fileTree.onNewFileInDir,
+						onCreateFromTemplateInDir: (dirPath) => void openTemplatePicker(dirPath),
+						onRequestCreateFolder: (dirPath) => fileTree.requestCreateFolder(dirPath),
+						onDuplicateFile: duplicateFileWithActiveEditorFlush,
+					}}
+					onOpenFile={openWorkspaceFile}
+					onBrowseFile={openBrowseNote}
+					onOpenFolioFile={openFolioWorkspaceFile}
+					onOpenFileInNewTab={openWorkspaceFileInNewTab}
+					onOpenFolioFileInNewTab={openFolioWorkspaceFileInNewTab}
+					onOpenCommandPalette={openCommandPalette}
+					panes={panes}
+					splitLayout={splitLayout}
+					focusedPaneId={focusedPaneId}
+					childrenByDir={childrenByDir}
+					activeTabPath={activeTabPath}
+					setActiveTabId={setActiveTabId}
+					focusPane={focusPane}
+					setDirtyByPath={setDirtyByPath}
+					closeTab={closeTab}
+					toggleTabPinned={toggleTabPinned}
+					reorderTabs={reorderTabs}
+					openBlankTabInPane={openBlankTabInPane}
+					openFileInPane={openFileInPane}
+					splitPaneWithFile={splitPaneWithFile}
+					moveTabToPane={moveTabToPane}
+					resizeSplit={resizeSplit}
+					onStartRenamePath={handleStartRenameFromTab}
+					onNavigateBreadcrumbPath={handleNavigateBreadcrumbPath}
+					onLoadBreadcrumbDir={fileTree.loadDir}
+					onGoBackInPane={goBackInPane}
+					onGoForwardInPane={goForwardInPane}
+					databasesOpenRequest={databasesOpenRequest}
+					dailyNoteSetupNoticeRequest={dailyNoteSetupNoticeRequest}
+					onOpenDailyNotesSettings={() => openSettings("space")}
+					onRightSidebarOpenChange={setRightSidebarOpen}
+					peekNotePath={notePeek && notePeek.spacePath === spacePath ? notePeek.relPath : null}
+					onCloseNotePeek={closeNotePeek}
+					onOpenPeekedNote={() => {
+						void openPeekedNote();
+					}}
+				/>
+			</FolioListContext.Provider>
 			{!zenMode && commandPaletteMounted ? (
 				<Suspense fallback={null}>
 					<LazyCommandPalette
@@ -1433,11 +1473,7 @@ export function AppShell() {
 						onOpenDatabase={(id) => openDatabasesTab(id)}
 						templateFolder={templateFolder}
 						onCreateFromTemplate={(template) => void handlePickTemplate(template, "")}
-						onCreateNote={(title) =>
-							void createNoteInSelectedFolder(title).then(async (path) => {
-								if (path) await openWorkspaceFile(path);
-							})
-						}
+						onCreateNote={(title) => void createNoteInSelectedFolder(title)}
 						onEditShortcuts={() => openSettings("shortcuts")}
 						moveSourcePath={movePickerSourcePath}
 						onMove={(sourcePath, directory) =>

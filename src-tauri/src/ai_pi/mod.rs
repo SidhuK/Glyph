@@ -13,12 +13,11 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 
 use crate::ai_rig::{
-    events::{emit_chunk, emit_status},
+    events::emit_chunk,
     helpers::{cli_runtime_path, emit_tool, find_cli_binary, pipe_stderr},
     providers::build_transcript,
     types::{
-        AiAssistantMode, AiChunkEvent, AiMessage, AiModel, AiProfile, AiReasoningEffortOption,
-        AiStoredToolEvent,
+        AiChunkEvent, AiMessage, AiModel, AiProfile, AiReasoningEffortOption, AiStoredToolEvent,
     },
 };
 
@@ -474,7 +473,6 @@ fn handle_tool_event(
     );
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_pi(
     cancel: &CancellationToken,
     app: &AppHandle,
@@ -482,7 +480,6 @@ pub async fn run_with_pi(
     profile: &AiProfile,
     system: &str,
     messages: &[AiMessage],
-    _mode: &AiAssistantMode,
     space_root: Option<&Path>,
 ) -> Result<(String, bool, Vec<AiStoredToolEvent>), String> {
     let started = Instant::now();
@@ -494,8 +491,6 @@ pub async fn run_with_pi(
         prompt_len = prompt.len(),
         "starting PI prompt"
     );
-
-    emit_status(app, job_id, "thinking", Some("Starting PI".to_string()));
 
     let mut child = spawn_rpc(root, false, Some(profile)).await?;
     let mut stdin = child.stdin.take();
@@ -521,8 +516,6 @@ pub async fn run_with_pi(
     } else {
         return Err("failed to capture PI stdin".to_string());
     }
-
-    emit_status(app, job_id, "thinking", Some("PI is running".to_string()));
 
     let mut full = String::new();
     let mut tool_events = Vec::new();

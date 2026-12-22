@@ -1,0 +1,381 @@
+.yearTray {
+	--empty: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+	--ink: color-mix(in oklab, var(--interactive-accent) 35%, var(--text-primary));
+	--unfold: 320ms var(--ease-out-quint);
+
+	position: absolute;
+	right: 48px;
+	bottom: 0;
+	left: 48px;
+	max-width: 1000px;
+	margin: 0 auto;
+	padding: 10px 0 20px;
+	background: var(--bg-primary);
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.yearTray[data-color] {
+	--ink: oklch(from var(--hue) calc(var(--l) * 0.8) calc(c * 0.75) h);
+}
+
+.dark .yearTray[data-color] {
+	--ink: oklch(from var(--hue) var(--l) calc(c * 0.75) h);
+}
+
+.yearTray button {
+	display: block;
+	gap: 0;
+	justify-content: flex-start;
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	white-space: normal;
+	transform: none;
+}
+
+.yearTray button:focus-visible {
+	border-radius: var(--radius-lg);
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 4px;
+}
+
+.yearHead {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows var(--unfold),
+		opacity var(--quick);
+}
+
+.yearTray[data-open] .yearHead {
+	grid-template-rows: 1fr;
+	opacity: 1;
+}
+
+.yearHead > div {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.yearHead p {
+	flex: 1;
+	min-width: 0;
+	margin: 4px 0 14px;
+	overflow: hidden;
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yearHead strong {
+	margin-right: 9px;
+	color: var(--text-primary);
+	font-size: var(--text-base);
+	font-weight: var(--font-semibold);
+}
+
+.yearPeriod {
+	display: flex;
+	flex: none;
+	align-items: center;
+	margin-bottom: 10px;
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.yearPeriod > span {
+	min-width: 66px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.yearTray .yearHead button {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: var(--radius-8);
+	color: var(--text-secondary);
+	transition:
+		background var(--quick),
+		color var(--quick);
+}
+
+.yearTray .yearHead button:hover:not(:disabled) {
+	background: var(--empty);
+	color: var(--text-primary);
+}
+
+.yearTray .yearHead button:focus-visible {
+	outline-offset: -2px;
+}
+
+.yearTray .yearHead button:disabled {
+	opacity: 0.3;
+}
+
+.yearTray .yearHead .yearFold {
+	margin: 0 0 10px;
+}
+
+.yearTray .yearUnfold {
+	position: absolute;
+	z-index: 2;
+	inset: 0 -10px;
+	cursor: pointer;
+}
+
+.yearTray .yearUnfold:focus-visible {
+	border-radius: 10px;
+	outline: 1.5px solid color-mix(in srgb, var(--text-primary) 40%, transparent);
+	outline-offset: -4px;
+}
+
+.yearTray[data-open] .yearUnfold {
+	pointer-events: none;
+}
+
+.yearBody {
+	position: relative;
+	height: calc(17px + var(--cell));
+	clip-path: inset(-10px -5px -5px);
+	transition: height var(--unfold);
+}
+
+.yearTray[data-open] .yearBody {
+	height: calc(17px + var(--pitch) * 6 + var(--cell));
+}
+
+.yearMark {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	display: grid;
+	place-items: center start;
+	height: 100%;
+	color: var(--text-tertiary);
+	transition:
+		color var(--quick),
+		opacity var(--quick);
+}
+
+.yearUnfold:hover + .yearBody :is(.yearMark, .yearMonths button) {
+	color: var(--text-primary);
+}
+
+.yearTray[data-open] .yearMark {
+	opacity: 0;
+}
+
+.yearGrid {
+	position: absolute;
+	top: 0;
+	left: var(--left);
+}
+
+.yearMonths {
+	position: relative;
+	height: 17px;
+}
+
+.yearTray .yearMonths button {
+	position: absolute;
+	top: 0;
+	left: calc(var(--column) * var(--pitch));
+	color: var(--text-tertiary);
+	font-size: var(--text-2xs);
+	line-height: 13px;
+	white-space: nowrap;
+	transition: color var(--quick);
+}
+
+.yearTray .yearMonths button:hover,
+.yearTray .yearMonths [data-on] {
+	color: var(--text-primary);
+}
+
+.yearTray .yearMonths [data-on] {
+	font-weight: var(--font-semibold);
+}
+
+.yearTray .yearMonths button:focus-visible {
+	border-radius: var(--radius-sm);
+	outline-offset: 1px;
+}
+
+.yearWeeks {
+	position: relative;
+	width: calc(var(--pitch) * var(--weeks));
+	height: calc(var(--pitch) * 7);
+	touch-action: none;
+}
+
+.yearWeek {
+	position: absolute;
+	top: 0;
+	left: calc(var(--column) * var(--pitch));
+}
+
+.yearWeekday {
+	position: absolute;
+	top: 0;
+	left: calc(var(--left) * -1);
+	color: var(--text-secondary);
+	font-size: var(--text-2xs);
+	line-height: var(--cell);
+	white-space: nowrap;
+	opacity: 0;
+	transform: translateY(calc(var(--row) * var(--pitch)));
+	transition: opacity var(--quick);
+}
+
+.yearTray[data-open] .yearWeekday {
+	opacity: 1;
+}
+
+.yearCell {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--cell);
+	height: var(--cell);
+	border-radius: clamp(1.5px, calc(var(--cell) * 0.27), 4px);
+	background: var(--empty);
+	outline: 0;
+	transition:
+		background 220ms ease-out,
+		opacity var(--quick),
+		transform var(--unfold);
+}
+
+.yearCell[data-level="1"] {
+	background: color-mix(in oklab, var(--ink) 12%, var(--bg-primary));
+}
+
+.yearCell[data-level="2"] {
+	background: color-mix(in oklab, var(--ink) 22%, var(--bg-primary));
+}
+
+.yearCell[data-level="3"] {
+	background: color-mix(in oklab, var(--ink) 35%, var(--bg-primary));
+}
+
+.yearCell[data-level="4"] {
+	background: color-mix(in oklab, var(--ink) 52%, var(--bg-primary));
+}
+
+.yearDay {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.yearTray[data-open] .yearDay {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translateY(calc(var(--row) * var(--pitch)));
+}
+
+.yearDay::after {
+	content: "";
+	position: absolute;
+	inset: calc((var(--cell) - var(--pitch)) / 2);
+}
+
+.yearTray[data-open] .yearWeekCell {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.yearDay:not([data-level="0"]) {
+	cursor: pointer;
+}
+
+.yearDay:hover {
+	z-index: 1;
+	box-shadow:
+		0 0 0 1.5px var(--bg-primary),
+		0 0 0 3px color-mix(in srgb, var(--text-primary) 45%, transparent);
+}
+
+.yearDay[aria-current="date"] {
+	box-shadow:
+		0 0 0 1.5px var(--bg-primary),
+		0 0 0 2.5px var(--text-secondary);
+}
+
+.yearDay:focus-visible {
+	z-index: 1;
+	box-shadow:
+		0 0 0 1.5px var(--bg-primary),
+		0 0 0 3.5px var(--interactive-accent);
+}
+
+.yearTray[data-open] [data-picking] .yearDay[aria-selected="false"] {
+	opacity: 0.32;
+}
+
+.yearTray:not([data-open]) [data-picking] .yearWeekCell:not([data-on]) {
+	opacity: 0.35;
+}
+
+.activityHeatmapPreview {
+	width: max-content;
+	max-width: 260px;
+	padding: 8px 10px;
+	border-radius: var(--radius-md);
+	font-size: var(--text-xs);
+	line-height: 1.4;
+	pointer-events: none;
+}
+
+.activityHeatmapPreviewDate {
+	color: var(--text-primary);
+	font-weight: var(--font-medium);
+}
+
+.activityHeatmapPreviewCounts,
+.activityHeatmapPreviewHint,
+.activityHeatmapPreviewMore {
+	color: var(--text-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.activityHeatmapPreviewNotes {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 6px 0;
+	color: var(--text-secondary);
+}
+
+.activityHeatmapPreviewNotes li {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.activityHeatmapPreviewHint {
+	margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.yearTray,
+	.yearTray * {
+		transition: none;
+	}
+}

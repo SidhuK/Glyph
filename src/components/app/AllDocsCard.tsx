@@ -44,7 +44,6 @@ type PreparedAllDocsCardProps = Omit<
 export interface PrepareAllDocsCardPropsArgs {
 	note: AllDocsItem;
 	index: number;
-	sectionIndex: number;
 	selectedNotePath: string | null;
 	taskSummariesByPath?: Record<string, NoteTaskSummary>;
 	selectNote: (notePath: string) => void;
@@ -54,7 +53,6 @@ export interface PrepareAllDocsCardPropsArgs {
 export function prepareAllDocsCardProps({
 	note,
 	index,
-	sectionIndex,
 	selectedNotePath,
 	taskSummariesByPath = {},
 	selectNote,
@@ -69,7 +67,7 @@ export function prepareAllDocsCardProps({
 		taskSummary,
 		taskCount: taskSummary?.total_count ?? 0,
 		selected: selectedNotePath === note.note_path,
-		animationIndex: sectionIndex * 12 + index,
+		animationIndex: index,
 		onSelect: () => selectNote(note.note_path),
 		onPrefetch: () => prefetchNote(note.note_path),
 		onOpen: () => void onOpenFile(note.note_path),

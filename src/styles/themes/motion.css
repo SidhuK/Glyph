@@ -1,8 +1,6 @@
 :root {
 	--ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-	--ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
 	--ease-in-out-strong: cubic-bezier(0.65, 0, 0.35, 1);
-	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 	--ease-spring-smooth: linear(
 		0,
 		0.054,
