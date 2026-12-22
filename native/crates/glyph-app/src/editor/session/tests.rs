@@ -4,7 +4,11 @@ use gpui::{AppContext as _, Entity, TestAppContext};
 use markraft_core::{EditorState, EditorStateConfig, commands};
 
 use super::{AUTOSAVE_DELAY, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent};
-use crate::editor::{EditorMode, host::memory::MemoryHost, text::markdown};
+use crate::editor::{
+    EditorMode,
+    host::{DocumentHost as _, memory::MemoryHost},
+    text::markdown,
+};
 
 struct Fixture {
     host: MemoryHost,
@@ -96,6 +100,34 @@ fn a_change_on_disk_is_a_conflict_until_it_is_settled(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn edits_to_other_lines_are_joined_with_the_file(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("- [ ] task\n\none", cx);
+    note.type_text(" mine", cx);
+    note.host.change_outside("- [x] task\n\none");
+    wait(AUTOSAVE_DELAY, cx);
+    let text = note.session.read_with(cx, |session, _| session.text());
+    assert_eq!(text.as_deref(), Ok("- [x] task\n\none mine"));
+    let flushed = note.session.update(cx, |session, cx| session.flush(cx));
+    cx.run_until_parked();
+    assert_eq!(gpui::block_on(flushed), Ok(()));
+    assert_eq!(note.host.text(), "- [x] task\n\none mine");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+}
+
+#[gpui::test]
+fn text_typed_while_a_changed_file_is_read_is_kept(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("- [ ] task\n\none", cx);
+    note.host.change_outside("- [x] task\n\none");
+    let stored = note.host.read().expect("the note is readable");
+    note.session
+        .update(cx, |session, cx| session.replace_with(stored, cx));
+    note.type_text(" mine", cx);
+    wait(AUTOSAVE_DELAY, cx);
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.host.text(), "- [x] task\n\none mine");
+}
+
+#[gpui::test]
 fn the_same_text_on_disk_is_not_a_conflict(cx: &mut TestAppContext) {
     let mut note = Fixture::open("one", cx);
     note.type_text(" two", cx);
@@ -150,4 +182,18 @@ fn closing_in_a_conflict_keeps_both_versions(cx: &mut TestAppContext) {
     super::closing::finish();
     assert_eq!(host.text(), "theirs");
     assert_eq!(host.copies(), ["one two"]);
+}
+
+#[gpui::test]
+fn closing_joins_the_last_edits_with_the_file(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("- [ ] task\n\none", cx);
+    note.type_text(" mine", cx);
+    note.host.change_outside("- [x] task\n\none");
+    let host = note.host.clone();
+    drop(note);
+    cx.update(|_| {});
+    cx.run_until_parked();
+    super::closing::finish();
+    assert_eq!(host.text(), "- [x] task\n\none mine");
+    assert!(host.copies().is_empty());
 }

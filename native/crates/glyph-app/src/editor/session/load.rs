@@ -9,14 +9,14 @@ use crate::editor::{
     text::{Buffer, FrontMatter},
 };
 
-struct Opened {
+pub(super) struct Opened {
     mode: EditorMode,
     front: FrontMatter,
     buffer: Buffer,
     doc: Node,
 }
 
-fn open(mode: EditorMode, text: &str) -> Result<Opened, String> {
+pub(super) fn open(mode: EditorMode, text: &str) -> Result<Opened, String> {
     let (front, body) = match mode.is_raw() {
         true => FrontMatter::unread(text),
         false => FrontMatter::split(text),
@@ -69,7 +69,14 @@ impl NoteSession {
         }));
     }
 
-    fn adopt(&mut self, opened: Opened) {
+    pub(super) fn still_holds(&self, held: Option<&Node>) -> bool {
+        match (&self.doc, held) {
+            (Some(now), Some(then)) => now.ptr_eq(then),
+            (now, then) => now.is_none() && then.is_none(),
+        }
+    }
+
+    pub(super) fn adopt(&mut self, opened: Opened) {
         self.mode = opened.mode;
         self.front = opened.front;
         self.buffer = Some(opened.buffer);
@@ -101,11 +108,7 @@ impl NoteSession {
         cx.spawn(async move |this, cx| {
             let opened = work.await?;
             let settled = this.update(cx, |session, cx| {
-                let same = match (&session.doc, &held) {
-                    (Some(now), Some(then)) => now.ptr_eq(then),
-                    _ => false,
-                };
-                if !same {
+                if !session.still_holds(held.as_ref()) {
                     return false;
                 }
                 session.adopt(opened);
@@ -149,10 +152,12 @@ impl NoteSession {
     pub fn replace_with(&mut self, stored: StoredText, cx: &mut Context<Self>) {
         let mode = self.mode;
         let text = stored.text.clone();
+        let held = self.doc.clone();
         let work = cx.background_spawn(async move { open(mode, &text) });
         self.reloading = Some(cx.spawn(async move |this, cx| {
             let opened = work.await;
             this.update(cx, |session, cx| match opened {
+                Ok(_) if !session.still_holds(held.as_ref()) => {}
                 Ok(opened) => {
                     session.saved = stored;
                     session.adopt(opened);

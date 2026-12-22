@@ -1,13 +1,19 @@
 use futures::FutureExt as _;
 use gpui::{AppContext as _, Context, Task};
 
-use super::{AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent, closing};
+use super::{AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent, closing, settle};
 use crate::editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome};
 
 const CHANGED_ON_DISK: &str = "the note changed on disk";
 
 pub(super) enum Written {
     Saved(StoredText),
+    Conflict(StoredText),
+}
+
+pub(super) enum Settled {
+    Saved(StoredText),
+    Merged,
     Conflict(StoredText),
 }
 
@@ -62,17 +68,21 @@ impl NoteSession {
         let expected = (!std::mem::take(&mut self.forced)).then_some(self.saved.version);
         let work = cx.background_spawn(async move { write(&host, text, expected) });
         let saving = cx.spawn(async move |this, cx| {
-            let result = work.await;
+            let result = match work.await {
+                Ok(Written::Saved(stored)) => Ok(Settled::Saved(stored)),
+                Ok(Written::Conflict(found)) => settle::with_disk(&this, found, cx).await,
+                Err(error) => Err(error),
+            };
             this.update(cx, |session, cx| session.wrote(result, cx))
                 .ok();
         });
         self.saving = Some(saving.shared());
     }
 
-    fn wrote(&mut self, result: HostResult<Written>, cx: &mut Context<Self>) {
+    fn wrote(&mut self, result: HostResult<Settled>, cx: &mut Context<Self>) {
         self.saving = None;
         match result {
-            Ok(Written::Saved(stored)) => {
+            Ok(Settled::Saved(stored)) => {
                 self.saved = stored;
                 cx.emit(SessionEvent::Saved);
                 if self.changed_since_save {
@@ -82,7 +92,11 @@ impl NoteSession {
                     self.set_state(SaveState::Saved, cx);
                 }
             }
-            Ok(Written::Conflict(stored)) => {
+            Ok(Settled::Merged) => {
+                self.set_state(SaveState::Unsaved, cx);
+                self.schedule_autosave(cx);
+            }
+            Ok(Settled::Conflict(stored)) => {
                 self.changed_since_save = true;
                 self.autosave = None;
                 self.set_state(SaveState::Conflict, cx);
@@ -145,13 +159,13 @@ impl NoteSession {
 
     pub(super) fn closed(&mut self) {
         if let Some(text) = self.unsaved_text() {
-            closing::write_in_background(self.host.clone(), text, self.saved.version);
+            closing::write_in_background(self.host.clone(), text, self.saved.clone());
         }
     }
 
     pub(super) fn quitting(&mut self) {
         if let Some(text) = self.unsaved_text() {
-            closing::write_last_edits(&self.host, text, self.saved.version);
+            closing::write_last_edits(&self.host, text, &self.saved);
             self.changed_since_save = false;
         }
         closing::finish();
