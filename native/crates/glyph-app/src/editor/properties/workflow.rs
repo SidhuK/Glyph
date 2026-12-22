@@ -102,11 +102,13 @@ impl Picker {
     }
 }
 
+type Dismiss = Rc<dyn Fn(&mut Window, &mut App)>;
+
 struct PickerMenu {
     picker: Picker,
     active: usize,
     focus: FocusHandle,
-    dismiss: Rc<dyn Fn(&mut Window, &mut App)>,
+    dismiss: Dismiss,
 }
 
 impl Focusable for PickerMenu {

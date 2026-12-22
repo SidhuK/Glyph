@@ -126,7 +126,7 @@ impl Drawing {
         );
         let mut image =
             RgbaImage::from_raw(width, height, pixels.take()).ok_or("the drawing was cut short")?;
-        for pixel in image.chunks_exact_mut(4) {
+        for pixel in image.as_chunks_mut::<4>().0 {
             swap_rgba_pa_to_bgra(pixel);
         }
         Ok(Arc::new(RenderImage::new(vec![Frame::new(image)])))

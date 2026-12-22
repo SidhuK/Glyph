@@ -2,7 +2,7 @@ use gpui::App;
 
 use crate::{
     ai, calendar, canvas, connections, databases, editor, files, home, palette, preview, settings,
-    shell, sidebar, tasks, windows,
+    sidebar, tasks, windows,
 };
 
 const AREAS: [fn(&mut App); 14] = [

@@ -106,10 +106,6 @@ impl Canvas {
         }
     }
 
-    fn natural(&self) -> Option<Size<f32>> {
-        self.ready().map(Drawing::size)
-    }
-
     pub fn height_in(&self, width: f32) -> Option<f32> {
         self.ready()
             .map(|drawing| drawing.size().height * drawing.zoom_in(width))

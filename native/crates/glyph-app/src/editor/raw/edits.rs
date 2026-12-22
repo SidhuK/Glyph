@@ -261,13 +261,13 @@ mod tests {
             .collect();
         let text = marked.replace('@', "");
         let doc = raw_lines::document(&text);
-        let position = |byte: usize, seen: usize| {
+        let position = |byte: usize| {
             let before = marked[..byte].replace('@', "");
             let lines = before.matches('\n').count();
-            before.chars().count() + lines + 1 + seen * 0
+            before.chars().count() + lines + 1
         };
-        let anchor = position(at[0], 0);
-        let head = position(*at.last().unwrap(), 0);
+        let anchor = position(at[0]);
+        let head = position(*at.last().unwrap());
         let schema = raw_lines::schema().clone();
         EditorState::create(
             EditorStateConfig::new(schema)

@@ -338,7 +338,7 @@ impl Flow {
         range
             .filter_map(|index| {
                 let Some((_, line)) = upcoming.next_if(|(next, _)| *next == index) else {
-                    return Some(flow_line(None, &path(index)?, None, rules.metrics));
+                    return path(index).map(|path| flow_line(None, &path, None, rules.metrics));
                 };
                 let next = upcoming.peek().map(|(_, path)| path);
                 let flow = flow_line(previous.as_ref(), &line, next, rules.metrics);

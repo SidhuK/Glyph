@@ -220,8 +220,9 @@ mod tests {
     #[test]
     fn nothing_fades_when_the_caret_has_no_text() {
         assert!(faded(&[], 3, 9).is_empty());
-        assert_eq!(faded(&[5..7], 3, 9), [0..2, 4..9]);
-        assert_eq!(faded(&[50..70], 3, 9), [0..9]);
-        assert!(faded(&[0..70], 3, 9).is_empty());
+        let around = |lit: Range<usize>| faded(std::slice::from_ref(&lit), 3, 9);
+        assert_eq!(around(5..7), [0..2, 4..9]);
+        assert!(around(50..70).into_iter().eq(std::iter::once(0..9)));
+        assert!(around(0..70).is_empty());
     }
 }

@@ -160,7 +160,7 @@ fn roles() -> Theme {
             ),
             item("constant.numeric, constant.language", Tone::Number),
             item(
-                "entity.name.type, entity.name.struct, entity.name.enum, entity.name.class, support.type, support.class, storage.type.primitive, storage.type.numeric",
+                "entity.name.type, entity.name.struct, entity.name.enum, entity.name.class, support.type, support.class, support.macro, storage.type.primitive, storage.type.numeric",
                 Tone::Type,
             ),
             item("entity.other.attribute-name, meta.annotation, meta.mapping.key string, entity.name.tag.yaml", Tone::Meta),
@@ -285,7 +285,7 @@ mod tests {
 
     #[test]
     fn roles_follow_the_grammar() {
-        let code = "fn main() { let s = \"hi\"; } // done";
+        let code = "fn main() { let s = \"hi\"; print!(s) } // done";
         let lines = highlight(code, "rust");
         let parts = tones(&lines[0], code);
         let tone_of = |needle: &str| {
@@ -299,6 +299,7 @@ mod tests {
         assert_eq!(tone_of("hi"), Some(Tone::String));
         assert_eq!(tone_of("done"), Some(Tone::Comment));
         assert_eq!(tone_of("="), Some(Tone::Text));
+        assert_eq!(tone_of("print"), Some(Tone::Type));
     }
 
     #[test]
