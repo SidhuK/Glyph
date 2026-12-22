@@ -34,6 +34,7 @@ pub(super) struct Contents {
     of: Option<Arc<Projection>>,
     hovered: Option<usize>,
     open: bool,
+    covered: bool,
     leaving: Option<Task<()>>,
 }
 
@@ -85,9 +86,17 @@ impl NoteEditor {
             .find(|index| !facts.flow.is_hidden(headings[*index].line))
     }
 
+    pub fn cover_contents(&mut self, covered: bool, cx: &mut Context<Self>) {
+        if self.contents.covered != covered {
+            self.contents.covered = covered;
+            cx.notify();
+        }
+    }
+
     fn shows_contents(&self, window: &Window) -> bool {
         self.settings.contents
             && !self.settings.zen
+            && !self.contents.covered
             && !self.mode.is_raw()
             && self.options.surface.has_ribbon()
             && window.viewport_size().width > NARROW

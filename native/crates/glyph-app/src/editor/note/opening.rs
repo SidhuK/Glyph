@@ -133,6 +133,7 @@ impl NoteEditor {
 
     pub fn scroll_to_anchor(&mut self, anchor: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(presenter) = &self.presenter else {
+            self.select_raw_heading(anchor, window, cx);
             return;
         };
         let headings = presenter.facts().headings();

@@ -8,6 +8,7 @@ mod format;
 mod front;
 mod links;
 mod opening;
+mod places;
 mod pointer;
 mod previews;
 mod raw;

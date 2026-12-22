@@ -10,7 +10,7 @@ use super::{ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, Note
 use crate::{
     app::{self, SaveRegistration},
     palette::{PaletteLaunch, open_palette},
-    shell::{Location, NavigationEvent, ShellContext, register_file_view},
+    shell::{Location, NavigationEvent, PanelId, ShellContext, register_file_view},
 };
 
 #[derive(Default)]
@@ -66,6 +66,13 @@ pub fn open_note(context: &ShellContext, cx: &App) -> Option<Entity<NoteEditor>>
         .iter()
         .filter(|note| note.context.navigation == context.navigation)
         .find_map(|note| note.shown(cx))
+}
+
+pub fn context_in_window(window: WindowId, cx: &App) -> Option<ShellContext> {
+    open_notes(cx)
+        .iter()
+        .find(|note| note.window == window && note.shown(cx).is_some())
+        .map(|note| note.context.clone())
 }
 
 pub fn note_in_window(window: WindowId, cx: &App) -> Option<Entity<NoteEditor>> {
@@ -126,6 +133,11 @@ impl NoteFile {
                         }
                         _ => {}
                     }
+                }),
+                cx.observe(&context.layout, |file, layout, cx| {
+                    let covered = layout.read(cx).panel() == Some(PanelId::NoteInfo);
+                    file.editor
+                        .update(cx, |editor, cx| editor.cover_contents(covered, cx));
                 }),
                 cx.observe(&session, |file, session, cx| {
                     let dirty = session.read(cx).is_dirty();

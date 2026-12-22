@@ -7,7 +7,7 @@ use glyph_core::{
     dates::DateDisplayFormat,
 };
 use gpui::{
-    Context, EventEmitter, IntoElement, Render, SharedString, Task, Window, div, prelude::*, px,
+    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Task, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -52,6 +52,7 @@ pub struct PropertiesPanel {
     pub(super) tags: Vec<TagCount>,
     pub(super) status_colors: BTreeMap<String, String>,
     pub(super) dates: DateDisplayFormat,
+    pub(super) row_height: Pixels,
     next_id: usize,
     loading: Option<Task<()>>,
 }
@@ -70,12 +71,18 @@ impl PropertiesPanel {
             tags: Vec::new(),
             status_colors: BTreeMap::new(),
             dates: DateDisplayFormat::default(),
+            row_height: px(32.),
             next_id: 0,
             loading: None,
         };
         panel.set_space(space, cx);
         panel.set_block(block, cx);
         panel
+    }
+
+    pub fn dense(mut self) -> Self {
+        self.row_height = px(30.);
+        self
     }
 
     pub fn set_space(&mut self, space: Option<NoteSpace>, cx: &mut Context<Self>) {

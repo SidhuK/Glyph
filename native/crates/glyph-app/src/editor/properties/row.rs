@@ -111,7 +111,7 @@ impl PropertiesPanel {
             .flex()
             .items_start()
             .gap(px(12.))
-            .min_h(px(32.))
+            .min_h(self.row_height)
             .py(px(2.))
             .pr(px(24.))
             .font_weight(FontWeight::NORMAL)

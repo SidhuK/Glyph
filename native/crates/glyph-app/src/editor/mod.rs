@@ -4,6 +4,7 @@ mod edits;
 mod file;
 mod find;
 mod host;
+mod info;
 mod keys;
 mod languages;
 mod mode;
@@ -49,6 +50,7 @@ pub fn init(cx: &mut App) {
     file::init(cx);
     preview::init(cx);
     mode_switch::init(cx);
+    info::init(cx);
     file::follow_settings(cx);
     cx.observe_global::<ShellSettings>(file::follow_settings)
         .detach();
