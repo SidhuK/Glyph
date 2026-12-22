@@ -62,7 +62,9 @@ impl RenderOnce for Icon {
             .size(self.size.unwrap_or(cx.theme().scale.icon.md))
             .text_color(self.color.unwrap_or_else(|| window.text_style().color))
             .when(self.turn != 0., |icon| {
-                icon.with_transformation(Transformation::rotate(percentage(self.turn)))
+                icon.with_transformation(Transformation::rotate(percentage(
+                    self.turn.rem_euclid(1.),
+                )))
             })
     }
 }

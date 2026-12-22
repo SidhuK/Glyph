@@ -90,7 +90,7 @@ pub use surface::FloatingSurface;
 pub use switch::Switch;
 pub use task_progress::TaskProgress;
 pub use text_field::{SearchField, TextField, bare_input};
-pub use text_measure::{TitleLines, one_line, text_width};
+pub use text_measure::{TitleLines, one_line, tabular, text_width};
 pub use text_prompt::TextPrompt;
 pub use toast::{Toast, ToastKind, dismiss_toast, report_error};
 pub use virtual_rows::virtual_rows;

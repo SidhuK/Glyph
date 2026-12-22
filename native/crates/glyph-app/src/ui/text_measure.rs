@@ -1,6 +1,6 @@
-use std::{cell::RefCell, collections::HashMap};
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use gpui::{App, Font, FontWeight, Pixels, SharedString, TextRun, Window, px};
+use gpui::{App, Font, FontFeatures, FontWeight, Pixels, SharedString, TextRun, Window, px};
 
 use crate::theme::ActiveTheme as _;
 
@@ -72,4 +72,8 @@ impl TitleLines {
         self.counts.borrow_mut().insert(key, count);
         count
     }
+}
+
+pub fn tabular() -> FontFeatures {
+    FontFeatures(Arc::new(vec![("tnum".into(), 1)]))
 }

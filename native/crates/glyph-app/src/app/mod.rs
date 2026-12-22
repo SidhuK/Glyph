@@ -6,6 +6,7 @@ mod interface;
 mod license;
 mod preferences;
 mod quit;
+mod save_setting;
 mod saves;
 mod settings;
 #[cfg(test)]
@@ -26,6 +27,7 @@ pub use interface::update_interface_state;
 pub use license::refresh_license;
 pub use preferences::Preferences;
 pub use quit::{SAVE_FAILED, close_window, quit};
+pub use save_setting::save_setting;
 pub use saves::{SaveRegistration, Saves, saves_in};
 pub(crate) use settings::show_recent_spaces;
 pub use settings::{apply_settings, settings};
