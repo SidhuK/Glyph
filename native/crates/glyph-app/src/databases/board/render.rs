@@ -10,7 +10,10 @@ use super::{
     geometry::{LANE_PITCH, LANE_WIDTH, TRAILING, board_width, visible_lanes},
 };
 use crate::{
-    assets::IconName, databases::measure::measured, t, theme::ActiveTheme as _, ui::IconButton,
+    assets::IconName,
+    t,
+    theme::ActiveTheme as _,
+    ui::{IconButton, measured},
 };
 
 const LOAD_AHEAD: f32 = 480.;

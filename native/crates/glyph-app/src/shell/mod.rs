@@ -22,9 +22,12 @@ mod settings;
 mod slots;
 mod spaces;
 #[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
 pub(crate) mod tests;
 mod view;
 mod welcome;
+mod writer;
 
 use std::path::PathBuf;
 
@@ -37,7 +40,9 @@ pub use context::{ShellContext, SpaceAccess};
 pub use indexing::Indexing;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};
 pub use list_header::ListHeader;
-pub use navigation::{DatabaseRequest, Location, Navigation, NavigationEvent, SearchJump, Section};
+pub use navigation::{
+    DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, SearchJump, Section,
+};
 pub use open_shells::{open_space_paths, shell_in};
 pub use plain_note::register_plain_notes;
 pub use registry::{
@@ -54,6 +59,7 @@ pub(crate) use registry::{
 pub use settings::{EnabledPeriods, LicenseNotice, ShellSettings};
 pub use spaces::{choose_space, open_space, show_space_error};
 pub use view::Shell;
+pub use writer::Writer;
 
 use crate::{
     app,

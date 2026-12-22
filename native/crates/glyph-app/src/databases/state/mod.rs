@@ -9,7 +9,6 @@ mod refreshing;
 mod row_actions;
 mod rows;
 mod signal;
-mod writer;
 
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -20,10 +19,10 @@ use glyph_core::api::{DatabaseDocument, DatabaseSummary};
 use gpui::{AppContext as _, Context, SharedString, Subscription, Task};
 
 pub use self::{active::ActiveView, moving::RowMove, rows::Rows, signal::init};
-use self::{changing::Change, signal::CollectionSignal, writer::Writer};
+use self::{changing::Change, signal::CollectionSignal};
 use crate::{
     app::SaveRegistration,
-    shell::{DatabaseRequest, NavigationEvent, ShellContext, SpaceEvent},
+    shell::{DatabaseRequest, NavigationEvent, ShellContext, SpaceEvent, Writer},
 };
 
 pub struct Collections {

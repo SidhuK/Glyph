@@ -1,5 +1,6 @@
 mod core_events;
 mod core_host;
+mod day;
 mod geometry;
 mod interface;
 mod license;
@@ -19,6 +20,7 @@ use gpui_base::Root;
 
 pub use core_events::{CoreEvents, core_events};
 pub use core_host::core;
+pub use day::{Day, day};
 pub use geometry::{follow_geometry, saved_bounds};
 pub use interface::update_interface_state;
 pub use license::refresh_license;
@@ -41,6 +43,7 @@ pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     settings::init(preferences.settings, cx);
     shell::init(preferences.shell, cx);
     saves::init(cx);
+    day::init(cx);
     quit::init(cx);
     areas::init(cx);
     Ok(())

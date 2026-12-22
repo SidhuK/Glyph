@@ -6,14 +6,10 @@ use gpui::{
 
 use super::CellInput;
 use crate::{
-    databases::{
-        table::Table,
-        tag_name::tag_name,
-        text_measure::{one_line, text_width},
-    },
+    databases::{table::Table, tag_name::tag_name},
     t,
     theme::{ActiveTheme as _, TagTone, ring},
-    ui::Hinted as _,
+    ui::{Hinted as _, one_line, text_width},
 };
 
 const DOTS: usize = 3;

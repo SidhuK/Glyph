@@ -1,6 +1,8 @@
+use std::rc::Rc;
+
 use gpui::{
-    App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _, Transformation, Window,
-    div, percentage, prelude::*, svg,
+    AnyElement, App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
+    Transformation, Window, div, percentage, prelude::*, svg,
 };
 
 use crate::{assets::IconName, theme::ActiveTheme as _};
@@ -67,6 +69,7 @@ impl RenderOnce for Icon {
 pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
+    Drawn(Rc<dyn Fn(&App) -> AnyElement>),
 }
 
 impl From<IconName> for Glyph {
@@ -82,6 +85,10 @@ impl From<Icon> for Glyph {
 }
 
 impl Glyph {
+    pub fn drawn<T: IntoElement>(draw: impl Fn(&App) -> T + 'static) -> Self {
+        Self::Drawn(Rc::new(move |cx| draw(cx).into_any_element()))
+    }
+
     pub fn size(self, size: Pixels) -> SizedGlyph {
         SizedGlyph { glyph: self, size }
     }
@@ -101,7 +108,7 @@ pub struct SizedGlyph {
 }
 
 impl RenderOnce for SizedGlyph {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         match self.glyph {
             Glyph::Icon(icon) => icon.size(self.size).into_any_element(),
             Glyph::Emoji(emoji) => div()
@@ -113,6 +120,14 @@ impl RenderOnce for SizedGlyph {
                 .text_size(self.size)
                 .line_height(self.size)
                 .child(emoji)
+                .into_any_element(),
+            Glyph::Drawn(draw) => div()
+                .flex()
+                .flex_none()
+                .size(self.size)
+                .items_center()
+                .justify_center()
+                .child(draw(cx))
                 .into_any_element(),
         }
     }

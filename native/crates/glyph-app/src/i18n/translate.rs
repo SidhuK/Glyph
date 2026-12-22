@@ -93,6 +93,11 @@ pub fn is_known_key(key: &str) -> bool {
 }
 
 #[cfg(test)]
+pub fn is_plural_key(key: &str) -> bool {
+    is_known_key(key) && translate_optional(key).is_none() && translate_list(key).is_empty()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

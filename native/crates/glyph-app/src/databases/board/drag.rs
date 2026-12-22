@@ -12,11 +12,9 @@ use super::{
     geometry::{LANE_WIDTH, content_point, place_at},
 };
 use crate::{
-    databases::{
-        edge_scroll::{edge_step, scrolled_by},
-        state::RowMove,
-    },
+    databases::state::RowMove,
     theme::{ActiveTheme as _, color::mix, ring},
+    ui::{edge_step, scrolled_by},
 };
 
 #[derive(Clone)]

@@ -13,7 +13,7 @@ use gpui::{App, Pixels, Point, Window};
 pub use context::ContextMenuHost;
 pub use dropdown::DropdownMenu;
 pub use item::{Menu, MenuEntry, MenuItem};
-pub use row::menu_row_frame;
+pub use row::{menu_row_frame, menu_separator, menu_trailing};
 
 #[cfg(target_os = "macos")]
 pub(super) fn init(cx: &mut App) {

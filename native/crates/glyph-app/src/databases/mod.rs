@@ -2,11 +2,8 @@ mod board;
 mod chrome;
 mod column_icon;
 mod creator;
-mod dates;
 mod display;
-mod edge_scroll;
 mod lane_icon;
-mod measure;
 mod name_field;
 mod state;
 mod table;
@@ -15,11 +12,11 @@ mod tag_name;
 mod testing;
 #[cfg(test)]
 mod tests;
-mod text_measure;
 mod view;
 
 use gpui::{App, AppContext as _};
 
+pub use self::display::{option_row, outlined_select};
 use self::view::DatabasesView;
 use crate::{
     commands::Command,

@@ -32,9 +32,8 @@ use super::{
     chrome::Toolbar,
     lane_icon::LaneKind,
     state::{ActiveView, Collections},
-    text_measure::TitleLines,
 };
-use crate::shell::SpaceEvent;
+use crate::{shell::SpaceEvent, ui::TitleLines};
 
 pub(super) struct Lane {
     pub id: SharedString,

@@ -7,11 +7,9 @@ use gpui::{
 
 use super::{ROW_HEIGHT, Table};
 use crate::{
-    databases::{
-        edge_scroll::{edge_step, scrolled_by},
-        state::RowMove,
-    },
+    databases::state::RowMove,
     theme::{ActiveTheme as _, color::fade, ring},
+    ui::{edge_step, scrolled_by},
 };
 
 const GHOST_WIDTH: f32 = 420.;

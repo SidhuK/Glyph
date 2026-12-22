@@ -7,14 +7,11 @@ use gpui::{AnyElement, App, Context, FontWeight, IntoElement, SharedString, div,
 use super::CellInput;
 use crate::{
     assets::IconName,
-    databases::{
-        dates::app_language,
-        table::{Table, row::ROW},
-        text_measure::one_line,
-    },
+    databases::table::{Table, row::ROW},
+    i18n::app_language,
     t,
     theme::{ActiveTheme as _, TextColor},
-    ui::{FocusRing as _, Hinted as _, Icon, appearance_glyph},
+    ui::{FocusRing as _, Hinted as _, Icon, appearance_glyph, one_line},
 };
 
 impl Table {

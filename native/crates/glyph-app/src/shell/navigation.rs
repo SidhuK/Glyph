@@ -109,6 +109,7 @@ pub enum NavigationEvent {
     },
     TabsChanged,
     JumpRequested(SharedString),
+    LineRequested(SharedString),
     DatabaseRequested,
 }
 
@@ -117,6 +118,12 @@ pub struct SearchJump {
     pub path: SharedString,
     pub query: SharedString,
     pub match_index: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LineJump {
+    pub path: SharedString,
+    pub byte_offset: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -129,6 +136,7 @@ pub enum DatabaseRequest {
 pub struct Navigation {
     tabs: WorkspaceTabs,
     jump: Option<SearchJump>,
+    line: Option<LineJump>,
     database: Option<(String, DatabaseRequest)>,
 }
 
@@ -219,6 +227,17 @@ impl Navigation {
 
     pub fn take_jump(&mut self, path: &str) -> Option<SearchJump> {
         self.jump.take_if(|jump| jump.path == path)
+    }
+
+    pub fn request_line(&mut self, jump: LineJump, cx: &mut Context<Self>) {
+        let path = jump.path.clone();
+        self.line = Some(jump);
+        self.open(Location::File(path.clone()), cx);
+        cx.emit(NavigationEvent::LineRequested(path));
+    }
+
+    pub fn take_line(&mut self, path: &str) -> Option<LineJump> {
+        self.line.take_if(|jump| jump.path == path)
     }
 
     pub fn request_database(&mut self, request: DatabaseRequest, cx: &mut Context<Self>) {
