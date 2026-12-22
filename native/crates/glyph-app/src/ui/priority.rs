@@ -1,5 +1,6 @@
 use gpui::{
-    App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px, relative,
+    App, Bounds, Hsla, IntoElement, PathBuilder, Pixels, RenderOnce, SharedString, Window, canvas,
+    div, point, prelude::*, px,
 };
 
 use super::{
@@ -76,6 +77,80 @@ impl Priority {
     }
 }
 
+struct Shape {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    radius: f32,
+    color: Hsla,
+}
+
+impl Shape {
+    fn paint(&self, bounds: Bounds<Pixels>, unit: Pixels, window: &mut Window) {
+        let at = |x: f32, y: f32| bounds.origin + point(unit * x, unit * y);
+        let (left, top) = (self.x, self.y);
+        let (right, bottom) = (left + self.width, top + self.height);
+        let radius = self.radius.min(self.height / 2.);
+        let mut path = PathBuilder::fill();
+        path.move_to(at(left + radius, top));
+        path.line_to(at(right - radius, top));
+        path.curve_to(at(right, top + radius), at(right, top));
+        path.line_to(at(right, bottom - radius));
+        path.curve_to(at(right - radius, bottom), at(right, bottom));
+        path.line_to(at(left + radius, bottom));
+        path.curve_to(at(left, bottom - radius), at(left, bottom));
+        path.line_to(at(left, top + radius));
+        path.curve_to(at(left + radius, top), at(left, top));
+        path.close();
+        match path.build() {
+            Ok(path) => window.paint_path(path, self.color),
+            Err(error) => tracing::warn!(%error, "a priority mark could not be drawn"),
+        }
+    }
+}
+
+fn urgent_shapes(tone: Hsla, mark: Hsla) -> Vec<Shape> {
+    let stroke = |y: f32, height: f32| Shape {
+        x: 6.1,
+        y,
+        width: 1.8,
+        height,
+        radius: 0.9,
+        color: mark,
+    };
+    let badge = Shape {
+        x: 1.,
+        y: 1.,
+        width: 12.,
+        height: 12.,
+        radius: 3.,
+        color: tone,
+    };
+    vec![badge, stroke(3., 5.5), stroke(9.2, 1.81)]
+}
+
+fn bar_shapes(filled: f32, tone: Hsla, rest: Hsla) -> Vec<Shape> {
+    let bar = |x: f32, height: f32, color: Hsla| Shape {
+        x,
+        y: BASELINE - height,
+        width: 2.5,
+        height,
+        radius: 0.75,
+        color,
+    };
+    let bars = BARS
+        .into_iter()
+        .enumerate()
+        .flat_map(|(index, (x, height))| {
+            let share = (filled - index as f32).clamp(0., 1.);
+            let active = (share > 0.).then(|| bar(x, height * share, tone));
+            let inactive = (share < 1.).then(|| bar(x, height, rest));
+            inactive.into_iter().chain(active)
+        });
+    bars.collect()
+}
+
 #[derive(IntoElement)]
 pub struct PriorityGlyph {
     priority: Option<Priority>,
@@ -106,51 +181,21 @@ impl RenderOnce for PriorityGlyph {
         let tone = self
             .priority
             .map_or(theme.colors.text_tertiary, |priority| priority.tone(theme));
-        let glyph = div().relative().flex_none().size(size);
-        if self.priority == Some(Priority::Urgent) {
-            let mark = theme.colors.bg_primary;
-            let stroke = |top: f32, height: f32| {
-                div()
-                    .absolute()
-                    .left(unit * 6.1)
-                    .top(unit * top)
-                    .w(unit * 1.8)
-                    .h(unit * height)
-                    .rounded(unit * 0.9)
-                    .bg(mark)
-            };
-            return glyph
-                .child(
-                    div()
-                        .absolute()
-                        .left(unit)
-                        .top(unit)
-                        .size(unit * 12.)
-                        .rounded(unit * 3.)
-                        .bg(tone),
-                )
-                .child(stroke(3., 5.5))
-                .child(stroke(9.2, 1.8));
-        }
-        glyph.children(BARS.into_iter().enumerate().map(|(index, (x, height))| {
-            div()
-                .absolute()
-                .left(unit * x)
-                .top(unit * (BASELINE - height))
-                .w(unit * 2.5)
-                .h(unit * height)
-                .rounded(unit * 0.75)
-                .bg(theme.colors.text_quaternary)
-                .child(
-                    div()
-                        .absolute()
-                        .bottom_0()
-                        .w_full()
-                        .h(relative((filled - index as f32).clamp(0., 1.)))
-                        .rounded(unit * 0.75)
-                        .bg(tone),
-                )
-        }))
+        let (mark, rest) = (theme.colors.bg_primary, theme.colors.text_quaternary);
+        let shapes = match self.priority {
+            Some(Priority::Urgent) => urgent_shapes(tone, mark),
+            _ => bar_shapes(filled, tone, rest),
+        };
+        canvas(
+            |_, _, _| {},
+            move |bounds, _, window, _| {
+                for shape in &shapes {
+                    shape.paint(bounds, unit, window);
+                }
+            },
+        )
+        .flex_none()
+        .size(size)
     }
 }
 
