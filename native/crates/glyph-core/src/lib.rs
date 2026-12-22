@@ -25,9 +25,9 @@ pub mod io_atomic;
 pub mod language;
 pub mod license;
 pub mod list_collapse_state;
-
 pub mod net;
 pub mod note_mutation;
+pub mod note_properties;
 pub mod notes;
 pub mod paths;
 pub mod period_notes;

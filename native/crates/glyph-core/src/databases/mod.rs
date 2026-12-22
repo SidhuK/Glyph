@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod filter;
+pub mod icons;
 pub mod lanes;
 pub mod query;
 pub mod sort_rank;

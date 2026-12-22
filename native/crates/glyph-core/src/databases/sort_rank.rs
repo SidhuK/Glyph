@@ -1,91 +1,11 @@
-const STATUS_RANKS: &[&[&str]] = &[
-    &["backlog", "icebox", "later", "someday"],
-    &["todo", "to do", "not started", "open", "new", "unstarted"],
-    &["in progress", "progress", "doing", "wip", "active"],
-    &["in review", "review", "reviewing"],
-    &["blocked", "stuck"],
-    &[
-        "waiting",
-        "pending",
-        "submitted",
-        "sent",
-        "requested",
-        "paused",
-        "pause",
-        "on hold",
-        "hold",
-        "deferred",
-        "awaiting",
-        "awaiting approval",
-        "waiting for approval",
-        "waiting for customer",
-        "waiting for support",
-    ],
-    &[
-        "done",
-        "finished",
-        "complete",
-        "completed",
-        "resolved",
-        "closed",
-        "success",
-        "successful",
-        "approved",
-        "published",
-        "won",
-    ],
-    &[
-        "canceled",
-        "cancelled",
-        "rejected",
-        "failed",
-        "failure",
-        "error",
-        "expired",
-        "wont do",
-        "won't do",
-        "wont fix",
-        "won't fix",
-        "duplicate",
-        "could not reproduce",
-        "lost",
-    ],
-    &["archived", "archive"],
-];
-
-const PRIORITY_RANKS: &[&[&str]] = &[
-    &["no", "none", "false"],
-    &["low"],
-    &["medium", "med"],
-    &["high"],
-    &["urgent"],
-];
-
-fn normalize_option_text(value: &str) -> String {
-    value
-        .to_lowercase()
-        .replace(['_', '-'], " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-fn rank_in(ranks: &[&[&str]], value: &str) -> Option<usize> {
-    let normalized = normalize_option_text(value);
-    if normalized.is_empty() {
-        return None;
-    }
-    ranks
-        .iter()
-        .position(|aliases| aliases.contains(&normalized.as_str()))
-}
+use crate::note_properties::workflow::{PRIORITY, STATUS};
 
 pub(super) fn status_rank(value: &str) -> Option<usize> {
-    rank_in(STATUS_RANKS, value)
+    STATUS.rank(value)
 }
 
 pub(super) fn priority_rank(value: &str) -> Option<usize> {
-    rank_in(PRIORITY_RANKS, value)
+    PRIORITY.rank(value)
 }
 
 #[cfg(test)]

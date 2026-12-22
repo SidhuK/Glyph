@@ -15,14 +15,14 @@ pub struct IndexedTag {
     pub is_explicit: bool,
 }
 
-fn tag_segment_pattern() -> &'static Regex {
+pub fn tag_segment_pattern() -> &'static Regex {
     TAG_SEGMENT_PATTERN.get_or_init(|| {
         Regex::new(r"^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*$")
             .expect("tag segment pattern must compile")
     })
 }
 
-fn inline_tag_pattern() -> &'static Regex {
+pub fn inline_tag_pattern() -> &'static Regex {
     INLINE_TAG_PATTERN.get_or_init(|| {
         Regex::new(r"(^|[^\p{L}\p{M}\p{N}_/#])#([\p{L}\p{N}_][\p{L}\p{M}\p{N}_/-]*)")
             .expect("inline tag pattern must compile")
