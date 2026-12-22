@@ -11,6 +11,7 @@ use crate::{
 
 pub(in crate::shell) const FRAME_GAP: f32 = 6.;
 const ACTIONS_RIGHT: f32 = 13.;
+const DISABLED_OPACITY: f32 = 0.5;
 const ARROW_FONT: &str = ".SystemUIFont";
 const FILE_BAND: f32 = 8.;
 
@@ -99,6 +100,7 @@ impl PaneArea {
                 .child(arrow)
                 .focus_ring(cx)
                 .keeps_window_still()
+                .when(!enabled, |button| button.opacity(DISABLED_OPACITY))
                 .when(enabled, |button| {
                     button
                         .hover(move |style| {

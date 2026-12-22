@@ -37,7 +37,7 @@ pub struct Shell {
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 3],
+    _changes: [Subscription; 4],
 }
 
 impl Focusable for Shell {
@@ -57,6 +57,11 @@ impl Shell {
             focus,
             _changes: [
                 cx.observe(&layout, |_, _, cx| cx.notify()),
+                cx.observe_global_in::<ShellSettings>(window, |shell, window, cx| {
+                    if shell.space.is_some() {
+                        window.defer(cx, offer_invite);
+                    }
+                }),
                 cx.observe_window_bounds(window, |shell, window, cx| {
                     let layout = shell.layout.clone();
                     layout.update(cx, |layout, cx| layout.follow_window(window, cx));

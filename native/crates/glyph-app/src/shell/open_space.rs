@@ -97,6 +97,9 @@ impl Shell {
             window,
             cx,
         );
+        if let Some(restored) = context.open_path(cx) {
+            context.remember_recent(&restored, cx);
+        }
         if let Some(path) = welcome_note {
             context.open(Location::File(path.into()), cx);
         }

@@ -195,6 +195,8 @@ fn move_to_lists_folders_and_moves_the_note(cx: &mut TestAppContext) {
 #[gpui::test]
 fn zen_mode_keeps_the_palette_closed(cx: &mut TestAppContext) {
     let mut app = start(cx);
+    app.run(Command::OpenCommandPalette);
+    assert!(app.palette().is_some());
     setting_write(
         &app.app.core,
         &glyph_core::settings::editor_settings::EDITOR_ZEN_MODE,
@@ -202,6 +204,7 @@ fn zen_mode_keeps_the_palette_closed(cx: &mut TestAppContext) {
     )
     .unwrap();
     app.cx.run_until_parked();
+    assert!(app.palette().is_none());
     app.run(Command::OpenCommandPalette);
     assert!(app.palette().is_none());
 }

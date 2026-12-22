@@ -18,7 +18,7 @@ use super::{
     sources::Sources,
 };
 use crate::{
-    shell::ShellContext,
+    shell::{ShellContext, ShellSettings},
     t,
     ui::{InputEvent, InputState},
 };
@@ -47,7 +47,7 @@ pub struct Palette {
     pub(super) dialog: Option<DialogId>,
     pub(super) search: Option<Task<()>>,
     pub(super) is_closed: bool,
-    _typed: Subscription,
+    _changes: [Subscription; 2],
     pub(super) keys: Option<Subscription>,
 }
 
@@ -64,6 +64,11 @@ impl Palette {
         let typed = cx.subscribe_in(&input, window, |palette, _, event, window, cx| {
             if matches!(event, InputEvent::Change) {
                 palette.typed(window, cx);
+            }
+        });
+        let zen = cx.observe_global_in::<ShellSettings>(window, |palette, window, cx| {
+            if ShellSettings::get(cx).zen {
+                palette.close(window, cx);
             }
         });
         let mut palette = Self {
@@ -83,7 +88,7 @@ impl Palette {
             dialog: None,
             search: None,
             is_closed: false,
-            _typed: typed,
+            _changes: [typed, zen],
             keys: None,
         };
         palette.listen_for_keys(cx);
