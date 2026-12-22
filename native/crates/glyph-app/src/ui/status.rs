@@ -182,7 +182,7 @@ impl RenderOnce for StatusGlyph {
         let theme = cx.theme();
         let tone = self.color.or(self.status.map(Status::color));
         let tone = tone.map_or(theme.colors.text_tertiary, |color| color.resolve(theme));
-        Icon::new(self.status.map_or(IconName::CircleIcon, Status::icon))
+        Icon::new(self.status.map_or(IconName::DashedLineCircleIcon, Status::icon))
             .stroke(STATUS_STROKE)
             .size(self.size.unwrap_or(theme.scale.icon.sm))
             .color(tone_text(theme, tone))

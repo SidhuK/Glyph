@@ -96,6 +96,6 @@ pub fn status_tone(value: &str, colors: &BTreeMap<String, String>, theme: &Theme
 }
 
 pub fn status_glyph(value: &str, tone: Hsla, size: Pixels) -> Icon {
-    let icon = Status::from_value(value).map_or(IconName::CircleIcon, Status::icon);
+    let icon = Status::from_value(value).map_or(IconName::DashedLineCircleIcon, Status::icon);
     Icon::new(icon).stroke(STATUS_STROKE).size(size).color(tone)
 }
