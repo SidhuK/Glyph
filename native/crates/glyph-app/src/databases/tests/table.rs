@@ -1,4 +1,4 @@
-use gpui::TestAppContext;
+use gpui::{App, TestAppContext, Window};
 
 use super::{Opened, note, open};
 
@@ -47,4 +47,13 @@ fn a_header_click_sorts_up_and_then_down(cx: &mut TestAppContext) {
     };
     assert_eq!(order(&mut opened), (Some("asc".into()), true, false));
     assert_eq!(order(&mut opened), (Some("desc".into()), false, true));
+}
+
+#[gpui::test]
+fn shortcuts_still_work_after_a_cell_closes(cx: &mut TestAppContext) {
+    let mut opened = open("table", cx);
+    opened.click("cell-Work/First.md-property:owner", 2);
+    opened.write_over("Ada");
+    let is_focused = |window: &mut Window, cx: &mut App| window.focused(cx).is_some();
+    assert!(opened.cx.update(is_focused));
 }
