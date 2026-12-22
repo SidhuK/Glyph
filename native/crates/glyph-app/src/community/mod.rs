@@ -50,7 +50,7 @@ fn link(action: CommunityAction) -> &'static str {
 impl Community {
     pub fn shared(cx: &mut App) -> Entity<Self> {
         if !cx.has_global::<SharedCommunity>() {
-            let community = cx.new(|cx| Self::load(cx));
+            let community = cx.new(Self::load);
             cx.set_global(SharedCommunity(community));
         }
         cx.global::<SharedCommunity>().0.clone()

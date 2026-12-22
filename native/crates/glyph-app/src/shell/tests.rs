@@ -1,7 +1,7 @@
 use glyph_core::api::{SpaceEntry, registered_spaces_list, setting_write};
 use glyph_core::{settings::app_settings, workspace::workspace_session_load};
 use gpui::{
-    AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+    AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, Task, TestAppContext,
     VisualTestContext, point, px, size,
 };
 use gpui_base::Root;
@@ -343,4 +343,20 @@ fn tabs_are_reordered_and_split_by_dragging(cx: &mut TestAppContext) {
         cx.update(|_, cx| context.open_path(cx)).as_deref(),
         Some("c.md")
     );
+}
+
+#[gpui::test]
+fn a_space_stays_open_when_a_note_cannot_be_saved(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let context = open_space(&app, &shell, cx);
+    let failing = context
+        .saves
+        .register(|_| Task::ready(Err("The disk is full".into())));
+    let is_open =
+        |cx: &mut VisualTestContext| shell.read_with(cx, |shell, _| shell.context().is_some());
+    run(Command::CloseSpace, cx);
+    assert!(is_open(cx));
+    drop(failing);
+    run(Command::CloseSpace, cx);
+    assert!(!is_open(cx));
 }
