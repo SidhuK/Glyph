@@ -272,6 +272,7 @@ impl CommunityTiles {
         let description = div()
             .text_size(px(if is_row { 11.5 } else { 12. }))
             .line_height(relative(if is_row { 1.35 } else { 1.45 }))
+            .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_secondary)
             .child(text.description);
         let border = if is_done {

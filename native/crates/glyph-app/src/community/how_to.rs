@@ -190,14 +190,14 @@ impl HowTo {
             star.child(
                 div()
                     .relative()
-                    .child(div().opacity(1. - starred).child(star_label(false)))
+                    .child(div().opacity(starred).child(star_label(true)))
                     .child(
                         div()
                             .absolute()
                             .top_0()
                             .left_0()
-                            .opacity(starred)
-                            .child(star_label(true)),
+                            .opacity(1. - starred)
+                            .child(star_label(false)),
                     ),
             )
             .children(when_moving(cx, || pointer(phase, (-80., 36.))))
