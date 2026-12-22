@@ -20,11 +20,15 @@ cargo test -p glyph-app
 | `commands/` | Command ids, shortcuts, menu bar, handlers |
 | `app/` | The core and its events, settings, saves before quit, window position, interface state, licence |
 | `shell/` | Main window, columns, header, navigation, area registry, welcome screen |
-| `sidebar/` | Navigation rows, New note row, view strip, licence card |
+| `sidebar/` | Navigation rows, New note row, view strip, licence card, file tree, Pinned, Tags and Recents |
+| `files/` | The folders on screen, and creating, renaming, moving, importing, archiving and deleting files |
+| `tags/` | Loaded tags, their icons, and renaming, merging and deleting them |
+| `palette/` | Command palette and search |
+| `community/` | Community invitation and its tiles |
 | `platform/` | Window options, and start-up behind the `desktop` feature |
 | `harness/` | Command line flags and the debug command socket |
 | `gallery/` | The window that shows every shared part |
-| `editor/ palette/ databases/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `editor/ databases/ tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -56,6 +60,11 @@ pub fn init(cx: &mut App) {
 | Column between the sidebar and main area | `register_list(shown, build)`. There is one, and `shown` says at which locations it appears |
 | Right-hand panel and its header button | `register_panel(Panel { id, icon, label, command, shown_at }, …)` |
 | Extra header button | `register_header_item(order, …)`. Return `None` to hide it |
+| Calendar under the sidebar rows | `register_sidebar_calendar(…)` |
+| Calendar palette | `register_calendar_palette(…)`. The palette lists it once this is registered |
+| Note preview in search | `register_note_preview(…)`. Until then search shows plain text |
+| Ask AI from the palette | `register_ask_ai(…)`. The entry only shows when this is registered |
+| Note in its own window | `register_note_window(…)`. It adds “Open in new window” to the file menu |
 
 Two views for the same section, sidebar view or list stop the app at start-up. Views are built once for each window and slot, and dropped when the space closes.
 
@@ -68,6 +77,25 @@ Two views for the same section, sidebar view or list stop the app at start-up. V
 - `layout` holds column widths, the sidebar state and the open panel. It emits `LayoutEvent::Changed` when something worth saving changes.
 - `sidebar` says which view is shown. Subscribe to `SidebarEvent::Reveal(folder)` to scroll to a folder. Call `set_browsed(Some(section))` when a list keeps a row highlighted while a file is open.
 - `settings(cx)` gives the current `AppSettings`.
+
+Commands that need an open space use `register_for_space(command, cx, |context, window, cx| …)`, or `register_for_space_when` to add a condition. They are greyed out without a space.
+
+### Work with files and tags
+
+Use the methods on `ShellContext` instead of calling the core, because they also show errors, follow open tabs and update the tree:
+
+- `create_note(dir, …)`, `create_canvas`, `create_folder`, `create_from_template`, `duplicate_file`, `import_paths`
+- `rename_path`, `move_path`, `delete_path` (asks first), `delete_now`, `set_archived`, `set_note_status`, `toggle_pin`
+- `file_menu(path, &FileMenuPlace, cx)` and `folder_menu(dir, cx)` give the same menus as the tree
+- `refactor_tag(action, tag, window, cx)` and `tag_menu(tag, cx)`
+- `context.files.read(cx)` answers `is_pinned`, `is_archived`, `appearance(path)`, `task_progress(path)` and `folder_count(dir)`. `context.tags.read(cx).tags()` lists the tags
+- `context.appearance` hosts the icon and colour picker
+
+A new note is named where it is listed: `files.renaming()` says which path is being named, and `files.end_rename(cx)` ends it. The tree draws the field with `InlineRename`. The folio note list must do the same, because the tree is not on screen in that mode.
+
+### Jump to a place in a note
+
+Search opens a note with `navigation.request_jump(SearchJump { … })` and emits `NavigationEvent::JumpRequested(path)`. The editor calls `navigation.take_jump(path)` when it is built and on that event, then scrolls to the match. `take_database_request()` does the same for a database that should be opened, with `NavigationEvent::DatabaseRequested`.
 
 ### Follow changes in the space
 
@@ -154,7 +182,10 @@ Look in the gallery first, then in `gallery/` for how each is called.
 - Tooltips: `.hinted("Label")`, or `.hint(Hint::command(Command::ToggleSidebar))` on buttons to add its shortcut.
 - Menus: build one `Menu`, then use `DropdownMenu::new(id, trigger, …)` or `show_context_menu(menu, position, window, cx)`. Context menus are native on macOS and drawn by GPUI elsewhere.
 - A dropdown trigger must implement `Selectable`. It must not have its own `on_click`.
-- Dialogs: `DialogSpec` for any content, `ConfirmDialog` for yes or no.
+- Dialogs: `DialogSpec` for any content, `ConfirmDialog` for yes or no, `TextPrompt` for one line of text. `open_sheet(&view, …)` with a `SheetFrame` shows a view that draws its own frame, such as the palette.
+- Hover: `.hover_fill(HoverFill::new(color, radius))` fades a background in and out. Add it before the other children, because it is drawn as the first one. Use it in place of `.hover(|style| style.bg(…))`.
+- Keyboard focus: `.focus_ring(cx)` on controls with a solid background, `.inner_focus_ring(cx)` on all others. GPUI draws a shadow behind the whole element, so an outer ring would fill a see-through one.
+- Community tiles: `CommunityTiles::new(TileLayout::Card, cx)` is the layout for the About page.
 - Errors from something the user did: `report_error(title, &error, window, cx)`.
 - Long lists: `virtual_rows(id, count, &scroll, render)`.
 - Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container. `Split` does both.
@@ -169,7 +200,11 @@ Look in the gallery first, then in `gallery/` for how each is called.
 
 ## Tests
 
-`app::testing::TestApp::start(cx)` gives a GPUI test the whole app on a temporary home folder. `.space(&[("a/b.md", "Text")])` makes a space in it. See `shell/tests.rs`.
+`app::testing::TestApp::start(cx)` gives a GPUI test the whole app on a temporary home folder. `.space(&[("a/b.md", "Text")])` makes a space in it. `shell::tests` has `open_shell` and `open_files`, which other areas can use to get a window with an open space.
+
+- Motion is off in tests, so animations are at their end at once.
+- The index of every test lives in one shared temporary folder, because its place can be set only once for each process. Indexing runs on its own threads: poll for the result as `palette/tests.rs` does.
+- Rows, tabs and panes have names for `cx.debug_bounds`: `tree-row:PATH`, `tab:LABEL` and `pane:ID`.
 
 ## Flags
 
