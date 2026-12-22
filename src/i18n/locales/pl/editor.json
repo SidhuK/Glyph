@@ -519,5 +519,17 @@
 		"notFound": "Nie znaleziono wzorca: {{pattern}}",
 		"invalidPattern": "Nieprawidłowy wzorzec: {{pattern}}",
 		"unknownCommand": "To nie jest polecenie edytora: {{command}}"
+	},
+	"menu": {
+		"cut": "Wytnij",
+		"copy": "Kopiuj",
+		"paste": "Wklej",
+		"pastePlain": "Wklej bez formatowania",
+		"selectAll": "Zaznacz wszystko",
+		"openLink": "Otwórz link",
+		"copyLink": "Kopiuj link",
+		"noGuesses": "Brak podpowiedzi",
+		"ignoreSpelling": "Ignoruj pisownię",
+		"learnSpelling": "Zapamiętaj pisownię"
 	}
 }

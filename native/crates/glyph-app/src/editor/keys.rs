@@ -21,6 +21,8 @@ const FIELD_KEYS: [&str; 4] = ["tab", "shift-tab", "up", "down"];
 const CANVAS_KEYS: [&str; 5] = ["up", "down", "left", "right", "enter"];
 
 pub fn init(cx: &mut App) {
+    #[cfg(all(target_os = "macos", not(test)))]
+    markraft::use_system_pasteboard(cx);
     markraft::bind_keys(cx);
     markraft_vim::bind_keys(cx);
     bind_vim_keys(cx);

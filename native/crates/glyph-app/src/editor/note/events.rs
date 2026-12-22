@@ -58,7 +58,7 @@ fn char_offset(projection: &Projection, position: usize) -> usize {
     before.chars().count() + line.pos_to_offset(position).unwrap_or(0)
 }
 
-fn position_of(projection: &Projection, offset: usize) -> usize {
+pub(super) fn position_of(projection: &Projection, offset: usize) -> usize {
     let mut left = offset;
     for (index, line) in projection.lines().iter().enumerate() {
         let length = projection
@@ -171,6 +171,7 @@ impl NoteEditor {
                 if note.menu.is_some() || note.dismissed.is_some() {
                     note.suggest(false, window, cx);
                 }
+                note.watch_spelling(cx);
                 cx.notify();
             }),
         ];
@@ -211,6 +212,7 @@ impl NoteEditor {
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.settings = ActiveSettings::get(cx);
+        self.recheck_spelling(cx);
         self.show_front_matter(window, cx);
         self.apply_look(window, cx);
         cx.notify();
@@ -302,6 +304,9 @@ impl NoteEditor {
             self.check_links(false, cx);
             self.keep_folded_branches(window, cx);
             self.suggest(*text_input, window, cx);
+        }
+        if let EditorEvent::ContextMenuRequested(request) = event {
+            self.show_menu(request, window, cx);
         }
         self.vim_event(event);
         if let EditorEvent::FilesPasted(item) = event {

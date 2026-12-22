@@ -442,5 +442,17 @@
 		"notFound": "Patrón no encontrado: {{pattern}}",
 		"invalidPattern": "Patrón no válido: {{pattern}}",
 		"unknownCommand": "No es un comando del editor: {{command}}"
+	},
+	"menu": {
+		"cut": "Cortar",
+		"copy": "Copiar",
+		"paste": "Pegar",
+		"pastePlain": "Pegar sin formato",
+		"selectAll": "Seleccionar todo",
+		"openLink": "Abrir enlace",
+		"copyLink": "Copiar enlace",
+		"noGuesses": "No se encontraron sugerencias",
+		"ignoreSpelling": "Ignorar ortografía",
+		"learnSpelling": "Aprender ortografía"
 	}
 }

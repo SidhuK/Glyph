@@ -433,5 +433,17 @@
 		"notFound": "Motif introuvable : {{pattern}}",
 		"invalidPattern": "Motif non valide : {{pattern}}",
 		"unknownCommand": "Commande inconnue de l'éditeur : {{command}}"
+	},
+	"menu": {
+		"cut": "Couper",
+		"copy": "Copier",
+		"paste": "Coller",
+		"pastePlain": "Coller sans mise en forme",
+		"selectAll": "Tout sélectionner",
+		"openLink": "Ouvrir le lien",
+		"copyLink": "Copier le lien",
+		"noGuesses": "Aucune suggestion",
+		"ignoreSpelling": "Ignorer l'orthographe",
+		"learnSpelling": "Mémoriser l'orthographe"
 	}
 }

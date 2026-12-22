@@ -133,7 +133,7 @@ fn fade_span(look: &mut SpanLook) {
             chip.lead.iter_mut().for_each(|(_, color, _)| fade(color));
         }
         SpanLook::Text { fill, .. } => {
-            for fill in fill {
+            if let Some(fill) = fill {
                 fade(&mut fill.color);
                 fill.edge.iter_mut().for_each(fade);
             }

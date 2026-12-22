@@ -523,5 +523,17 @@
 		"notFound": "Pattern not found: {{pattern}}",
 		"invalidPattern": "Invalid pattern: {{pattern}}",
 		"unknownCommand": "Not an editor command: {{command}}"
+	},
+	"menu": {
+		"cut": "Cut",
+		"copy": "Copy",
+		"paste": "Paste",
+		"pastePlain": "Paste without formatting",
+		"selectAll": "Select all",
+		"openLink": "Open link",
+		"copyLink": "Copy link",
+		"noGuesses": "No guesses found",
+		"ignoreSpelling": "Ignore spelling",
+		"learnSpelling": "Learn spelling"
 	}
 }

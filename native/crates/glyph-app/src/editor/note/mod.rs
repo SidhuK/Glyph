@@ -7,12 +7,14 @@ mod folds;
 mod format;
 mod front;
 mod links;
+mod menu;
 mod opening;
 mod places;
 mod pointer;
 mod previews;
 mod raw;
 mod render;
+mod spelling;
 mod states;
 mod surface;
 mod target;
@@ -42,6 +44,7 @@ pub use links::EXAMPLE_ADDRESS;
 use pointer::Press;
 use raw::RawView;
 use render::LookKey;
+use spelling::Spelling;
 pub use surface::Surface;
 use upkeep::Mentions;
 use vim::VimBar;
@@ -100,6 +103,7 @@ pub struct NoteEditor {
     front: Option<FrontPanel>,
     contents: Contents,
     vim: VimBar,
+    spelling: Spelling,
     pub(super) rollover: Rollover,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
@@ -160,6 +164,7 @@ impl NoteEditor {
             front: None,
             contents: Contents::default(),
             vim: VimBar::default(),
+            spelling: Spelling::new(),
             rollover: Rollover::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,
@@ -195,3 +200,6 @@ impl NoteEditor {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

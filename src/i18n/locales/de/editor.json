@@ -427,5 +427,17 @@
 		"notFound": "Muster nicht gefunden: {{pattern}}",
 		"invalidPattern": "Ungültiges Muster: {{pattern}}",
 		"unknownCommand": "Kein Editorbefehl: {{command}}"
+	},
+	"menu": {
+		"cut": "Ausschneiden",
+		"copy": "Kopieren",
+		"paste": "Einfügen",
+		"pastePlain": "Ohne Formatierung einfügen",
+		"selectAll": "Alles auswählen",
+		"openLink": "Link öffnen",
+		"copyLink": "Link kopieren",
+		"noGuesses": "Keine Vorschläge gefunden",
+		"ignoreSpelling": "Schreibweise ignorieren",
+		"learnSpelling": "Schreibweise lernen"
 	}
 }

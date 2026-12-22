@@ -440,5 +440,17 @@
 		"notFound": "パターンが見つかりません: {{pattern}}",
 		"invalidPattern": "無効なパターン: {{pattern}}",
 		"unknownCommand": "エディターのコマンドではありません: {{command}}"
+	},
+	"menu": {
+		"cut": "カット",
+		"copy": "コピー",
+		"paste": "ペースト",
+		"pastePlain": "書式なしでペースト",
+		"selectAll": "すべてを選択",
+		"openLink": "リンクを開く",
+		"copyLink": "リンクをコピー",
+		"noGuesses": "候補が見つかりません",
+		"ignoreSpelling": "スペルを無視",
+		"learnSpelling": "スペルを学習"
 	}
 }
