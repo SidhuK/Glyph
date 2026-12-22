@@ -7,6 +7,7 @@ mod notice;
 mod picker;
 mod row;
 mod section;
+mod status;
 
 pub(super) use button::{SettingsButton, Tone};
 pub(super) use field::{NumberField, text_box};
@@ -17,6 +18,7 @@ pub(super) use notice::{error_notice, success_notice};
 pub(super) use picker::{Tile, TilePicker, hovered_ring, selected_ring};
 pub(super) use row::{ROW_GROUP, RowPlace, SettingsRow};
 pub(super) use section::Section;
+pub(super) use status::{StatusTone, status_pill, value_text};
 
 use gpui::{App, Hsla};
 

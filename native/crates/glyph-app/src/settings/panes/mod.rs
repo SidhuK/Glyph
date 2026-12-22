@@ -4,6 +4,7 @@ mod developer;
 mod editor;
 mod experimental;
 mod general;
+mod git;
 mod heading_palette;
 mod shortcuts;
 mod sidebar;
@@ -66,6 +67,7 @@ pub(super) fn open(tab: SettingsTab, pane: Pane, window: &mut Window, cx: &mut A
         SettingsTab::Attachments => cx
             .new(|cx| attachments::AttachmentsPane::new(pane, window, cx))
             .into(),
+        SettingsTab::Git => cx.new(|cx| git::GitPane::new(pane, window, cx)).into(),
         SettingsTab::Typography => cx
             .new(|cx| typography::Typography::new(pane, window, cx))
             .into(),

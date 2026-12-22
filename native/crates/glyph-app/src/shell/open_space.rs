@@ -12,6 +12,7 @@ use crate::{
     app::{core, saves_in, show_recent_spaces},
     commands::update_menu_state,
     files::Files,
+    git::GitSync,
     sidebar::{Sidebar, SidebarState},
     tags::Tags,
     ui::report_error,
@@ -57,7 +58,8 @@ impl Shell {
             space: space.clone(),
         };
         let files = cx.new(|cx| Files::new(access.clone(), file_tree, &changes, cx));
-        let tags = cx.new(|cx| Tags::new(access, &changes, cx));
+        let tags = cx.new(|cx| Tags::new(access.clone(), &changes, cx));
+        let git = cx.new(|cx| GitSync::start(access, saves.clone(), window, cx));
         let appearance = cx.new(|_| AppearanceHost::default());
         let context = ShellContext {
             core: core(cx).clone(),
@@ -72,6 +74,7 @@ impl Shell {
             sidebar: cx.new(|_| SidebarState::default()),
             changes: changes.clone(),
             saves,
+            git,
         };
         let subscriptions = [
             cx.subscribe(&navigation, Self::on_navigation),

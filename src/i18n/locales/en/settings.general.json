@@ -496,5 +496,61 @@
 				"description": "When enabled, standalone @mentions are indexed and shown as people in the sidebar and search."
 			}
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Connection",
+			"description": "Glyph uses Git automatically when the opened space is already a repository.",
+			"availability": "Git availability",
+			"availabilityHelp": "Glyph uses the system git binary and your existing Git credentials.",
+			"installed": "Installed",
+			"missing": "Missing",
+			"repository": "Repository state",
+			"repositoryHelp": "Glyph only supports repositories rooted exactly at the current space.",
+			"openRepository": "Open a folder that already has Git initialized.",
+			"branch": "Branch",
+			"branchHelp": "Glyph syncs a single branch per space."
+		},
+		"sync": {
+			"title": "Sync",
+			"description": "Control automatic syncs and trigger a manual sync at any time.",
+			"automatic": "Automatic sync",
+			"automaticHelp": "Runs on space open and then on the selected interval."
+		},
+		"content": {
+			"title": "Content",
+			"description": "Choose which space content Glyph should include in sync commits.",
+			"templates": "Include templates",
+			"templatesHelp": "Sync the current templates folder and its contents.",
+			"attachments": "Include attachments",
+			"attachmentsHelp": "Sync files from the configured attachments folder.",
+			"attachmentsUnavailable": "Attachment-only filtering works only when attachments use {{mode}}. In other modes, attachment files follow the Include non-markdown files option.",
+			"otherFiles": "Include non-markdown files",
+			"otherFilesHelp": "When off, Glyph limits sync to markdown plus explicitly included folders."
+		},
+		"repository": {
+			"gitMissing": "Git not installed",
+			"nested": "Nested repo unsupported",
+			"detected": "Git repo detected",
+			"none": "No repo at space root"
+		},
+		"help": {
+			"gitMissing": "Install Git to use Git Sync in repo-backed spaces.",
+			"nested": "This space is inside a larger Git repository. Glyph only supports repos rooted exactly at the opened space.",
+			"configured": "Glyph automatically uses the Git repository found at this space root.",
+			"needsRemote": "Glyph found a repository here, but it still needs an origin remote before sync can start.",
+			"none": "Git Sync becomes available automatically when the opened space already contains a .git repository at its root."
+		},
+		"headline": {
+			"gitMissing": "Install Git to enable sync",
+			"nestedRepo": "This space sits inside another repo",
+			"syncing": "Syncing this space",
+			"paused": "Auto sync is paused",
+			"needsAttention": "Git Sync needs attention",
+			"ready": "Git Sync is ready",
+			"manual": "Manual sync only",
+			"repoFound": "Repository detected, but not ready to sync",
+			"unavailable": "Git Sync unavailable"
+		}
 	}
 }

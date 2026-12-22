@@ -627,7 +627,16 @@
 		},
 		"resumeAutoSync": "Resume auto sync",
 		"remote": "Remote",
-		"actions": "Actions"
+		"actions": "Actions",
+		"completed": "Git Sync completed.",
+		"failed": "Git Sync failed",
+		"autoSyncPrompt": {
+			"title": "Enable Git Sync?",
+			"message": "This space is linked to a Git repository at {{remote}}. Enable automatic sync to commit and push changes on a schedule?",
+			"unnamedRemote": "its remote",
+			"enable": "Enable Automatic Sync",
+			"notNow": "Not Now"
+		}
 	},
 	"ai": {
 		"toolFailed": "{{tool}} failed",

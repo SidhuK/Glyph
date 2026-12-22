@@ -13,6 +13,7 @@ pub mod databases;
 pub mod editor;
 pub mod files;
 pub mod gallery;
+pub mod git;
 pub mod harness;
 pub mod home;
 pub mod palette;

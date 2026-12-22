@@ -63,6 +63,7 @@ impl ShellContext {
         let prompt = TextPrompt {
             title: text(&format!("{action}Title"), &named),
             description: text(&format!("{action}Prompt"), &named),
+            placeholder: SharedString::default(),
             value: match action {
                 TagRefactorAction::Rename => from.clone().into(),
                 _ => SharedString::default(),
