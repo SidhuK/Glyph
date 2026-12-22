@@ -7,7 +7,7 @@ use gpui::{
 use gpui_base::Selectable;
 
 use super::window_drag::WindowDrag as _;
-use super::{FocusRing as _, Glyph, Hint, Hinted as _};
+use super::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _};
 use crate::theme::{ActiveTheme as _, Theme, color::fade};
 
 const DISABLED_OPACITY: f32 = 0.5;
@@ -196,6 +196,9 @@ impl RenderOnce for Button {
             .line_height(rems(1.25))
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
+            .when(!self.disabled, |button| {
+                button.hover_fill(HoverFill::new(colors.fill_hover, theme.radius.md - px(1.)))
+            })
             .children(self.icon)
             .child(self.label)
             .map(|button| {
@@ -208,10 +211,7 @@ impl RenderOnce for Button {
                         ButtonVariant::Ghost | ButtonVariant::Link => button.inner_focus_ring(cx),
                         _ => button.focus_ring(cx),
                     })
-                    .hover(move |style| {
-                        let style = style.bg(colors.fill_hover);
-                        if underlined { style.underline() } else { style }
-                    })
+                    .when(underlined, |button| button.hover(|style| style.underline()))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {
                         button

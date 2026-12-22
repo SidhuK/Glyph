@@ -16,7 +16,10 @@ use crate::{
         ActiveTheme as _,
         motion::{Curve, FAST},
     },
-    ui::{DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Selectable, animate},
+    ui::{
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Menu,
+        MenuItem, Selectable, animate,
+    },
 };
 
 const TRIGGER_WIDTH: f32 = 24.;
@@ -152,7 +155,7 @@ impl Sidebar {
             .h(rems(ROW_HEIGHT))
             .items_center()
             .rounded(theme.radius.r8)
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.r8))
             .when(!with_note, |row| row.justify_end())
             .children(new_note)
             .child(

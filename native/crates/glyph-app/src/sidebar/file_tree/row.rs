@@ -20,7 +20,8 @@ use crate::{
         ring,
     },
     ui::{
-        FocusRing as _, Glyph, Hinted as _, Icon, TaskProgress, appearance_glyph, show_context_menu,
+        FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, TaskProgress,
+        appearance_glyph, show_context_menu,
     },
 };
 
@@ -233,7 +234,6 @@ impl FileTree {
                     .shadow(vec![ring(1., fade(accent, 34.)).inset()])
             })
             .hover(move |style| {
-                let style = style.bg(hover);
                 if has_tone {
                     style
                 } else {
@@ -241,6 +241,7 @@ impl FileTree {
                 }
             })
             .inner_focus_ring(cx)
+            .hover_fill(HoverFill::new(hover, theme.radius.r8))
             .child(
                 div()
                     .flex_none()

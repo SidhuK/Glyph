@@ -6,7 +6,10 @@ use crate::{
     shell::{Location, chrome::COLLAPSED_RESERVE, registry},
     t,
     theme::{ActiveTheme as _, Theme, color::fade},
-    ui::{FocusRing as _, Hint, Hinted as _, IconButton, Selectable as _, WindowDrag as _},
+    ui::{
+        FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, IconButton,
+        Selectable as _, WindowDrag as _,
+    },
 };
 
 pub(in crate::shell) const FRAME_GAP: f32 = 6.;
@@ -97,16 +100,17 @@ impl PaneArea {
                 .text_size(theme.scale.text.sm)
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(ink)
+                .when(enabled, |button| {
+                    let fill = HoverFill::new(colors.bg_hover, theme.radius.md);
+                    button.hover_fill(fill.pressed(colors.bg_active))
+                })
                 .child(arrow)
                 .inner_focus_ring(cx)
                 .keeps_window_still()
                 .when(!enabled, |button| button.opacity(DISABLED_OPACITY))
                 .when(enabled, |button| {
                     button
-                        .hover(move |style| {
-                            style.bg(colors.bg_hover).text_color(colors.text_primary)
-                        })
-                        .active(move |style| style.bg(colors.bg_active))
+                        .hover(move |style| style.text_color(colors.text_primary))
                         .on_click(move |_, _, cx| {
                             navigation.update(cx, |navigation, cx| {
                                 navigation.change(cx, |tabs| {
