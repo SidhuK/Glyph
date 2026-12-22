@@ -1,4 +1,4 @@
-use gpui::{AnyElement, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px};
+use gpui::{AnyElement, AnyView, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px};
 
 use super::{PaneArea, PaneSnapshot};
 use crate::{
@@ -17,6 +17,8 @@ const ACTIONS_RIGHT: f32 = 13.;
 const DISABLED_OPACITY: f32 = 0.5;
 const ARROW_FONT: &str = ".SystemUIFont";
 const FILE_BAND: f32 = 8.;
+const BANNER_HEIGHT: f32 = 44.;
+const BANNER_INSET: f32 = 16.;
 
 pub(in crate::shell) fn header_band(theme: &Theme) -> (Pixels, Pixels) {
     let height = theme.scale.px(48.);
@@ -32,6 +34,7 @@ impl PaneArea {
         &mut self,
         pane: &PaneSnapshot,
         is_split: bool,
+        banner: Option<AnyView>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -54,7 +57,11 @@ impl PaneArea {
         } else {
             inset
         };
-        div()
+        let (inline, below) = match strip {
+            Some(_) => (None, banner),
+            None => (banner, None),
+        };
+        let header = div()
             .id("pane-header")
             .when(!is_split, |header| header.drags_window())
             .flex()
@@ -70,8 +77,26 @@ impl PaneArea {
             .child(history)
             .children(crumbs)
             .children(strip)
-            .child(div().flex_1())
-            .child(actions)
+            .child(div().flex_1().min_w_0().children(inline))
+            .child(actions);
+        let Some(below) = below else {
+            return header.into_any_element();
+        };
+        let banner = div()
+            .id("pane-banner")
+            .flex()
+            .w_full()
+            .h(px(BANNER_HEIGHT))
+            .items_center()
+            .px(px(BANNER_INSET))
+            .when(!is_split, |banner| banner.drags_window())
+            .child(div().flex_1().min_w_0().child(below));
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .child(header)
+            .child(banner)
             .into_any_element()
     }
 

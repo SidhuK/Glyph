@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use glyph_core::workspace::{SplitBranch, SplitDirection, SplitNode, TabId, WorkspaceTab};
 use gpui::{
-    AnyElement, App, Context, IntoElement, Pixels, Render, SharedString, Subscription, Window, div,
+    AnyElement, AnyView, App, Context, IntoElement, Pixels, Render, SharedString, Subscription, Window, div,
     prelude::*, px, relative,
 };
 
@@ -200,6 +200,7 @@ impl PaneArea {
     ) -> AnyElement {
         let pane = self.snapshot(pane_id, cx);
         let zen = ShellSettings::get(cx).zen;
+        let (content, banner) = self.render_content(&pane, window, cx);
         let is_split = matches!(
             self.context.navigation.read(cx).tabs().layout(),
             SplitNode::Split(_)
@@ -212,9 +213,8 @@ impl PaneArea {
                 .when(!is_split, |header| header.drags_window())
                 .into_any_element()
         } else {
-            self.render_header(&pane, is_split, window, cx)
+            self.render_header(&pane, is_split, banner, window, cx)
         };
-        let content = self.render_content(&pane, window, cx);
         let theme = cx.theme();
         let is_blank = content.is_none();
         let surface = if is_blank && !zen {
@@ -263,23 +263,30 @@ impl PaneArea {
         pane: &PaneSnapshot,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> (Option<AnyElement>, Option<AnyView>) {
         let shows_home = pane.location.is_none() && settings(cx).ui.folio_mode;
         let location = match &pane.location {
             Some(location) => location.clone(),
             None if shows_home => Location::Section(Section::AllNotes),
-            None => return None,
+            None => return (None, None),
         };
-        let context = self.context.clone();
+        let context = ShellContext {
+            pane: Some(pane.id.clone().into()),
+            ..self.context.clone()
+        };
         let view = self
             .views
             .get(ViewKey::new(location.clone(), &pane.id), || {
                 registry::location_view(&location, &context, window, cx)
             });
-        match view {
-            Some(view) => Some(view.into_any_element()),
-            None if shows_home => None,
-            None => Some(div().into_any_element()),
+        match (view, &location) {
+            (Some(view), Location::Section(section)) => {
+                let banner = registry::section_header(*section, &view, cx);
+                (Some(view.into_any_element()), banner)
+            }
+            (Some(view), Location::File(_)) => (Some(view.into_any_element()), None),
+            (None, _) if shows_home => (None, None),
+            (None, _) => (Some(div().into_any_element()), None),
         }
     }
 }

@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     commands::{Command, RunCommand},
-    shell::{SearchJump, Section, ShellContext, ShellSettings, ask_ai, calendar_palette},
+    shell::{DatabaseRequest, SearchJump, Section, ShellContext, ShellSettings, ask_ai, calendar_palette},
 };
 
 fn run_entry(
@@ -88,7 +88,7 @@ fn run_target(
         },
         (PaletteTarget::Folder(dir), _) => context.show_in_tree(&dir, cx),
         (PaletteTarget::Database(id), _) => context.navigation.update(cx, |navigation, cx| {
-            navigation.request_database(id.into(), cx);
+            navigation.request_database(DatabaseRequest::Open(id.into()), cx);
         }),
         (PaletteTarget::CreateNote(title), _) => {
             let dir = context.new_note_dir(cx);

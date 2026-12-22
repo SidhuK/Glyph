@@ -119,11 +119,17 @@ pub struct SearchJump {
     pub match_index: u32,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DatabaseRequest {
+    Open(SharedString),
+    Create,
+}
+
 #[derive(Default)]
 pub struct Navigation {
     tabs: WorkspaceTabs,
     jump: Option<SearchJump>,
-    database: Option<SharedString>,
+    database: Option<(String, DatabaseRequest)>,
 }
 
 impl EventEmitter<NavigationEvent> for Navigation {}
@@ -215,14 +221,15 @@ impl Navigation {
         self.jump.take_if(|jump| jump.path == path)
     }
 
-    pub fn request_database(&mut self, id: SharedString, cx: &mut Context<Self>) {
-        self.database = Some(id);
+    pub fn request_database(&mut self, request: DatabaseRequest, cx: &mut Context<Self>) {
+        self.database = Some((self.tabs.focused_pane_id().to_owned(), request));
         self.open(Location::Section(Section::Databases), cx);
         cx.emit(NavigationEvent::DatabaseRequested);
     }
 
-    pub fn take_database_request(&mut self) -> Option<SharedString> {
-        self.database.take()
+    pub fn take_database_request(&mut self, pane: &str) -> Option<DatabaseRequest> {
+        let taken = self.database.take_if(|(wanted, _)| wanted == pane)?;
+        Some(taken.1)
     }
 
     pub fn go_back(&mut self, cx: &mut Context<Self>) {
