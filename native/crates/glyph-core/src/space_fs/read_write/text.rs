@@ -8,7 +8,9 @@ use crate::index::unlinked_mentions::{
     mention_target, replace_mentions, selected_mentions_are_valid, LinkUnlinkedMentionsResult,
     UnlinkedMention,
 };
-use crate::note_mutation::{commit_markdown, emit_changed, CommitCtx, PersistMode, SpaceChange};
+use crate::note_mutation::{
+    commit_markdown, emit_changed, replace_unchanged, CommitCtx, PersistMode, SpaceChange,
+};
 use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
 use crate::{index, io_atomic, paths, utils};
 
@@ -45,23 +47,14 @@ fn write_text_under_root(
     }
     let abs = paths::join_under(root, rel)?;
     let existed = abs.exists();
-    if let Some(expected) = expected_mtime_ms {
-        let actual = file_mtime_ms(&abs);
-        if actual == 0 || actual != expected {
-            return Err("conflict: on-disk file changed since it was opened".to_string());
-        }
-    }
-    if let Some(parent) = abs.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
     let bytes = text.as_bytes();
-    io_atomic::write_atomic(&abs, bytes).map_err(|error| error.to_string())?;
+    let mtime_ms = replace_unchanged(&abs, bytes, expected_mtime_ms)?;
     let rel_path = rel.to_string_lossy().into_owned();
     mark_recent_local_change(recent_local_changes, &rel_path);
     Ok((
         TextFileWriteResult {
             etag: etag_for(bytes),
-            mtime_ms: file_mtime_ms(&abs),
+            mtime_ms,
         },
         Some(if existed {
             SpaceChange::content(space_path, rel_path)
@@ -76,13 +69,14 @@ pub fn space_read_text(core: &Core, window: &str, path: String) -> Result<TextFi
     let rel = PathBuf::from(&path);
     deny_hidden_rel_path(&rel)?;
     let abs = paths::join_under(&root, &rel)?;
+    let mtime_ms = file_mtime_ms(&abs);
     let bytes = std::fs::read(&abs).map_err(|e| e.to_string())?;
     let etag = etag_for(&bytes);
     let text = String::from_utf8(bytes).map_err(|_| "file is not valid UTF-8".to_string())?;
     Ok(TextFileDoc {
         rel_path: rel.to_string_lossy().to_string(),
         etag,
-        mtime_ms: file_mtime_ms(&abs),
+        mtime_ms,
         text,
     })
 }
@@ -264,35 +258,19 @@ pub fn space_open_or_create_text(
                 ));
             }
             let abs = paths::join_under(&root, &rel)?;
-            if abs.exists() {
-                return Ok((
-                    OpenOrCreateTextResult {
-                        created: false,
-                        mtime_ms: file_mtime_ms(&abs),
-                    },
-                    None,
-                ));
-            }
-            if let Some(parent) = abs.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            if !io_atomic::write_atomic_create_new(&abs, text.as_bytes())
-                .map_err(|e| e.to_string())?
-            {
-                return Ok((
-                    OpenOrCreateTextResult {
-                        created: false,
-                        mtime_ms: file_mtime_ms(&abs),
-                    },
-                    None,
-                ));
+            let created = !abs.exists()
+                && io_atomic::write_atomic_create_new(&abs, text.as_bytes())
+                    .map_err(|e| e.to_string())?;
+            let rel_path = rel.to_string_lossy().into_owned();
+            if created {
+                mark_recent_local_change(&recent_local_changes, &rel_path);
             }
             Ok((
                 OpenOrCreateTextResult {
-                    created: true,
+                    created,
                     mtime_ms: file_mtime_ms(&abs),
                 },
-                None,
+                created.then(|| SpaceChange::create(space_path, rel_path)),
             ))
         })()?;
     if let Some(change) = change {

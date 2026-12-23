@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use futures::{FutureExt as _, future::Shared};
-use glyph_core::api::space_write_text;
+use glyph_core::api::{space_write_text, unsaved_copy_create};
 use gpui::{Context, SharedString, Task};
 
 use super::document::{Canvas, CanvasState};
@@ -21,6 +21,7 @@ pub struct Saving {
     edited: u64,
     saved: u64,
     error: Option<SharedString>,
+    refused: Option<Arc<str>>,
     waiting: Option<Task<()>>,
     running: Option<Shared<Task<()>>>,
 }
@@ -81,20 +82,26 @@ impl Canvas {
         };
         self.saving.waiting = None;
         self.saving.error = None;
+        self.saving.refused = None;
         let edited = self.saving.edited;
         let text = self.read_page(cx);
         let running = cx.spawn(async move |this, cx| {
+            let mut refused = None;
             let written = async {
                 let text: Arc<str> = text.await?.into();
                 if text == disk.text {
                     return Ok(disk);
                 }
+                refused = Some(text.clone());
                 let written = this.update(cx, |canvas, cx| canvas.write(text, disk.mtime_ms, cx));
                 written.map_err(|error| error.to_string())?.await
             };
             let written: Result<Disk, String> = written.await;
-            this.update(cx, |canvas, cx| canvas.wrote(edited, written, cx))
-                .ok();
+            this.update(cx, |canvas, cx| {
+                canvas.saving.refused = refused.filter(|_| written.is_err());
+                canvas.wrote(edited, written, cx);
+            })
+            .ok();
         });
         self.saving.running = Some(running.shared());
     }
@@ -127,12 +134,15 @@ impl Canvas {
                     self.save(cx);
                 }
             }
-            Err(error) => {
-                self.saving.error = Some(t!("canvas.saveError", message = error));
-            }
+            Err(error) => self.fail_to_save(&error, cx),
         }
         self.show_dirty(cx);
         self.check_disk(cx);
+        cx.notify();
+    }
+
+    pub(super) fn fail_to_save(&mut self, error: &str, cx: &mut Context<Self>) {
+        self.saving.error = Some(t!("canvas.saveError", message = error));
         cx.notify();
     }
 
@@ -153,6 +163,16 @@ impl Canvas {
                 Err(_) => Ok(()),
             }
         })
+    }
+
+    pub(super) fn copy_refused(&mut self, cx: &Context<Self>) -> Option<Task<Result<(), String>>> {
+        let text = self.saving.refused.take()?;
+        let path = self.path.to_string();
+        Some(self.context.run(cx, move |core, window| {
+            let copy = unsaved_copy_create(core, window, &path, &text)?;
+            tracing::warn!(%path, %copy, "kept the last drawing in a copy");
+            Ok(())
+        }))
     }
 
     pub(super) fn drop_edits(&mut self, cx: &mut Context<Self>) {

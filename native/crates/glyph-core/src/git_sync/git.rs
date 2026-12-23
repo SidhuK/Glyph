@@ -336,6 +336,50 @@ pub fn overlapping_change_risk(
     Ok(Some(summary))
 }
 
+fn listed_files(space_root: &Path, args: &[&str]) -> Result<Vec<String>, String> {
+    let listed = run_git(space_root, args)?;
+    let files = listed.split('\0').filter(|file| !file.is_empty());
+    Ok(files.map(ToOwned::to_owned).collect())
+}
+
+pub fn unsettled_files(space_root: &Path) -> Result<Vec<String>, String> {
+    let args = ["diff", "--name-only", "-z", "--diff-filter=U"];
+    listed_files(space_root, &args)
+}
+
+fn overwritten_files(space_root: &Path, ref_name: &str) -> Result<Vec<String>, String> {
+    let args = [
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--diff-filter=A",
+        "HEAD",
+        ref_name,
+    ];
+    let mut overwritten = Vec::new();
+    for file in listed_files(space_root, &args)? {
+        let in_the_way = Path::new(&file)
+            .ancestors()
+            .filter(|path| !path.as_os_str().is_empty())
+            .map(|path| space_root.join(path))
+            .enumerate()
+            .any(|(level, path)| {
+                path.symlink_metadata()
+                    .is_ok_and(|found| level == 0 || !found.is_dir())
+            });
+        if !in_the_way {
+            continue;
+        }
+        let here = run_git_maybe(space_root, &["hash-object", "--", &file])?;
+        let there = run_git(space_root, &["rev-parse", &format!("{ref_name}:{file}")])?;
+        if here != Some(there) {
+            overwritten.push(file);
+        }
+    }
+    Ok(overwritten)
+}
+
 pub fn merge_remote(
     space_root: &Path,
     remote_name: &str,
@@ -343,12 +387,25 @@ pub fn merge_remote(
     favor_local: bool,
 ) -> Result<(), String> {
     let ref_name = format!("refs/remotes/{remote_name}/{branch}");
+    let overwritten = overwritten_files(space_root, &ref_name)?;
+    if !overwritten.is_empty() {
+        return Err(format!(
+            "The remote would replace files that are kept out of the sync here: {}",
+            overwritten.join(", ")
+        ));
+    }
     let strategy = if favor_local { "ours" } else { "theirs" };
-    run_git(
+    let merged = run_git(
         space_root,
         &["merge", "--no-edit", "-X", strategy, &ref_name],
-    )?;
-    Ok(())
+    );
+    let Err(error) = merged else {
+        return Ok(());
+    };
+    if run_git_maybe(space_root, &["rev-parse", "--verify", "MERGE_HEAD"])?.is_some() {
+        run_git(space_root, &["merge", "--abort"])?;
+    }
+    Err(error)
 }
 
 pub fn push_remote(
@@ -637,5 +694,87 @@ mod tests {
 
         let result = inspect_repo(&child).expect("inspect repo");
         assert!(matches!(result, RepoInspection::Nested { .. }));
+    }
+
+    struct Clones {
+        folder: crate::index::TempSpace,
+    }
+
+    impl Clones {
+        fn new() -> Self {
+            let clones = Self {
+                folder: crate::index::TempSpace::new(),
+            };
+            let root = clones.folder.path();
+            super::run_git(root, &["init", "--bare", "-b", "main", "remote"]).unwrap();
+            clones.join("mine");
+            clones.commit("mine", "a.md", "one\n");
+            clones.git("mine", &["push", "-u", "origin", "main"]);
+            clones.join("theirs");
+            clones
+        }
+
+        fn join(&self, name: &str) {
+            super::run_git(self.folder.path(), &["clone", "remote", name]).unwrap();
+            self.git(name, &["checkout", "-B", "main"]);
+            self.git(name, &["config", "user.name", "Test"]);
+            self.git(name, &["config", "user.email", "test@example.com"]);
+        }
+
+        fn at(&self, name: &str) -> std::path::PathBuf {
+            self.folder.path().join(name)
+        }
+
+        fn git(&self, name: &str, args: &[&str]) -> String {
+            super::run_git(&self.at(name), args).unwrap()
+        }
+
+        fn commit(&self, name: &str, file: &str, text: &str) {
+            std::fs::write(self.at(name).join(file), text).unwrap();
+            self.git(name, &["add", "-A", "-f", "."]);
+            self.git(name, &["commit", "-m", "change"]);
+        }
+
+        fn merge(&self) -> Result<(), String> {
+            self.git("theirs", &["push", "origin", "main"]);
+            super::fetch_remote(&self.at("mine"), "origin", "main")?;
+            super::merge_remote(&self.at("mine"), "origin", "main", true)
+        }
+    }
+
+    #[test]
+    fn a_failed_merge_is_taken_back() {
+        let clones = Clones::new();
+        clones.commit("theirs", "a.md", "two\n");
+        clones.git("mine", &["rm", "a.md"]);
+        clones.git("mine", &["commit", "-m", "deleted"]);
+        assert!(clones.merge().is_err());
+        assert_eq!(clones.git("mine", &["status", "--porcelain"]), "");
+    }
+
+    #[test]
+    fn files_kept_out_of_the_sync_are_never_overwritten() {
+        let clones = Clones::new();
+        clones.commit("theirs", "sketch.excalidraw", "theirs");
+        clones.commit("mine", ".gitignore", "*.excalidraw\n");
+        let sketch = clones.at("mine").join("sketch.excalidraw");
+        std::fs::write(&sketch, "mine").unwrap();
+        assert!(clones.merge().unwrap_err().contains("sketch.excalidraw"));
+        assert_eq!(std::fs::read_to_string(&sketch).unwrap(), "mine");
+        std::fs::write(&sketch, "theirs").unwrap();
+        assert_eq!(clones.merge(), Ok(()));
+    }
+
+    #[test]
+    fn unsettled_conflicts_are_found() {
+        let clones = Clones::new();
+        assert_eq!(super::unsettled_files(&clones.at("mine")), Ok(vec![]));
+        clones.commit("theirs", "a.md", "two\n");
+        clones.git("theirs", &["push", "origin", "main"]);
+        clones.commit("mine", "a.md", "three\n");
+        clones.git("mine", &["fetch"]);
+        assert!(super::run_git(&clones.at("mine"), &["merge", "origin/main"]).is_err());
+        let unsettled = super::unsettled_files(&clones.at("mine"));
+        assert_eq!(unsettled, Ok(vec!["a.md".to_owned()]));
     }
 }

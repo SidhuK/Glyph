@@ -1,9 +1,21 @@
 use std::ops::Deref;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::MutexGuard;
 
 use crate::index::paths::{init_test_index_root, test_index_root_lock};
 use crate::{AppInfo, Core, CoreConfig};
+
+pub fn wait_for_temporary_file(folder: &Path) {
+    let is_writing = || {
+        let entries = std::fs::read_dir(folder).expect("folder is readable");
+        entries
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().contains(".tmp."))
+    };
+    while !is_writing() {
+        std::hint::spin_loop();
+    }
+}
 
 pub struct TestCore {
     core: Core,

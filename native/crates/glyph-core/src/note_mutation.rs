@@ -154,6 +154,25 @@ pub fn index_written_markdown(
     }
 }
 
+pub fn replace_unchanged(
+    abs: &Path,
+    bytes: &[u8],
+    expected_mtime_ms: Option<u64>,
+) -> Result<u64, String> {
+    let is_unchanged = || match expected_mtime_ms {
+        Some(expected) => expected != 0 && file_mtime_ms(abs) == expected,
+        None => true,
+    };
+    let written = if is_unchanged() {
+        io_atomic::replace_atomic(abs, bytes, is_unchanged).map_err(|error| error.to_string())?
+    } else {
+        None
+    };
+    written
+        .map(|file| utils::mtime_ms(&file))
+        .ok_or_else(|| "conflict: on-disk file changed since it was opened".to_string())
+}
+
 pub fn commit_markdown(
     ctx: &CommitCtx<'_>,
     rel_path: &str,
@@ -168,23 +187,10 @@ pub fn commit_markdown(
     let rel_path = rel.to_string_lossy().into_owned();
     let abs = paths::join_under(ctx.root, &rel)?;
     let existed = abs.exists();
-    if let PersistMode::Replace {
-        expected_mtime_ms: Some(expected),
-    } = mode
-    {
-        let actual = file_mtime_ms(&abs);
-        if actual == 0 || actual != expected {
-            return Err("conflict: on-disk file changed since it was opened".to_string());
-        }
-    }
-    if let Some(parent) = abs.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
     let bytes = text.as_bytes();
-    let created = match mode {
-        PersistMode::Replace { .. } => {
-            io_atomic::write_atomic(&abs, bytes).map_err(|error| error.to_string())?;
-            !existed
+    let (created, mtime_ms) = match mode {
+        PersistMode::Replace { expected_mtime_ms } => {
+            (!existed, replace_unchanged(&abs, bytes, expected_mtime_ms)?)
         }
         PersistMode::CreateNew => {
             if existed
@@ -199,13 +205,13 @@ pub fn commit_markdown(
                     index_failed: false,
                 });
             }
-            true
+            (true, file_mtime_ms(&abs))
         }
     };
     let index_failed = !index_written_markdown(ctx.root, ctx.recent, &rel_path, text);
     Ok(CommitResult {
         etag: etag_for(bytes),
-        mtime_ms: file_mtime_ms(&abs),
+        mtime_ms,
         change: if created {
             SpaceChange::create(ctx.space_path, rel_path)
         } else {

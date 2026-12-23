@@ -5,7 +5,7 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{paths, utils};
+use crate::{note_mutation::replace_unchanged, paths, utils};
 
 #[derive(Debug, Clone)]
 pub struct LinkRewritePlan {
@@ -38,6 +38,7 @@ pub fn rewrite_links_after_rename(
 
     for rel_path in markdown_files {
         let abs = paths::join_under(space_root, Path::new(&rel_path))?;
+        let mtime_ms = utils::file_mtime_ms(&abs);
         let original = match std::fs::read_to_string(&abs) {
             Ok(markdown) => markdown,
             Err(error) => {
@@ -53,15 +54,15 @@ pub fn rewrite_links_after_rename(
         let rewrite = rewrite_markdown_links_for_path(&original, plan, &rel_path);
 
         if rewrite.markdown != original {
-            rewrites.push((rel_path, abs, rewrite.markdown, rewrite.changed_links));
+            rewrites.push((rel_path, abs, mtime_ms, rewrite));
         }
     }
 
-    for (rel_path, abs, markdown, changed_links) in rewrites {
-        match crate::io_atomic::write_atomic(&abs, markdown.as_bytes()) {
-            Ok(()) => {
+    for (rel_path, abs, mtime_ms, rewrite) in rewrites {
+        match replace_unchanged(&abs, rewrite.markdown.as_bytes(), Some(mtime_ms)) {
+            Ok(_) => {
                 result.changed_files.push(rel_path);
-                result.changed_links += changed_links;
+                result.changed_links += rewrite.changed_links;
             }
             Err(error) => {
                 tracing::warn!(

@@ -111,12 +111,33 @@ fn file_fingerprint(path: &Path) -> Result<(i64, i64), String> {
     Ok((modified_ns, size))
 }
 
-fn record_file_fingerprint(
+pub(crate) fn is_indexed_as_on_disk(
     conn: &rusqlite::Connection,
     note_id: &str,
     file_path: &Path,
+) -> bool {
+    let indexed = conn.query_row(
+        "SELECT modified_ns, size FROM indexed_files WHERE path = ?",
+        [note_id],
+        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+    );
+    indexed.ok() == file_fingerprint(file_path).ok()
+}
+
+fn read_indexable(note_id: &str, path: &Path) -> Option<String> {
+    std::fs::read_to_string(path)
+        .inspect_err(|error| tracing::warn!(%note_id, %error, "a note could not be indexed"))
+        .ok()
+}
+
+fn record_file_fingerprint(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    markdown: &str,
+    file_path: &Path,
 ) -> Result<(), String> {
-    let (modified_ns, size) = file_fingerprint(file_path)?;
+    let (modified_ns, _) = file_fingerprint(file_path)?;
+    let size = markdown.len() as i64;
     conn.execute(
         "INSERT OR REPLACE INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
         rusqlite::params![note_id, modified_ns, size],
@@ -156,7 +177,7 @@ pub(crate) fn index_note_with_conn(
     if existing_etag.as_deref() == Some(etag.as_str()) {
         ensure_note_relationships_indexed(conn, note_id, markdown)?;
         refresh_indexed_timestamps_if_needed(conn, note_id, file_path)?;
-        record_file_fingerprint(conn, note_id, file_path)?;
+        record_file_fingerprint(conn, note_id, markdown, file_path)?;
         return Ok(());
     }
 
@@ -249,7 +270,7 @@ pub(crate) fn index_note_with_conn(
         .map_err(|e| e.to_string())?;
     }
 
-    record_file_fingerprint(&tx, note_id, file_path)?;
+    record_file_fingerprint(&tx, note_id, markdown, file_path)?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -363,7 +384,9 @@ where
     on_progress(0, count);
 
     for (index, (rel, path)) in note_paths.iter().enumerate() {
-        let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let Some(markdown) = read_indexable(rel, path) else {
+            continue;
+        };
 
         let title = utils::note_title_from_path(rel);
         let (created, updated) = utils::file_timestamp_strings(path);
@@ -421,12 +444,7 @@ where
         let (to_ids, to_titles) = parse_outgoing_links(rel, &markdown);
         link_data.push((rel.clone(), to_ids, to_titles));
         relationship_data.push((rel.clone(), parse_frontmatter_relationships(&markdown)));
-        let (modified_ns, size) = file_fingerprint(path)?;
-        tx.execute(
-            "INSERT INTO indexed_files(path, modified_ns, size) VALUES(?, ?, ?)",
-            rusqlite::params![rel, modified_ns, size],
-        )
-        .map_err(|e| e.to_string())?;
+        record_file_fingerprint(&tx, rel, &markdown, path)?;
         if index + 1 < count {
             on_progress(index + 1, count);
         }
@@ -503,11 +521,11 @@ where
     on_progress(0, total);
 
     for (position, (note_id, path)) in note_paths.iter().enumerate() {
-        let fingerprint = file_fingerprint(path)?;
-        if tracked.get(note_id) != Some(&fingerprint) {
-            let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-            index_note_with_conn(&conn, note_id, &markdown, path)?;
-            indexed += 1;
+        if tracked.get(note_id) != file_fingerprint(path).ok().as_ref() {
+            if let Some(markdown) = read_indexable(note_id, path) {
+                index_note_with_conn(&conn, note_id, &markdown, path)?;
+                indexed += 1;
+            }
         }
         on_progress(position + 1, total);
     }
@@ -607,5 +625,57 @@ mod tests {
 
         assert_ne!(second_updated, first_updated);
         assert_eq!(second_etag, first_etag);
+    }
+
+    #[test]
+    fn one_unreadable_note_does_not_hide_the_others() {
+        let _guard = paths::test_index_root_lock();
+        let temp_space = TempSpace::new();
+        let root = temp_space.path();
+        paths::init_test_index_root(root.join(".index"));
+        std::fs::write(root.join("a.md"), "# A").unwrap();
+        std::fs::write(root.join("b.md"), [b'#', 0xff, 0xfe]).unwrap();
+        let ids = || {
+            let conn = open_db(root).unwrap();
+            let mut statement = conn.prepare("SELECT id FROM notes ORDER BY id").unwrap();
+            let rows = statement.query_map([], |row| row.get::<_, String>(0));
+            rows.unwrap().collect::<Result<Vec<_>, _>>().unwrap()
+        };
+        super::sync(root, |_, _| {}).unwrap();
+        assert_eq!(ids(), ["a.md"]);
+        std::fs::write(root.join("c.md"), "# C").unwrap();
+        super::sync(root, |_, _| {}).unwrap();
+        assert_eq!(ids(), ["a.md", "c.md"]);
+    }
+
+    #[test]
+    fn a_note_changed_while_it_was_indexed_is_indexed_again() {
+        let _guard = paths::test_index_root_lock();
+        let temp_space = TempSpace::new();
+        let root = temp_space.path();
+        paths::init_test_index_root(root.join(".index"));
+        std::fs::write(root.join("a.md"), "theirs, on disk").unwrap();
+        index_note(root, "a.md", "mine").unwrap();
+        assert_eq!(super::sync(root, |_, _| {}).unwrap().indexed, 1);
+        assert_eq!(super::sync(root, |_, _| {}).unwrap().indexed, 0);
+    }
+
+    #[test]
+    fn a_damaged_or_deleted_index_is_built_again() {
+        let _guard = paths::test_index_root_lock();
+        let temp_space = TempSpace::new();
+        let root = temp_space.path();
+        paths::init_test_index_root(root.join(".index"));
+        std::fs::write(root.join("a.md"), "# A").unwrap();
+        let sync = || super::sync(root, |_, _| {}).map(|result| result.indexed);
+        assert_eq!(sync(), Ok(1));
+        let database = crate::index::db::db_path(root).unwrap();
+        std::fs::remove_file(&database).unwrap();
+        assert_eq!(sync(), Ok(1));
+        std::fs::write(&database, "not a database at all, only text".repeat(400)).unwrap();
+        crate::index::db::reset_schema_cache();
+        assert_eq!(sync(), Ok(1));
+        std::fs::write(root.join(".index/spaces.json"), "{ broken").unwrap();
+        assert_eq!(sync(), Ok(0));
     }
 }

@@ -1,6 +1,9 @@
 use futures::StreamExt as _;
 use glyph_core::{
-    api::{SpaceChange, note_create_at, space_read_text, space_write_text},
+    api::{
+        SpaceChange, space_open_or_create_text, space_read_text, space_write_text,
+        unsaved_copy_create,
+    },
     events::CoreEvent,
 };
 use gpui::SharedString;
@@ -63,25 +66,6 @@ fn relevant(change: &SpaceChange, note: &str) -> Vec<HostEvent> {
     }
 }
 
-fn free_copy(space: &NoteSpace, text: &str) -> HostResult<String> {
-    let stem = space.path().trim_end_matches(".md");
-    let mut last = String::new();
-    for number in 1..100 {
-        let path = match number {
-            1 => format!("{stem} (unsaved edits).md"),
-            _ => format!("{stem} (unsaved edits {number}).md"),
-        };
-        if space.root().join(&path).exists() {
-            continue;
-        }
-        match note_create_at(space.core(), space.window(), &path, text) {
-            Ok(path) => return Ok(path),
-            Err(error) => last = error,
-        }
-    }
-    Err(last)
-}
-
 impl DocumentHost for CoreHost {
     fn id(&self) -> SharedString {
         self.space.absolute().to_string_lossy().into_owned().into()
@@ -118,11 +102,31 @@ impl DocumentHost for CoreHost {
         }
     }
 
+    fn is_gone(&self) -> bool {
+        let space = &self.space;
+        space.is_open() && space.root().exists() && !space.absolute().exists()
+    }
+
+    fn write_again(&self, text: &str) -> HostResult<WriteOutcome> {
+        let space = &self.space;
+        if !space.is_open() {
+            return self.disk().write(text, None);
+        }
+        let path = space.path().to_owned();
+        let made =
+            space_open_or_create_text(space.core(), space.window(), path, text.to_owned(), None)?;
+        Ok(match made.created {
+            true => WriteOutcome::Saved(Version(made.mtime_ms)),
+            false => WriteOutcome::Conflict,
+        })
+    }
+
     fn keep_copy(&self, text: &str) -> HostResult<String> {
-        if !self.space.is_open() {
+        let space = &self.space;
+        if !space.is_open() {
             return self.disk().keep_copy(text);
         }
-        free_copy(&self.space, text)
+        unsaved_copy_create(space.core(), space.window(), space.path(), text)
     }
 
     fn picture(&self, source: &str) -> HostResult<Vec<u8>> {

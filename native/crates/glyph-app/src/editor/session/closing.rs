@@ -3,7 +3,7 @@ use std::{
     thread::{JoinHandle, spawn},
 };
 
-use gpui::SharedString;
+use gpui::{App, SharedString};
 
 use super::{
     merge::merge,
@@ -25,33 +25,43 @@ fn join(wanted: impl Fn(&SharedString) -> bool) {
     }
 }
 
-fn write_or_merge(host: &SharedHost, text: &str, saved: &StoredText) -> HostResult<Written> {
-    let written = write(host, text.to_owned(), Some(saved.version))?;
+pub struct LastEdits {
+    pub text: String,
+    pub saved: StoredText,
+    pub writing: Option<String>,
+}
+
+fn write_or_merge(host: &SharedHost, edits: &LastEdits) -> HostResult<Written> {
+    let LastEdits { text, saved, .. } = edits;
+    let written = write(host, text.clone(), Some(saved.version))?;
     let Written::Conflict(found) = written else {
         return Ok(written);
     };
+    if edits.writing.as_ref() == Some(&found.text) {
+        return write(host, text.clone(), Some(found.version));
+    }
     match merge(&saved.text, text, &found.text) {
         Some(merged) => write(host, merged, Some(found.version)),
         None => Ok(Written::Conflict(found)),
     }
 }
 
-pub fn write_last_edits(host: &SharedHost, text: String, saved: &StoredText) {
+pub fn write_last_edits(host: &SharedHost, edits: &LastEdits) {
     let id = host.id();
-    let refused = match write_or_merge(host, &text, saved) {
+    let refused = match write_or_merge(host, edits) {
         Ok(Written::Saved(_)) => return,
         Ok(Written::Conflict(_)) => "the note changed on disk".to_owned(),
         Err(error) => error,
     };
-    match host.keep_copy(&text) {
+    match host.keep_copy(&edits.text) {
         Ok(copy) => tracing::warn!(note = %id, %copy, %refused, "kept the last edits in a copy"),
         Err(error) => tracing::error!(note = %id, %refused, %error, "the last edits are lost"),
     }
 }
 
-pub fn write_in_background(host: SharedHost, text: String, saved: StoredText) {
+pub fn write_in_background(host: SharedHost, edits: LastEdits) {
     let id = host.id();
-    let handle = spawn(move || write_last_edits(&host, text, &saved));
+    let handle = spawn(move || write_last_edits(&host, &edits));
     let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
     pending.retain(|(_, handle)| !handle.is_finished());
     pending.push((id, handle));
@@ -59,6 +69,14 @@ pub fn write_in_background(host: SharedHost, text: String, saved: StoredText) {
 
 pub fn wait_for(id: &SharedString) {
     join(|pending| pending == id);
+}
+
+pub fn init(cx: &mut App) {
+    cx.on_app_quit(|_| {
+        finish();
+        async {}
+    })
+    .detach();
 }
 
 pub fn finish() {

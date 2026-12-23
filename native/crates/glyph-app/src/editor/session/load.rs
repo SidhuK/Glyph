@@ -135,22 +135,36 @@ impl NoteSession {
     }
 
     fn changed_outside(&mut self, cx: &mut Context<Self>) {
-        let host = self.host.clone();
         self.reloading = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(EXTERNAL_RELOAD_DELAY).await;
-            let read = cx.background_spawn(async move { host.read() }).await;
-            let Ok(stored) = read else {
+            let Ok(host) = this.read_with(cx, |session, _| session.host.clone()) else {
                 return;
             };
-            this.update(cx, |session, cx| session.take_outside_text(stored, cx))
-                .ok();
+            let work = cx.background_spawn(async move { host.read().map_err(|_| host.is_gone()) });
+            let read = work.await;
+            this.update(cx, |session, cx| match read {
+                Ok(stored) => session.take_outside_text(stored, cx),
+                Err(true) => session.lost_its_file(cx),
+                Err(false) => {}
+            })
+            .ok();
         }));
     }
 
-    fn take_outside_text(&mut self, stored: StoredText, cx: &mut Context<Self>) {
+    fn lost_its_file(&mut self, cx: &mut Context<Self>) {
+        self.is_gone = true;
+        if self.changed_since_save {
+            self.schedule_autosave(cx);
+        }
+    }
+
+    pub(super) fn take_outside_text(&mut self, stored: StoredText, cx: &mut Context<Self>) {
+        self.is_gone = false;
         if stored.text == self.saved.text {
             self.saved.version = stored.version;
-        } else if !self.changed_since_save && self.saving.is_none() {
+        } else if self.saving.is_some() {
+            self.changed_outside(cx);
+        } else if !self.changed_since_save {
             self.replace_with(stored, cx);
         }
     }

@@ -7,7 +7,7 @@ mod settle;
 #[cfg(test)]
 mod tests;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures::future::Shared;
 use gpui::{Context, EventEmitter, Task};
@@ -22,19 +22,23 @@ use super::{
 pub use events::{SaveState, SessionEvent};
 
 pub const AUTOSAVE_DELAY: Duration = Duration::from_millis(900);
+const AUTOSAVE_LIMIT: Duration = Duration::from_secs(5);
 const EXTERNAL_RELOAD_DELAY: Duration = Duration::from_millis(180);
 
 pub struct NoteSession {
     host: SharedHost,
     mode: EditorMode,
     saved: StoredText,
+    writing: Option<String>,
     front: FrontMatter,
     buffer: Option<Buffer>,
     doc: Option<Node>,
     state: SaveState,
     changed_since_save: bool,
     forced: bool,
+    is_gone: bool,
     autosave: Option<Task<()>>,
+    save_by: Option<Instant>,
     saving: Option<Shared<Task<()>>>,
     loading: Option<Task<()>>,
     reloading: Option<Task<()>>,
@@ -51,13 +55,16 @@ impl NoteSession {
                 text: String::new(),
                 version: Version(0),
             },
+            writing: None,
             front: FrontMatter::default(),
             buffer: None,
             doc: None,
             state: SaveState::Loading,
             changed_since_save: false,
             forced: false,
+            is_gone: false,
             autosave: None,
+            save_by: None,
             saving: None,
             loading: None,
             reloading: None,

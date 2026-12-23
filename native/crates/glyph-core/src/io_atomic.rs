@@ -1,9 +1,14 @@
 use std::{
-    fs::File,
+    fs::{File, Metadata},
     io::{self, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+const LONGEST_NAME_IN_TMP: usize = 100;
+
+static NEXT_TMP: AtomicU64 = AtomicU64::new(0);
 
 fn is_unsupported_sync_error(error: &io::Error) -> bool {
     match error.raw_os_error() {
@@ -52,9 +57,11 @@ fn unique_tmp_path(dest: &Path) -> io::Result<PathBuf> {
         .unwrap_or_default()
         .as_millis();
 
+    let name = file_name.to_string_lossy();
+    let name = &name[..name.floor_char_boundary(LONGEST_NAME_IN_TMP)];
     let pid = std::process::id();
-    let tmp_name = format!(".{}.tmp.{}.{}", file_name.to_string_lossy(), pid, now_ms);
-    Ok(parent.join(tmp_name))
+    let number = NEXT_TMP.fetch_add(1, Ordering::Relaxed);
+    Ok(parent.join(format!(".{name}.tmp.{pid}.{now_ms}.{number}")))
 }
 
 fn discard_tmp(tmp: &Path) {
@@ -70,7 +77,35 @@ fn write_tmp(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
         .inspect_err(|_| discard_tmp(tmp))
 }
 
+fn link_target(dest: &Path) -> io::Result<PathBuf> {
+    match std::fs::symlink_metadata(dest) {
+        Ok(found) if found.is_symlink() => match dest.canonicalize() {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(dest.to_path_buf()),
+            target => target,
+        },
+        _ => Ok(dest.to_path_buf()),
+    }
+}
+
+fn copy_permissions(dest: &Path, tmp: &Path) {
+    let Ok(found) = std::fs::metadata(dest) else {
+        return;
+    };
+    if let Err(error) = std::fs::set_permissions(tmp, found.permissions()) {
+        tracing::warn!(%error, "a file could not keep its permissions");
+    }
+}
+
 pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
+    replace_atomic(dest, bytes, || true).map(|_| ())
+}
+
+pub fn replace_atomic(
+    dest: &Path,
+    bytes: &[u8],
+    may_replace: impl FnOnce() -> bool,
+) -> io::Result<Option<Metadata>> {
+    let dest = &link_target(dest)?;
     let parent = dest
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no parent"))?;
@@ -79,11 +114,17 @@ pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = unique_tmp_path(dest)?;
 
     write_tmp(&tmp, bytes)?;
+    copy_permissions(dest, &tmp);
 
+    if !may_replace() {
+        discard_tmp(&tmp);
+        return Ok(None);
+    }
     std::fs::rename(&tmp, dest).inspect_err(|_| discard_tmp(&tmp))?;
+    let written = std::fs::metadata(dest)?;
     fsync_dir(parent)?;
 
-    Ok(())
+    Ok(Some(written))
 }
 
 pub fn write_atomic_create_new(dest: &Path, bytes: &[u8]) -> io::Result<bool> {
@@ -150,17 +191,19 @@ pub fn copy_atomic(src: &Path, dest: &Path) -> io::Result<()> {
 
     let tmp = unique_tmp_path(dest)?;
 
-    {
-        let mut source = File::open(src)?;
-        let mut target = File::create(&tmp)?;
-        io::copy(&mut source, &mut target)?;
-        sync_all_best_effort(&target)?;
-    }
-
-    std::fs::rename(&tmp, dest).inspect_err(|_| discard_tmp(&tmp))?;
+    let mut source = File::open(src)?;
+    copy_to_tmp(&mut source, &tmp)
+        .and_then(|()| std::fs::rename(&tmp, dest))
+        .inspect_err(|_| discard_tmp(&tmp))?;
     fsync_dir(parent)?;
 
     Ok(())
+}
+
+fn copy_to_tmp(source: &mut File, tmp: &Path) -> io::Result<()> {
+    let mut target = File::create(tmp)?;
+    io::copy(source, &mut target)?;
+    sync_all_best_effort(&target)
 }
 
 #[cfg(test)]
@@ -176,6 +219,73 @@ mod tests {
         assert!(write_atomic(&dest, b"text").is_err());
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_failed_copy_leaves_no_temporary_file() {
+        let folder = folder();
+        let source = folder.join("source");
+        std::fs::create_dir(&source).unwrap();
+
+        assert!(copy_atomic(&source, &folder.join("copy")).is_err());
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    fn folder() -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("glyph-atomic-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn a_linked_or_private_file_stays_so() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let folder = folder();
+        let (note, link) = (folder.join("note.md"), folder.join("link.md"));
+        std::fs::write(&note, "old").unwrap();
+        std::fs::set_permissions(&note, std::fs::Permissions::from_mode(0o600)).unwrap();
+        symlink("note.md", &link).unwrap();
+
+        write_atomic(&link, b"new").unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "new");
+        let mode = std::fs::metadata(&note).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_with_the_longest_name_can_be_written() {
+        let folder = folder();
+        let dest = folder.join(format!("{}.md", "日".repeat(84)));
+        write_atomic(&dest, b"text").unwrap();
+        assert_eq!(std::fs::read_to_string(&dest).unwrap(), "text");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn writes_at_the_same_moment_do_not_share_a_temporary_file() {
+        let folder = folder();
+        let dest = folder.join("note.md");
+        std::thread::scope(|scope| {
+            for letter in *b"abcd" {
+                let dest = &dest;
+                scope.spawn(move || {
+                    for _ in 0..200 {
+                        write_atomic(dest, &[letter; 9_000]).unwrap();
+                        let text = std::fs::read(dest).unwrap();
+                        assert_eq!(text.len(), 9_000);
+                        assert!(text.iter().all(|found| *found == text[0]));
+                    }
+                });
+            }
+        });
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

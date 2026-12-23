@@ -64,7 +64,7 @@ pub use crate::external_markdown::{
 };
 pub use crate::file_tree::actions::{
     canvas_create, file_tree_delete, file_tree_move, file_tree_rename, folder_create, note_create,
-    note_create_at, note_create_with_text, FileTreeMove,
+    note_create_at, note_create_with_text, unsaved_copy_create, FileTreeMove,
 };
 pub use crate::file_tree_appearance::commands::{
     file_tree_appearance_delete_path, file_tree_appearance_list, file_tree_appearance_rename_path,

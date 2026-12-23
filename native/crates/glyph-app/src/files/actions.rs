@@ -306,18 +306,24 @@ impl ShellContext {
 
     pub fn delete_now(&self, path: String, is_folder: bool, window: &mut Window, cx: &mut App) {
         let deleted = path.clone();
-        self.act(
-            window,
-            cx,
-            move |core, window| file_tree_delete(core, window, &deleted, is_folder),
-            move |context, appearance_error, _, cx| {
-                if let Some(error) = appearance_error {
-                    tracing::error!(%error, "the icon and colour of a deleted file stayed");
-                }
-                let recursive = is_folder;
-                context.follow_change(PathChange::Remove { path, recursive }, cx);
-            },
-        );
+        let saved = self.saves.flush(cx);
+        self.finish(saved, window, cx, move |context, saved, window, cx| {
+            if let Err(error) = saved {
+                tracing::warn!(%error, "deleting without the last edits, which stay in a copy");
+            }
+            context.act(
+                window,
+                cx,
+                move |core, window| file_tree_delete(core, window, &deleted, is_folder),
+                move |context, appearance_error, _, cx| {
+                    if let Some(error) = appearance_error {
+                        tracing::error!(%error, "the icon and colour of a deleted file stayed");
+                    }
+                    let recursive = is_folder;
+                    context.follow_change(PathChange::Remove { path, recursive }, cx);
+                },
+            );
+        });
     }
 
     pub fn duplicate_file(&self, path: &str, window: &mut Window, cx: &mut App) {

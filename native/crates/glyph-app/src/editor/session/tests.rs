@@ -3,10 +3,12 @@ use std::sync::Arc;
 use gpui::{AppContext as _, Entity, TestAppContext};
 use markraft_core::{EditorState, EditorStateConfig, commands};
 
-use super::{AUTOSAVE_DELAY, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent};
+use super::{
+    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent,
+};
 use crate::editor::{
     EditorMode,
-    host::{DocumentHost as _, memory::MemoryHost},
+    host::{DocumentHost as _, StoredText, Version, memory::MemoryHost},
     text::markdown,
 };
 
@@ -58,6 +60,17 @@ impl Fixture {
 fn wait(delay: std::time::Duration, cx: &mut TestAppContext) {
     cx.executor().advance_clock(delay);
     cx.run_until_parked();
+}
+
+#[gpui::test]
+fn typing_without_a_pause_is_still_saved(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let steps = 2 * AUTOSAVE_LIMIT.as_millis() / AUTOSAVE_DELAY.as_millis();
+    for _ in 0..=steps {
+        note.type_text("a", cx);
+        wait(AUTOSAVE_DELAY / 2, cx);
+    }
+    assert_eq!(note.host.writes(), 1);
 }
 
 #[gpui::test]
@@ -196,4 +209,52 @@ fn closing_joins_the_last_edits_with_the_file(cx: &mut TestAppContext) {
     super::closing::finish();
     assert_eq!(host.text(), "- [x] task\n\none mine");
     assert!(host.copies().is_empty());
+}
+
+#[gpui::test]
+fn closing_during_a_save_writes_the_newest_text(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    note.session.update(cx, |session, cx| session.save(cx));
+    note.type_text(" three", cx);
+    note.host.change_unseen("one two");
+    let host = note.host.clone();
+    drop(note);
+    cx.update(|_| {});
+    super::closing::finish();
+    assert_eq!(host.text(), "one two three");
+    assert!(host.copies().is_empty());
+}
+
+#[gpui::test]
+fn quitting_waits_for_notes_that_were_just_closed(cx: &mut TestAppContext) {
+    cx.update(crate::editor::session::closing::init);
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    let host = note.host.clone();
+    host.hold_for(std::time::Duration::from_millis(200));
+    drop(note);
+    cx.update(|_| {});
+    cx.quit();
+    assert_eq!(host.writes(), 1);
+}
+
+#[gpui::test]
+fn a_change_noticed_during_a_save_is_shown_afterwards(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text(" two", cx);
+    let theirs = StoredText {
+        text: "theirs".into(),
+        version: Version(9),
+    };
+    note.session.update(cx, |session, cx| {
+        session.save(cx);
+        session.take_outside_text(theirs, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+    note.host.change_unseen("theirs");
+    wait(EXTERNAL_RELOAD_DELAY, cx);
+    let text = note.session.read_with(cx, |session, _| session.text());
+    assert_eq!(text.as_deref(), Ok("theirs"));
 }
