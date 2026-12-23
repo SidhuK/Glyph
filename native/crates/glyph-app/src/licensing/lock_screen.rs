@@ -84,6 +84,7 @@ impl LockScreen {
         div()
             .flex()
             .flex_wrap()
+            .items_center()
             .gap(px(10.))
             .mt(px(18.))
             .children(update)
