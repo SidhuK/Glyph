@@ -267,6 +267,8 @@ fn a_panic_during_a_conflict_keeps_one_copy(cx: &mut TestAppContext) {
     rescue(cx);
     assert_eq!(note.host.text(), "theirs");
     assert_eq!(note.host.copies(), ["onea"]);
+    drop(note);
+    finish(cx);
 }
 
 #[gpui::test]

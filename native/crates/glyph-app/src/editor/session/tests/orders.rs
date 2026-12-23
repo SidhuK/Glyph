@@ -312,6 +312,9 @@ impl Story {
         self.host.refuse_copies(false);
         cx.update(|cx| Unwritten::of(cx).rescue());
         self.check_that_no_word_is_lost();
+        self.panes.clear();
+        cx.update(|_| {});
+        finish(cx);
     }
 
     fn finish(mut self, cx: &mut TestAppContext) {
