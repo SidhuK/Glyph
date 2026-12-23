@@ -116,11 +116,6 @@
 				}
 			}
 		},
-		"folioSort": {
-			"label": "Folio の既定の並び順",
-			"description": "Folio のノート一覧に表示するファイルの初期順序を選択します。",
-			"ariaLabel": "Folio の既定の並び順"
-		},
 		"taskProgressRings": {
 			"label": "タスクの進捗",
 			"description": "サイドバー、Folio、アクティビティ、データベースボードのノートの横に完了したタスク数と合計を表示します。",

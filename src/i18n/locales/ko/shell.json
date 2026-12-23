@@ -59,6 +59,7 @@
 		"listAria": "노트 목록",
 		"filter": "노트 필터링",
 		"clearFilter": "필터 지우기",
+		"hideFilter": "필터 숨기기",
 		"sortBy": {
 			"name": "이름",
 			"modified": "편집한 날짜",

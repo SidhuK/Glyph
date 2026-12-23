@@ -1,0 +1,34 @@
+{
+	"description": "Choisissez ce qu’affichent la liste des notes, la page Toutes les notes et ses cartes.",
+	"showEverything": "Tout réafficher",
+	"reset": "Réinitialiser",
+	"itemAria": "{{section}} : {{item}}",
+	"taskProgressOff": "Activez Progression des tâches dans Apparence pour utiliser cette option.",
+	"filterFieldHint": "S’il est masqué, ⌘F dans la liste des notes le réaffiche.",
+	"sort": {
+		"label": "Tri par défaut",
+		"description": "Choisissez l’ordre initial des fichiers dans la liste de notes Folio."
+	},
+	"list": {
+		"title": "Liste des notes",
+		"description": "Ce que chaque note affiche dans la liste de notes Folio. Les titres et les épingles restent toujours visibles."
+	},
+	"page": {
+		"title": "Page Toutes les notes",
+		"description": "Ce qu’affiche la page Toutes les notes, dans les deux dispositions."
+	},
+	"cards": {
+		"title": "Cartes de notes",
+		"description": "Ce qu’affiche chaque carte de la page Toutes les notes, dans les deux dispositions."
+	},
+	"items": {
+		"preview": "Aperçu du texte",
+		"folder": "Dossier",
+		"status": "Statut",
+		"taskProgress": "Progression des tâches",
+		"noteCount": "Nombre de notes",
+		"filterField": "Champ de filtre",
+		"folders": "Dossiers",
+		"year": "Votre année"
+	}
+}

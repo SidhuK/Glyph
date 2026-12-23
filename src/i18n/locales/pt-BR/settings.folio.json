@@ -1,0 +1,34 @@
+{
+	"description": "Escolha o que a lista de notas, a página Todas as notas e seus cartões mostram.",
+	"showEverything": "Mostrar tudo novamente",
+	"reset": "Redefinir",
+	"taskProgressOff": "Ative Progresso de tarefas em Aparência para usar esta opção.",
+	"filterFieldHint": "Quando oculto, ⌘F na lista de notas o traz de volta.",
+	"sort": {
+		"label": "Ordenação padrão",
+		"description": "Escolha a ordem inicial dos arquivos na lista de notas do Folio."
+	},
+	"list": {
+		"title": "Lista de notas",
+		"description": "O que cada nota mostra na lista de notas do Folio. Títulos e notas fixadas sempre aparecem."
+	},
+	"page": {
+		"title": "Página Todas as notas",
+		"description": "O que a página Todas as notas mostra nos dois layouts."
+	},
+	"cards": {
+		"title": "Cartões de notas",
+		"description": "O que cada cartão da página Todas as notas mostra nos dois layouts."
+	},
+	"items": {
+		"preview": "Prévia do texto",
+		"date": "Data",
+		"folder": "Pasta",
+		"taskProgress": "Progresso de tarefas",
+		"image": "Imagem",
+		"noteCount": "Número de notas",
+		"filterField": "Campo de filtro",
+		"folders": "Pastas",
+		"year": "Seu ano"
+	}
+}

@@ -15,6 +15,7 @@
 	display: flex;
 	flex-direction: column;
 	border-right: 1px solid var(--border-default);
+	outline: none;
 	background: var(--bg-primary);
 }
 
@@ -249,6 +250,7 @@
 }
 
 .folioNoteListItem {
+	--folio-thumbnail-size: 3.5rem;
 	margin: 1px 0;
 	padding: 0;
 }
@@ -256,7 +258,7 @@
 .folioNoteRow {
 	position: relative;
 	width: 100%;
-	min-height: 6.5rem;
+	height: auto;
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
@@ -324,7 +326,19 @@
 	}
 }
 
-.folioNoteRow[data-kind="file"] {
+.folioNoteListItem[data-shape="meta"] {
+	--folio-thumbnail-size: 2.5rem;
+}
+
+.folioNoteListItem[data-shape="line"] {
+	--folio-thumbnail-size: 1.375rem;
+}
+
+.folioNoteListItem[data-shape="full"] > .folioNoteRow {
+	min-height: 6.5rem;
+}
+
+.folioNoteListItem[data-shape="line"] > .folioNoteRow {
 	min-height: 2.625rem;
 	justify-content: center;
 	padding-top: 9px;
@@ -337,6 +351,21 @@
 	grid-auto-rows: auto;
 	align-content: start;
 	column-gap: 12px;
+}
+
+.folioNoteListItem:is([data-shape="text"], [data-shape="meta"])
+	> .folioNoteRow:has(> .folioNoteThumbnail) {
+	grid-template-rows: auto 1fr;
+}
+
+.folioNoteListItem[data-shape="line"] > .folioNoteRow:has(> .folioNoteThumbnail) {
+	align-content: center;
+	align-items: center;
+}
+
+.folioNoteListItem[data-shape="line"] .folioNoteThumbnail {
+	grid-row: 1;
+	border-radius: var(--radius-sm);
 }
 
 .folioNoteRow:has(> .folioNoteThumbnail) > .folioNoteRowTop,
@@ -390,10 +419,10 @@
 }
 
 .folioNoteListItem:has(.folioNoteThumbnail) .folioNoteMoreButton {
-	right: calc(10px + 3.5rem + 12px);
+	right: calc(10px + var(--folio-thumbnail-size) + 12px);
 }
 
-.folioNoteListItem:has(.folioNoteRow[data-kind="file"]) .folioNoteMoreButton {
+.folioNoteListItem[data-shape="line"] .folioNoteMoreButton {
 	top: 9px;
 }
 
@@ -462,7 +491,6 @@
 .folioNotePreview {
 	min-width: 0;
 	grid-column: 1;
-	grid-row: 2;
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
@@ -479,8 +507,8 @@
 	grid-column: 2;
 	grid-row: 1 / span 2;
 	align-self: center;
-	width: 3.5rem;
-	height: 3.5rem;
+	width: var(--folio-thumbnail-size);
+	height: var(--folio-thumbnail-size);
 	overflow: hidden;
 	border: 1px solid color-mix(in srgb, var(--border-light) 72%, transparent);
 	border-radius: var(--radius-8);
@@ -500,7 +528,6 @@
 	min-width: 0;
 	min-height: var(--chip-height);
 	grid-column: 1 / -1;
-	grid-row: 1;
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -526,6 +553,10 @@
 	font-size: var(--text-2xs);
 	line-height: 16px;
 	white-space: nowrap;
+}
+
+.folioNoteFolder[data-leading] {
+	justify-content: flex-start;
 }
 
 .folioNoteFolder > svg {

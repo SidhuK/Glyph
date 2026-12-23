@@ -2,6 +2,7 @@ import { startOfDay } from "date-fns";
 import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useFileTreeContext, useUILayoutContext } from "../../contexts";
+import { useFolioVisibility } from "../../hooks/useFolioVisibility";
 import { useMinuteClock } from "../../hooks/useMinuteClock";
 import { basename, parentDir } from "../../utils/path";
 import { folioScopeName } from "../folio/folioScopeName";
@@ -24,7 +25,9 @@ function scrollPaneToTop(marker: HTMLElement | null) {
 export function NotesHome({ onOpenFile }: NotesHomeProps) {
 	const { itemAppearance, setActiveDirPath } = useFileTreeContext();
 	const { folioScope, setFolioScope } = useUILayoutContext();
-	const [span, setSpan] = useState<DaySpan | null>(null);
+	const { year: showsYear } = useFolioVisibility().page;
+	const [chosenSpan, setSpan] = useState<DaySpan | null>(null);
+	const span = showsYear ? chosenSpan : null;
 	const [yearOpen, setYearOpen] = useState(false);
 	const [glance, setGlance] = useState<string | null>(null);
 	const frame = useRef<HTMLDivElement>(null);
@@ -56,6 +59,7 @@ export function NotesHome({ onOpenFile }: NotesHomeProps) {
 		setFolioScope(path ? { kind: "folder", folderPrefix: path } : { kind: "all" });
 	};
 	const openNote = useCallback((path: string) => void onOpenFile(path), [onOpenFile]);
+	const trayState = yearOpen ? "open" : undefined;
 	const trayFolder = () => {
 		if (focus) return { name: basename(focus), color: colorOf(focus, itemAppearance) };
 		return scopeName ? { name: scopeName, color: null } : null;
@@ -66,7 +70,7 @@ export function NotesHome({ onOpenFile }: NotesHomeProps) {
 				ref={frame}
 				className="homeFrame"
 				tabIndex={-1}
-				data-year={yearOpen ? "open" : undefined}
+				data-year={showsYear ? trayState : "off"}
 				onKeyDown={(event) => {
 					if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
 					if (span) setSpan(null);
@@ -99,15 +103,17 @@ export function NotesHome({ onOpenFile }: NotesHomeProps) {
 						/>
 					</div>
 				</section>
-				<YearTray
-					days={trayDays}
-					folder={trayFolder()}
-					today={today}
-					open={yearOpen}
-					span={span}
-					onOpen={setYearOpen}
-					onSpan={setSpan}
-				/>
+				{showsYear ? (
+					<YearTray
+						days={trayDays}
+						folder={trayFolder()}
+						today={today}
+						open={yearOpen}
+						span={span}
+						onOpen={setYearOpen}
+						onSpan={setSpan}
+					/>
+				) : null}
 			</div>
 		</MotionConfig>
 	);

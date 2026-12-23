@@ -58,6 +58,7 @@
 		"listAria": "Lista notatek",
 		"filter": "Filtruj notatki",
 		"clearFilter": "Wyczyść filtr",
+		"hideFilter": "Ukryj filtr",
 		"sortBy": {
 			"name": "Nazwa",
 			"modified": "Data edycji",

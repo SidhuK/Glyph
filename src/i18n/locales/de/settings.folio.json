@@ -1,0 +1,34 @@
+{
+	"description": "Wähle, was die Notizenliste, die Seite „Alle Notizen“ und ihre Karten anzeigen.",
+	"showEverything": "Alles wieder anzeigen",
+	"reset": "Zurücksetzen",
+	"taskProgressOff": "Aktiviere dafür „Aufgabenfortschritt“ unter „Darstellung“.",
+	"filterFieldHint": "Wenn ausgeblendet, holt ⌘F in der Notizenliste das Feld zurück.",
+	"sort": {
+		"label": "Standard-Sortierung",
+		"description": "Lege die anfängliche Reihenfolge der Dateien in der Folio-Notizenliste fest."
+	},
+	"list": {
+		"title": "Notizenliste",
+		"description": "Was jede Notiz in der Folio-Notizenliste anzeigt. Titel und Anheftungen sind immer sichtbar."
+	},
+	"page": {
+		"title": "Seite „Alle Notizen“",
+		"description": "Was die Seite „Alle Notizen“ in beiden Layouts anzeigt."
+	},
+	"cards": {
+		"title": "Notizkarten",
+		"description": "Was jede Karte auf der Seite „Alle Notizen“ in beiden Layouts anzeigt."
+	},
+	"items": {
+		"preview": "Textvorschau",
+		"date": "Datum",
+		"folder": "Ordner",
+		"taskProgress": "Aufgabenfortschritt",
+		"image": "Bild",
+		"noteCount": "Notizanzahl",
+		"filterField": "Filterfeld",
+		"folders": "Ordner",
+		"year": "Dein Jahr"
+	}
+}

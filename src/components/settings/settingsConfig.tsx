@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import {
 	AiBrain04Icon,
 	Attachment01Icon,
+	BookOpen01Icon,
 	CodeSquareIcon,
 	CommandIcon,
 	CubeIcon,
@@ -21,6 +22,7 @@ export type SettingsTab =
 	| "appearance"
 	| "typography"
 	| "sidebar"
+	| "folio"
 	| "editor"
 	| "shortcuts"
 	| "ai"
@@ -62,6 +64,10 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
 			{
 				id: "sidebar",
 				renderIcon: () => <HugeiconsIcon icon={SidebarLeftIcon} size="var(--icon-md)" />,
+			},
+			{
+				id: "folio",
+				renderIcon: () => <HugeiconsIcon icon={BookOpen01Icon} size="var(--icon-md)" />,
 			},
 			{
 				id: "editor",

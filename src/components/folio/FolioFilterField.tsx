@@ -23,14 +23,21 @@ interface FolioFilterFieldProps {
 	inputRef: RefObject<HTMLInputElement | null>;
 	query: string;
 	onQueryChange: (query: string) => void;
+	onHide?: () => void;
 }
 
 export const FolioFilterField = memo(function FolioFilterField({
 	inputRef,
 	query,
 	onQueryChange,
+	onHide,
 }: FolioFilterFieldProps) {
 	const { t } = useTranslation("shell");
+	const clearLabel = onHide ? t("folio.hideFilter") : t("folio.clearFilter");
+	const clearQuery = () => {
+		inputRef.current?.focus();
+		onQueryChange("");
+	};
 
 	return (
 		<label className="folioNotesSearch">
@@ -46,24 +53,23 @@ export const FolioFilterField = memo(function FolioFilterField({
 				spellCheck={false}
 				autoComplete="off"
 				onKeyDown={(event) => {
-					if (event.nativeEvent.isComposing || event.key !== "Escape" || !query) return;
+					if (event.nativeEvent.isComposing || event.key !== "Escape") return;
+					if (!query && !onHide) return;
 					event.preventDefault();
-					onQueryChange("");
+					if (query) onQueryChange("");
+					else onHide?.();
 				}}
 				onChange={(event) => onQueryChange(event.currentTarget.value)}
 			/>
-			{query ? (
+			{query || onHide ? (
 				<button
 					type="button"
 					className="folioNotesSearchClear"
 					onMouseDown={(event) => event.preventDefault()}
 					onKeyDown={keepKeysOutOfFolioList}
-					onClick={() => {
-						inputRef.current?.focus();
-						onQueryChange("");
-					}}
-					title={t("folio.clearFilter")}
-					aria-label={t("folio.clearFilter")}
+					onClick={onHide ?? clearQuery}
+					title={clearLabel}
+					aria-label={clearLabel}
 				>
 					<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-xs)" />
 				</button>

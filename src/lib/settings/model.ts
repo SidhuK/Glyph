@@ -8,6 +8,7 @@ import type { Shortcut } from "../shortcuts";
 import type { ShortcutActionId } from "../shortcuts/registry";
 import type { AiAssistantMode } from "../tauri";
 import type { UiDarkThemeId, UiLightThemeId } from "../uiThemes";
+import type { FolioVisibility } from "./folioVisibility";
 
 export type ReleaseChannel = "stable" | "alpha";
 export type FileTreeSortMode =
@@ -93,7 +94,7 @@ export const DEFAULT_SIDEBAR_VISIBILITY = {
 	gitSync: false,
 } satisfies SidebarVisibility;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -252,6 +253,7 @@ export interface AppSettings {
 		sidebarFolderTabs: string[];
 		folioMode: boolean;
 		folioSortMode: FileTreeSortMode;
+		folioVisibility: FolioVisibility;
 		showTaskProgressRings: boolean;
 		folioNotesWidth: number;
 		noteSidePeek: boolean;

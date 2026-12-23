@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { observeElementOffset, useVirtualizer } from "@tanstack/react-virtual";
 import {
 	type CSSProperties,
 	memo,
@@ -9,8 +9,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace, useUILayoutContext } from "../../contexts";
+import { useFolioVisibility } from "../../hooks/useFolioVisibility";
 import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
 import { useMinuteClock } from "../../hooks/useMinuteClock";
 import { statusPropertyColorsQueryOptions } from "../../hooks/useStatusPropertyColors";
@@ -28,6 +30,7 @@ import { isFolioFilterShortcut } from "./FolioFilterField";
 import { useFolioListContext } from "./FolioListContext";
 import { FolioNoteListItem } from "./FolioNoteListItem";
 import { FolioScopeHeader } from "./FolioScopeHeader";
+import { folioRowShape } from "./folioRowShape";
 import { type FolioItem, useFolioNotes } from "./useFolioNotes";
 
 interface FolioNotesListPaneProps {
@@ -43,8 +46,6 @@ interface FolioNotesListPaneProps {
 	onDuplicateFile: (path: string) => Promise<string | null>;
 }
 
-const FOLIO_NOTE_ROW_ESTIMATE = 104;
-const FOLIO_FILE_ROW_ESTIMATE = 42;
 /** Matches --scroll-fade-size: the list's top fade covers this blank band until it scrolls. */
 const FOLIO_LIST_TOP_FADE = 12;
 const NO_STATUS_COLORS: Record<string, EditorTextColor> = {};
@@ -140,7 +141,11 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	const { folioSortMode, setFolioScope, setFolioSortMode, templateFolder } = useUILayoutContext();
 	const { itemAppearance, pinnedFiles, setActiveDirPath, setItemAppearance, togglePinnedFile } =
 		useFileTreeContext();
+	const { list: shown } = useFolioVisibility();
+	const rowSignature = [shown.preview, shown.date, shown.tags, shown.folder, shown.image].join();
 	const [searchQuery, setSearchQuery] = useState("");
+	const [filterRevealed, setFilterRevealed] = useState(false);
+	const showsFilter = shown.filterField || filterRevealed || searchQuery !== "";
 	const deferredSearchQuery = useDeferredValue(searchQuery);
 	const navigationQueryIdentity = JSON.stringify([
 		scope,
@@ -149,6 +154,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		deferredSearchQuery.trim(),
 		activeTabPath,
 		pinnedFiles,
+		rowSignature,
 	]);
 	const navigationQueryIdentityRef = useRef(navigationQueryIdentity);
 	const {
@@ -193,25 +199,29 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		() => sortedNotes.filter((note) => note.is_markdown).map((note) => note.note_path),
 		[sortedNotes],
 	);
-	const taskSummariesByPath = useTaskSummariesForPaths(taskSummaryPaths, true);
+	const taskSummariesByPath = useTaskSummariesForPaths(taskSummaryPaths, shown.taskProgress);
 	const showsList = !isLoading && !error && sortedNotes.length > 0;
+	const browsedFolder = scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) : null;
+	const showsFolderOf = (note: FolioItem) => parentDir(note.note_path) !== browsedFolder;
 	const rowVirtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
 		enabled: showsList,
 		count: sortedNotes.length,
 		estimateSize: (index) => {
 			const note = sortedNotes[index];
-			if (note && !note.is_markdown) return FOLIO_FILE_ROW_ESTIMATE;
-			return FOLIO_NOTE_ROW_ESTIMATE;
+			return folioRowShape(note, shown, showsFolderOf(note)).estimate;
 		},
 		getScrollElement: () => listRef.current,
-		getItemKey: (index) => sortedNotes[index]?.note_path ?? index,
+		getItemKey: (index) => `${rowSignature}:${sortedNotes[index]?.note_path ?? index}`,
 		paddingStart: FOLIO_LIST_TOP_FADE,
 		scrollPaddingStart: FOLIO_LIST_TOP_FADE,
 		overscan: 4,
+		observeElementOffset: (virtualizer, reportOffset) =>
+			observeElementOffset(virtualizer, (_offset, isScrolling) =>
+				reportOffset(virtualizer.scrollElement?.scrollTop ?? 0, isScrolling),
+			),
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
 	const hasDrawnRows = virtualItems.length > 0;
-	const browsedFolder = scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) : null;
 	const setListElement = useCallback(
 		(element: HTMLUListElement | null) => {
 			listRef.current = element;
@@ -242,6 +252,18 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 	const focusPane = useCallback(() => {
 		requestAnimationFrame(() => paneRef.current?.focus({ preventScroll: true }));
 	}, []);
+	const changeSearchQuery = useCallback(
+		(query: string) => {
+			setSearchQuery(query);
+			if (!shown.filterField) setFilterRevealed(true);
+		},
+		[shown.filterField],
+	);
+	const hideFilter = useCallback(() => {
+		setSearchQuery("");
+		setFilterRevealed(false);
+		focusPane();
+	}, [focusPane]);
 	const scrollNoteIntoView = useCallback(
 		(path: string) => {
 			const index = sortedNotes.findIndex((note) => note.note_path === path);
@@ -457,7 +479,8 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								onCommitRename={commitRename}
 								onCancelRename={cancelRename}
 								appearance={itemAppearance[note.note_path] ?? null}
-								showFolder={parentDir(note.note_path) !== browsedFolder}
+								shown={shown}
+								showFolder={showsFolderOf(note)}
 								folderIcon={itemAppearance[parentDir(note.note_path)]?.icon ?? null}
 								onOpenAppearancePicker={openAppearancePicker}
 								statusColors={statusColors}
@@ -482,6 +505,7 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			onKeyDown={(event) => {
 				if (isFolioFilterShortcut(event)) {
 					event.preventDefault();
+					if (!showsFilter) flushSync(() => setFilterRevealed(true));
 					searchInputRef.current?.focus();
 					searchInputRef.current?.select();
 					return;
@@ -541,11 +565,13 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 			/>
 			<FolioScopeHeader
 				scope={scope}
-				count={totalCount}
+				count={shown.noteCount ? totalCount : null}
+				showsFilter={showsFilter}
 				searchInputRef={searchInputRef}
 				searchQuery={searchQuery}
 				sortMode={folioSortMode}
-				onSearchQueryChange={setSearchQuery}
+				onSearchQueryChange={changeSearchQuery}
+				onHideFilter={shown.filterField ? undefined : hideFilter}
 				onSortModeChange={setFolioSortMode}
 				onNewNote={(dirPath) => void createNote(dirPath)}
 			/>

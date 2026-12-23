@@ -33,6 +33,10 @@
 			"description": "Wybierz widoczne elementy nawigacji i ich kolejność.",
 			"keywords": ["Pasek boczny"]
 		},
+		"folio": {
+			"title": "Ustawienia Folio",
+			"description": "Wybierz, co pokazują lista notatek, strona „Wszystkie” i jej karty."
+		},
 		"editor": {
 			"title": "Ustawienia edytora",
 			"description": "Otwórz ustawienia edytora.",
@@ -573,9 +577,46 @@
 			"section": "Układ",
 			"keywords": ["układ", "domyślny", "pasek boczny", "folio", "czytanie"]
 		},
+		"folio-notes-list": {
+			"title": "Lista notatek",
+			"description": "Co pokazuje każda notatka na liście notatek Folio. Tytuły i przypięcia są zawsze widoczne.",
+			"keywords": [
+				"folio",
+				"podgląd tekstu",
+				"data",
+				"tagi",
+				"folder",
+				"status",
+				"postęp zadań",
+				"obraz",
+				"liczba notatek",
+				"pole filtra",
+				"pokaż",
+				"ukryj"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "Strona „Wszystkie”",
+			"description": "Co pokazuje strona „Wszystkie” w obu układach.",
+			"keywords": ["folio", "foldery", "twój rok", "pokaż", "ukryj"]
+		},
+		"folio-note-cards": {
+			"title": "Karty notatek",
+			"description": "Co pokazuje każda karta na stronie „Wszystkie” w obu układach.",
+			"keywords": [
+				"folio",
+				"podgląd tekstu",
+				"data",
+				"folder",
+				"status",
+				"postęp zadań",
+				"pokaż",
+				"ukryj"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Domyślne sortowanie Folio",
-			"section": "Układ",
+			"section": "Lista notatek",
 			"keywords": ["folio", "sortowanie", "nazwa", "zmieniono", "utworzono"]
 		},
 		"appearance-layout-task-progress-rings": {

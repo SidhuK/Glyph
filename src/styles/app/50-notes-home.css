@@ -58,6 +58,11 @@
 	--tray: 252px;
 }
 
+.homeFrame[data-year="off"] .homePane {
+	padding-bottom: 48px;
+	mask-image: linear-gradient(to bottom, transparent, #000 22px);
+}
+
 .homeColumn {
 	max-width: 1000px;
 	margin: 0 auto;

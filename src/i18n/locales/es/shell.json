@@ -59,6 +59,7 @@
 		"listAria": "Lista de notas",
 		"filter": "Filtrar notas",
 		"clearFilter": "Borrar filtro",
+		"hideFilter": "Ocultar filtro",
 		"sortBy": {
 			"name": "Nombre",
 			"modified": "Fecha de edición",
