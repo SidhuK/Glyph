@@ -286,6 +286,27 @@ fn sidebar_layout_fills_in_missing_items() {
 }
 
 #[test]
+fn folio_hides_only_what_is_turned_off() {
+    let core = TestCore::new();
+    core.store(
+        "ui.folio.visibility",
+        json!({ "list": { "tags": false, "date": "no" }, "page": 3, "card": { "year": false } }),
+    );
+    let mut shown = settings_load(&core, &SettingsScope::Global)
+        .ui
+        .folio_visibility;
+    assert!(!shown.shows(FolioArea::List, FolioDetail::Tags));
+    assert!(shown.shows(FolioArea::List, FolioDetail::Date));
+    assert!(shown.shows(FolioArea::Page, FolioDetail::Year));
+    shown.set(FolioArea::List, FolioDetail::Tags, true);
+    assert_eq!(shown, FolioVisibility::default());
+    shown.set(FolioArea::Page, FolioDetail::Year, false);
+    let stored = serde_json::to_value(&shown).unwrap();
+    assert_eq!(stored["page"], json!({ "folders": true, "year": false }));
+    assert_eq!(stored["list"].as_object().unwrap().len(), 9);
+}
+
+#[test]
 fn recent_files_follow_renames_and_removals() {
     let core = TestCore::new();
     for path in ["Work/A.md", "Work/Deep/B.md", "Workshop.md"] {

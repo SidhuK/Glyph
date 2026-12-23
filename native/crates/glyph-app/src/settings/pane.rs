@@ -16,7 +16,7 @@ use gpui::{
 use serde_json::{Value, json};
 
 use super::{
-    parts::{Label, RowPlace, SettingsRow, pill},
+    parts::{Label, RowPlace, Section, SettingsRow, pill},
     writes::{SettingWrite, queue_write},
 };
 use crate::{
@@ -108,6 +108,10 @@ impl Pane {
             Some(tokens) => label.matching(tokens),
             None => label,
         }
+    }
+
+    pub fn section(&self, id: &'static str, title: SharedString, cx: &App) -> Section {
+        Section::new(self.label(&[id], title, cx)).placed(self.place(&[id], cx))
     }
 
     pub fn row(&self, id: &'static str, label: SharedString, cx: &App) -> SettingsRow {

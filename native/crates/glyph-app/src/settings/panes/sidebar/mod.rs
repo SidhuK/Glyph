@@ -21,7 +21,7 @@ use self::{
 use crate::{
     settings::{
         pane::Pane,
-        parts::{Section, SettingsButton, Tone},
+        parts::{SettingsButton, Tone},
     },
     t,
 };
@@ -128,10 +128,11 @@ impl Render for SidebarPane {
         })
         .tone(Tone::Text)
         .hint(text("resetToDefaults"));
-        let mut section = Section::new(text("sectionTitle"))
+        let mut section = self
+            .pane
+            .section("sidebar-layout", text("sectionTitle"), cx)
             .description(text("sectionDescription"))
-            .aside(reset)
-            .placed(self.pane.place(&["sidebar-layout"], cx));
+            .aside(reset);
         for item in self.order(cx) {
             let row = self.row(item, cx).draggable(held == Some(item));
             section = section.element(

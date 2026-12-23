@@ -43,8 +43,14 @@ impl Label {
     }
 }
 
-impl RenderOnce for Label {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+impl<T: Into<SharedString>> From<T> for Label {
+    fn from(text: T) -> Self {
+        Self::new(text)
+    }
+}
+
+impl Label {
+    pub(super) fn highlighted(self, cx: &App) -> StyledText {
         let theme = cx.theme();
         let mark = HighlightStyle {
             color: Some(theme.colors.interactive_accent),
@@ -52,11 +58,18 @@ impl RenderOnce for Label {
             ..HighlightStyle::default()
         };
         let marks = self.marked.map(|range| (range, mark));
+        StyledText::new(self.text).with_highlights(marks)
+    }
+}
+
+impl RenderOnce for Label {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = cx.theme();
         div()
             .text_size(theme.scale.text.sm)
             .line_height(theme.scale.leading(theme.scale.text.sm, 1.35))
             .text_color(theme.colors.text_primary)
-            .child(StyledText::new(self.text).with_highlights(marks))
+            .child(self.highlighted(cx))
     }
 }
 

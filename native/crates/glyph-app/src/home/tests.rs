@@ -1,7 +1,14 @@
 use std::collections::BTreeSet;
 
 use chrono::{Datelike as _, Local, NaiveDate};
-use glyph_core::{api::setting_write, folio::FolioScope, settings::app_settings::FOLIO_MODE};
+use glyph_core::{
+    api::setting_write,
+    folio::FolioScope,
+    settings::{
+        FolioArea, FolioDetail, FolioVisibility,
+        app_settings::{FOLIO_MODE, FOLIO_VISIBILITY},
+    },
+};
 use gpui::{Bounds, KeyUpEvent, Keystroke, Pixels, TestAppContext, point, px};
 
 use crate::{
@@ -143,6 +150,32 @@ fn a_day_of_the_year_narrows_the_cards(cx: &mut TestAppContext) {
     space.click("fold-year", 1);
     space.wait();
     assert!(space.is_shown("unfold-year"));
+}
+
+#[gpui::test]
+fn hidden_folders_year_and_card_parts_leave_the_page(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    space.click("unfold-year", 1);
+    space.wait();
+    click_today(&mut space);
+    assert!(space.is_shown("home-close"));
+    let height = |space: &mut OpenedSpace| {
+        let bounds = space.cx.debug_bounds("home-card:Welcome.md").unwrap();
+        f32::from(bounds.size.height)
+    };
+    let before = height(&mut space);
+    let mut visibility = FolioVisibility::default();
+    visibility.set(FolioArea::Page, FolioDetail::Folders, false);
+    visibility.set(FolioArea::Page, FolioDetail::Year, false);
+    for detail in FolioArea::Card.details() {
+        visibility.set(FolioArea::Card, *detail, false);
+    }
+    setting_write(&space.app.core, &FOLIO_VISIBILITY, &visibility).unwrap();
+    space.wait();
+    assert!(!space.is_shown(&folder("Work")) && !space.is_shown("fold-year"));
+    assert!(!space.is_shown("home-close"));
+    assert_eq!(shown(&mut space).len(), NOTES.len());
+    assert_eq!((before, height(&mut space)), (118., 47.));
 }
 
 #[gpui::test]

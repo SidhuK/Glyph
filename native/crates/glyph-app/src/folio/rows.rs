@@ -2,6 +2,9 @@ use std::rc::Rc;
 
 use gpui::{Pixels, Size, px, size};
 
+use glyph_core::settings::FolioVisibility;
+
+use super::{shape::RowShape, source::Source};
 use crate::{notes::NoteItems, theme::Theme};
 
 pub(super) const LIST_TOP: f32 = 12.;
@@ -20,19 +23,40 @@ const FILE_LINE: f32 = 1.25;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct RowHeights {
-    pub note: Pixels,
-    pub file: Pixels,
+    title: Pixels,
+    meta: Pixels,
+    preview: Pixels,
+    least_full: Pixels,
+    line: Pixels,
 }
 
 impl RowHeights {
     pub fn of(theme: &Theme) -> Self {
         let (text, rem) = (theme.scale.text, theme.scale.rem);
-        let title = (text.base * TITLE_LINE).max(theme.scale.icon.lg);
-        let preview = text.sm * PREVIEW_LINE * PREVIEW_LINES as f32;
-        let content = title + text.base * CHIP_LINE + preview;
         Self {
-            note: (content + px(2. * ROW_PADDING + 2. * ROW_GAP)).max(rem * NOTE_REMS),
-            file: (text.base * FILE_LINE + px(FILE_PADDING)).max(rem * FILE_REMS),
+            title: (text.base * TITLE_LINE).max(theme.scale.icon.lg),
+            meta: text.base * CHIP_LINE,
+            preview: text.sm * PREVIEW_LINE * PREVIEW_LINES as f32,
+            least_full: rem * NOTE_REMS,
+            line: (text.base * FILE_LINE + px(FILE_PADDING)).max(rem * FILE_REMS),
+        }
+    }
+
+    pub fn row(&self, shape: RowShape) -> Pixels {
+        let below = [
+            shape.has_meta().then_some(self.meta),
+            shape.has_preview().then_some(self.preview),
+        ];
+        let below: Pixels = below
+            .into_iter()
+            .flatten()
+            .map(|part| part + px(ROW_GAP))
+            .sum();
+        let height = self.title + below + px(2. * ROW_PADDING);
+        match shape {
+            RowShape::Full => height.max(self.least_full),
+            RowShape::Line => self.line,
+            RowShape::Text { .. } | RowShape::Meta => height,
         }
     }
 }
@@ -41,15 +65,21 @@ impl RowHeights {
 pub(super) struct Rows {
     pub items: Rc<NoteItems>,
     pub heights: RowHeights,
+    pub visibility: FolioVisibility,
     pub sizes: Rc<Vec<Size<Pixels>>>,
 }
 
 impl Rows {
-    pub fn new(items: Rc<NoteItems>, heights: RowHeights) -> Self {
-        let rows = items.items.iter().map(|item| match item.is_markdown {
-            true => heights.note,
-            false => heights.file,
-        });
+    pub fn new(
+        items: Rc<NoteItems>,
+        heights: RowHeights,
+        visibility: FolioVisibility,
+        source: &Source,
+    ) -> Self {
+        let rows = items
+            .items
+            .iter()
+            .map(|item| heights.row(RowShape::of(item, source, &visibility)));
         let top = std::iter::once(px(LIST_TOP + ROW_MARGIN));
         let bottom = std::iter::once(px(LIST_BOTTOM - ROW_MARGIN));
         let sizes = top.chain(rows).chain(bottom);
@@ -57,6 +87,7 @@ impl Rows {
             sizes: Rc::new(sizes.map(|height| size(px(0.), height)).collect()),
             items,
             heights,
+            visibility,
         }
     }
 

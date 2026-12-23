@@ -32,6 +32,7 @@ pub struct HomeActivityInput<'a> {
     pub files: &'a [Arc<FolioItem>],
     pub appearance: &'a Appearance,
     pub daily_notes_folder: Option<&'a str>,
+    pub shows_folders: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -106,7 +107,9 @@ pub fn home_activity(input: HomeActivityInput) -> HomeActivity {
         input.files
     };
     let found = with_files(input.found_notes, files);
-    let folders = if place.is_none() {
+    let folders = if !input.shows_folders {
+        Vec::new()
+    } else if place.is_none() {
         let all = with_files(input.all_notes, input.files);
         let paths = all.iter().map(|item| item.note_path.as_str());
         home_folders(paths, input.appearance, None)
@@ -203,6 +206,7 @@ mod tests {
             files: &[],
             appearance: &appearance,
             daily_notes_folder: None,
+            shows_folders: true,
         };
         let whole_space = HomeView::default();
         let everything = home_activity(input(&whole_space));
@@ -241,6 +245,7 @@ mod tests {
             files: &[],
             appearance: &Appearance::new(),
             daily_notes_folder: None,
+            shows_folders: true,
         });
         assert_eq!(activity.count, 1);
         assert_eq!(activity.folders[0].note_paths.len(), 2);

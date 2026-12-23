@@ -3,6 +3,7 @@ use std::sync::Arc;
 use glyph_core::{
     folio::FolioItem,
     rel_path::{basename, parent_dir},
+    settings::FolioDetail,
 };
 use gpui::{
     AnyElement, App, Context, FontWeight, IntoElement, ObjectFit, Pixels, div, img, prelude::*, px,
@@ -10,9 +11,10 @@ use gpui::{
 };
 
 use super::{
-    pane::{FolioPane, THUMBNAIL},
+    pane::FolioPane,
     row::RowState,
     rows::{CHIP_LINE, PREVIEW_LINE, PREVIEW_LINES, ROW_GAP},
+    shape::RowShape,
 };
 use crate::{
     app::minute,
@@ -27,8 +29,8 @@ const SHOWN_TAGS: usize = 2;
 const META_GAP: f32 = 6.;
 const META_LINE: f32 = 16.;
 
-pub(super) fn cover_room(theme: &Theme) -> Pixels {
-    theme.scale.rem * THUMBNAIL + px(COVER_GAP)
+pub(super) fn cover_room(shape: RowShape, theme: &Theme) -> Pixels {
+    theme.scale.rem * shape.cover_rems() + px(COVER_GAP)
 }
 
 impl FolioPane {
@@ -46,9 +48,11 @@ impl FolioPane {
     }
 
     fn render_folder(&self, item: &FolioItem, cx: &App) -> Option<impl IntoElement + use<>> {
-        if !self.source.shows_folder_of(&item.note_path) {
+        let is_shown = self.shows(FolioDetail::Folder, cx);
+        if !is_shown || !self.source.shows_folder_of(&item.note_path) {
             return None;
         }
+        let is_leading = !self.shows(FolioDetail::Date, cx) && !self.shows(FolioDetail::Tags, cx);
         let folder = parent_dir(&item.note_path);
         let appearance = self.context.files.read(cx).appearance(folder);
         let icon: Glyph = appearance
@@ -62,7 +66,7 @@ impl FolioPane {
                 .flex_1()
                 .min_w(size + px(4.))
                 .items_center()
-                .justify_end()
+                .when(!is_leading, |folder| folder.justify_end())
                 .gap(px(4.))
                 .child(div().flex_none().child(icon.size(size)))
                 .child(
@@ -74,20 +78,17 @@ impl FolioPane {
         )
     }
 
-    pub(super) fn render_details(
-        &mut self,
-        item: &Arc<FolioItem>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let preview = self.preview(item);
+    fn render_meta(&self, item: &FolioItem, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let (colors, text) = (theme.colors, theme.scale.text);
-        let tags = (!item.tags.is_empty()).then(|| {
+        let text = theme.scale.text;
+        let shows_date = self.shows(FolioDetail::Date, cx);
+        let shows_tags = self.shows(FolioDetail::Tags, cx) && !item.tags.is_empty();
+        let tags = shows_tags.then(|| {
             HairlineTags::first(&item.tags, SHOWN_TAGS)
                 .flat()
                 .hint(|tag| glyph_core::note_properties::tags::tag_label(tag).into())
         });
-        let meta = div()
+        div()
             .flex()
             .flex_none()
             .min_w_0()
@@ -98,18 +99,33 @@ impl FolioPane {
             .text_size(text.xs2)
             .font_weight(FontWeight::MEDIUM)
             .line_height(px(META_LINE))
-            .text_color(colors.text_tertiary)
-            .child(self.render_age(item, cx))
+            .text_color(theme.colors.text_tertiary)
+            .children(shows_date.then(|| self.render_age(item, cx)))
             .children(tags)
-            .children(self.render_folder(item, cx));
-        div()
+            .children(self.render_folder(item, cx))
+    }
+
+    pub(super) fn render_details(
+        &mut self,
+        item: &Arc<FolioItem>,
+        shape: RowShape,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let preview = shape.has_preview().then(|| self.preview(item));
+        let meta = shape.has_meta().then(|| self.render_meta(item, cx));
+        if preview.is_none() && meta.is_none() {
+            return None;
+        }
+        let theme = cx.theme();
+        let (colors, text) = (theme.colors, theme.scale.text);
+        let details = div()
             .flex()
             .flex_col()
             .flex_none()
             .min_w_0()
             .gap(px(ROW_GAP))
-            .child(meta)
-            .child(
+            .children(meta)
+            .children(preview.map(|preview| {
                 div()
                     .w_full()
                     .line_clamp(PREVIEW_LINES)
@@ -118,9 +134,9 @@ impl FolioPane {
                     .font_weight(FontWeight::NORMAL)
                     .line_height((text.sm * PREVIEW_LINE).floor())
                     .text_color(colors.text_secondary)
-                    .child(preview),
-            )
-            .into_any_element()
+                    .child(preview)
+            }));
+        Some(details.into_any_element())
     }
 
     pub(super) fn render_cover(
@@ -133,12 +149,15 @@ impl FolioPane {
             .covers
             .update(cx, |covers, cx| covers.picture(cover, cx));
         let theme = cx.theme();
-        let radius = theme.radius.r8;
+        let radius = match state.shape {
+            RowShape::Line => theme.radius.sm,
+            _ => theme.radius.r8,
+        };
         Some(
             div()
                 .flex_none()
                 .self_center()
-                .size(rems(THUMBNAIL))
+                .size(rems(state.shape.cover_rems()))
                 .overflow_hidden()
                 .rounded(radius)
                 .border_1()

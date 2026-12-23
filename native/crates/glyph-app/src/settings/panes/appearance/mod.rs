@@ -163,15 +163,6 @@ impl Render for AppearancePane {
             .row(self.frame_row(cx))
             .row(
                 self.pane
-                    .choice(
-                        "appearance-layout-folio-sort",
-                        text("layout.folioSort.label"),
-                        cx,
-                    )
-                    .help(text("layout.folioSort.description")),
-            )
-            .row(
-                self.pane
                     .toggle(
                         "appearance-layout-task-progress-rings",
                         text("layout.taskProgressRings.label"),
@@ -179,11 +170,13 @@ impl Render for AppearancePane {
                     )
                     .help(text("layout.taskProgressRings.description")),
             );
-        let light = Section::new(text("themeCards.light"))
-            .placed(self.pane.place(&["appearance-light-theme"], cx))
+        let light = self
+            .pane
+            .section("appearance-light-theme", text("themeCards.light"), cx)
             .element(self.light.clone());
-        let dark = Section::new(text("themeCards.dark"))
-            .placed(self.pane.place(&["appearance-dark-theme"], cx))
+        let dark = self
+            .pane
+            .section("appearance-dark-theme", text("themeCards.dark"), cx)
             .element(self.dark.clone());
         let shape = Section::new(text("shape.sectionTitle")).row(self.corners_row(cx));
         let content = vec![

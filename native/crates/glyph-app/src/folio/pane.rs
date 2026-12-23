@@ -1,6 +1,9 @@
 use std::{collections::HashMap, ops::Range, rc::Rc, sync::Arc};
 
-use glyph_core::folio::FolioItem;
+use glyph_core::{
+    folio::FolioItem,
+    settings::{FolioArea, FolioDetail},
+};
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, SharedString, Subscription, Window, px,
 };
@@ -23,7 +26,6 @@ use crate::{
     ui::translated_input,
 };
 
-pub(super) const THUMBNAIL: f32 = 3.5;
 const THUMBNAIL_PIXELS: f32 = 56.;
 const LOOK_AHEAD: usize = 4;
 const KEPT_PREVIEWS: usize = 400;
@@ -39,6 +41,7 @@ pub struct FolioPane {
     pub(super) extras: Entity<Extras>,
     pub(super) covers: Entity<Covers>,
     pub(super) filter: Entity<InputState>,
+    pub(super) is_filter_revealed: bool,
     pub(super) focus: FocusHandle,
     pub(super) scroll: VirtualListScrollHandle,
     is_open_sought: bool,
@@ -72,8 +75,9 @@ impl FolioPane {
                 pane.open_loaded(window, cx);
                 cx.notify();
             }),
-            cx.subscribe(&filter, |_, _, event, cx| {
+            cx.subscribe(&filter, |pane, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
+                    pane.is_filter_revealed |= !pane.shows(FolioDetail::FilterField, cx);
                     cx.notify();
                 }
             }),
@@ -86,6 +90,7 @@ impl FolioPane {
             extras,
             covers,
             filter,
+            is_filter_revealed: false,
             focus: cx.focus_handle().tab_stop(true),
             scroll: VirtualListScrollHandle::new(),
             is_open_sought: false,
@@ -102,6 +107,11 @@ impl FolioPane {
 
     pub(super) fn filter_text(&self, cx: &App) -> SharedString {
         self.filter.read(cx).value()
+    }
+
+    pub(super) fn shows(&self, detail: FolioDetail, cx: &App) -> bool {
+        let visibility = &self.context.settings(cx).ui.folio_visibility;
+        visibility.shows(FolioArea::List, detail)
     }
 
     pub(super) fn item(&self, index: usize) -> Option<&Arc<FolioItem>> {
@@ -129,11 +139,14 @@ impl FolioPane {
             None => true,
         };
         let was_read = self.is_read();
-        if is_new || heights != self.rows.heights {
-            self.rows = Rows::new(items.unwrap_or_default(), heights);
+        let visibility = self.context.settings(cx).ui.folio_visibility.clone();
+        let is_reshaped = visibility != self.rows.visibility;
+        if is_new || is_reshaped || heights != self.rows.heights {
+            let items = items.unwrap_or_default();
+            self.rows = Rows::new(items, heights, visibility, &self.source);
         }
         let open = self.context.open_path(cx).map(SharedString::from);
-        let shows_open = open != self.open || (!was_read && self.is_read());
+        let shows_open = open != self.open || is_reshaped || (!was_read && self.is_read());
         self.open = open;
         if moved {
             self.scroll.base_handle().set_offset(Default::default());
@@ -165,6 +178,9 @@ impl FolioPane {
     }
 
     pub(super) fn want_extras(&self, shown: &Range<usize>, cx: &mut Context<Self>) {
+        if !self.shows(FolioDetail::Image, cx) && !self.shows(FolioDetail::TaskProgress, cx) {
+            return;
+        }
         let items = self.rows.items.clone();
         let first = shown.start.saturating_sub(1 + LOOK_AHEAD);
         let last = (shown.end + LOOK_AHEAD).min(items.items.len());

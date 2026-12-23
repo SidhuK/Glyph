@@ -93,6 +93,7 @@ pub(super) fn app_settings(entries: &SettingsEntries, scope: &SettingsScope) -> 
             file_tree_sort_mode: FILE_TREE_SORT_MODE.load(entries),
             folio_mode: FOLIO_MODE.load(entries),
             folio_sort_mode: FOLIO_SORT_MODE.load(entries),
+            folio_visibility: FOLIO_VISIBILITY.load(entries),
             show_task_progress_rings: SHOW_TASK_PROGRESS_RINGS.load(entries),
             folio_notes_width: FOLIO_NOTES_WIDTH.load(entries),
             note_side_peek: NOTE_SIDE_PEEK.load(entries),

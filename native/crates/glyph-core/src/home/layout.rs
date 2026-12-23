@@ -15,7 +15,9 @@ const FOLDER_ROW_GAP: f32 = 20.0;
 const CARD_GAP: f32 = 16.0;
 const LEAST_CARD_WIDTH: f32 = 206.0;
 const MOST_CARD_COLUMNS: usize = 5;
-const CARD_CHROME_HEIGHT: f32 = 80.0;
+const CARD_CHROME_HEIGHT: f32 = 47.0;
+const CARD_LINES_GAP: f32 = 6.0;
+const CARD_FOOT_HEIGHT: f32 = 27.0;
 const LINE_HEIGHT: f32 = 19.0;
 const LETTER_WIDTH: f32 = 6.15;
 const CARD_PADDING: f32 = 34.0;
@@ -39,6 +41,13 @@ pub struct CardSpot {
     pub y: f32,
     pub height: f32,
     pub is_cut: bool,
+    pub has_foot: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CardContent<'a> {
+    pub line_lengths: Option<&'a [usize]>,
+    pub has_foot: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,14 +67,14 @@ impl ShelfLayout {
 }
 
 pub fn layout_shelf(count: usize, width: f32) -> ShelfLayout {
-    let fit = ((width + LEAST_FOLDER_GAP) / (FOLDER_WIDTH + LEAST_FOLDER_GAP)).floor() as usize;
+    let filling = ((width + MOST_FOLDER_GAP) / (FOLDER_WIDTH + MOST_FOLDER_GAP)).ceil() as usize;
     let least = if width >= WIDE_SHELF_WIDTH {
         WIDE_SHELF_COLUMNS
     } else {
         LEAST_SHELF_COLUMNS
     };
-    let rows = count.div_ceil(least.max(fit)).max(1);
-    let columns = count.div_ceil(rows).max(1);
+    let rows = count.div_ceil(least.max(filling)).max(1);
+    let columns = count.div_ceil(rows).max(count.min(filling)).max(1);
     let gaps = (columns - 1) as f32;
     let room = (width - LEAST_FOLDER_GAP * gaps) / columns as f32;
     let scale = (room / FOLDER_WIDTH).min(1.0);
@@ -117,14 +126,14 @@ pub fn measure_preview(preview: &str) -> Vec<usize> {
         .collect()
 }
 
-pub fn layout_cards(line_lengths: &[Vec<usize>], width: f32, top: f32) -> CardLayout {
+pub fn layout_cards(contents: &[CardContent], width: f32, top: f32) -> CardLayout {
     let fit = ((width + CARD_GAP) / (LEAST_CARD_WIDTH + CARD_GAP)).floor() as usize;
     let columns = fit.clamp(1, MOST_CARD_COLUMNS);
     let card_width = (width - CARD_GAP * (columns - 1) as f32) / columns as f32;
     let letters = (((card_width - CARD_PADDING) / LETTER_WIDTH).floor() as usize).max(1);
     let mut bottoms = vec![top; columns];
-    let mut spots = Vec::with_capacity(line_lengths.len());
-    for lengths in line_lengths {
+    let mut spots = Vec::with_capacity(contents.len());
+    for content in contents {
         let (column, y) = bottoms.iter().copied().enumerate().fold(
             (0, f32::INFINITY),
             |lowest, (column, bottom)| {
@@ -135,16 +144,25 @@ pub fn layout_cards(line_lengths: &[Vec<usize>], width: f32, top: f32) -> CardLa
                 }
             },
         );
-        let needed: usize = lengths
-            .iter()
-            .map(|length| length.div_ceil(letters).max(1))
-            .sum();
-        let height = CARD_CHROME_HEIGHT + needed.clamp(2, MAX_CARD_LINES) as f32 * LINE_HEIGHT;
+        let needed = content.line_lengths.map(|lengths| {
+            let lines = lengths.iter().map(|length| length.div_ceil(letters).max(1));
+            lines.sum::<usize>()
+        });
+        let lines_height = needed.map_or(0.0, |needed| {
+            CARD_LINES_GAP + needed.clamp(2, MAX_CARD_LINES) as f32 * LINE_HEIGHT
+        });
+        let foot_height = if content.has_foot {
+            CARD_FOOT_HEIGHT
+        } else {
+            0.0
+        };
+        let height = CARD_CHROME_HEIGHT + lines_height + foot_height;
         spots.push(CardSpot {
             x: column as f32 * (card_width + CARD_GAP),
             y,
             height,
-            is_cut: needed > MAX_CARD_LINES,
+            is_cut: needed.is_some_and(|needed| needed > MAX_CARD_LINES),
+            has_foot: content.has_foot,
         });
         bottoms[column] = y + height + CARD_GAP;
     }
@@ -167,15 +185,25 @@ mod tests {
         assert!(narrow.scale < 1.0 + f32::EPSILON);
         assert!(narrow.spots[5].y > 0.0);
         assert_eq!(layout_shelf(0, 500.0).height, 0.0);
+        let filled = layout_shelf(11, 1_000.0);
+        assert_eq!((filled.spots[6].y, filled.spots[7].x), (0.0, 0.0));
     }
 
     #[test]
     fn cards_fill_the_shortest_column() {
-        let layout = layout_cards(&[vec![10; 6], vec![10], vec![10], vec![400]], 440.0, 5.0);
+        let content = |line_lengths| CardContent {
+            line_lengths: Some(line_lengths),
+            has_foot: true,
+        };
+        let contents = [&[10; 6][..], &[10], &[10], &[400]].map(content);
+        let layout = layout_cards(&contents, 440.0, 5.0);
         assert_eq!(layout.spots[0].x, 0.0);
         assert!(layout.spots[1].x > 0.0);
         assert_eq!(layout.spots[2].x, layout.spots[1].x);
         assert!(layout.spots[3].is_cut);
+        let title_only = layout_cards(&[CardContent::default()], 440.0, 5.0);
+        assert_eq!(title_only.spots[0].height, CARD_CHROME_HEIGHT);
+        assert_eq!(layout.spots[1].height, 80.0 + 2.0 * LINE_HEIGHT);
         assert_eq!(measure_preview("# 日本\nplain"), [4, 5]);
     }
 }

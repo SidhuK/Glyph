@@ -50,6 +50,9 @@ impl HomePage {
         if scene.cards.has_more && range.end + LOAD_AHEAD >= scene.cards.notes.len() {
             self.read_more(cx);
         }
+        if !self.layout.look.shows_tasks {
+            return;
+        }
         self.extras.update(cx, |extras, cx| {
             let notes = scene.cards.notes[range].iter();
             let notes = notes.filter(|note| note.is_markdown).map(|note| {

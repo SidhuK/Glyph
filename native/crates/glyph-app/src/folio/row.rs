@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use glyph_core::{folio::FolioItem, rel_path::display_name_from_path};
+use glyph_core::{folio::FolioItem, rel_path::display_name_from_path, settings::FolioDetail};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, IntoElement, MouseButton, MouseDownEvent, Pixels,
     Point, Role, SharedString, Window, div, point, prelude::*, px,
 };
 
-use super::{pane::FolioPane, row_details::cover_room, rows::ROW_MARGIN};
+use super::{pane::FolioPane, row_details::cover_room, rows::ROW_MARGIN, shape::RowShape};
 use crate::{
     assets::IconName,
     files::FileMenuPlace,
@@ -36,6 +36,7 @@ pub(super) struct RowState {
     pub is_hovered: bool,
     pub is_pinned: bool,
     pub extra: Extra,
+    pub shape: RowShape,
 }
 
 impl FolioPane {
@@ -47,13 +48,19 @@ impl FolioPane {
         let color = color.and_then(TextColor::from_id);
         let covers = self.covers.read(cx);
         let mut extra = self.extras.read(cx).shown(&path, cx);
-        extra.cover = extra.cover.filter(|cover| !covers.has_failed(cover));
+        extra.cover = extra
+            .cover
+            .filter(|cover| self.shows(FolioDetail::Image, cx) && !covers.has_failed(cover));
+        extra.tasks = extra
+            .tasks
+            .filter(|_| self.shows(FolioDetail::TaskProgress, cx));
         RowState {
             tone: color.map(|color| color.resolve(cx.theme())),
             is_selected: self.open.as_ref() == Some(&path),
             is_hovered: self.hovered.as_ref() == Some(&path),
             is_pinned: files.is_pinned(&path),
             extra,
+            shape: RowShape::of(item, &self.source, &self.rows.visibility),
             path,
         }
     }
@@ -90,10 +97,7 @@ impl FolioPane {
             (false, false) => fade(colors.bg_hover, 76.),
         };
         let selected = state.is_selected.then_some(colors.state_selected);
-        let height = match item.is_markdown {
-            true => self.rows.heights.note,
-            false => self.rows.heights.file,
-        };
+        let height = self.rows.heights.row(state.shape);
         let path = state.path.clone();
         let frame = div()
             .id(path.clone())
@@ -236,9 +240,13 @@ impl FolioPane {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let top = if item.is_markdown { 8. } else { 9. };
+        let top = if state.shape == RowShape::Line {
+            9.
+        } else {
+            8.
+        };
         let beside = match state.extra.cover {
-            Some(_) => cover_room(theme),
+            Some(_) => cover_room(state.shape, theme),
             None => px(0.),
         };
         let item = item.clone();

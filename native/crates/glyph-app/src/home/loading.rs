@@ -150,7 +150,11 @@ impl HomePage {
     }
 
     pub(super) fn set_scene(&mut self, scene: Scene, cx: &mut Context<Self>) {
-        let layout = Layout::of(&scene, column_width(self.size.width.into()));
+        let layout = Layout::of(
+            &scene,
+            self.card_look(cx),
+            column_width(self.size.width.into()),
+        );
         let previous = self.scene.take().map(|scene| (scene, self.layout.clone()));
         if let Some((previous, before)) = previous {
             let is_new_view = previous.request != scene.request;

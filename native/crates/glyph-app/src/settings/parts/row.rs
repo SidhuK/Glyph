@@ -1,8 +1,8 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use gpui::{
-    AnyElement, App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Role, Window, canvas, div,
-    prelude::*, px,
+    AnyElement, App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Role, SharedString,
+    Window, canvas, div, prelude::*, px,
 };
 
 use super::{Label, ROW_INSET, help_text};
@@ -63,6 +63,7 @@ struct Toggle {
 pub(in crate::settings) struct SettingsRow {
     id: ElementId,
     label: Label,
+    spoken: Option<SharedString>,
     beside_label: Option<AnyElement>,
     help: Option<AnyElement>,
     control: Vec<AnyElement>,
@@ -79,6 +80,7 @@ impl SettingsRow {
         Self {
             id: id.into(),
             label,
+            spoken: None,
             beside_label: None,
             help: None,
             control: Vec::new(),
@@ -93,6 +95,11 @@ impl SettingsRow {
 
     pub fn placed(mut self, place: RowPlace) -> Self {
         self.place = place;
+        self
+    }
+
+    pub fn spoken(mut self, name: SharedString) -> Self {
+        self.spoken = Some(name);
         self
     }
 
@@ -195,7 +202,7 @@ impl SettingsRow {
 impl RenderOnce for SettingsRow {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let has_help = self.help.is_some();
-        let name = self.label.text();
+        let name = self.spoken.unwrap_or_else(|| self.label.text());
         let copy = if self.is_period {
             Self::period_copy(self.label, self.help, cx)
         } else {

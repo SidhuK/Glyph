@@ -4,6 +4,7 @@ pub mod connections_graph;
 pub mod editable;
 pub mod editable_choices;
 pub mod editor_settings;
+pub mod folio_visibility;
 pub mod load;
 pub mod model;
 pub mod options;
@@ -25,6 +26,7 @@ pub use editable::{
     SettingControl, SettingEditError,
 };
 pub use editable_choices::{ChoiceLabel, SettingChoice};
+pub use folio_visibility::{FolioArea, FolioDetail, FolioVisibility};
 pub use load::{settings_load, settings_load_for_window};
 pub use model::*;
 pub use options::*;

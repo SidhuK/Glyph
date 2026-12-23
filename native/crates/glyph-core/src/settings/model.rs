@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::connections_graph::ConnectionsGraphOptions;
+use super::folio_visibility::FolioVisibility;
 use super::options::*;
 use super::shortcut_bindings::ShortcutBindings;
 use super::sidebar::{SidebarCalendarSettings, SidebarItem, SidebarVisibility};
@@ -65,6 +66,7 @@ pub struct UiSettings {
     pub file_tree_sort_mode: FileTreeSortMode,
     pub folio_mode: bool,
     pub folio_sort_mode: FileTreeSortMode,
+    pub folio_visibility: FolioVisibility,
     pub show_task_progress_rings: bool,
     pub folio_notes_width: u32,
     pub note_side_peek: bool,

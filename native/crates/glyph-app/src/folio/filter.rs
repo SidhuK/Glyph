@@ -1,5 +1,6 @@
+use glyph_core::settings::FolioDetail;
 use gpui::{
-    Context, Entity, Focusable as _, IntoElement, Subscription, Window, div, prelude::*, px,
+    App, Context, Entity, Focusable as _, IntoElement, Subscription, Window, div, prelude::*, px,
 };
 use gpui_component::input::InputState;
 
@@ -21,11 +22,17 @@ pub(super) fn filter_keys(
     cx: &mut Context<FolioPane>,
 ) -> Subscription {
     input_keys(filter, window, cx, |pane, key, window, cx| {
-        let clears = key.key == "escape" && !pane.filter_text(cx).is_empty();
-        if clears {
-            pane.clear_filter(window, cx);
+        if key.key != "escape" {
+            return false;
         }
-        clears
+        if !pane.filter_text(cx).is_empty() {
+            pane.clear_filter(window, cx);
+        } else if pane.can_hide_filter(cx) {
+            pane.hide_filter(window, cx);
+        } else {
+            return false;
+        }
+        true
     })
 }
 
@@ -36,7 +43,23 @@ impl FolioPane {
         cx.notify();
     }
 
-    pub(super) fn focus_filter(&self, window: &mut Window, cx: &mut Context<Self>) {
+    fn can_hide_filter(&self, cx: &App) -> bool {
+        !self.shows(FolioDetail::FilterField, cx)
+    }
+
+    fn hide_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_filter(window, cx);
+        self.is_filter_revealed = false;
+        self.focus.focus(window, cx);
+    }
+
+    pub(super) fn shows_filter(&self, cx: &App) -> bool {
+        !self.can_hide_filter(cx) || self.is_filter_revealed || !self.filter_text(cx).is_empty()
+    }
+
+    pub(super) fn focus_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.is_filter_revealed |= self.can_hide_filter(cx);
+        cx.notify();
         self.filter.update(cx, |filter, cx| {
             filter.focus(window, cx);
             filter.select_all(window, cx);
@@ -48,11 +71,16 @@ impl FolioPane {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let is_empty = self.filter_text(cx).is_empty();
+        let can_hide = self.can_hide_filter(cx);
+        let is_plain = self.filter_text(cx).is_empty() && !can_hide;
+        let clear_label = match can_hide {
+            true => t!("folio.hideFilter"),
+            false => t!("folio.clearFilter"),
+        };
         let is_focused = self.filter.focus_handle(cx).is_focused(window);
         let theme = cx.theme();
         let (colors, scale) = (theme.colors, theme.scale);
-        let trailing = match is_empty {
+        let trailing = match is_plain {
             true => div()
                 .flex_none()
                 .text_size(scale.text.xs)
@@ -63,8 +91,11 @@ impl FolioPane {
                 .size(px(CLEAR_SIZE))
                 .icon_size(scale.icon.xs)
                 .color(colors.text_tertiary)
-                .hint(t!("folio.clearFilter"))
-                .on_click(cx.listener(|pane, _, window, cx| {
+                .hint(clear_label)
+                .on_click(cx.listener(move |pane, _, window, cx| {
+                    if can_hide {
+                        return pane.hide_filter(window, cx);
+                    }
                     pane.clear_filter(window, cx);
                     pane.focus_filter(window, cx);
                 }))
@@ -72,6 +103,7 @@ impl FolioPane {
         };
         div()
             .id("folio-filter")
+            .debug_selector(|| "folio-filter".into())
             .flex()
             .flex_none()
             .h(px(HEIGHT))

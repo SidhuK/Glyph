@@ -1,9 +1,8 @@
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Window, div, prelude::*, px,
 };
 
-use super::{RowPlace, SettingsRow, card_fill};
+use super::{Label, RowPlace, SettingsRow, card_fill};
 use crate::{theme::ActiveTheme as _, ui::RevealsFocus as _};
 
 const MUTED_OPACITY: f32 = 0.56;
@@ -15,7 +14,7 @@ enum Item {
 
 #[derive(IntoElement)]
 pub(in crate::settings) struct Section {
-    title: SharedString,
+    title: Label,
     description: Option<AnyElement>,
     aside: Option<AnyElement>,
     items: Vec<Item>,
@@ -24,7 +23,7 @@ pub(in crate::settings) struct Section {
 }
 
 impl Section {
-    pub fn new(title: impl Into<SharedString>) -> Self {
+    pub fn new(title: impl Into<Label>) -> Self {
         Self {
             title: title.into(),
             description: None,
@@ -82,7 +81,8 @@ impl Section {
 impl RenderOnce for Section {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let fill = card_fill(cx);
-        let part = |index: usize| ElementId::NamedInteger(self.title.clone(), index as u64);
+        let title = self.title.text();
+        let part = |index: usize| ElementId::NamedInteger(title.clone(), index as u64);
         let aside = self.aside.map(|aside| {
             div()
                 .reveals_focus(part(self.items.len()), window, cx)
@@ -129,7 +129,7 @@ impl RenderOnce for Section {
                                     .line_height(theme.scale.leading(theme.scale.text.xs, 1.35))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(colors.text_tertiary)
-                                    .child(self.title),
+                                    .child(self.title.highlighted(cx)),
                             )
                             .children(self.description.map(|description| {
                                 div()

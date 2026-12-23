@@ -1,10 +1,13 @@
-use glyph_core::home::{CardLayout, HomeView, ShelfLayout, Spot, layout_cards, layout_shelf};
+use glyph_core::home::{
+    CardContent, CardLayout, HomeView, ShelfLayout, Spot, layout_cards, layout_shelf,
+};
 
-use super::scene::Scene;
+use super::{look::CardLook, scene::Scene};
 
 pub(super) const TOP: f32 = 28.;
 pub(super) const SIDE: f32 = 48.;
 pub(super) const BOTTOM: f32 = 300.;
+pub(super) const BOTTOM_WITHOUT_YEAR: f32 = 48.;
 pub(super) const WIDEST: f32 = 1000.;
 pub(super) const HEADING_HEIGHT: f32 = 46.;
 
@@ -14,6 +17,7 @@ const DRAG_STEP: f32 = 48.;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Layout {
     pub width: f32,
+    pub look: CardLook,
     pub shelf: ShelfLayout,
     pub shelf_top: f32,
     pub heading_top: f32,
@@ -35,20 +39,29 @@ fn heading_above_shelf(view: &HomeView) -> f32 {
 }
 
 impl Layout {
-    pub fn of(scene: &Scene, width: f32) -> Self {
+    pub fn of(scene: &Scene, look: CardLook, width: f32) -> Self {
+        let place = scene.view.place.as_deref();
+        let cards = scene.cards.notes.iter().zip(&scene.cards.lengths);
+        let contents: Vec<_> = cards
+            .map(|(note, lengths)| CardContent {
+                line_lengths: look.shows_preview.then_some(lengths),
+                has_foot: look.has_foot(note, place),
+            })
+            .collect();
         let shelf = layout_shelf(scene.activity.folders.len(), width);
         let heading = f32::from(u8::from(has_heading(scene))) * HEADING_HEIGHT;
         let shelf_top = heading_above_shelf(&scene.view);
         let cards_top = shelf.height + heading;
         Self {
             width,
+            look,
             heading_top: match scene.view.place {
                 Some(_) => 0.,
                 None => shelf.height,
             },
             shelf_top,
             cards_top,
-            cards: layout_cards(&scene.cards.lengths, width, cards_top),
+            cards: layout_cards(&contents, width, cards_top),
             shelf,
         }
     }
@@ -75,9 +88,9 @@ impl Layout {
         self.columns() == before.columns() && (self.width - before.width).abs() < DRAG_STEP
     }
 
-    pub fn height(&self) -> f32 {
+    pub fn height(&self, bottom: f32) -> f32 {
         let shelf = self.shelf_top + self.shelf.height;
-        TOP + self.cards.height.max(shelf) + BOTTOM
+        TOP + self.cards.height.max(shelf) + bottom
     }
 }
 
@@ -99,6 +112,7 @@ mod tests {
                 y: index as f32 * 100.,
                 height: 90.,
                 is_cut: false,
+                has_foot: true,
             })
             .collect();
         let cards = CardLayout {

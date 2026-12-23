@@ -5,6 +5,7 @@ mod attachments;
 mod developer;
 mod editor;
 mod experimental;
+mod folio;
 mod general;
 mod git;
 mod heading_palette;
@@ -62,6 +63,7 @@ pub(super) fn open(tab: SettingsTab, pane: Pane, window: &mut Window, cx: &mut A
             .new(|cx| appearance::AppearancePane::new(pane, cx))
             .into(),
         SettingsTab::Editor => simple(editor::content, cx),
+        SettingsTab::Folio => simple(folio::content, cx),
         SettingsTab::Experimental => simple(experimental::content, cx),
         SettingsTab::Developer => cx.new(|_| developer::Developer::new(pane)).into(),
         SettingsTab::Sidebar => cx.new(|_| sidebar::SidebarPane::new(pane)).into(),

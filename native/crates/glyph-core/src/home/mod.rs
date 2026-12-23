@@ -10,8 +10,8 @@ pub use folders::{
     HomeActivityInput, HomeFolder,
 };
 pub use layout::{
-    layout_cards, layout_shelf, measure_preview, CardLayout, CardSpot, ShelfLayout, Spot,
-    FOLDER_HEIGHT, FOLDER_PEEK, FOLDER_WIDTH, MAX_CARD_LINES,
+    layout_cards, layout_shelf, measure_preview, CardContent, CardLayout, CardSpot, ShelfLayout,
+    Spot, FOLDER_HEIGHT, FOLDER_PEEK, FOLDER_WIDTH, MAX_CARD_LINES,
 };
 
 use std::cmp::Reverse;

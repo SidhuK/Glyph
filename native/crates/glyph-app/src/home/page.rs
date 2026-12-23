@@ -5,10 +5,10 @@ use glyph_core::{
     folio::{FolioQuery, FolioScope},
     home::{HomeActivity, HomeView},
     rel_path::parent_dir,
-    settings::FileTreeSortMode,
+    settings::{FileTreeSortMode, FolioArea, FolioDetail},
 };
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, Pixels, ScrollHandle, SharedString, Size,
+    App, AppContext as _, Context, Entity, FocusHandle, Pixels, ScrollHandle, SharedString, Size,
     Subscription, Task, Window,
 };
 
@@ -17,6 +17,7 @@ use super::{
     folder_art::FolderArt,
     ghosts::Ghost,
     layout::{Layout, column_width},
+    look::CardLook,
     memory::{keep_art, take_art},
     scene::{Dated, NewestNotes, Request, Scene, Setup},
     year::{YearEvent, YearTray},
@@ -166,12 +167,16 @@ impl HomePage {
         };
         self.setup.templates_folder = settings.templates.folder.clone();
         self.setup.daily_notes_folder = settings.daily_notes.folder.clone();
+        self.setup.shows_folders = settings
+            .ui
+            .folio_visibility
+            .shows(FolioArea::Page, FolioDetail::Folders);
         let query = self.note_query(FolioScope::All, files);
         self.newest.update(cx, |newest, cx| newest.show(query, cx));
         let wanted = Wanted {
             request: Request {
                 scope: self.context.sidebar.read(cx).scope().clone(),
-                span: self.span,
+                span: self.shown_span(cx),
             },
             glance: self.glance.clone(),
             setup: self.setup.clone(),
@@ -184,13 +189,27 @@ impl HomePage {
         self.fit(cx);
     }
 
+    pub(super) fn card_look(&self, cx: &App) -> CardLook {
+        CardLook::of(self.context.settings(cx))
+    }
+
+    pub(super) fn shows_year(&self, cx: &App) -> bool {
+        let visibility = &self.context.settings(cx).ui.folio_visibility;
+        visibility.shows(FolioArea::Page, FolioDetail::Year)
+    }
+
+    fn shown_span(&self, cx: &App) -> Option<DaySpan> {
+        self.span.filter(|_| self.shows_year(cx))
+    }
+
     fn fit(&mut self, cx: &mut Context<Self>) {
         let width = column_width(self.size.width.into());
         self.tray.update(cx, |tray, _| tray.fit(width));
-        if width != self.layout.width
+        let look = self.card_look(cx);
+        if (width != self.layout.width || look != self.layout.look)
             && let Some(scene) = &self.scene
         {
-            let layout = Layout::of(scene, width);
+            let layout = Layout::of(scene, look, width);
             if layout.is_stretched_from(&self.layout) {
                 let folders = scene.activity.folders.iter().zip(&layout.shelf.spots);
                 for (folder, spot) in folders {
@@ -278,7 +297,7 @@ impl HomePage {
     }
 
     pub(super) fn step_back(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.span.is_some() {
+        if self.shown_span(cx).is_some() {
             self.show_span(None, cx);
             return true;
         }

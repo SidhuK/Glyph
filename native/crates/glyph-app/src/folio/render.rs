@@ -130,13 +130,13 @@ impl Render for FolioPane {
             .flex_col()
             .size_full()
             .child(self.render_header(cx))
-            .child(
+            .children(self.shows_filter(cx).then(|| {
                 div()
                     .flex_none()
                     .mt(px(-FILTER_GAP))
                     .px(px(SIDE))
-                    .child(self.render_filter(window, cx)),
-            )
+                    .child(self.render_filter(window, cx))
+            }))
             .children(truncated)
             .child(body)
     }

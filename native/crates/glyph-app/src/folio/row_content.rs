@@ -3,6 +3,7 @@ use std::sync::Arc;
 use glyph_core::{
     folio::FolioItem,
     rel_path::{basename, display_name_from_path, split_editable_file_name},
+    settings::FolioDetail,
 };
 use gpui::{AnyElement, App, Context, FontWeight, IntoElement, div, prelude::*, px};
 
@@ -11,6 +12,7 @@ use super::{
     row::RowState,
     row_details::COVER_GAP,
     rows::{ROW_GAP, ROW_PADDING, TITLE_LINE},
+    shape::RowShape,
 };
 use crate::{
     assets::IconName,
@@ -34,8 +36,9 @@ impl FolioPane {
         })
     }
 
-    fn render_status(&self, status: Option<&String>) -> Option<impl IntoElement + use<>> {
-        let value = status.filter(|value| !value.trim().is_empty())?;
+    fn render_status(&self, status: Option<&String>, cx: &App) -> Option<impl IntoElement + use<>> {
+        let is_shown = self.shows(FolioDetail::Status, cx);
+        let value = status.filter(|value| is_shown && !value.trim().is_empty())?;
         let known = Status::from_value(value);
         let label = known.map_or_else(|| value.trim().to_owned().into(), Status::label);
         let color = self.rows.items.status_colors.of(value);
@@ -55,7 +58,7 @@ impl FolioPane {
         is_renaming: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let details = self.render_details(item, cx);
+        let details = self.render_details(item, state.shape, cx);
         let cover = self.render_cover(state, cx);
         let theme = cx.theme();
         let progress = state.extra.tasks.map(|(done, total)| {
@@ -83,14 +86,16 @@ impl FolioPane {
                 top.pr(px(MORE_ROOM))
             })
             .children(self.render_pin(state, cx))
-            .children(self.render_status(item.status.as_ref()))
+            .children(self.render_status(item.status.as_ref(), cx))
             .child(name)
             .children(progress);
         div()
             .flex()
             .w_full()
-            .self_start()
-            .py(px(ROW_PADDING))
+            .map(|row| match state.shape {
+                RowShape::Line => row.self_center(),
+                _ => row.self_start().py(px(ROW_PADDING)),
+            })
             .gap(px(COVER_GAP))
             .child(
                 div()
@@ -100,7 +105,7 @@ impl FolioPane {
                     .min_w_0()
                     .gap(px(ROW_GAP))
                     .child(top)
-                    .child(details),
+                    .children(details),
             )
             .children(cover)
             .into_any_element()

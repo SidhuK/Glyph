@@ -1,10 +1,6 @@
 use std::sync::Arc;
 
-use glyph_core::{
-    folio::FolioItem,
-    home::CardSpot,
-    rel_path::{basename, parent_dir},
-};
+use glyph_core::{folio::FolioItem, home::CardSpot, rel_path::basename};
 use gpui::{
     AnyElement, Context, FocusHandle, FontWeight, IntoElement, Role, SharedString, Stateful, div,
     prelude::*, px,
@@ -43,22 +39,25 @@ impl HomePage {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
+        let shows_status = self.layout.look.shows_status;
         let look = self.context.files.read(cx).appearance(&note.note_path);
         let color = look.and_then(|look| look.color.as_deref());
         let color = color.and_then(TextColor::from_id);
         let icon = look.and_then(|look| look.icon.as_deref());
         let status = note.status.as_deref().map(str::trim);
-        let status = status.filter(|status| !status.is_empty()).map(|value| {
-            let known = Status::from_value(value);
-            let label = known.map_or_else(|| value.to_owned().into(), Status::label);
-            let items = self.listed_items();
-            let color = items.and_then(|items| items.status_colors.of(value));
-            div()
-                .id("home-card-status")
-                .flex_none()
-                .hinted(label)
-                .child(StatusGlyph::new(known).color(color).vivid())
-        });
+        let status = status
+            .filter(|status| shows_status && !status.is_empty())
+            .map(|value| {
+                let known = Status::from_value(value);
+                let label = known.map_or_else(|| value.to_owned().into(), Status::label);
+                let items = self.listed_items();
+                let color = items.and_then(|items| items.status_colors.of(value));
+                div()
+                    .id("home-card-status")
+                    .flex_none()
+                    .hinted(label)
+                    .child(StatusGlyph::new(known).color(color).vivid())
+            });
         div()
             .flex()
             .flex_none()
@@ -92,10 +91,10 @@ impl HomePage {
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let parent = parent_dir(&note.note_path);
         let scene = self.scene.as_ref();
         let place = scene.and_then(|scene| scene.view.place.as_deref());
-        let folder = (!parent.is_empty() && Some(parent) != place).then(|| {
+        let look = self.layout.look;
+        let folder = look.folder_of(note, place).map(|parent| {
             div()
                 .flex()
                 .items_center()
@@ -115,6 +114,14 @@ impl HomePage {
                 )
         });
         let tasks = self.extras.read(cx).shown(&note.note_path, cx).tasks;
+        let tasks = tasks.filter(|_| look.shows_tasks);
+        let age = look.shows_age.then(|| {
+            div()
+                .relative()
+                .top(px(BASELINE_SHIFT))
+                .flex_none()
+                .child(dates.age(note.updated.as_deref()))
+        });
         div()
             .flex()
             .flex_none()
@@ -126,13 +133,7 @@ impl HomePage {
             .line_height(px(17.))
             .font_weight(FontWeight::NORMAL)
             .text_color(theme.colors.text_secondary)
-            .child(
-                div()
-                    .relative()
-                    .top(px(BASELINE_SHIFT))
-                    .flex_none()
-                    .child(dates.age(note.updated.as_deref())),
-            )
+            .children(age)
             .children(folder)
             .children(tasks.map(|(done, total)| {
                 div()
@@ -179,6 +180,10 @@ impl HomePage {
         cx: &Context<Self>,
     ) -> Stateful<gpui::Div> {
         let shown = (card.pose.scale - READABLE_SCALE) / (1. - READABLE_SCALE);
+        let preview = self.layout.look.shows_preview;
+        let lines = preview.then(|| home_lines(&card.note.preview, card.spot.is_cut, cx));
+        let has_foot = card.spot.has_foot;
+        let foot = has_foot.then(|| self.render_card_foot(card.note, dates, cx));
         let content = div()
             .flex()
             .flex_col()
@@ -190,8 +195,8 @@ impl HomePage {
             .pb(px(12.))
             .opacity(shown.clamp(0., 1.))
             .child(self.render_card_title(card.note, dates, cx))
-            .child(home_lines(&card.note.preview, card.spot.is_cut, cx))
-            .child(self.render_card_foot(card.note, dates, cx));
+            .children(lines)
+            .children(foot);
         self.card_frame(card, cx).child(content)
     }
 

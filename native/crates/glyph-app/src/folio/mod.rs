@@ -9,6 +9,7 @@ mod row;
 mod row_content;
 mod row_details;
 mod rows;
+mod shape;
 mod source;
 #[cfg(test)]
 mod tests;

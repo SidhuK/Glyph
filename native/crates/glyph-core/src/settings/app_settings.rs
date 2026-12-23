@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use super::folio_visibility::FolioVisibility;
 use super::options::*;
 use super::parse::{boolean, font_family, rounded_between};
 use super::setting::{off, on, Setting};
@@ -284,6 +285,13 @@ pub const FOLIO_SORT_MODE: Setting<FileTreeSortMode> = Setting {
     search_id: Some("appearance-layout-folio-sort"),
     default: FileTreeSortMode::default,
     parse: |value| value.as_str().and_then(FileTreeSortMode::parse),
+};
+
+pub const FOLIO_VISIBILITY: Setting<FolioVisibility> = Setting {
+    key: "ui.folio.visibility",
+    search_id: Some("folio-notes-list"),
+    default: FolioVisibility::default,
+    parse: FolioVisibility::from_value,
 };
 
 pub const SHOW_TASK_PROGRESS_RINGS: Setting<bool> = Setting {

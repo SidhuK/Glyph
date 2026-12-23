@@ -1,6 +1,6 @@
 use glyph_core::{
     dates::localized::format_count,
-    settings::{FileTreeSortMode, app_settings::FOLIO_SORT_MODE},
+    settings::{FileTreeSortMode, FolioDetail, app_settings::FOLIO_SORT_MODE},
 };
 use gpui::{Anchor, App, Context, IntoElement, RenderOnce, Window, prelude::*, px};
 use gpui_base::Selectable;
@@ -110,7 +110,8 @@ impl FolioPane {
             .color(theme.colors.text_secondary)
             .hint(hint)
             .on_click(cx.listener(|pane, _, window, cx| pane.create_note(window, cx)));
-        let count = self.is_read().then_some(self.rows.items.count).flatten();
+        let shows_count = self.is_read() && self.shows(FolioDetail::NoteCount, cx);
+        let count = shows_count.then_some(self.rows.items.count).flatten();
         let count = count.map(|count| format_count(u64::from(count), app_language()));
         ListHeader::new(self.source.title(), &self.context)
             .map(|header| match count {

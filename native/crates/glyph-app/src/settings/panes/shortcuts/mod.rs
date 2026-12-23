@@ -24,7 +24,7 @@ use crate::{
     commands::Command,
     settings::{
         pane::Pane,
-        parts::{Section, SettingsRow, error_notice, text_box},
+        parts::{SettingsRow, error_notice, text_box},
     },
     t,
     ui::{InputEvent, InputState, translated_input},
@@ -265,8 +265,9 @@ impl Render for ShortcutsPane {
                 .filter(|action| is_shown(action, binding(action), &query))
                 .map(|action| self.action_row(action, binding(action), cx))
                 .collect();
-            let section = Section::new(category_label(*category))
-                .placed(self.pane.place(&[search_id(*category)], cx));
+            let section = self
+                .pane
+                .section(search_id(*category), category_label(*category), cx);
             (!rows.is_empty()).then(|| section.rows(rows).into_any_element())
         });
         let sections: Vec<_> = sections.collect();

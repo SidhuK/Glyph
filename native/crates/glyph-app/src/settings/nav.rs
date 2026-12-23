@@ -31,6 +31,7 @@ fn tab_icon(tab: SettingsTab) -> IconName {
         SettingsTab::Appearance => IconName::Sun03Icon,
         SettingsTab::Typography => IconName::TextFontIcon,
         SettingsTab::Sidebar => IconName::SidebarLeftIcon,
+        SettingsTab::Folio => IconName::BookOpen01Icon,
         SettingsTab::Editor => IconName::PencilEdit02Icon,
         SettingsTab::Shortcuts => IconName::CommandIcon,
         SettingsTab::About => IconName::InformationCircleIcon,

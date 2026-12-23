@@ -1,4 +1,11 @@
-use glyph_core::{api::setting_write, folio::FolioScope, settings::app_settings::FOLIO_MODE};
+use glyph_core::{
+    api::setting_write,
+    folio::FolioScope,
+    settings::{
+        FolioArea, FolioDetail, FolioVisibility,
+        app_settings::{FOLIO_MODE, FOLIO_VISIBILITY},
+    },
+};
 use gpui::TestAppContext;
 
 use crate::{
@@ -33,6 +40,21 @@ impl OpenedSpace<'_> {
     fn open_path(&mut self) -> Option<String> {
         let context = self.context.clone();
         self.cx.read(|cx| context.open_path(cx))
+    }
+
+    fn hide(&mut self, details: &[FolioDetail]) {
+        let mut visibility = FolioVisibility::default();
+        for detail in details {
+            visibility.set(FolioArea::List, *detail, false);
+        }
+        setting_write(&self.app.core, &FOLIO_VISIBILITY, &visibility).unwrap();
+        self.wait();
+    }
+
+    fn row_height(&mut self, path: &'static str) -> f32 {
+        let selector: &'static str = Box::leak(row(path).into_boxed_str());
+        let bounds = self.cx.debug_bounds(selector).unwrap();
+        bounds.size.height.into()
     }
 
     fn browse(&mut self, scope: FolioScope) {
@@ -121,4 +143,41 @@ fn a_note_created_from_a_tag_opens_without_a_rename(cx: &mut TestAppContext) {
         .cx
         .read(|cx| context.files.read(cx).renaming().is_some());
     assert!(!renaming);
+}
+
+#[gpui::test]
+fn rows_shrink_to_what_they_show(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    let full = space.row_height("Beta.md");
+    space.hide(&[FolioDetail::Preview]);
+    let meta = space.row_height("Beta.md");
+    assert!(meta < full);
+    space.hide(&[FolioDetail::Preview, FolioDetail::Date]);
+    let line = space.row_height("Beta.md");
+    assert!(line < meta);
+    assert_eq!(line, space.row_height("sketch.png"));
+    assert_eq!(space.row_height("Tagged.md"), meta);
+    assert_eq!(space.row_height("Work/Gamma.md"), meta);
+}
+
+#[gpui::test]
+fn a_hidden_filter_comes_back_with_the_shortcut_and_leaves_with_escape(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    space.hide(&[FolioDetail::FilterField]);
+    assert!(!space.is_shown("folio-filter"));
+    space.click(&row("Alpha.md"), 1);
+    space.cx.simulate_keystrokes("cmd-f");
+    space.cx.simulate_input("rivers");
+    space.wait();
+    assert!(space.is_shown("folio-filter"));
+    assert!(!space.is_shown(&row("Alpha.md")));
+    space.cx.simulate_keystrokes("escape");
+    space.wait();
+    assert!(space.is_shown("folio-filter") && space.is_shown(&row("Alpha.md")));
+    space.cx.simulate_keystrokes("escape");
+    space.wait();
+    assert!(!space.is_shown("folio-filter"));
+    space.cx.simulate_keystrokes("down");
+    space.wait();
+    assert_eq!(space.open_path().as_deref(), Some("Beta.md"));
 }

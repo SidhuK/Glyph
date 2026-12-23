@@ -39,6 +39,7 @@ pub(super) struct Setup {
     pub templates_folder: Option<String>,
     pub daily_notes_folder: Option<String>,
     pub appearance: Appearance,
+    pub shows_folders: bool,
 }
 
 #[derive(Clone, Default)]
@@ -117,6 +118,7 @@ impl ActivityRead {
             files: &self.newest.files,
             appearance: &self.setup.appearance,
             daily_notes_folder: self.setup.daily_notes_folder.as_deref(),
+            shows_folders: self.setup.shows_folders,
         });
         Ok((self.dated, activity))
     }

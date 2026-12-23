@@ -1,6 +1,6 @@
 use super::search::SettingsTab;
 
-pub(super) const SETTINGS_SEARCH_IDS: [(&str, SettingsTab); 112] = [
+pub(super) const SETTINGS_SEARCH_IDS: [(&str, SettingsTab); 115] = [
     ("general-license", SettingsTab::General),
     ("general-trial-status", SettingsTab::General),
     ("general-activated", SettingsTab::General),
@@ -20,6 +20,9 @@ pub(super) const SETTINGS_SEARCH_IDS: [(&str, SettingsTab); 112] = [
     ("appearance-custom-themes", SettingsTab::Appearance),
     ("sidebar-layout", SettingsTab::Sidebar),
     ("sidebar-calendar", SettingsTab::Sidebar),
+    ("folio-notes-list", SettingsTab::Folio),
+    ("folio-all-notes-page", SettingsTab::Folio),
+    ("folio-note-cards", SettingsTab::Folio),
     ("typography-interface-font", SettingsTab::Typography),
     ("typography-monospace-font", SettingsTab::Typography),
     ("typography-editor-font", SettingsTab::Typography),
@@ -97,7 +100,7 @@ pub(super) const SETTINGS_SEARCH_IDS: [(&str, SettingsTab); 112] = [
     ("general-editor-raw-live-preview", SettingsTab::Experimental),
     ("ai-assistant-behavior-tools", SettingsTab::Ai),
     ("appearance-layout-folio-mode", SettingsTab::Appearance),
-    ("appearance-layout-folio-sort", SettingsTab::Appearance),
+    ("appearance-layout-folio-sort", SettingsTab::Folio),
     (
         "appearance-layout-task-progress-rings",
         SettingsTab::Appearance,

@@ -7,7 +7,7 @@ use gpui::{
 
 use super::{
     colors::faint,
-    layout::{SIDE, TOP, WIDEST},
+    layout::{BOTTOM, BOTTOM_WITHOUT_YEAR, SIDE, TOP, WIDEST},
     page::HomePage,
 };
 use crate::{
@@ -28,6 +28,9 @@ pub(super) const UNFOLD: std::time::Duration = std::time::Duration::from_millis(
 
 impl HomePage {
     fn tray_room(&self, cx: &App) -> f32 {
+        if !self.shows_year(cx) {
+            return 0.;
+        }
         match self.tray.read(cx).is_open() {
             false => CLOSED_TRAY,
             true if self.size.width <= px(NARROW) => OPEN_TRAY_NARROW,
@@ -100,12 +103,16 @@ impl HomePage {
         self.ghosts.retain(|ghost| !ghost.motion.is_faded(now));
         let notice = self.render_notice(cx).map(IntoElement::into_any_element);
         let layout = self.layout.clone();
+        let bottom = match self.shows_year(cx) {
+            true => BOTTOM,
+            false => BOTTOM_WITHOUT_YEAR,
+        };
         let column = div()
             .relative()
             .mx_auto()
             .mt(px(TOP))
             .w(px(layout.width))
-            .h(px(layout.height() - TOP));
+            .h(px(layout.height(bottom) - TOP));
         let Some(scene) = self.scene.clone() else {
             return column.children(notice).into_any_element();
         };
@@ -178,37 +185,39 @@ impl HomePage {
                     .h(px(TOP_FADE))
                     .bg(fade_to(180.)),
             )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .bottom(px(tray - FADE_INTO_TRAY))
-                    .w_full()
-                    .h(px(FADE_ABOVE_TRAY + FADE_INTO_TRAY))
-                    .bg(fade_to(0.)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .bottom_0()
-                    .occlude()
-                    .flex()
-                    .flex_col()
-                    .justify_end()
-                    .items_center()
-                    .w_full()
-                    .h(px(tray - FADE_INTO_TRAY))
-                    .px(px(SIDE))
-                    .bg(background)
-                    .child(
-                        div()
-                            .flex_none()
-                            .w_full()
-                            .max_w(px(WIDEST))
-                            .child(self.tray.clone()),
-                    ),
-            )
+            .when(self.shows_year(cx), |page| {
+                page.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .bottom(px(tray - FADE_INTO_TRAY))
+                        .w_full()
+                        .h(px(FADE_ABOVE_TRAY + FADE_INTO_TRAY))
+                        .bg(fade_to(0.)),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .bottom_0()
+                        .occlude()
+                        .flex()
+                        .flex_col()
+                        .justify_end()
+                        .items_center()
+                        .w_full()
+                        .h(px(tray - FADE_INTO_TRAY))
+                        .px(px(SIDE))
+                        .bg(background)
+                        .child(
+                            div()
+                                .flex_none()
+                                .w_full()
+                                .max_w(px(WIDEST))
+                                .child(self.tray.clone()),
+                        ),
+                )
+            })
             .into_any_element()
     }
 }
