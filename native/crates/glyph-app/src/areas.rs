@@ -2,10 +2,10 @@ use gpui::App;
 
 use crate::{
     activity, ai, calendar, canvas, connections, databases, editor, files, folio, git, home,
-    palette, preview, settings, sidebar, tasks, windows,
+    palette, pdf, preview, settings, sidebar, tasks, windows,
 };
 
-const AREAS: [fn(&mut App); 17] = [
+const AREAS: [fn(&mut App); 18] = [
     files::init,
     sidebar::init,
     editor::init,
@@ -21,6 +21,7 @@ const AREAS: [fn(&mut App); 17] = [
     ai::init,
     connections::init,
     preview::init,
+    pdf::init,
     canvas::init,
     windows::init,
 ];

@@ -21,6 +21,7 @@ pub mod home;
 pub mod licensing;
 pub mod notes;
 pub mod palette;
+pub mod pdf;
 pub mod platform;
 pub mod preview;
 pub mod settings;

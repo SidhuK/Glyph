@@ -64,6 +64,10 @@ pub(super) fn encode(line: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+pub fn is_plain_text(text: &str) -> bool {
+    text.split('\n').all(|line| encode(line).is_some())
+}
+
 pub(super) fn line_width(line: &str, size: f32) -> f32 {
     let widths = line
         .chars()

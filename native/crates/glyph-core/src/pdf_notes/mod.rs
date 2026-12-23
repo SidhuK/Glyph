@@ -10,7 +10,7 @@ mod values;
 mod write;
 
 pub use document::{PdfDocument, PdfLock};
-pub use helvetica::text_size;
+pub use helvetica::{is_plain_text, text_size};
 pub use links::{PdfLink, PdfLinkTarget};
 
 pub type PdfRef = (u32, u16);

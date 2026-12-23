@@ -137,8 +137,8 @@ pub use crate::notes::properties::{
 };
 pub use crate::notes::types::NoteProperty;
 pub use crate::pdf_notes::{
-    highlight_color, quads_rect, text_size, NoteChange, NoteShape, PdfDocument, PdfLink,
-    PdfLinkTarget, PdfLock, PdfNote, PdfRef, Quad, HIGHLIGHT_COLORS, STROKE_THICKNESS,
+    highlight_color, is_plain_text, quads_rect, text_size, NoteChange, NoteShape, PdfDocument,
+    PdfLink, PdfLinkTarget, PdfLock, PdfNote, PdfRef, Quad, HIGHLIGHT_COLORS, STROKE_THICKNESS,
     TEXT_LEADING, TEXT_NOTE_SIZE,
 };
 pub use crate::period_notes::{period_note_ensure, period_note_ensure_with_settings};
@@ -178,6 +178,7 @@ pub use crate::space::commands::{
 };
 pub use crate::space::helpers::SpaceInfo;
 pub use crate::space_changes::{space_follow_path_changes, PathChange};
+pub use crate::space_fs::helpers::etag_for;
 pub use crate::space_fs::link_ops::{
     space_missing_wikilinks_batch, space_read_wiki_embeds_batch, space_resolve_image_sources_batch,
     space_resolve_image_wikilink, space_resolve_markdown_link, space_resolve_wikilink,
