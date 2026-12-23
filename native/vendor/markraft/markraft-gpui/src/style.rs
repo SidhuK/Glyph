@@ -93,6 +93,9 @@ pub struct EditorStyle {
     pub trailing: Pixels,
     /// The widest a picture with a line to itself is drawn.
     pub picture_width: Pixels,
+    /// Whether a picture sharing its line with text is shrunk to the row, or
+    /// drawn at its size with the text beside its foot.
+    pub shrink_inline_pictures: bool,
     pub scrollbar: Hsla,
     /// Popups an extension anchors in the text, such as a typeahead menu.
     pub popup_background: Hsla,
@@ -176,6 +179,7 @@ impl Default for EditorStyle {
             lead_out: px(0.),
             trailing: px(40.),
             picture_width: Pixels::MAX,
+            shrink_inline_pictures: true,
             scrollbar: rgba(0x00000047).into(),
             popup_background: rgb(0xfcfbf8).into(),
             popup_border: rgb(0xd9d7d0).into(),
@@ -262,6 +266,7 @@ impl EditorStyle {
             lead_out: px(0.),
             trailing: px(40.),
             picture_width: Pixels::MAX,
+            shrink_inline_pictures: true,
             scrollbar: rgba(0x00000047).into(),
             // The host's popover palette, so an in-editor popup matches its pickers.
             popup_background: rgb(0xf8f8f8).into(),
