@@ -18,6 +18,7 @@ use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
     parse_frontmatter_relationships, reindex_note_relationships,
 };
+use super::search_text::delete_search_text;
 use super::tags::{
     expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
 };
@@ -189,6 +190,13 @@ pub(crate) fn index_note_with_conn(
     let rel_path = note_id.to_string();
     let (checklist_total, checklist_completed) =
         reindex_note_checklist_items(&tx, note_id, markdown)?;
+    let was_indexed: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM notes WHERE id = ?)",
+            [note_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
 
     tx.execute(
         "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -206,8 +214,9 @@ pub(crate) fn index_note_with_conn(
     )
     .map_err(|e| e.to_string())?;
 
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    if was_indexed {
+        delete_search_text(&tx, note_id).map_err(|e| e.to_string())?;
+    }
     let body = fts_body_with_frontmatter(markdown);
     tx.execute(
         "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
@@ -320,10 +329,13 @@ pub(crate) fn remove_note_with_conn(
     note_id: &str,
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    let was_indexed = tx
+        .execute("DELETE FROM notes WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?
+        > 0;
+    if was_indexed {
+        delete_search_text(&tx, note_id).map_err(|e| e.to_string())?;
+    }
     tx.execute(
         "DELETE FROM links WHERE from_id = ? OR to_id = ?",
         rusqlite::params![note_id, note_id],

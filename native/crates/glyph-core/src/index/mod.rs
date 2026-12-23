@@ -13,6 +13,7 @@ pub mod schema;
 pub mod search_advanced;
 pub mod search_hybrid;
 pub mod search_matches;
+mod search_text;
 pub mod tags;
 pub mod types;
 pub mod unlinked_mentions;
