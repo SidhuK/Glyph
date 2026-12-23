@@ -46,6 +46,7 @@ impl ContextMenuHost {
         };
         let view = cx.new(|cx| MenuView::new(menu, dismiss, cx));
         view.focus_handle(cx).focus(window, cx);
+        window.prevent_default();
         self.open = Some(OpenMenu {
             view,
             position,
