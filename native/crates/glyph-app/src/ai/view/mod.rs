@@ -13,8 +13,8 @@ mod thread;
 mod timeline;
 
 use gpui::{
-    AppContext as _, Context, Div, Entity, IntoElement, Render, SharedString, Subscription, Window,
-    div, prelude::*, px,
+    AppContext as _, Context, Div, Entity, IntoElement, Pixels, Render, SharedString, Subscription,
+    Window, div, prelude::*, px,
 };
 
 use self::{markdown::Replies, selection::HeldSelection, thread::Thread};
@@ -163,14 +163,17 @@ impl AssistantView {
         self.assistant.update(cx, Assistant::start_over);
     }
 
-    fn column(&self, window: &Window) -> Div {
-        let side = match self.place {
+    fn margin(&self, window: &Window) -> Pixels {
+        match self.place {
             Place::Sidebar => px(12.),
             Place::Page => (window.viewport_size().width * 0.04).clamp(px(20.), px(48.)),
-        };
+        }
+    }
+
+    fn column(&self, window: &Window) -> Div {
         div()
             .w_full()
-            .px(side)
+            .px(self.margin(window))
             .when(self.place == Place::Page, |column| {
                 column.max_w(px(PAGE_WIDTH)).mx_auto()
             })

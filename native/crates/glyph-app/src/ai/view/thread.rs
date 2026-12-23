@@ -105,11 +105,12 @@ impl AssistantView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let message = self.message(index, window, cx);
-        let above = if index == 0 { 12. } else { 8. };
+        let margin = self.margin(window);
+        let above = if index == 0 { margin } else { px(8.) };
         let row = self
             .column(window)
-            .when(message.is_some(), |row| row.pt(px(above)))
-            .when(index + 1 == count, |row| row.pb(px(12.)))
+            .when(message.is_some(), |row| row.pt(above))
+            .when(index + 1 == count, |row| row.pb(margin))
             .children(message);
         div()
             .flex()

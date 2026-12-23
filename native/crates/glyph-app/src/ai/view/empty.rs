@@ -1,6 +1,4 @@
-use gpui::{
-    Context, FontWeight, HighlightStyle, IntoElement, StyledText, Window, div, prelude::*, px,
-};
+use gpui::{Context, FontWeight, IntoElement, StyledText, Window, div, prelude::*, px};
 
 use super::{AssistantView, Place};
 use crate::{
@@ -39,10 +37,6 @@ impl AssistantView {
             Place::Page => px(TEXT_WIDTH).max(theme.scale.px(TEXT_WIDTH)),
         };
         let (hint, code) = without_tags(&t!("ai.thread.emptyHint"));
-        let code_style = HighlightStyle {
-            color: Some(theme.colors.text_primary),
-            ..HighlightStyle::default()
-        };
         self.column(window)
             .debug_selector(|| "assistant-empty".into())
             .flex_1()
@@ -69,7 +63,10 @@ impl AssistantView {
                     .text_size(theme.scale.text.sm)
                     .line_height(theme.scale.leading(theme.scale.text.sm, HINT_LEADING))
                     .text_color(theme.colors.text_secondary)
-                    .child(StyledText::new(hint).with_highlights([(code, code_style)])),
+                    .child(
+                        StyledText::new(hint)
+                            .with_font_family_overrides([(code, theme.fonts.mono.clone())]),
+                    ),
             )
     }
 }
