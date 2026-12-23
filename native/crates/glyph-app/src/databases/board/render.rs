@@ -87,7 +87,7 @@ impl Render for Board {
         let height = tallest.max(self.viewport.height);
         self.load_near(tallest, cx);
         let look = self.look(cx);
-        self.trim_covers(window, cx);
+        self.covers.update(cx, |covers, cx| covers.trim(window, cx));
         let shown = visible_lanes(
             self.lanes.len(),
             -self.scroll.offset().x,

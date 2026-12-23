@@ -12,11 +12,11 @@ use gpui::{App, FontWeight, Pixels, SharedString, Window, px};
 use super::{
     Board,
     basis::Basis,
-    covers::{COVER_HEIGHT, Cover},
-    geometry::LANE_WIDTH,
+    geometry::{COVER_HEIGHT, LANE_WIDTH},
 };
 use crate::{
     i18n::app_language,
+    notes::Cover,
     theme::{ActiveTheme as _, TextColor, Theme},
     ui::{TAG_HEIGHT, text_width},
 };
@@ -179,7 +179,7 @@ impl<'a> FaceMaker<'a> {
             .as_ref()
             .filter(|_| self.shows("date"));
         let date = date.and_then(|column| column.cell_value(row).value_text);
-        let extra = self.board.extras.of(&row.note_path).cloned();
+        let extra = self.board.extras.read(cx).of(&row.note_path).cloned();
         let extra = extra.unwrap_or_default();
         let shows_tasks = self.basis.shows_progress && self.shows("task_progress");
         let mut face = CardFace {

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, App, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    Animation, AnimationExt as _, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -9,11 +9,14 @@ use gpui_component::input::{InputEvent, InputState};
 use super::text_field::bare_input;
 use crate::{
     t,
-    theme::{ActiveTheme as _, ring},
+    theme::{ActiveTheme as _, color::fade, ring},
 };
 
 const SHAKE: Duration = Duration::from_millis(240);
 const SHAKE_OFFSETS: [f32; 7] = [0., -4., 4., -2.5, 2.5, -1., 0.];
+const UNDERLINE_STRENGTH: f32 = 58.;
+const LINE_HEIGHT: f32 = 1.25;
+const PADDING: f32 = 2.;
 const FORBIDDEN: char = '/';
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,6 +116,28 @@ impl InlineRename {
             .whitespace_nowrap()
             .child(t!("fileTree.invalidName"))
     }
+}
+
+pub fn underlined_rename(input: &Entity<InlineRename>, cx: &App) -> Div {
+    let theme = cx.theme();
+    let height = (theme.scale.text.sm * LINE_HEIGHT).ceil() + px(2. * PADDING);
+    div()
+        .relative()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .h(height)
+        .items_center()
+        .child(input.clone())
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .bottom(px(-1.))
+                .h(px(1.))
+                .bg(fade(theme.colors.interactive_accent, UNDERLINE_STRENGTH)),
+        )
 }
 
 fn shake_offset(progress: f32) -> f32 {

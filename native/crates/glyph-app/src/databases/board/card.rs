@@ -4,9 +4,8 @@ use gpui::{
 };
 
 use super::{
-    covers::COVER_HEIGHT,
     face::{CardFace, LINE_GAP, PADDING, TIGHT_PADDING, TITLE_GAP, TITLE_LEADING},
-    geometry::LANE_WIDTH,
+    geometry::{COVER_HEIGHT, LANE_WIDTH},
 };
 use crate::{
     assets::IconName,

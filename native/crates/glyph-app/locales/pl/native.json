@@ -3,5 +3,8 @@
 		"use": "Użyj {{tag}}",
 		"useHint": "Dodaj tę wartość tagu bezpośrednio.",
 		"isNew": "Nowy"
+	},
+	"folio": {
+		"sortFailed": "Nie udało się zapisać sortowania"
 	}
 }

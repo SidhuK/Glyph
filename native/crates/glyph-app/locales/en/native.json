@@ -3,5 +3,8 @@
 		"use": "Use {{tag}}",
 		"useHint": "Add this tag value directly.",
 		"isNew": "New"
+	},
+	"folio": {
+		"sortFailed": "Could not save the sort order"
 	}
 }

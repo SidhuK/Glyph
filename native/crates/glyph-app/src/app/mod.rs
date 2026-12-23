@@ -4,6 +4,7 @@ mod day;
 mod geometry;
 mod interface;
 mod license;
+mod minute;
 mod preferences;
 mod quit;
 mod save_setting;
@@ -25,6 +26,7 @@ pub use day::{Day, day};
 pub use geometry::{follow_geometry, saved_bounds};
 pub use interface::update_interface_state;
 pub use license::refresh_license;
+pub use minute::minute;
 pub use preferences::Preferences;
 pub use quit::{SAVE_FAILED, close_window, quit};
 pub use save_setting::save_setting;
@@ -46,6 +48,7 @@ pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     shell::init(preferences.shell, cx);
     saves::init(cx);
     day::init(cx);
+    minute::init(cx);
     quit::init(cx);
     areas::init(cx);
     Ok(())

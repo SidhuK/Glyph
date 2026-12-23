@@ -1,8 +1,10 @@
+use std::rc::Rc;
+
 use glyph_core::{
     api::setting_write,
     settings::{FileTreeSortMode, app_settings::FILE_TREE_SORT_MODE},
 };
-use gpui::{App, Window};
+use gpui::{App, SharedString, Window};
 
 use crate::{
     assets::IconName,
@@ -56,21 +58,42 @@ fn sort_by(context: &ShellContext, mode: FileTreeSortMode, window: &mut Window, 
     });
 }
 
-pub fn sort_menu(context: &ShellContext, _: &mut Window, cx: &mut App) -> Menu {
-    let current = context.settings(cx).ui.file_tree_sort_mode;
-    let mut menu = Menu::new().quiet_icons().label(t!("sidebar.sort"));
+fn mode_label(key: &str) -> SharedString {
+    translate(&format!("shell:sort.{key}"), None, &[])
+}
+
+pub fn sort_label(current: FileTreeSortMode) -> SharedString {
+    let mode = SORT_MODES.iter().find(|(mode, ..)| *mode == current);
+    mode.map(|(_, _, key)| mode_label(key)).unwrap_or_default()
+}
+
+pub fn sort_choices(
+    mut menu: Menu,
+    current: FileTreeSortMode,
+    choose: impl Fn(FileTreeSortMode, &mut Window, &mut App) + 'static,
+) -> Menu {
+    let choose = Rc::new(choose);
     for (index, (mode, icon, key)) in SORT_MODES.into_iter().enumerate() {
         if index > 0 && index % 2 == 0 {
             menu = menu.separator();
         }
-        let context = context.clone();
-        let label = translate(&format!("shell:sort.{key}"), None, &[]);
+        let choose = choose.clone();
         menu = menu.item(
-            MenuItem::new(label, move |window, cx| sort_by(&context, mode, window, cx))
+            MenuItem::new(mode_label(key), move |window, cx| choose(mode, window, cx))
                 .icon(icon)
                 .checked(mode == current),
         );
     }
+    menu
+}
+
+pub fn sort_menu(context: &ShellContext, _: &mut Window, cx: &mut App) -> Menu {
+    let current = context.settings(cx).ui.file_tree_sort_mode;
+    let sorted = context.clone();
+    let menu = Menu::new().quiet_icons().label(t!("sidebar.sort"));
+    let menu = sort_choices(menu, current, move |mode, window, cx| {
+        sort_by(&sorted, mode, window, cx);
+    });
     let (expanded, collapsed) = (context.files.clone(), context.files.clone());
     menu.separator()
         .item(

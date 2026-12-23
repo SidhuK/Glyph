@@ -61,9 +61,16 @@ impl HairlineTags {
 
     fn render_tag(&self, tag: &SharedString, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let colors = TagTone::for_name(tag).resolve(theme);
+        let tone = TagTone::for_name(tag);
+        let colors = match self.is_flat {
+            true => tone.resolve_clear(theme),
+            false => tone.resolve(theme),
+        };
         let (parent, leaf) = split_tag_path(tag);
-        let parent_ink = colors.fill.blend(colors.ink_parent);
+        let parent_ink = match self.is_flat {
+            true => colors.ink_parent,
+            false => colors.fill.blend(colors.ink_parent),
+        };
         let highlights = (!parent.is_empty()).then(|| (0..parent.len(), parent_ink.into()));
         let icon = self.icon.as_ref().and_then(|icon| icon(tag, cx));
         let hint = self.hint.as_ref().map(|hint| hint(tag));

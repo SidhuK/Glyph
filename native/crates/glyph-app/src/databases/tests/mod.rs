@@ -1,11 +1,15 @@
 mod board;
 mod table;
 
-use glyph_core::api::DatabaseDefinition;
+use glyph_core::{
+    api::{DatabaseDefinition, setting_write},
+    settings::app_settings::FOLIO_MODE,
+};
 use gpui::TestAppContext;
 use serde_json::{Value, json};
 
 use crate::{
+    app::testing::TestApp,
     commands::Command,
     shell::{testing::OpenedSpace, tests::run},
 };
@@ -66,7 +70,8 @@ fn open<'a>(layout: &str, cx: &'a mut TestAppContext) -> OpenedSpace<'a> {
         ("Work/Third.md", third.as_str()),
         (DATABASES, &definitions(layout)),
     ];
-    let opened = OpenedSpace::with(&files, cx);
+    let folio_off = |app: &TestApp| setting_write(&app.core, &FOLIO_MODE, &false).unwrap();
+    let opened = OpenedSpace::prepared(&files, folio_off, cx);
     run(Command::OpenDatabases, opened.cx);
     opened
 }

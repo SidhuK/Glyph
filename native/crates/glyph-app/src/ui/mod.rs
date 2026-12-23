@@ -68,7 +68,7 @@ pub use hint::{Hint, Hinted};
 pub use hover_fill::{HoverFill, HoverFilled};
 pub use icon::{Glyph, Icon, SizedGlyph};
 pub use icon_button::IconButton;
-pub use inline_rename::{InlineRename, InlineRenameEvent};
+pub use inline_rename::{InlineRename, InlineRenameEvent, underlined_rename};
 pub use input_keys::input_keys;
 pub use key_hint::KeyHint;
 pub use measured::measured;

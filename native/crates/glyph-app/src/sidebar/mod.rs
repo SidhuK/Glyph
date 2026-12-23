@@ -27,7 +27,7 @@ use gpui::{
 };
 
 pub use empty_state::SidebarEmptyState;
-pub use file_tree::{DraggedEntry, sort_menu};
+pub use file_tree::{DraggedEntry, extension_badge, sort_choices, sort_label, sort_menu};
 pub(crate) use frame::sidebar_without_space;
 pub use items::SidebarItem;
 pub use nav_row::{BadgeStyle, NavRow};
@@ -126,7 +126,7 @@ impl Sidebar {
                     context.open_section(section, cx)
                 })
                 .active(self.is_active(section, cx))
-                .badge(self.badge(section, cx), BadgeStyle::Count)
+                .badge(self.badge(section, cx), badge_style(section))
                 .into_any_element()
             }
         }
@@ -266,5 +266,12 @@ impl Render for Sidebar {
             )
             .children(calendar);
         sidebar_frame(content, cx)
+    }
+}
+
+fn badge_style(section: Section) -> BadgeStyle {
+    match section {
+        Section::Inbox => BadgeStyle::Accent,
+        _ => BadgeStyle::Count,
     }
 }

@@ -146,7 +146,7 @@ pub(super) fn guides(depth: usize, cx: &App) -> Vec<impl IntoElement + use<>> {
         .collect()
 }
 
-fn extension_badge(extension: &str, tone: Option<Hsla>, cx: &App) -> AnyElement {
+pub fn extension_badge(extension: &str, tone: Option<Hsla>, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let colors = theme.colors;
     let (background, border, text) = match tone {

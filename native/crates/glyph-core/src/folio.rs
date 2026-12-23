@@ -57,7 +57,7 @@ pub struct FolioFiles {
     pub truncated: bool,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FolioQuery {
     pub scope: FolioScope,
     pub sort: FileTreeSortMode,
