@@ -184,7 +184,13 @@ pub fn space_duplicate_path(core: &Core, window: &str, path: String) -> Result<F
     let space_path = root.to_string_lossy().to_string();
     let window_label = window.to_string();
     let recent_local_changes = core.space().recent_local_changes_for_window(window);
-    let entry = { duplicate_file_under_root(&root, Path::new(&path), &recent_local_changes)? };
+    let note_mutation_mutex = core.space().note_mutation_mutex();
+    let entry = {
+        let _guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
+        duplicate_file_under_root(&root, Path::new(&path), &recent_local_changes)?
+    };
     if entry.is_markdown {
         emit_changed(
             core,
@@ -286,7 +292,11 @@ pub fn space_rename_path(
     let emit_to = to_path.clone();
     let recent_local_changes = core.space().recent_local_changes_for_window(window);
     let list_collapse_state_mutex = core.space().list_collapse_state_mutex();
+    let note_mutation_mutex = core.space().note_mutation_mutex();
     let (rewrite_result, recursive) = {
+        let _note_guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
         let from_rel = PathBuf::from(&from_path);
         let to_rel = PathBuf::from(&to_path);
         deny_hidden_rel_path(&from_rel)?;
@@ -416,7 +426,11 @@ pub fn space_delete_path(
     let emit_path = path.clone();
     let recent_local_changes = core.space().recent_local_changes_for_window(window);
     let list_collapse_state_mutex = core.space().list_collapse_state_mutex();
+    let note_mutation_mutex = core.space().note_mutation_mutex();
     let recursive_delete = {
+        let _note_guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| "note mutation mutex poisoned".to_string())?;
         let rel = PathBuf::from(&path);
         if rel.as_os_str().is_empty() {
             return Err("path is required".to_string());

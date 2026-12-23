@@ -7,10 +7,8 @@ use crate::rel_path::{
 };
 use crate::space_fs::link_rewrite::LinkRewriteResult;
 use crate::space_fs::list::space_list_dir;
-use crate::space_fs::read_write::paths::{
-    space_create_dir, space_delete_path, space_existing_files, space_rename_path,
-};
-use crate::space_fs::read_write::text::space_write_text;
+use crate::space_fs::read_write::paths::{space_create_dir, space_delete_path, space_rename_path};
+use crate::space_fs::read_write::text::space_open_or_create_text;
 use crate::Core;
 
 const UNTITLED_NOTE: &str = "Untitled";
@@ -58,10 +56,12 @@ fn free_path(
 }
 
 fn create_file(core: &Core, window: &str, path: &str, text: &str) -> Result<(), String> {
-    if !space_existing_files(core, window, vec![path.to_string()])?.is_empty() {
-        return Err(format!("File already exists: {path}"));
+    let made = space_open_or_create_text(core, window, path.into(), text.into(), None)?;
+    if made.created {
+        Ok(())
+    } else {
+        Err(format!("File already exists: {path}"))
     }
-    space_write_text(core, window, path.to_string(), text.to_string(), None).map(|_| ())
 }
 
 pub fn note_create_at(core: &Core, window: &str, path: &str, text: &str) -> Result<String, String> {
@@ -220,5 +220,26 @@ mod tests {
         assert_eq!(renamed.path, "Home/Jobs");
         let appearance = file_tree_appearance_list(&core, "main").unwrap();
         assert_eq!(appearance.keys().collect::<Vec<_>>(), ["Home/Jobs"]);
+    }
+
+    #[test]
+    fn two_notes_made_at_once_never_replace_each_other() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        for number in 0..40 {
+            let path = format!("{number}.md");
+            let (core, path) = (&*core, path.as_str());
+            let made = std::thread::scope(|scope| {
+                let create = |text| scope.spawn(move || note_create_at(core, "main", path, text));
+                let (one, two) = (create("one"), create("two"));
+                [one.join().unwrap(), two.join().unwrap()]
+            });
+            let expected = match &made {
+                [Ok(_), Err(_)] => "one",
+                [Err(_), Ok(_)] => "two",
+                _ => panic!("{made:?}"),
+            };
+            assert_eq!(std::fs::read_to_string(root.join(path)).unwrap(), expected);
+        }
     }
 }
