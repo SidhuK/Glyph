@@ -29,6 +29,10 @@
 			"description": "Choisissez les éléments de navigation visibles et leur ordre.",
 			"keywords": ["Barre latérale"]
 		},
+		"folio": {
+			"title": "Réglages de Folio",
+			"description": "Choisissez ce qu’affichent la liste des notes, la page Toutes les notes et ses cartes."
+		},
 		"editor": {
 			"title": "Réglages de l’éditeur",
 			"description": "Ouvrir les réglages de l’éditeur.",
@@ -384,9 +388,46 @@
 				"folio"
 			]
 		},
+		"folio-notes-list": {
+			"title": "Liste des notes",
+			"description": "Ce que chaque note affiche dans la liste de notes Folio. Les titres et les épingles restent toujours visibles.",
+			"keywords": [
+				"folio",
+				"aperçu du texte",
+				"date",
+				"tags",
+				"dossier",
+				"statut",
+				"progression des tâches",
+				"image",
+				"nombre de notes",
+				"champ de filtre",
+				"afficher",
+				"masquer"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "Page Toutes les notes",
+			"description": "Ce qu’affiche la page Toutes les notes, dans les deux dispositions.",
+			"keywords": ["folio", "dossiers", "votre année", "afficher", "masquer"]
+		},
+		"folio-note-cards": {
+			"title": "Cartes de notes",
+			"description": "Ce qu’affiche chaque carte de la page Toutes les notes, dans les deux dispositions.",
+			"keywords": [
+				"folio",
+				"aperçu du texte",
+				"date",
+				"dossier",
+				"statut",
+				"progression des tâches",
+				"afficher",
+				"masquer"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Tri par défaut de Folio",
-			"section": "Disposition",
+			"section": "Liste des notes",
 			"keywords": ["folio", "tri", "nom", "modifié", "créé"]
 		},
 		"appearance-layout-task-progress-rings": {

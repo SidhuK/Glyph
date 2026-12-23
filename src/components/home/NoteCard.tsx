@@ -25,8 +25,8 @@ export interface CardExit {
 interface NoteCardProps {
 	note: FolioItem;
 	title: string;
-	age: string;
-	preview: string;
+	age: string | null;
+	preview: string | null;
 	index: number;
 	spot: CardSpot;
 	width: number;
@@ -36,6 +36,7 @@ interface NoteCardProps {
 	folderColor: EditorTextColor | null;
 	appearance: FileTreeAppearance | undefined;
 	tasks: NoteTaskSummary | undefined;
+	showStatus: boolean;
 	statusColors: Record<string, EditorTextColor>;
 	onOpen: (path: string) => void;
 }
@@ -54,6 +55,7 @@ export const NoteCard = memo(function NoteCard({
 	folderColor,
 	appearance,
 	tasks,
+	showStatus,
 	statusColors,
 	onOpen,
 }: NoteCardProps) {
@@ -94,19 +96,21 @@ export const NoteCard = memo(function NoteCard({
 			<span className="noteCardTitle" data-tint={appearance?.color ?? undefined}>
 				{appearance?.icon ? <AppearanceIcon iconName={appearance.icon} size="16px" /> : null}
 				<span className="noteCardName">{title}</span>
-				<FolioNoteStatusIcon status={note.status} colors={statusColors} />
+				{showStatus ? <FolioNoteStatusIcon status={note.status} colors={statusColors} /> : null}
 			</span>
-			<HomeLines preview={preview} cut={spot.cut} />
-			<span className="noteCardFoot">
-				<span>{age}</span>
-				{folderName ? (
-					<span className="noteCardPlace">
-						<MiniFolder color={folderColor} />
-						{folderName}
-					</span>
-				) : null}
-				{tasks ? <TaskProgressIndicator summary={tasks} /> : null}
-			</span>
+			{preview === null ? null : <HomeLines preview={preview} cut={spot.cut} />}
+			{spot.hasFoot ? (
+				<span className="noteCardFoot">
+					{age === null ? null : <span className="noteCardAge">{age}</span>}
+					{folderName ? (
+						<span className="noteCardPlace">
+							<MiniFolder color={folderColor} />
+							{folderName}
+						</span>
+					) : null}
+					{tasks ? <TaskProgressIndicator summary={tasks} className="noteCardTasks" /> : null}
+				</span>
+			) : null}
 		</m.button>
 	);
 });

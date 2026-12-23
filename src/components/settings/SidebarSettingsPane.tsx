@@ -21,6 +21,7 @@ export function SidebarSettingsPane() {
 	const settingsQuery = useQuery({
 		queryKey: ["sidebar-settings"],
 		queryFn: () => loadSettings(),
+		gcTime: 0,
 		refetchOnWindowFocus: false,
 	});
 

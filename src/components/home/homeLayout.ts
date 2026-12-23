@@ -9,6 +9,12 @@ export interface Spot {
 export interface CardSpot extends Spot {
 	height: number;
 	cut: boolean;
+	hasFoot: boolean;
+}
+
+export interface CardContent {
+	lineLengths: number[] | null;
+	hasFoot: boolean;
 }
 
 export const FOLDER = { width: 118, height: 87, peek: 34, label: 50 };
@@ -18,17 +24,19 @@ const LEAST_COLUMNS = 5;
 const WIDE_SHELF = { columns: 10, room: 860 };
 const FOLDER_GAP = { least: 18, most: 34, row: 20 };
 const CARD = { gap: 16, least: 206, most: 5 };
-const CARD_CHROME = 80;
+const CARD_CHROME = 47;
+const CARD_LINES_GAP = 6;
+const CARD_FOOT = 27;
 const LINE = 19;
 const LETTER = 6.15;
 const CARD_PADDING = 34;
 const WIDE_LETTERS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/g;
 
 export function layoutShelf(count: number, width: number) {
-	const fit = Math.floor((width + FOLDER_GAP.least) / (FOLDER.width + FOLDER_GAP.least));
+	const filling = Math.ceil((width + FOLDER_GAP.most) / (FOLDER.width + FOLDER_GAP.most));
 	const least = width >= WIDE_SHELF.room ? WIDE_SHELF.columns : LEAST_COLUMNS;
-	const rows = Math.max(1, Math.ceil(count / Math.max(least, fit)));
-	const columns = Math.max(1, Math.ceil(count / rows));
+	const rows = Math.max(1, Math.ceil(count / Math.max(least, filling)));
+	const columns = Math.max(1, Math.ceil(count / rows), Math.min(count, filling));
 	const room = (width - FOLDER_GAP.least * (columns - 1)) / columns;
 	const scale = Math.min(1, room / FOLDER.width);
 	const folderWidth = FOLDER.width * scale;
@@ -62,7 +70,7 @@ export function measurePreview(preview: string): number[] {
 		.map(({ text }) => text.length + (text.match(WIDE_LETTERS)?.length ?? 0));
 }
 
-export function layoutCards(lineLengths: number[][], width: number, top: number) {
+export function layoutCards(contents: CardContent[], width: number, top: number) {
 	const columns = Math.max(
 		1,
 		Math.min(CARD.most, Math.floor((width + CARD.gap) / (CARD.least + CARD.gap))),
@@ -70,18 +78,21 @@ export function layoutCards(lineLengths: number[][], width: number, top: number)
 	const cardWidth = (width - CARD.gap * (columns - 1)) / columns;
 	const letters = Math.max(1, Math.floor((cardWidth - CARD_PADDING) / LETTER));
 	const bottoms = Array.from({ length: columns }, () => top);
-	const spots = lineLengths.map((lengths): CardSpot => {
+	const spots = contents.map(({ lineLengths, hasFoot }): CardSpot => {
 		const column = bottoms.indexOf(Math.min(...bottoms));
-		const needed = lengths.reduce(
-			(total, length) => total + Math.max(1, Math.ceil(length / letters)),
-			0,
-		);
-		const height = CARD_CHROME + Math.max(2, Math.min(MAX_LINES, needed)) * LINE;
+		const needed =
+			lineLengths?.reduce((total, length) => total + Math.max(1, Math.ceil(length / letters)), 0) ??
+			0;
+		const linesHeight = lineLengths
+			? CARD_LINES_GAP + Math.max(2, Math.min(MAX_LINES, needed)) * LINE
+			: 0;
+		const height = CARD_CHROME + linesHeight + (hasFoot ? CARD_FOOT : 0);
 		const spot = {
 			x: column * (cardWidth + CARD.gap),
 			y: bottoms[column],
 			height,
 			cut: needed > MAX_LINES,
+			hasFoot,
 		};
 		bottoms[column] += height + CARD.gap;
 		return spot;

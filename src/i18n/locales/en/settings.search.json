@@ -4,6 +4,7 @@
 		"appearance": "Appearance",
 		"typography": "Typography",
 		"sidebar": "Sidebar",
+		"folio": "Folio",
 		"editor": "Editor",
 		"experimental": "Experimental",
 		"shortcuts": "Shortcuts",
@@ -34,6 +35,11 @@
 			"title": "Sidebar settings",
 			"description": "Choose which navigation items appear in the sidebar and set their order. Hiding an item does not disable its feature.",
 			"keywords": ["Sidebar"]
+		},
+		"folio": {
+			"title": "Folio settings",
+			"description": "Choose what the notes list, the All notes page and its cards show.",
+			"keywords": ["Folio"]
 		},
 		"editor": {
 			"title": "Editor settings",
@@ -635,9 +641,46 @@
 			"section": "Layout",
 			"keywords": ["layout", "default", "folio", "sidebar", "reading"]
 		},
+		"folio-notes-list": {
+			"title": "Notes list",
+			"description": "What each note shows in the Folio notes list. Titles and pins always show.",
+			"keywords": [
+				"folio",
+				"preview text",
+				"date",
+				"tags",
+				"folder",
+				"status",
+				"task progress",
+				"image",
+				"note count",
+				"filter field",
+				"show",
+				"hide"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "All notes page",
+			"description": "What the All notes page shows, in both workspace layouts.",
+			"keywords": ["folio", "folders", "your year", "show", "hide"]
+		},
+		"folio-note-cards": {
+			"title": "Note cards",
+			"description": "What each card on the All notes page shows, in both workspace layouts.",
+			"keywords": [
+				"folio",
+				"preview text",
+				"date",
+				"folder",
+				"status",
+				"task progress",
+				"show",
+				"hide"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Default Folio sorting",
-			"section": "Layout",
+			"section": "Notes list",
 			"keywords": ["folio", "sort", "name", "modified", "created"]
 		},
 		"appearance-layout-task-progress-rings": {

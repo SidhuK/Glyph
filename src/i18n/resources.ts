@@ -10,6 +10,7 @@ export const namespaces = [
 	"settings.appearance",
 	"settings.typography",
 	"settings.sidebar",
+	"settings.folio",
 	"settings.ai",
 	"settings.search",
 	"editor",

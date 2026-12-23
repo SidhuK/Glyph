@@ -6,6 +6,7 @@ import { AttachmentBrowser } from "./attachments/AttachmentBrowser";
 import { DeveloperSettingsPane } from "./DeveloperSettingsPane";
 import { EditorSettingsPane } from "./EditorSettingsPane";
 import { ExperimentalSettingsPane } from "./ExperimentalSettingsPane";
+import { FolioSettingsPane } from "./FolioSettingsPane";
 import { GeneralSettingsPane } from "./GeneralSettingsPane";
 import { GitSettingsPane } from "./GitSettingsPane";
 import { SidebarSettingsPane } from "./SidebarSettingsPane";
@@ -29,6 +30,8 @@ export function SettingsTabContent({ tab }: { tab: SettingsTab }): ReactNode {
 			return <TypographySettingsPane />;
 		case "sidebar":
 			return <SidebarSettingsPane />;
+		case "folio":
+			return <FolioSettingsPane />;
 		case "editor":
 			return <EditorSettingsPane />;
 		case "shortcuts":

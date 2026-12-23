@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { loadSettings } from "../../lib/settings";
-import { DEFAULT_FILE_TREE_SORT_MODE, DURABLE_SETTINGS } from "../../lib/settings/definitions";
-import type { FileTreeSortMode } from "../../lib/settings/model";
+import { DURABLE_SETTINGS } from "../../lib/settings/definitions";
 import { useTauriEvent } from "../../lib/tauriEvents";
 import { AppearanceAppIconCard } from "./AppearanceAppIconCard";
 import { AppearanceCornerRadiusCard } from "./AppearanceCornerRadiusCard";
@@ -10,14 +9,11 @@ import { AppearanceCustomThemesCard } from "./AppearanceCustomThemesCard";
 import { AppearanceLayoutPreview } from "./AppearancePreviewFrame";
 import { AppearanceThemeCard } from "./AppearanceThemeCard";
 import { AppearanceWindowFrameRow } from "./AppearanceWindowFrameRow";
-import { fileTreeSortOptions } from "./FileTreeSettingsSection";
 import { SettingsRow, SettingsSection, SettingsToggle } from "./SettingsScaffold";
 import { SettingsSegmentedPicker } from "./SettingsSegmentedPicker";
-import { SettingsSelect } from "./SettingsSelect";
 import { DarkThemeSection, LightThemeSection } from "./themes/ThemeModeSections";
 import { useAppearanceCornerRadius } from "./useAppearanceCornerRadius";
 import { applyIfBoolean, useSettingsBoolean } from "./useSettingsBoolean";
-import { useSettingsValue } from "./useSettingsValue";
 
 export function AppearanceSettingsPane() {
 	const { t } = useTranslation("settings.appearance");
@@ -25,11 +21,6 @@ export function AppearanceSettingsPane() {
 	const folioMode = useSettingsBoolean(
 		DURABLE_SETTINGS.folioMode.defaultValue,
 		DURABLE_SETTINGS.folioMode.write,
-		setError,
-	);
-	const folioSortMode = useSettingsValue<FileTreeSortMode>(
-		DEFAULT_FILE_TREE_SORT_MODE,
-		DURABLE_SETTINGS.folioSortMode.write,
 		setError,
 	);
 	const taskProgressRings = useSettingsBoolean(
@@ -67,7 +58,6 @@ export function AppearanceSettingsPane() {
 				const settings = await loadSettings();
 				if (cancelled) return;
 				setInitialFolioMode(settings.ui.folioMode);
-				folioSortMode.setInitialValue(settings.ui.folioSortMode);
 				setInitialTaskProgressRings(settings.ui.showTaskProgressRings);
 				setInitialCornerRadiusStyle(settings.ui.cornerRadiusStyle);
 			} catch (e) {
@@ -79,19 +69,11 @@ export function AppearanceSettingsPane() {
 		return () => {
 			cancelled = true;
 		};
-	}, [
-		setInitialFolioMode,
-		setInitialCornerRadiusStyle,
-		folioSortMode.setInitialValue,
-		setInitialTaskProgressRings,
-	]);
+	}, [setInitialFolioMode, setInitialCornerRadiusStyle, setInitialTaskProgressRings]);
 
 	useTauriEvent("settings:updated", (payload) => {
 		applyIfBoolean(payload.ui?.folioMode, folioMode.setChecked);
 		applyIfBoolean(payload.ui?.showTaskProgressRings, taskProgressRings.setChecked);
-		if (payload.ui?.folioSortMode && !folioSortMode.isSaving) {
-			folioSortMode.setValue(payload.ui.folioSortMode);
-		}
 		if (payload.ui?.cornerRadiusStyle) {
 			setCornerRadiusStyle(payload.ui.cornerRadiusStyle);
 		}
@@ -119,20 +101,6 @@ export function AppearanceSettingsPane() {
 						/>
 					</SettingsRow>
 					<AppearanceWindowFrameRow />
-					<SettingsRow
-						label={t("layout.folioSort.label")}
-						description={t("layout.folioSort.description")}
-						interactive={false}
-						searchId="appearance-layout-folio-sort"
-					>
-						<SettingsSelect
-							aria-label={t("layout.folioSort.ariaLabel")}
-							value={folioSortMode.value}
-							disabled={folioSortMode.isSaving}
-							options={fileTreeSortOptions()}
-							onValueChange={folioSortMode.onChange}
-						/>
-					</SettingsRow>
 					<SettingsRow
 						label={t("layout.taskProgressRings.label")}
 						description={t("layout.taskProgressRings.description")}

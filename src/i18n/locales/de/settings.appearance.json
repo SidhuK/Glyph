@@ -114,11 +114,6 @@
 				}
 			}
 		},
-		"folioSort": {
-			"label": "Standard-Sortierung in Folio",
-			"description": "Lege die anfängliche Reihenfolge der Dateien in der Folio-Notizenliste fest.",
-			"ariaLabel": "Standard-Sortierung in Folio"
-		},
 		"taskProgressRings": {
 			"label": "Aufgabenfortschritt",
 			"description": "Erledigte und gesamte Aufgaben neben Notizen in Seitenleiste, Folio, Aktivität und Datenbank-Boards anzeigen.",

@@ -1,0 +1,34 @@
+{
+	"description": "Wybierz, co pokazują lista notatek, strona „Wszystkie” i jej karty.",
+	"showEverything": "Pokaż wszystko ponownie",
+	"reset": "Resetuj",
+	"taskProgressOff": "Aby tego użyć, włącz Postęp zadań w sekcji Wygląd.",
+	"filterFieldHint": "Gdy pole jest ukryte, ⌘F na liście notatek je przywraca.",
+	"sort": {
+		"label": "Domyślne sortowanie",
+		"description": "Wybierz początkową kolejność plików na liście notatek Folio."
+	},
+	"list": {
+		"title": "Lista notatek",
+		"description": "Co pokazuje każda notatka na liście notatek Folio. Tytuły i przypięcia są zawsze widoczne."
+	},
+	"page": {
+		"title": "Strona „Wszystkie”",
+		"description": "Co pokazuje strona „Wszystkie” w obu układach."
+	},
+	"cards": {
+		"title": "Karty notatek",
+		"description": "Co pokazuje każda karta na stronie „Wszystkie” w obu układach."
+	},
+	"items": {
+		"preview": "Podgląd tekstu",
+		"date": "Data",
+		"tags": "Tagi",
+		"taskProgress": "Postęp zadań",
+		"image": "Obraz",
+		"noteCount": "Liczba notatek",
+		"filterField": "Pole filtra",
+		"folders": "Foldery",
+		"year": "Twój rok"
+	}
+}

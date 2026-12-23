@@ -146,11 +146,11 @@
 	white-space: nowrap;
 }
 
-.noteCardFoot > :first-child {
+.noteCardAge {
 	flex: none;
 }
 
-.noteCardFoot > :last-child:not(:first-child, .noteCardPlace) {
+.noteCardFoot > .noteCardTasks {
 	margin-left: auto;
 }
 

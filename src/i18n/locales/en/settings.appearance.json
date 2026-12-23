@@ -131,11 +131,6 @@
 				}
 			}
 		},
-		"folioSort": {
-			"label": "Default Folio sorting",
-			"description": "Choose the initial order of files in the Folio notes list.",
-			"ariaLabel": "Default Folio sorting"
-		},
 		"taskProgressRings": {
 			"label": "Task progress",
 			"description": "Show completed and total tasks next to notes in the sidebar, Folio, Activity and database boards.",

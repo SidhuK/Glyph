@@ -63,6 +63,7 @@
 		"listAria": "Notizenliste",
 		"filter": "Notizen filtern",
 		"clearFilter": "Filter löschen",
+		"hideFilter": "Filter ausblenden",
 		"sortBy": {
 			"modified": "Bearbeitungsdatum",
 			"created": "Erstellungsdatum"

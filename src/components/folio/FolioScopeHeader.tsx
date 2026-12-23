@@ -14,10 +14,12 @@ import type { FolioListScope } from "./folioScopes";
 interface FolioScopeHeaderProps {
 	scope: FolioListScope;
 	count: number | null;
+	showsFilter: boolean;
 	searchInputRef: RefObject<HTMLInputElement | null>;
 	searchQuery: string;
 	sortMode: FileTreeSortMode;
 	onSearchQueryChange: (query: string) => void;
+	onHideFilter?: () => void;
 	onSortModeChange: (sortMode: FileTreeSortMode) => void;
 	onNewNote: (dirPath: string) => void;
 }
@@ -39,10 +41,12 @@ function scopeTitle(scope: FolioListScope, inboxFolder: string, t: TFunction<"sh
 export const FolioScopeHeader = memo(function FolioScopeHeader({
 	scope,
 	count,
+	showsFilter,
 	searchInputRef,
 	searchQuery,
 	sortMode,
 	onSearchQueryChange,
+	onHideFilter,
 	onSortModeChange,
 	onNewNote,
 }: FolioScopeHeaderProps) {
@@ -86,11 +90,14 @@ export const FolioScopeHeader = memo(function FolioScopeHeader({
 					<HugeiconsIcon icon={Edit04Icon} size="var(--icon-md)" aria-hidden="true" />
 				</button>
 			</div>
-			<FolioFilterField
-				inputRef={searchInputRef}
-				query={searchQuery}
-				onQueryChange={onSearchQueryChange}
-			/>
+			{showsFilter ? (
+				<FolioFilterField
+					inputRef={searchInputRef}
+					query={searchQuery}
+					onQueryChange={onSearchQueryChange}
+					onHide={onHideFilter}
+				/>
+			) : null}
 		</header>
 	);
 });

@@ -64,6 +64,7 @@
 		"listAria": "ノート一覧",
 		"filter": "ノートを絞り込む",
 		"clearFilter": "フィルターをクリア",
+		"hideFilter": "フィルターを隠す",
 		"sortBy": {
 			"name": "名前",
 			"modified": "編集日",

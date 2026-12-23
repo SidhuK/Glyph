@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useFileTreeContext, useUILayoutContext } from "../../contexts";
+import { useFolioVisibility } from "../../hooks/useFolioVisibility";
 import { noteActivityQueryOptions } from "../../lib/navigationPrefetch";
 import type { NoteActivityItem } from "../../lib/tauri";
 import { type ActivityNote, buildActivityDays } from "../app/activity/activityDays";
 import type { FolioItem } from "../folio/useFolioNotes";
 import {
 	type DatedPath,
+	type HomeFolder,
 	type HomeView,
 	buildFolders,
 	countByFolder,
@@ -20,6 +22,7 @@ import { type DaySpan, pathsInSpan } from "./year/daySpan";
 
 const NO_ACTIVITY: NoteActivityItem[] = [];
 const NO_FILES: FolioItem[] = [];
+const NO_FOLDERS: HomeFolder[] = [];
 
 interface HomeActivityRequest {
 	view: HomeView;
@@ -32,6 +35,7 @@ interface HomeActivityRequest {
 export function useHomeActivity({ view, span, glance, previousPlace, files }: HomeActivityRequest) {
 	const { itemAppearance } = useFileTreeContext();
 	const { dailyNotesFolder, templateFolder } = useUILayoutContext();
+	const { folders: showsFolders } = useFolioVisibility().page;
 	const { place, tag, person } = view;
 	const everything = useQuery(wholeSpaceActivityOptions(templateFolder));
 	const found = useQuery({
@@ -47,8 +51,8 @@ export function useHomeActivity({ view, span, glance, previousPlace, files }: Ho
 
 	const allItems = useMemo(() => newestFirst<DatedPath>(allNotes, files), [allNotes, files]);
 	const previousFolders = useMemo(
-		() => buildFolders(allItems, itemAppearance, previousPlace),
-		[allItems, itemAppearance, previousPlace],
+		() => (showsFolders ? buildFolders(allItems, itemAppearance, previousPlace) : NO_FOLDERS),
+		[allItems, itemAppearance, previousPlace, showsFolders],
 	);
 	const foundFiles = tag !== null || person !== null ? NO_FILES : files;
 	const foundItems = useMemo(
@@ -56,8 +60,11 @@ export function useHomeActivity({ view, span, glance, previousPlace, files }: Ho
 		[foundFiles, foundNotes],
 	);
 	const folders = useMemo(
-		() => buildFolders(place === null ? allItems : foundItems, itemAppearance, place),
-		[allItems, foundItems, itemAppearance, place],
+		() =>
+			showsFolders
+				? buildFolders(place === null ? allItems : foundItems, itemAppearance, place)
+				: NO_FOLDERS,
+		[allItems, foundItems, itemAppearance, place, showsFolders],
 	);
 	const days = useMemo(
 		() => buildActivityDays(foundItems, dailyNotesFolder),

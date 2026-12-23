@@ -23,7 +23,7 @@ import {
 	asHeadingPaletteId,
 	isHeadingPaletteId,
 } from "../headingPalettes";
-import { getSettingsStore, saveSettingsStore } from "../settingsStore";
+import { getSettingsStore, saveSettingsStore, withSettingsStoreWriteLock } from "../settingsStore";
 import { invoke } from "../tauri";
 import {
 	GLYPH_DEFAULT_DARK_THEME_ID,
@@ -33,6 +33,7 @@ import {
 	isUiDarkThemeId,
 	isUiLightThemeId,
 } from "../uiThemes";
+import { DEFAULT_FOLIO_VISIBILITY, normalizeFolioVisibility } from "./folioVisibility";
 import type {
 	AppSettings,
 	AttachmentStorageMode,
@@ -165,9 +166,11 @@ function defineApplicationSetting<Value>(
 ): ApplicationSettingDefinition<Value> {
 	const write = async (value: Value): Promise<void> => {
 		const normalized = config.normalize(value);
-		const store = await getSettingsStore();
-		await store.set(config.key, normalized);
-		await saveSettingsStore(store);
+		await withSettingsStoreWriteLock(async () => {
+			const store = await getSettingsStore();
+			await store.set(config.key, normalized);
+			await saveSettingsStore(store);
+		});
 		try {
 			await config.afterSave?.(normalized);
 		} finally {
@@ -619,6 +622,18 @@ export const DURABLE_SETTINGS = {
 		read: (settings) => settings.ui.folioSortMode,
 		change: (value) => ({ ui: { folioSortMode: value } }),
 	}),
+	folioVisibility: defineApplicationSetting({
+		key: "ui.folio.visibility",
+		defaultValue: DEFAULT_FOLIO_VISIBILITY,
+		discovery: searchable("folio-notes-list"),
+		normalize: normalizeFolioVisibility,
+		parse: (value) =>
+			value !== null && typeof value === "object" && !Array.isArray(value)
+				? parsed(normalizeFolioVisibility(value))
+				: INVALID_PARSE_RESULT,
+		read: (settings) => settings.ui.folioVisibility,
+		change: (value) => ({ ui: { folioVisibility: value } }),
+	}),
 	showTaskProgressRings: booleanSetting({
 		key: "ui.showTaskProgressRings",
 		defaultValue: true,
@@ -807,19 +822,21 @@ export async function writeSidebarLayout({
 }): Promise<void> {
 	const normalizedVisibility = normalizeSidebarVisibility(visibility);
 	const normalizedOrder = normalizeSidebarOrder(order);
-	const store = await getSettingsStore();
-	try {
-		await store.set(DURABLE_SETTINGS.sidebarVisibility.key, normalizedVisibility);
-		await store.set(DURABLE_SETTINGS.sidebarOrder.key, normalizedOrder);
-		await saveSettingsStore(store);
-	} catch (error) {
+	await withSettingsStoreWriteLock(async () => {
+		const store = await getSettingsStore();
 		try {
-			await store.reload();
-		} catch {
-			// Keep the original error; in-memory rollback is best effort.
+			await store.set(DURABLE_SETTINGS.sidebarVisibility.key, normalizedVisibility);
+			await store.set(DURABLE_SETTINGS.sidebarOrder.key, normalizedOrder);
+			await saveSettingsStore(store);
+		} catch (error) {
+			try {
+				await store.reload();
+			} catch {
+				// Keep the original error; in-memory rollback is best effort.
+			}
+			throw error;
 		}
-		throw error;
-	}
+	});
 	void emitSettingsUpdated({
 		ui: {
 			sidebarVisibility: normalizedVisibility,

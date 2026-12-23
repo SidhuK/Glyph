@@ -29,6 +29,10 @@
 			"description": "표시할 탐색 항목과 순서를 선택합니다.",
 			"keywords": ["사이드바"]
 		},
+		"folio": {
+			"title": "Folio 설정",
+			"description": "노트 목록, 모든 노트 페이지와 카드에 표시할 항목을 선택합니다."
+		},
 		"editor": {
 			"title": "편집기 설정",
 			"description": "편집기 설정을 엽니다.",
@@ -344,9 +348,46 @@
 			"section": "레이아웃",
 			"keywords": ["레이아웃", "기본", "사이드바", "읽기", "layout", "reading", "folio"]
 		},
+		"folio-notes-list": {
+			"title": "노트 목록",
+			"description": "Folio 노트 목록에서 각 노트에 표시할 항목입니다. 제목과 고정 표시는 항상 보입니다.",
+			"keywords": [
+				"folio",
+				"미리보기 텍스트",
+				"날짜",
+				"태그",
+				"폴더",
+				"상태",
+				"작업 진행률",
+				"이미지",
+				"노트 수",
+				"필터 필드",
+				"표시",
+				"숨기기"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "모든 노트 페이지",
+			"description": "두 레이아웃 모두에서 모든 노트 페이지에 표시할 항목입니다.",
+			"keywords": ["folio", "폴더", "나의 1년", "표시", "숨기기"]
+		},
+		"folio-note-cards": {
+			"title": "노트 카드",
+			"description": "두 레이아웃 모두에서 모든 노트 페이지의 각 카드에 표시할 항목입니다.",
+			"keywords": [
+				"folio",
+				"미리보기 텍스트",
+				"날짜",
+				"폴더",
+				"상태",
+				"작업 진행률",
+				"표시",
+				"숨기기"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "기본 Folio 정렬",
-			"section": "레이아웃",
+			"section": "노트 목록",
 			"keywords": ["folio", "정렬", "이름", "수정", "생성"]
 		},
 		"appearance-layout-task-progress-rings": {

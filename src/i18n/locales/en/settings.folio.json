@@ -1,0 +1,37 @@
+{
+	"description": "Choose what the notes list, the All notes page and its cards show.",
+	"showEverything": "Show everything again",
+	"reset": "Reset",
+	"itemAria": "{{section}}: {{item}}",
+	"taskProgressOff": "Turn on Task progress in Appearance to use this.",
+	"filterFieldHint": "When hidden, ⌘F in the notes list brings it back.",
+	"sort": {
+		"label": "Default sorting",
+		"description": "Choose the initial order of files in the Folio notes list."
+	},
+	"list": {
+		"title": "Notes list",
+		"description": "What each note shows in the Folio notes list. Titles and pins always show."
+	},
+	"page": {
+		"title": "All notes page",
+		"description": "What the All notes page shows, in both workspace layouts."
+	},
+	"cards": {
+		"title": "Note cards",
+		"description": "What each card on the All notes page shows, in both workspace layouts."
+	},
+	"items": {
+		"preview": "Preview text",
+		"date": "Date",
+		"tags": "Tags",
+		"folder": "Folder",
+		"status": "Status",
+		"taskProgress": "Task progress",
+		"image": "Image",
+		"noteCount": "Note count",
+		"filterField": "Filter field",
+		"folders": "Folders",
+		"year": "Your year"
+	}
+}

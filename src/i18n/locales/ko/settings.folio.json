@@ -1,0 +1,36 @@
+{
+	"description": "노트 목록, 모든 노트 페이지와 카드에 표시할 항목을 선택합니다.",
+	"showEverything": "모두 다시 표시",
+	"reset": "재설정",
+	"taskProgressOff": "사용하려면 모양에서 작업 진행률을 켜세요.",
+	"filterFieldHint": "숨겨져 있을 때 노트 목록에서 ⌘F를 누르면 다시 표시됩니다.",
+	"sort": {
+		"label": "기본 정렬",
+		"description": "Folio 노트 목록의 기본 파일 순서를 선택합니다."
+	},
+	"list": {
+		"title": "노트 목록",
+		"description": "Folio 노트 목록에서 각 노트에 표시할 항목입니다. 제목과 고정 표시는 항상 보입니다."
+	},
+	"page": {
+		"title": "모든 노트 페이지",
+		"description": "두 레이아웃 모두에서 모든 노트 페이지에 표시할 항목입니다."
+	},
+	"cards": {
+		"title": "노트 카드",
+		"description": "두 레이아웃 모두에서 모든 노트 페이지의 각 카드에 표시할 항목입니다."
+	},
+	"items": {
+		"preview": "미리보기 텍스트",
+		"date": "날짜",
+		"tags": "태그",
+		"folder": "폴더",
+		"status": "상태",
+		"taskProgress": "작업 진행률",
+		"image": "이미지",
+		"noteCount": "노트 수",
+		"filterField": "필터 필드",
+		"folders": "폴더",
+		"year": "나의 1년"
+	}
+}

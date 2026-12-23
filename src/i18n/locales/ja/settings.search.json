@@ -29,6 +29,10 @@
 			"description": "表示するナビゲーション項目と順序を選択します。",
 			"keywords": ["サイドバー"]
 		},
+		"folio": {
+			"title": "Folio の設定",
+			"description": "ノート一覧、「すべてのノート」ページ、そのカードに表示する項目を選択します。"
+		},
 		"editor": {
 			"title": "エディタ設定",
 			"description": "エディタ設定を開きます。",
@@ -363,9 +367,46 @@
 			"section": "レイアウト",
 			"keywords": ["レイアウト", "標準", "サイドバー", "読書", "layout", "reading", "folio"]
 		},
+		"folio-notes-list": {
+			"title": "ノート一覧",
+			"description": "Folio のノート一覧で各ノートに表示する項目です。タイトルとピンは常に表示されます。",
+			"keywords": [
+				"folio",
+				"本文のプレビュー",
+				"日付",
+				"タグ",
+				"フォルダー",
+				"ステータス",
+				"タスクの進捗",
+				"画像",
+				"ノート数",
+				"フィルター欄",
+				"表示",
+				"非表示"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "「すべてのノート」ページ",
+			"description": "「すべてのノート」ページに表示する項目です。どちらのレイアウトにも適用されます。",
+			"keywords": ["folio", "フォルダー", "この 1 年", "表示", "非表示"]
+		},
+		"folio-note-cards": {
+			"title": "ノートカード",
+			"description": "「すべてのノート」ページの各カードに表示する項目です。どちらのレイアウトにも適用されます。",
+			"keywords": [
+				"folio",
+				"本文のプレビュー",
+				"日付",
+				"フォルダー",
+				"ステータス",
+				"タスクの進捗",
+				"表示",
+				"非表示"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Folio の既定の並び順",
-			"section": "レイアウト",
+			"section": "ノート一覧",
 			"keywords": ["folio", "並べ替え", "名前", "更新日", "作成日"]
 		},
 		"appearance-layout-task-progress-rings": {
