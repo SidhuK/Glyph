@@ -24,6 +24,7 @@ const LABEL_WEEKS: usize = 2;
 const MONTH_LEADING: f32 = 13.;
 const MONTH_GAP: Pixels = px(4.);
 const RING_ROOM: f32 = 4.;
+const EDGE: f32 = 5.;
 
 impl YearTray {
     fn date_at(&self, position: Point<Pixels>, sizes: Sizes) -> Option<chrono::NaiveDate> {
@@ -74,7 +75,7 @@ impl YearTray {
             let name = format_localized(start, app_language(), DateStyle::ShortMonth);
             let left = px(sizes.left + column as f32 * sizes.pitch);
             let right = left + text_width(&name, text_size, FontWeight::SEMIBOLD, window, cx);
-            if left < free_from || right > self.size.width {
+            if left < free_from || right > self.width {
                 return None;
             }
             free_from = right + MONTH_GAP;
@@ -229,12 +230,17 @@ impl YearTray {
                     cx.listener(|tray, _, _, cx| tray.drag_ended(None, cx)),
                 ),
         };
-        div()
+        let body = div()
             .relative()
             .h(px(sizes.body_height(unfolding.height)))
             .child(self.render_mark(unfolding.shown, cx))
             .child(self.render_months(year, sizes, window, cx))
             .child(self.render_weekdays(year, sizes, unfolding.shown, cx))
-            .child(cells)
+            .child(cells);
+        div()
+            .mx(px(-EDGE))
+            .px(px(EDGE))
+            .overflow_x_hidden()
+            .child(body)
     }
 }

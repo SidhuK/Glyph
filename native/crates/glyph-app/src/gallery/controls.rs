@@ -37,6 +37,7 @@ impl Controls {
             ("Outline", ButtonVariant::Outline),
             ("Secondary", ButtonVariant::Secondary),
             ("Ghost", ButtonVariant::Ghost),
+            ("Quiet", ButtonVariant::Quiet),
             ("Link", ButtonVariant::Link),
         ];
         let sizes = [

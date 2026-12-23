@@ -17,7 +17,7 @@ mod x11_window;
 
 pub use app_icon::show_app_icon;
 pub use backdrop::{Backdrop, show_backdrop};
-pub use file_picker::{FilePicker, JSON, MARKDOWN, PICTURES};
+pub use file_picker::{FilePicker, JSON, MARKDOWN, PICTURES, Pick};
 pub use global_shortcuts::{OnPress, ShortcutRefusal, SystemShortcuts, system_shortcuts};
 #[cfg(feature = "desktop")]
 pub use launch::launch;

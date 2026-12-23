@@ -8,6 +8,8 @@ use super::{
     command::{Mode, Prompt},
     engine::Engine,
     key::Key,
+    maps::Maps,
+    options::Options,
     outcome::{Effect, Outcome},
     registers::{Clipboard, Registers},
     search::Search,
@@ -39,6 +41,8 @@ pub(super) struct Running {
 struct Kept {
     registers: Registers,
     search: Option<Search>,
+    maps: Maps,
+    options: Options,
 }
 
 impl Global for Kept {}
@@ -48,6 +52,8 @@ fn trade_kept(engine: &mut Engine, cx: &mut EditorCx<'_>) {
         let kept = app.default_global::<Kept>();
         std::mem::swap(&mut engine.registers, &mut kept.registers);
         std::mem::swap(&mut engine.search, &mut kept.search);
+        std::mem::swap(&mut engine.maps, &mut kept.maps);
+        std::mem::swap(&mut engine.options, &mut kept.options);
     }
 }
 
@@ -90,6 +96,21 @@ impl VimState {
 
     pub fn forget_keys(&self) {
         self.0.borrow_mut().engine.forget_keys();
+    }
+
+    pub fn asks(&self) -> Option<String> {
+        self.0.borrow().engine.asks().map(str::to_owned)
+    }
+
+    pub fn completes(&self, key: Key, cx: &mut EditorCx<'_>) -> bool {
+        let mut held = self.0.borrow_mut();
+        if held.composing {
+            return false;
+        }
+        trade_kept(&mut held.engine, cx);
+        let completes = held.engine.completes(key);
+        trade_kept(&mut held.engine, cx);
+        completes
     }
 
     pub fn press(&self, key: Key, cx: &mut EditorCx<'_>) -> Vec<Effect> {
@@ -232,6 +253,9 @@ impl VimState {
 fn shown_selection(engine: &Engine, sheet: &Sheet) -> (Spot, Spot) {
     let (anchor, cursor) = (sheet.inside(engine.anchor), sheet.cursor);
     let past = |spot: Spot| Spot::new(spot.line, sheet.next_column(spot));
+    if let Some(found) = engine.selected_hit(sheet) {
+        return found;
+    }
     match engine.mode {
         Mode::Visual if cursor >= anchor => (anchor, past(cursor)),
         Mode::Visual => (past(anchor), cursor),

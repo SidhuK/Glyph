@@ -23,6 +23,11 @@ use crate::{
 };
 
 const TOGGLE_LEFT: Pixels = px(78.);
+const ZEN_RESERVE: Pixels = if cfg!(target_os = "macos") {
+    TOGGLE_LEFT
+} else {
+    px(0.)
+};
 const TOGGLE_SIZE: Pixels = px(28.);
 const TOGGLE_RESERVE: Pixels = px(10.);
 const ACTION_GAP: Pixels = px(6.);
@@ -34,13 +39,15 @@ const UPDATE_RIGHT: Pixels = px(6.);
 const UPDATE_SHIFT: f32 = -6.;
 
 pub(super) fn collapsed_reserve(window: &Window, cx: &App) -> Pixels {
-    let is_zen = ShellSettings::get(cx).zen;
-    let toggle = if is_zen || ShellLayout::is_too_narrow(window) {
+    if ShellSettings::get(cx).zen {
+        return ZEN_RESERVE;
+    }
+    let toggle = if ShellLayout::is_too_narrow(window) {
         TOGGLE_LEFT
     } else {
         TOGGLE_LEFT + TOGGLE_SIZE + TOGGLE_RESERVE
     };
-    if is_zen || Updater::ready_version(cx).is_none() {
+    if Updater::ready_version(cx).is_none() {
         return toggle;
     }
     let label = t!("updates.action");

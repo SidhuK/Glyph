@@ -6,6 +6,7 @@ use gpui::{App, Bounds, Pixels, Size, Task, Window, point, px, size};
 use crate::{
     app::update_interface_state,
     platform::{Screen, global_bounds, screens},
+    windows::is_hidden,
 };
 
 pub const FRAME_KEY: &str = "quick-note";
@@ -90,6 +91,9 @@ impl Frame {
     }
 
     pub fn changed(&mut self, window: &Window, cx: &App) -> bool {
+        if is_hidden(window.window_handle().window_id(), cx) {
+            return false;
+        }
         let bounds = global_bounds(window, cx);
         let before = self.shown.replace(bounds);
         let Some(before) = before else {

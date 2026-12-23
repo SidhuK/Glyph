@@ -217,7 +217,7 @@ impl Render for FormulaEditor {
                             .child(div().flex_1())
                             .child(
                                 Button::new("cancel-formula", t!("editor:math.cancel"))
-                                    .variant(ButtonVariant::Ghost)
+                                    .variant(ButtonVariant::Quiet)
                                     .size(ButtonSize::Small)
                                     .on_click(cx.listener(|_, _, _, cx| {
                                         cx.emit(FormulaEvent::Cancelled);

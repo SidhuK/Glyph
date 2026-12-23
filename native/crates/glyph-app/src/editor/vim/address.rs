@@ -1,4 +1,4 @@
-use super::{engine::Engine, search::Search, sheet::Sheet};
+use super::{engine::Engine, sheet::Sheet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Lines {
@@ -41,7 +41,7 @@ impl Engine {
                         None => (&text[1..], ""),
                     };
                     let forward = sign == '/';
-                    let search = Search::typed(pattern, forward)?;
+                    let search = self.searched(pattern, forward)?;
                     let hit = search.next(sheet, sheet.cursor, forward)?;
                     (Some(hit.from.line), rest)
                 }

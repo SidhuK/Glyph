@@ -13,7 +13,7 @@ use super::{
 use crate::{
     t,
     theme::{ActiveTheme as _, motion::Curve},
-    ui::{FocusRing as _, Named as _, animate, measured, show_span},
+    ui::{FocusRing as _, Named as _, animate, fitted, show_span},
 };
 
 const TOP_FADE: f32 = 22.;
@@ -137,8 +137,8 @@ impl HomePage {
     }
 }
 
-impl Render for HomePage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl HomePage {
+    fn render_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
         self.sync(window, cx);
         if cx.reduce_motion() {
             self.settle_down();
@@ -147,7 +147,7 @@ impl Render for HomePage {
             self.is_flying = false;
         }
         let tray = self.tray_height(window, cx);
-        let column = (self.size.width > px(0.)).then(|| self.render_column(window, cx));
+        let column = self.render_column(window, cx);
         let background = cx.theme().colors.bg_primary;
         let clear = faint(background);
         let fade_to = |angle| {
@@ -158,19 +158,8 @@ impl Render for HomePage {
             )
         };
         div()
-            .id("notes-home")
-            .debug_selector(|| "notes-home".into())
-            .track_focus(&self.focus)
-            .on_key_down(cx.listener(Self::pressed))
             .relative()
             .size_full()
-            .overflow_hidden()
-            .bg(background)
-            .child(measured(
-                self.size,
-                |page: &mut Self, size| page.size = size,
-                cx,
-            ))
             .child(
                 div()
                     .id("home-pane")
@@ -178,7 +167,7 @@ impl Render for HomePage {
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .children(column),
+                    .child(column),
             )
             .child(
                 div()
@@ -220,5 +209,26 @@ impl Render for HomePage {
                             .child(self.tray.clone()),
                     ),
             )
+            .into_any_element()
+    }
+}
+
+impl Render for HomePage {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id("notes-home")
+            .debug_selector(|| "notes-home".into())
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::pressed))
+            .size_full()
+            .overflow_hidden()
+            .bg(cx.theme().colors.bg_primary)
+            .child(fitted(
+                |page: &mut Self, size, window, cx| {
+                    page.size = size;
+                    page.render_content(window, cx)
+                },
+                cx,
+            ))
     }
 }

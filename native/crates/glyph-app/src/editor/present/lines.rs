@@ -167,6 +167,7 @@ impl LineRules<'_> {
             quiet
         };
         Label {
+            family: self.theme.fonts.heading.clone(),
             weight: FontWeight::MEDIUM,
             ends: true,
             ..self.label(format!("H{}", level + 1), color, left - RAIL_GAP)

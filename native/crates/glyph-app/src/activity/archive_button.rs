@@ -13,7 +13,7 @@ const AFTER_THE_MODE: i32 = 1;
 fn retry_button(context: &ShellContext, error: SharedString) -> AnyElement {
     let files = context.files.clone();
     let retry = Button::new("retry-archive", t!("noteCollections.retry"))
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Quiet)
         .size(ButtonSize::Small)
         .on_click(move |_, _, cx| files.update(cx, |files, cx| files.load_archived(cx)));
     div()
