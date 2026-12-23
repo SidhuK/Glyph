@@ -694,13 +694,14 @@ fn estimated(input: &ShapeInput<'_>, index: usize, width: Pixels) -> Slot {
 /// Whether the page a verbatim line describes can hold a picture, which is all
 /// [`retain_pictures`] wants of it: reading the page costs far more than this.
 fn may_picture(types: &DocTypes, line: &Line) -> bool {
-    types.is_raw_block(line) && line.runs().iter().any(|run| match &run.content {
-        RunContent::Text(text) => text.match_indices('<').any(|(at, _)| {
-            let name = text.as_bytes().get(at + 1..at + 4);
-            name.is_some_and(|name| name.eq_ignore_ascii_case(b"img"))
-        }),
-        RunContent::Atom(_) => false,
-    })
+    types.is_raw_block(line)
+        && line.runs().iter().any(|run| match &run.content {
+            RunContent::Text(text) => text.match_indices('<').any(|(at, _)| {
+                let name = text.as_bytes().get(at + 1..at + 4);
+                name.is_some_and(|name| name.eq_ignore_ascii_case(b"img"))
+            }),
+            RunContent::Atom(_) => false,
+        })
 }
 
 /// Keep the pictures the document shows, and drop the decoded copies of any

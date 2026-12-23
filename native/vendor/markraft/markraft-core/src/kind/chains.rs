@@ -26,9 +26,9 @@ use crate::commands::{
     delete_by_grapheme, delete_empty_table, delete_range_changes, delete_selection, exit_code,
     goto_cell_below, goto_next_cell, goto_prev_cell, insert_hard_break, join_backward,
     join_forward, join_textblock_backward, join_textblock_forward, lift, lift_empty_block,
-    lift_list_item, move_by, new_line_in_code, resolve_changes,
-    select_node_backward, select_node_forward, set_block_type, sink_list_item,
-    split_block_keep_marks, split_list_item, undo_input_rule, wrap_in, wrap_in_list,
+    lift_list_item, move_by, new_line_in_code, resolve_changes, select_node_backward,
+    select_node_forward, set_block_type, sink_list_item, split_block_keep_marks, split_list_item,
+    undo_input_rule, wrap_in, wrap_in_list,
 };
 use crate::projection::{Projection, projection_of};
 use crate::protocol::event;

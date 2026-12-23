@@ -1729,8 +1729,11 @@ impl EditorView {
     pub fn content_height(&self) -> Option<Pixels> {
         self.frame.placed()?;
         Some(
-            (if self.single_line { px(0.) } else { self.style().trailing })
-                + self.style().padding * 2.
+            (if self.single_line {
+                px(0.)
+            } else {
+                self.style().trailing
+            }) + self.style().padding * 2.
                 + self.style().top_overlay
                 + self.style().bottom_overlay
                 + self.style().lead_in

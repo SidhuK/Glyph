@@ -1308,7 +1308,8 @@ fn a_picture_takes_the_size_its_tag_asks_for() {
     let src = path.to_str().expect("a UTF-8 temp path");
     let images = crate::images::Images::default();
     let size = |declared| {
-        let (_, drawn) = drawn_image(&images, src, declared, px(100.), Pixels::MAX).expect("decodes");
+        let (_, drawn) =
+            drawn_image(&images, src, declared, px(100.), Pixels::MAX).expect("decodes");
         (drawn.width, drawn.height)
     };
     assert_eq!(size((Some(40.), None)), (px(40.), px(20.)));
@@ -1411,11 +1412,30 @@ fn a_local_file_is_decoded_and_fitted_to_the_column() {
     std::fs::write(&path, PNG).expect("a writable temp directory");
     let src = path.to_str().expect("a UTF-8 temp path");
     let images = crate::images::Images::default();
-    let (_, drawn) = drawn_image(&images, src, (None, None), px(100.), Pixels::MAX).expect("the PNG decodes");
+    let (_, drawn) =
+        drawn_image(&images, src, (None, None), px(100.), Pixels::MAX).expect("the PNG decodes");
     assert_eq!(drawn.width, px(2.), "a small image is not blown up");
     assert_eq!(drawn.height, px(1.));
-    assert!(drawn_image(&images, "https://host/a.png", (None, None), px(100.), Pixels::MAX).is_none());
-    assert!(drawn_image(&images, "/no/such/file.png", (None, None), px(100.), Pixels::MAX).is_none());
+    assert!(
+        drawn_image(
+            &images,
+            "https://host/a.png",
+            (None, None),
+            px(100.),
+            Pixels::MAX
+        )
+        .is_none()
+    );
+    assert!(
+        drawn_image(
+            &images,
+            "/no/such/file.png",
+            (None, None),
+            px(100.),
+            Pixels::MAX
+        )
+        .is_none()
+    );
     let _ = std::fs::remove_file(&path);
 }
 

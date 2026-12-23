@@ -163,8 +163,14 @@ fn roles() -> Theme {
                 "entity.name.type, entity.name.struct, entity.name.enum, entity.name.class, support.type, support.class, support.macro, storage.type.primitive, storage.type.numeric",
                 Tone::Type,
             ),
-            item("entity.other.attribute-name, meta.annotation, meta.mapping.key string, entity.name.tag.yaml", Tone::Meta),
-            item("entity.name.tag, variable.other.normal, variable.other.readwrite.shell", Tone::Variable),
+            item(
+                "entity.other.attribute-name, meta.annotation, meta.mapping.key string, entity.name.tag.yaml",
+                Tone::Meta,
+            ),
+            item(
+                "entity.name.tag, variable.other.normal, variable.other.readwrite.shell",
+                Tone::Variable,
+            ),
             item("string", Tone::String),
             item("comment", Tone::Comment),
         ],

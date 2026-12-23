@@ -309,7 +309,11 @@ impl Element for EditorSurface {
                 let column = column_width(width, view.style().max_line_width);
                 let (height, unmeasured) = view.lay_out(column, None, true, window);
                 view.unmeasured.set(unmeasured);
-                let base = if view.single_line { px(0.) } else { view.style().trailing };
+                let base = if view.single_line {
+                    px(0.)
+                } else {
+                    view.style().trailing
+                };
                 size(width, base + height)
             }),
             (),
