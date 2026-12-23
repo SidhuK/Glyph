@@ -27,6 +27,9 @@ pub fn look_of(theme: &Theme) -> Look {
         ("bg-hover", color(colors.bg_hover)),
         ("bg-active", color(colors.bg_active)),
         ("text-primary", color(colors.text_primary)),
+        ("text-secondary", color(colors.text_secondary)),
+        ("text-quaternary", color(colors.text_quaternary)),
+        ("scrollbar-thumb", color(colors.scrollbar_thumb)),
         ("border-default", color(colors.border_default)),
         ("interactive-accent", color(colors.interactive_accent)),
         (
@@ -35,6 +38,7 @@ pub fn look_of(theme: &Theme) -> Look {
         ),
         ("shadow-overlay", shadows.join(", ")),
         ("radius-md", format!("{}px", f32::from(theme.radius.md))),
+        ("rem", format!("{}px", f32::from(theme.scale.rem))),
         ("font-sans", format!("{font}, -apple-system, sans-serif")),
     ];
     Look {
