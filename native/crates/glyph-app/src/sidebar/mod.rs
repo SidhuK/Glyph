@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use glyph_core::folio::FolioScope;
 use gpui::{
     AnimationExt as _, AnyElement, AnyView, App, Context, Entity, IntoElement, Render,
-    SharedString, Subscription, Window, div, prelude::*, px,
+    ScrollHandle, SharedString, Subscription, Window, div, prelude::*, px,
 };
 
 pub use empty_state::SidebarEmptyState;
@@ -68,6 +68,7 @@ pub fn init(cx: &mut App) {
 
 const SLIDE_OFFSET: f32 = 12.;
 const LEAST_VIEW: f32 = 160.;
+const VIEW_CHILD: usize = 2;
 
 pub struct Sidebar {
     context: ShellContext,
@@ -76,7 +77,8 @@ pub struct Sidebar {
     slide: Slide,
     calendar: Option<Option<AnyView>>,
     counts: Entity<NoteCounts>,
-    _changes: [Subscription; 3],
+    scroll: ScrollHandle,
+    _changes: [Subscription; 4],
 }
 
 #[derive(Clone, Copy, Default)]
@@ -99,6 +101,12 @@ impl Sidebar {
             cx.observe(&counts, |_, _, cx| cx.notify()),
             cx.observe(&context.navigation, |_, _, cx| cx.notify()),
             cx.observe(&context.sidebar, |_, _, cx| cx.notify()),
+            cx.subscribe(&context.sidebar, |sidebar, _, event, cx| {
+                if matches!(event, SidebarEvent::Reveal(_)) {
+                    sidebar.scroll.scroll_to_item(VIEW_CHILD);
+                    cx.notify();
+                }
+            }),
         ];
         Self {
             context,
@@ -110,6 +118,7 @@ impl Sidebar {
             slide: Slide::default(),
             calendar: None,
             counts,
+            scroll: ScrollHandle::new(),
             _changes: changes,
         }
     }
@@ -224,6 +233,7 @@ impl Render for Sidebar {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .child(
                 div()
                     .flex()
