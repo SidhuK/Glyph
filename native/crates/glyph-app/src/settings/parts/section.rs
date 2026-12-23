@@ -8,7 +8,7 @@ use crate::theme::ActiveTheme as _;
 const MUTED_OPACITY: f32 = 0.56;
 
 enum Item {
-    Row(SettingsRow),
+    Row(Box<SettingsRow>),
     Element(AnyElement),
 }
 
@@ -55,12 +55,13 @@ impl Section {
     }
 
     pub fn row(mut self, row: SettingsRow) -> Self {
-        self.items.push(Item::Row(row));
+        self.items.push(Item::Row(Box::new(row)));
         self
     }
 
     pub fn rows(mut self, rows: impl IntoIterator<Item = SettingsRow>) -> Self {
-        self.items.extend(rows.into_iter().map(Item::Row));
+        self.items
+            .extend(rows.into_iter().map(Box::new).map(Item::Row));
         self
     }
 

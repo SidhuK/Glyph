@@ -135,12 +135,8 @@ impl SettingsDialog {
                     )
                     .children(follower),
             )
-            .child(fade(TOP_FADE, 0., surface).top_0().rounded_tr(radius))
-            .child(
-                fade(BOTTOM_FADE, 180., surface)
-                    .bottom_0()
-                    .rounded_br(radius),
-            )
+            .child(fade(TOP_FADE, 0., surface).top_0().right(radius))
+            .child(fade(BOTTOM_FADE, 180., surface).bottom_0().right(radius))
     }
 }
 

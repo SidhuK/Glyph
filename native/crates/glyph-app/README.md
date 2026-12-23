@@ -10,7 +10,7 @@ cargo test -p glyph-app
 
 ## How it fits together
 
-`main.rs` parses the arguments and calls `platform::launch`, which starts GPUI and calls `app::start`. `app::start` creates the one `Core`, loads the settings, and calls `app::init`, which runs in this order: fonts, gpui-component, language, `Theme`, commands, `ui`, the core and its events, settings, `shell`, saves, quit, and finally `areas::init`, which calls `init(cx)` of each area.
+`main.rs` parses the arguments and calls `platform::launch`, which starts GPUI and calls `app::start`. `app::start` creates the one `Core`, loads the settings, and calls `app::init`, which runs in this order: fonts, gpui-component, language, `Theme`, commands, `ui`, the core and its events, settings, `shell`, `licensing`, `updates`, saves, quit, and finally `areas::init`, which calls `init(cx)` of each area.
 
 | Folder | Holds |
 | --- | --- |
@@ -18,19 +18,23 @@ cargo test -p glyph-app
 | `ui/` | Buttons, fields, menus, dialogs, pickers and other shared parts |
 | `i18n/` | Translations, plurals, dates |
 | `commands/` | Command ids, shortcuts, menu bar, handlers |
-| `app/` | The core and its events, settings, saves before quit, window position, interface state, licence |
+| `app/` | The core and its events, settings, saves before quit, window position, interface state |
 | `shell/` | Main window, columns, header, navigation, area registry, welcome screen |
 | `sidebar/` | Navigation rows, New note row, view strip, licence card, file tree, Pinned, Tags and Recents |
 | `files/` | The folders on screen, and creating, renaming, moving, importing, archiving and deleting files |
 | `tags/` | Loaded tags, their icons, and renaming, merging and deleting them |
 | `palette/` | Command palette and search |
 | `community/` | Community invitation and its tiles |
+| `settings/` | The settings dialog and every pane in it. See [Settings dialog](#settings-dialog) |
+| `licensing/` | Licence state, activation and the lock screen |
+| `updates/` | Update checks, and installing a downloaded update |
+| `git/` | Git sync of an open space: automatic runs, manual runs, prompts and results |
 | `platform/` | Window options, and start-up behind the `desktop` feature |
 | `harness/` | Command line flags and the debug command socket |
 | `gallery/` | The window that shows every shared part |
 | `editor/` | The Markdown editor, its file view, note info panel and note preview. See [Editor](#editor) |
 | `databases/` | Collections: the pane, table and board. See [Collections](#collections) |
-| `tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `tasks/ calendar/ home/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -262,9 +266,30 @@ The editor has no spell checker outside macOS. There, `platform/spelling.rs` ask
 
 `app::settings(cx)` gives the loaded `AppSettings`. Write one with `glyph_core::api::setting_write` on the background executor. The `SettingsUpdated` event then reloads them, and `app/preferences.rs` maps them to `Theme`, the language, shortcuts and `ShellSettings`. Add a mapping there when a setting changes the look, and observe `ShellSettings` or `LoadedSettings` for the rest.
 
-`app::update_interface_state(cx, |state| …)` changes the state file for things that are not settings, such as panel widths and recent icons. The licence card follows `app::refresh_license(cx)`.
+`app::update_interface_state(cx, |state| …)` changes the state file for things that are not settings, such as panel widths and recent icons.
 
 `shell::open_space(path, window, cx)` opens a folder, or brings forward the window that already shows it. `shell::choose_space(SpaceEntry::Open, window, cx)` asks for the folder first.
+
+## Settings dialog
+
+`settings::init` registers the commands that open a tab. `settings/panes/` has one file or folder for each tab, `settings/parts/` the shared look, and `settings/search.rs` the search.
+
+A pane builds rows from its `Pane`:
+
+- `toggle(id, …)` and `choice(id, …)` read and write a setting of `glyph_core::settings::editable`, which the palette uses too. `app_toggle` is for a setting that is not in that list.
+- `row(id, …)` is a row with any control. The id is the one from the settings search, so search and jumping to the row work without more code.
+- `save` and `save_in_space` run a write off the UI thread and show its error in the dialog.
+
+`settings/tests.rs` opens every search entry and fails when its row is missing. List a row there only when it is hidden until another choice is made.
+
+## Licence, updates and Git
+
+- `License::status(cx)` is the loaded licence, and `License` is a global to observe. While it is locked, the shell shows only the lock screen, and commands other than links do nothing.
+- `Updater::check(cx)` looks for an update and downloads it. `ready_version(cx)` is set when one can be installed. Development builds and community builds never check. Only macOS can install.
+- `context.git` is the `GitSync` of the space. `sync_now` saves the open notes first. `status()` follows each phase.
+- `editor/history/` is the version history of a note. Restoring saves the open notes before it writes, so Undo brings those edits back.
+
+To see the trial and lock screen, build with `GLYPH_OFFICIAL_BUILD=1` and edit `license.json` in a test home.
 
 ## Tests
 

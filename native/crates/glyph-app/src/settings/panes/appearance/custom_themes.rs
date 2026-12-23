@@ -155,7 +155,7 @@ impl Render for CustomThemes {
         let button = |id: &'static str, key: &str, act: fn(&mut Self, &mut Context<Self>)| {
             let themes = cx.entity();
             SettingsButton::new(id, text(key), move |_, cx| {
-                themes.update(cx, |themes, cx| act(themes, cx));
+                themes.update(cx, act);
             })
         };
         let import = button("import-theme", "customThemes.import.action", Self::import);
