@@ -39,9 +39,18 @@ fn area(frame: &Frame<'_>, before: usize) -> Option<Bounds<Pixels>> {
         let line = frame.facts.line(placed.index);
         line.is_some_and(|line| !line.ancestors().is_empty() && line.ancestor_before(0) == before)
     });
-    lines
-        .map(|line| line.bounds)
-        .reduce(|area, line| area.union(&line))
+    let shapes = lines.filter_map(|line| {
+        let block = frame.facts.flow(line.index)?.levels.first()?;
+        let (column, shape) = (frame.column, line.bounds);
+        let top = shape.top() + block.top.unwrap_or_default();
+        let below = block.bottom.map(|below| line.text.bottom() + below);
+        let bottom = below.unwrap_or(shape.bottom());
+        Some(Bounds::from_corners(
+            point(column.left() + block.left, top),
+            point(column.right() - block.right, bottom),
+        ))
+    });
+    shapes.reduce(|area, shape| area.union(&shape))
 }
 
 fn unfold(frame: &Frame<'_>, before: usize, elapsed: Duration) -> Vec<Widget> {
@@ -50,8 +59,7 @@ fn unfold(frame: &Frame<'_>, before: usize, elapsed: Duration) -> Vec<Widget> {
     };
     let colors = &frame.facts.theme.colors;
     let shown = area.size.height * share(elapsed, UNFOLD, Curve::OutQuint);
-    let left = frame.column.left();
-    let width = frame.column.size.width;
+    let (left, width) = (area.left(), area.size.width);
     let tint = TINT_SHARE * (1. - share(elapsed, TINT, Curve::EaseOut));
     let tinted = gpui::div()
         .size_full()
