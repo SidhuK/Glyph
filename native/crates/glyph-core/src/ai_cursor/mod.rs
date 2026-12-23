@@ -1,4 +1,4 @@
-use crate::Core;
+use crate::{own_process, Core};
 use std::{
     path::{Path, PathBuf},
     time::Duration,
@@ -69,11 +69,11 @@ fn cursor_cli_failure(action: &str, status: impl std::fmt::Display, stderr: &str
 pub async fn list_models(profile: &AiProfile) -> Result<Vec<AiModel>, String> {
     let binary = find_cursor_binary()?;
     let mut command = Command::new(&binary);
-    command.arg("--list-models").kill_on_drop(true);
+    command.arg("--list-models");
     if let Some(path) = cli_runtime_path(&binary) {
         command.env("PATH", path);
     }
-    let output = tokio::time::timeout(LIST_MODELS_TIMEOUT, command.output())
+    let output = tokio::time::timeout(LIST_MODELS_TIMEOUT, own_process::output(&mut command))
         .await
         .map_err(|_| "Cursor CLI timed out while listing models".to_string())?
         .map_err(|e| format!("failed to list Cursor models: {e}"))?;
@@ -305,11 +305,10 @@ pub async fn run_with_cursor(
     if !model.is_empty() && model != DEFAULT_MODEL_ID {
         command.arg("--model").arg(model);
     }
-    command.arg(prompt).kill_on_drop(true);
+    command.arg(prompt);
 
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("failed to start Cursor CLI: {e}"))?;
+    let (mut child, _group) =
+        own_process::spawn(&mut command).map_err(|e| format!("failed to start Cursor CLI: {e}"))?;
     let stdout = child
         .stdout
         .take()

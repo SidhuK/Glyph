@@ -1,3 +1,4 @@
+use crate::own_process::{self, ProcessGroup};
 use crate::Core;
 use reqwest::Client;
 use serde_json::{json, Value};
@@ -31,6 +32,7 @@ const RUN_TIMEOUT: Duration = Duration::from_secs(600);
 
 struct OpenCodeServer {
     child: Child,
+    _group: ProcessGroup,
     client: Client,
     base_url: String,
 }
@@ -103,16 +105,16 @@ async fn start_server_on_port(root: &Path, binary: &Path) -> Result<OpenCodeServ
         .user_agent("Glyph/0.1 (opencode)")
         .build()
         .map_err(|e| e.to_string())?;
-    let mut child = Command::new(binary)
+    let mut command = Command::new(binary);
+    command
         .arg("serve")
         .arg("--hostname=127.0.0.1")
         .arg(format!("--port={port}"))
         .current_dir(root)
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|e| format!("failed to start opencode: {e}"))?;
+        .stderr(std::process::Stdio::piped());
+    let (mut child, group) =
+        own_process::spawn(&mut command).map_err(|e| format!("failed to start opencode: {e}"))?;
 
     let (tx, mut rx) = mpsc::channel::<String>(64);
     if let Some(stdout) = child.stdout.take() {
@@ -150,13 +152,13 @@ async fn start_server_on_port(root: &Path, binary: &Path) -> Result<OpenCodeServ
                     if lower.contains("opencode server listening on http://")
                         || lower.contains("listening on http://")
                     {
-                        return Ok(OpenCodeServer { child, client, base_url });
+                        return Ok(OpenCodeServer { child, _group: group, client, base_url });
                     }
                 }
             }
             _ = tokio::time::sleep(Duration::from_millis(200)) => {
                 if health_ready(&client, &base_url).await {
-                    return Ok(OpenCodeServer { child, client, base_url });
+                    return Ok(OpenCodeServer { child, _group: group, client, base_url });
                 }
             }
         }

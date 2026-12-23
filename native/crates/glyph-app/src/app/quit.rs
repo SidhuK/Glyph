@@ -1,3 +1,4 @@
+use glyph_core::own_process::stop_all;
 use gpui::{App, Global, Task};
 
 use super::{
@@ -30,6 +31,7 @@ pub(super) fn init(cx: &mut App) {
     });
     cx.on_app_quit(|cx| {
         keep_geometry(cx);
+        stop_all();
         async {}
     })
     .detach();

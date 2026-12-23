@@ -1,4 +1,4 @@
-use crate::Core;
+use crate::{own_process, Core};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -496,10 +496,8 @@ pub async fn run_with_claude_code(
     if !model.is_empty() && model != DEFAULT_MODEL_ID {
         command.arg("--model").arg(model);
     }
-    command.kill_on_drop(true);
 
-    let mut child = command
-        .spawn()
+    let (mut child, _group) = own_process::spawn(&mut command)
         .map_err(|e| format!("failed to start Claude Code: {e}"))?;
     let stdin = child
         .stdin
