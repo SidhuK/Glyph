@@ -1,9 +1,12 @@
 use std::collections::HashMap;
+use std::path::Path;
 
 use semver::Version;
 use serde::Deserialize;
 
 use super::AvailableUpdate;
+
+const VERSION_KEY: &str = "CFBundleShortVersionString";
 
 #[derive(Clone, Debug, Deserialize)]
 pub(super) struct PlatformDownload {
@@ -72,6 +75,36 @@ impl ReleaseManifest {
             signature: download.signature,
         }))
     }
+}
+
+fn bundle_version(app: &Path) -> Result<String, String> {
+    let path = app.join("Contents/Info.plist");
+    let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
+    let list = roxmltree::Document::parse_with_options(&text, options)
+        .map_err(|error| error.to_string())?;
+    let mut keys = list.descendants().filter(|node| node.has_tag_name("key"));
+    keys.find(|key| key.text() == Some(VERSION_KEY))
+        .and_then(|key| key.next_sibling_element()?.text())
+        .map(ToOwned::to_owned)
+        .ok_or_else(|| "the update does not say its version".to_string())
+}
+
+pub(super) fn check_version(offered: &AvailableUpdate, app: &Path) -> Result<(), String> {
+    let found = parse_version(&bundle_version(app)?)?;
+    if found != parse_version(&offered.version)? {
+        return Err(format!(
+            "the update holds version {found} and not {}",
+            offered.version
+        ));
+    }
+    if found <= parse_version(&offered.current_version)? {
+        return Err(format!("the update holds the older version {found}"));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

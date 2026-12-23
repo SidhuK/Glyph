@@ -1,24 +1,25 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use rustix::fs::{renameat_with, RenameFlags, CWD};
+
 use super::archive::extract_app;
+use super::manifest::check_version;
 use super::ReadyUpdate;
+
+const STAGING: &str = ".glyph-update-";
 
 struct Staging(PathBuf);
 
 impl Staging {
     fn in_dir(parent: &Path) -> io::Result<Self> {
-        let dir = parent.join(format!(".glyph-update-{}", uuid::Uuid::new_v4()));
+        let dir = parent.join(format!("{STAGING}{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&dir)?;
         Ok(Self(dir))
     }
 
     fn path(&self, name: &str) -> PathBuf {
         self.0.join(name)
-    }
-
-    fn keep(self) {
-        std::mem::forget(self);
     }
 }
 
@@ -38,33 +39,77 @@ fn app_bundle_of(executable: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| "Glyph is not running from an app bundle".to_string())
 }
 
-fn swap_app(archive: &[u8], app: &Path) -> io::Result<()> {
+fn previous_app(app: &Path) -> PathBuf {
+    let name = app.file_stem().unwrap_or_default().to_string_lossy();
+    app.with_file_name(format!("{name} (previous).app"))
+}
+
+fn remove_leftovers(parent: &Path) -> io::Result<()> {
+    for entry in std::fs::read_dir(parent)?.flatten() {
+        let is_staging = entry.file_name().to_string_lossy().starts_with(STAGING);
+        if is_staging && entry.file_type()?.is_dir() {
+            std::fs::remove_dir_all(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+fn exchange(new_app: &Path, app: &Path) -> io::Result<()> {
+    renameat_with(CWD, new_app, CWD, app, RenameFlags::EXCHANGE)?;
+    Ok(())
+}
+
+fn replace_in_two_steps(new_app: &Path, app: &Path) -> io::Result<()> {
+    let previous = previous_app(app);
+    if previous.exists() {
+        std::fs::remove_dir_all(&previous)?;
+    }
+    std::fs::rename(app, &previous)?;
+    let Err(error) = std::fs::rename(new_app, app) else {
+        return std::fs::remove_dir_all(previous);
+    };
+    std::fs::rename(&previous, app).map_err(|restore_error| {
+        io::Error::other(format!(
+            "{error}; the previous app is at {}: {restore_error}",
+            previous.display()
+        ))
+    })?;
+    Err(error)
+}
+
+fn swap_app(update: &ReadyUpdate, app: &Path) -> io::Result<()> {
     let parent = app
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the app has no folder"))?;
+    if let Err(error) = remove_leftovers(parent) {
+        tracing::warn!(%error, "could not remove the files of an earlier update");
+    }
     let staging = Staging::in_dir(parent)?;
     let new_app = staging.path("new.app");
-    let old_app = staging.path("old.app");
-    extract_app(archive, &new_app)?;
-    std::fs::rename(app, &old_app)?;
-    let Err(error) = std::fs::rename(&new_app, app) else {
-        return Ok(());
-    };
-    if let Err(restore_error) = std::fs::rename(&old_app, app) {
-        staging.keep();
-        return Err(io::Error::other(format!(
-            "{error}; the previous app is at {}: {restore_error}",
-            old_app.display()
-        )));
+    unpack(update, &new_app)?;
+    match exchange(&new_app, app) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            tracing::info!(%error, "the app cannot be exchanged in one step");
+            replace_in_two_steps(&new_app, app)
+        }
     }
-    Err(error)
+}
+
+fn unpack(update: &ReadyUpdate, new_app: &Path) -> io::Result<()> {
+    extract_app(&update.archive, new_app)?;
+    check_version(&update.update, new_app)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
 #[cfg(any(target_os = "macos", test))]
 const SWAP: &str = r#"
-previous="$1.previous"
-/bin/rm -rf "$previous" && /bin/mv -f "$1" "$previous" || exit 1
-if /bin/mv -f "$2" "$1"; then
+trap "" HUP INT TERM
+staged="$1.new"
+previous="${1%.app} (previous).app"
+/bin/rm -rf "$staged" "$previous" && /bin/mv -f "$2" "$staged" || exit 1
+/bin/mv -f "$1" "$previous" || exit 1
+if /bin/mv -f "$staged" "$1"; then
   /bin/rm -rf "$previous"
   exit 0
 fi
@@ -74,7 +119,7 @@ exit 1
 "#;
 
 #[cfg(target_os = "macos")]
-fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
+fn swap_app_as_administrator(update: &ReadyUpdate, app: &Path) -> Result<(), String> {
     const SCRIPT: [&str; 3] = [
         "on run {swap, currentApp, newApp}",
         "do shell script \"/bin/sh -c \" & quoted form of swap & \" swap \" & quoted form of currentApp & \" \" & quoted form of newApp with administrator privileges",
@@ -82,7 +127,7 @@ fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
     ];
     let staging = Staging::in_dir(&std::env::temp_dir()).map_err(|error| error.to_string())?;
     let new_app = staging.path("new.app");
-    extract_app(archive, &new_app).map_err(|error| error.to_string())?;
+    unpack(update, &new_app).map_err(|error| error.to_string())?;
     let output = std::process::Command::new("/usr/bin/osascript")
         .args(SCRIPT.iter().flat_map(|line| ["-e", line]))
         .arg(SWAP)
@@ -98,7 +143,7 @@ fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn swap_app_as_administrator(_archive: &[u8], app: &Path) -> Result<(), String> {
+fn swap_app_as_administrator(_: &ReadyUpdate, app: &Path) -> Result<(), String> {
     Err(format!("{} cannot be replaced", app.display()))
 }
 
@@ -110,11 +155,11 @@ fn refresh_modified_time(app: &Path) {
     }
 }
 
-pub(super) fn install_into(archive: &[u8], app: &Path) -> Result<(), String> {
-    match swap_app(archive, app) {
+pub(super) fn install_into(update: &ReadyUpdate, app: &Path) -> Result<(), String> {
+    match swap_app(update, app) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-            swap_app_as_administrator(archive, app)?;
+            swap_app_as_administrator(update, app)?;
         }
         Err(error) => return Err(error.to_string()),
     }
@@ -127,7 +172,7 @@ pub fn update_install(update: &ReadyUpdate) -> Result<PathBuf, String> {
         .and_then(|path| path.canonicalize())
         .map_err(|error| error.to_string())?;
     let app = app_bundle_of(&executable)?;
-    install_into(&update.archive, &app)?;
+    install_into(update, &app)?;
     Ok(app)
 }
 
@@ -163,5 +208,22 @@ mod tests {
         assert_eq!(swap(), (true, "2".into()));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn both_ways_of_replacing_leave_only_the_new_app() {
+        for replace in [exchange, replace_in_two_steps] {
+            let space = crate::index::TempSpace::new();
+            let (app, new_app) = (space.path().join("G.app"), space.path().join("new/new.app"));
+            for (folder, text) in [(&app, "1"), (&new_app, "2"), (&previous_app(&app), "0")] {
+                std::fs::create_dir_all(folder).unwrap();
+                std::fs::write(folder.join("version"), text).unwrap();
+            }
+            replace(&new_app, &app).unwrap();
+            let version = std::fs::read_to_string(app.join("version"));
+            assert_eq!(version.unwrap(), "2");
+            std::fs::remove_dir_all(&app).unwrap();
+            assert!(replace(&new_app.join("missing"), &app).is_err());
+        }
     }
 }
