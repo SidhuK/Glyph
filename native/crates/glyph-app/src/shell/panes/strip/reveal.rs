@@ -11,7 +11,16 @@ impl Strip {
         }
     }
 
-    pub(super) fn reveal_active(&mut self, width: Pixels) -> bool {
+    pub(super) fn measured(&mut self, overflows: bool, width: Pixels) -> bool {
+        let changed = self.overflows != overflows;
+        if changed {
+            self.overflows = overflows;
+            self.is_revealed = false;
+        }
+        self.reveal_active(width) || changed
+    }
+
+    fn reveal_active(&mut self, width: Pixels) -> bool {
         if self.is_revealed {
             return false;
         }
