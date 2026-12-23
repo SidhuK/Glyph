@@ -1,12 +1,4 @@
-use std::time::Duration;
-
-use glyph_core::{
-    CoreEvent,
-    api::{SpaceChange, forget_external_markdown_window},
-    note_text::count_words,
-    space_changes::{PathChange, SpaceRefresh},
-    windows::MAIN_WINDOW_LABEL,
-};
+use glyph_core::{CoreEvent, api::forget_external_markdown_window, windows::MAIN_WINDOW_LABEL};
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, IntoElement, Render,
     SharedString, Subscription, Task, Window, div, prelude::*,
@@ -15,19 +7,12 @@ use gpui::{
 use super::{NoteTarget, header::header, status::status_bar};
 use crate::{
     app::{SaveRegistration, core, core_events, saves_in},
-    editor::{
-        ActiveSettings, EditorOptions, ModeSwitch, NoteEditor, NoteEvent, SaveState, SessionEvent,
-        Surface,
-    },
-    shell::context_in,
+    editor::{ActiveSettings, EditorOptions, ModeSwitch, NoteEditor, SaveState, Surface},
     t,
     theme::ActiveTheme as _,
-    ui::{ConfirmDialog, report_error},
-    windows::{WindowRole, change_role, in_main_window, on_close_refused, search_in_main},
+    ui::ConfirmDialog,
+    windows::on_close_refused,
 };
-
-const SAVED_SHOWN_FOR: Duration = Duration::from_millis(1400);
-const COUNT_DELAY: Duration = Duration::from_millis(200);
 
 pub struct NoteWindow {
     pub(super) target: NoteTarget,
@@ -36,9 +21,10 @@ pub struct NoteWindow {
     pub(super) words: usize,
     pub(super) dismissed: Option<String>,
     pub(super) shows_saved: bool,
-    pulse: Option<Task<()>>,
-    counting: Option<Task<()>>,
-    moving: Option<Task<()>>,
+    pub(super) pulse: Option<Task<()>>,
+    pub(super) counting: Option<Task<()>>,
+    pub(super) moving: Option<Task<()>>,
+    pub(super) _view: Option<Subscription>,
     _saves: SaveRegistration,
     _changes: Vec<Subscription>,
 }
@@ -100,6 +86,7 @@ impl NoteWindow {
             pulse: None,
             counting: None,
             moving: None,
+            _view: None,
             _saves: saves,
             _changes: changes,
         }
@@ -112,135 +99,6 @@ impl NoteWindow {
     pub(super) fn is_inside(&self) -> bool {
         let space = self.target.inside.as_ref();
         space.is_some_and(|space| space.is_open())
-    }
-
-    fn follow_session(
-        &mut self,
-        _: Entity<crate::editor::NoteSession>,
-        event: &SessionEvent,
-        cx: &mut Context<Self>,
-    ) {
-        self.dismissed = None;
-        if !matches!(event, SessionEvent::Saved) {
-            return cx.notify();
-        }
-        self.shows_saved = true;
-        self.pulse = Some(cx.spawn(async move |note, cx| {
-            cx.background_executor().timer(SAVED_SHOWN_FOR).await;
-            note.update(cx, |note, cx| {
-                note.shows_saved = false;
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
-    }
-
-    fn count_later(&mut self, cx: &mut Context<Self>) {
-        cx.notify();
-        self.counting = Some(cx.spawn(async move |note, cx| {
-            cx.background_executor().timer(COUNT_DELAY).await;
-            let text = note.read_with(cx, |note, cx| {
-                note.editor.read(cx).session().read(cx).text()
-            });
-            let Ok(Ok(text)) = text else {
-                return;
-            };
-            let words = cx.background_spawn(async move { count_words(&text) }).await;
-            note.update(cx, |note, cx| {
-                note.words = words;
-                cx.notify();
-            })
-            .ok();
-        }));
-    }
-
-    fn follow_note(
-        &mut self,
-        _: &Entity<NoteEditor>,
-        event: &NoteEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            NoteEvent::OpenNote(path) => self.show_in_main(path.clone(), window, cx),
-            NoteEvent::Search(query) => search_in_main(query.clone(), cx),
-            _ => {}
-        }
-    }
-
-    pub(super) fn open_in_glyph(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(path) = self
-            .target
-            .inside
-            .as_ref()
-            .map(|space| space.path().to_owned())
-        else {
-            return;
-        };
-        let session = self.editor.read(cx).session().clone();
-        let saved = session.update(cx, |session, cx| session.flush(cx));
-        cx.spawn_in(window, async move |note, cx| {
-            let saved = saved.await;
-            note.update_in(cx, |note, window, cx| match saved {
-                Ok(()) => note.show_in_main(path.into(), window, cx),
-                Err(error) => report_error(t!("editor:note.saveFailed"), &error, window, cx),
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn show_in_main(&self, path: SharedString, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.is_inside() {
-            let error = t!("windows.spaceClosed");
-            return report_error(t!("windows.openFailed"), &error, window, cx);
-        }
-        in_main_window(cx, move |window, cx| {
-            if let Some(context) = context_in(window, cx) {
-                context.open_file(path, cx);
-            }
-        });
-    }
-
-    fn follow_change(&mut self, change: &SpaceChange, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(root) = self.target.inside.as_ref().map(|space| space.root()) else {
-            return;
-        };
-        let refresh =
-            SpaceRefresh::from_changes(&root.to_string_lossy(), std::slice::from_ref(change));
-        let moved = refresh.path_changes.iter().find_map(|change| match change {
-            PathChange::Rename {
-                from,
-                to,
-                recursive,
-            } => self.target.path_after(from, to, *recursive),
-            PathChange::Remove { .. } => None,
-        });
-        if let Some(path) = moved {
-            self.move_to(path, window, cx);
-        }
-    }
-
-    fn move_to(&mut self, path: String, window: &mut Window, cx: &mut Context<Self>) {
-        let core = core(cx).clone();
-        let target = cx
-            .background_spawn(async move { NoteTarget::in_space(&core, MAIN_WINDOW_LABEL, path) });
-        self.moving = Some(cx.spawn_in(window, async move |note, cx| {
-            let target = target.await;
-            note.update_in(cx, |note, window, cx| match target {
-                Ok(target) => {
-                    let session = note.editor.read(cx).session().clone();
-                    session.update(cx, |session, cx| session.move_to(target.host(), cx));
-                    window.set_window_title(&target.window_title());
-                    change_role(window, WindowRole::Note(target.label.clone()), cx);
-                    forget(std::mem::replace(&mut note.target, target).label, cx);
-                    cx.notify();
-                }
-                Err(error) => tracing::error!(%error, "a note window did not follow its file"),
-            })
-            .ok();
-        }));
     }
 }
 
@@ -262,7 +120,7 @@ fn offer_to_discard(note: &Entity<NoteWindow>, error: String, window: &mut Windo
     });
 }
 
-fn forget(label: SharedString, cx: &App) {
+pub(super) fn forget(label: SharedString, cx: &App) {
     if let Err(error) = forget_external_markdown_window(core(cx), &label) {
         tracing::error!(%error, "a closed note window is still registered");
     }

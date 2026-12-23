@@ -1,6 +1,6 @@
 use gpui::{
     App, AppContext as _, Bounds, Context, Entity, FocusHandle, IntoElement, KeyDownEvent, Pixels,
-    Render, Size, Subscription, TitlebarOptions, Window, div, point, prelude::*, px, size,
+    Point, Render, Size, Subscription, TitlebarOptions, Window, div, point, prelude::*, px, size,
 };
 
 use super::{
@@ -11,7 +11,7 @@ use super::{
 use crate::{
     commands::{Command, register_in_any_window},
     palette::{Palette, PaletteDismissed, quick_search},
-    platform::{Backdrop, Screen, float_window, global_bounds, place_window, window_options},
+    platform::{Backdrop, Screen, float_window, place_window, window_options},
     shell::{ShellContext, main_context},
     t,
     theme::ActiveTheme as _,
@@ -32,6 +32,7 @@ pub struct QuickSearch {
     palette: Option<Entity<Palette>>,
     focus: FocusHandle,
     fitted: Option<Pixels>,
+    corner: Option<Point<Pixels>>,
     was_active: bool,
     _dismissed: Option<Subscription>,
     _activation: Subscription,
@@ -129,6 +130,7 @@ impl QuickSearch {
             palette: None,
             focus: cx.focus_handle(),
             fitted: None,
+            corner: None,
             was_active: false,
             _dismissed: None,
             _activation: activation,
@@ -154,7 +156,9 @@ impl QuickSearch {
         }
         let height = self.fitted.unwrap_or(px(FIRST_HEIGHT));
         if let Some(screen) = Screen::of(window, cx) {
-            place(window, kept_on_screen(placed(height, &screen), &screen));
+            let bounds = placed(height, &screen);
+            self.corner = Some(bounds.origin);
+            place(window, kept_on_screen(bounds, &screen));
         }
         cx.notify();
     }
@@ -164,8 +168,8 @@ impl QuickSearch {
         if self.fitted.replace(height) == Some(height) {
             return;
         }
-        let shown = Bounds::new(global_bounds(window, cx).origin, size(px(WIDTH), height));
-        if let Some(screen) = Screen::of(window, cx) {
+        if let (Some(corner), Some(screen)) = (self.corner, Screen::of(window, cx)) {
+            let shown = Bounds::new(corner, size(px(WIDTH), height));
             place(window, kept_on_screen(shown, &screen));
         }
     }

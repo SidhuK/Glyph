@@ -2,9 +2,10 @@ use gpui::{Bounds, Pixels, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use x11rb::{
     connection::Connection as _,
+    properties::{WmSizeHints, WmSizeHintsSpecification},
     protocol::xproto::{
-        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, UNMAP_NOTIFY_EVENT,
-        UnmapNotifyEvent,
+        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, Gravity,
+        UNMAP_NOTIFY_EVENT, UnmapNotifyEvent,
     },
     rust_connection::RustConnection,
 };
@@ -61,6 +62,21 @@ impl Target {
         self.tell_root(message)
     }
 
+    fn keep_place(&self) -> Result<(), String> {
+        let place = self
+            .connection
+            .translate_coordinates(self.id, self.root, 0, 0);
+        let place = place.map_err(described)?.reply().map_err(described)?;
+        let hints = WmSizeHints::get_normal_hints(&self.connection, self.id);
+        let hints = hints.map_err(described)?.reply().map_err(described)?;
+        let mut hints = hints.unwrap_or_default();
+        let corner = (i32::from(place.dst_x), i32::from(place.dst_y));
+        hints.position = Some((WmSizeHintsSpecification::UserSpecified, corner.0, corner.1));
+        hints.win_gravity = Some(Gravity::STATIC);
+        let kept = hints.set_normal_hints(&self.connection, self.id);
+        kept.map(|_| ()).map_err(described)
+    }
+
     fn tell_root(&self, event: impl Into<[u8; 32]>) -> Result<(), String> {
         let mask = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
         let sent = self
@@ -90,6 +106,7 @@ pub fn hide(window: &Window) -> Result<(), String> {
 
 pub fn show(window: &Window) -> Result<(), String> {
     let target = Target::of(window)?;
+    target.keep_place()?;
     let mapped = target.connection.map_window(target.id);
     mapped.map_err(described)?;
     target.flush()

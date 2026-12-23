@@ -130,3 +130,22 @@ fn without_a_space_the_text_stays(cx: &mut TestAppContext) {
     let state = interface_state_load(&opened.app.core).unwrap();
     assert_eq!(state.quick_note_draft.unwrap().note.trim(), "keep me");
 }
+
+#[gpui::test]
+fn the_counts_follow_every_letter(cx: &mut TestAppContext) {
+    let mut opened = Opened::with(&[("a.md", "A")], cx);
+    let mut window = open(&mut opened);
+    let counts = |window: &mut VisualTestContext| {
+        window.update(|window, cx| {
+            let root = window.root::<gpui_base::Root>().unwrap().unwrap();
+            let note = super::opening::note_in(&root.into(), cx).unwrap();
+            let note = note.read(cx);
+            (note.words, note.characters)
+        })
+    };
+    for (letter, expected) in [("a", (1, 1)), ("b", (1, 2)), (" ", (1, 2)), ("c", (2, 4))] {
+        window.simulate_input(letter);
+        window.run_until_parked();
+        assert_eq!(counts(&mut window), expected);
+    }
+}
