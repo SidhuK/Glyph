@@ -1,7 +1,11 @@
 use futures::FutureExt as _;
 use gpui::{AppContext as _, Context, Task};
 
-use super::{AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent, closing, settle};
+use super::{
+    AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent,
+    closing::{self, LastEdits},
+    settle,
+};
 use crate::editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome};
 
 const CHANGED_ON_DISK: &str = "the note changed on disk";
@@ -66,7 +70,14 @@ impl NoteSession {
         self.set_state(SaveState::Saving, cx);
         let host = self.host.clone();
         let expected = (!std::mem::take(&mut self.forced)).then_some(self.saved.version);
-        let work = cx.background_spawn(async move { write(&host, text, expected) });
+        self.writing = Some(text.clone());
+        let is_gone = self.is_gone;
+        let work = cx.background_spawn(async move {
+            if is_gone && let WriteOutcome::Saved(version) = host.write_again(&text)? {
+                return Ok(Written::Saved(StoredText { text, version }));
+            }
+            write(&host, text, expected)
+        });
         let saving = cx.spawn(async move |this, cx| {
             let result = match work.await {
                 Ok(Written::Saved(stored)) => Ok(Settled::Saved(stored)),
@@ -81,9 +92,11 @@ impl NoteSession {
 
     fn wrote(&mut self, result: HostResult<Settled>, cx: &mut Context<Self>) {
         self.saving = None;
+        self.writing = None;
         match result {
             Ok(Settled::Saved(stored)) => {
                 self.saved = stored;
+                self.is_gone = false;
                 cx.emit(SessionEvent::Saved);
                 if self.changed_since_save {
                     self.set_state(SaveState::Unsaved, cx);
@@ -150,12 +163,16 @@ impl NoteSession {
         self.set_state(SaveState::Saved, cx);
     }
 
-    pub(super) fn unsaved_text(&self) -> Option<String> {
+    fn last_edits(&self) -> Option<LastEdits> {
         if !self.changed_since_save && self.saving.is_none() {
             return None;
         }
         match self.text() {
-            Ok(text) => (text != self.saved.text).then_some(text),
+            Ok(text) => (text != self.saved.text).then(|| LastEdits {
+                text,
+                saved: self.saved.clone(),
+                writing: self.writing.clone(),
+            }),
             Err(error) => {
                 tracing::error!(note = %self.host.id(), %error, "the last edits are lost");
                 None
@@ -164,15 +181,16 @@ impl NoteSession {
     }
 
     pub(super) fn closed(&mut self) {
-        if let Some(text) = self.unsaved_text() {
-            closing::write_in_background(self.host.clone(), text, self.saved.clone());
+        if let Some(edits) = self.last_edits() {
+            closing::write_in_background(self.host.clone(), edits);
         }
     }
 
     pub(super) fn quitting(&mut self) {
-        if let Some(text) = self.unsaved_text() {
-            closing::write_last_edits(&self.host, text, &self.saved);
+        if let Some(edits) = self.last_edits() {
+            closing::write_last_edits(&self.host, &edits);
             self.changed_since_save = false;
+            self.saving = None;
         }
         closing::finish();
     }

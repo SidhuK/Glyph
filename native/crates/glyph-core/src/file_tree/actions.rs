@@ -26,6 +26,8 @@ pub const EMPTY_CANVAS: &str = r##"{
 }
 "##;
 
+const MOST_UNSAVED_COPIES: u32 = 1000;
+
 #[derive(Clone, Debug)]
 pub struct FileTreeMove {
     pub path: String,
@@ -62,6 +64,28 @@ fn create_file(core: &Core, window: &str, path: &str, text: &str) -> Result<(), 
     } else {
         Err(format!("File already exists: {path}"))
     }
+}
+
+pub fn unsaved_copy_create(
+    core: &Core,
+    window: &str,
+    path: &str,
+    text: &str,
+) -> Result<String, String> {
+    let name = basename(path);
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name, "md"));
+    for number in 1..MOST_UNSAVED_COPIES {
+        let name = match number {
+            1 => format!("{stem} (unsaved edits).{extension}"),
+            _ => format!("{stem} (unsaved edits {number}).{extension}"),
+        };
+        let copy = join_rel_path(&[parent_dir(path), &name]);
+        let text = text.to_string();
+        if space_open_or_create_text(core, window, copy.clone(), text, None)?.created {
+            return Ok(copy);
+        }
+    }
+    Err(format!("Too many unsaved copies of {path}"))
 }
 
 pub fn note_create_at(core: &Core, window: &str, path: &str, text: &str) -> Result<String, String> {

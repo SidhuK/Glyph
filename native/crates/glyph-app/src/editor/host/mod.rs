@@ -28,6 +28,14 @@ pub trait DocumentHost: Send + Sync + 'static {
 
     fn write(&self, text: &str, expected: Option<Version>) -> HostResult<WriteOutcome>;
 
+    fn is_gone(&self) -> bool {
+        false
+    }
+
+    fn write_again(&self, text: &str) -> HostResult<WriteOutcome> {
+        self.write(text, None)
+    }
+
     fn keep_copy(&self, text: &str) -> HostResult<String>;
 
     fn picture(&self, source: &str) -> HostResult<Vec<u8>> {

@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::{
+    sync::{Arc, Mutex, MutexGuard},
+    time::Duration,
+};
 
 use futures::{
     StreamExt as _,
@@ -52,6 +55,23 @@ impl MemoryHost {
 
     pub fn fail_with(&self, failure: Option<&str>) {
         self.disk().failure = failure.map(str::to_owned);
+    }
+
+    pub fn hold_for(&self, time: Duration) {
+        let host = self.clone();
+        let (held, is_held) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _disk = host.disk();
+            held.send(()).expect("the test is waiting");
+            std::thread::sleep(time);
+        });
+        is_held.recv().expect("the disk is held");
+    }
+
+    pub fn change_unseen(&self, text: &str) {
+        let mut disk = self.disk();
+        disk.text = text.into();
+        disk.version += 1;
     }
 
     pub fn change_outside(&self, text: &str) {

@@ -43,15 +43,17 @@ pub fn merge(base: &str, ours: &str, theirs: &str) -> Option<String> {
         hunks.push(other);
     }
     hunks.sort_by_key(|hunk| (hunk.base.start, hunk.base.end));
-    let mut merged = String::new();
+    let mut merged: Vec<&str> = Vec::new();
     let mut taken = 0;
     for hunk in &hunks {
-        merged.extend(base[taken..hunk.base.start].iter().copied());
-        merged.extend(hunk.lines.iter().copied());
+        merged.extend(&base[taken..hunk.base.start]);
+        merged.extend(hunk.lines);
         taken = hunk.base.end;
     }
-    merged.extend(base[taken..].iter().copied());
-    Some(merged)
+    merged.extend(&base[taken..]);
+    let before_last = &merged[..merged.len().saturating_sub(1)];
+    let is_whole = before_last.iter().all(|line| line.ends_with('\n'));
+    is_whole.then(|| merged.concat())
 }
 
 #[cfg(test)]
@@ -77,5 +79,11 @@ mod tests {
         assert_eq!(merge(BASE, &ours, &BASE.replace("two\n", "")), None);
         let ends = [format!("{BASE} a"), format!("{BASE} b")];
         assert_eq!(merge(BASE, &ends[0], &ends[1]), None);
+    }
+
+    #[test]
+    fn a_missing_last_line_break_never_joins_two_lines() {
+        assert_eq!(merge("a\nb\n", "a\nb\nc\n", "a\nb"), None);
+        assert_eq!(merge("a\nb", "a\nb\nc", "1\nb"), Some("1\nb\nc".into()));
     }
 }

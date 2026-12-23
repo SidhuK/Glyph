@@ -1,6 +1,7 @@
 use std::{
     fs,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
@@ -48,6 +49,16 @@ fn edited() -> String {
     FIRST.replace("task", "task more")
 }
 
+fn names(folder: &Path) -> Vec<String> {
+    let files = fs::read_dir(folder).expect("a folder").flatten();
+    let mut names: Vec<_> = files
+        .map(|file| file.file_name().to_string_lossy().into_owned())
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    names.sort();
+    names
+}
+
 fn on_disk(folder: &Path) -> String {
     fs::read_to_string(folder.join("a.md")).expect("the note is a file")
 }
@@ -92,4 +103,36 @@ fn opening_another_note_in_the_tab_writes_unsaved_edits(cx: &mut TestAppContext)
     assert!(kept.upgrade().is_none());
     crate::editor::session::closing::finish();
     assert_eq!(on_disk(&typing.folder), edited());
+}
+
+#[gpui::test]
+fn deleting_a_note_first_writes_unsaved_edits(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let typing = type_into_a_note(&app, &shell, cx);
+    let context = typing.context.clone();
+    drop(typing.note);
+    cx.update(|window, cx| context.delete_now("a.md".into(), false, window, cx));
+    cx.run_until_parked();
+    crate::editor::session::closing::finish();
+    assert_eq!(names(&typing.folder), ["b.md"]);
+}
+
+#[gpui::test]
+fn a_note_deleted_outside_is_written_again_with_its_edits(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let typing = type_into_a_note(&app, &shell, cx);
+    fs::remove_file(typing.folder.join("a.md")).expect("the space is writable");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !typing.folder.join("a.md").exists() {
+        assert!(Instant::now() < deadline, "the edits were not written");
+        std::thread::sleep(Duration::from_millis(20));
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    }
+    assert_eq!(on_disk(&typing.folder), edited());
+    let is_dirty = typing.note.read_with(cx, |note, cx| {
+        let session = note.session().read(cx);
+        session.is_dirty()
+    });
+    assert!(!is_dirty);
 }

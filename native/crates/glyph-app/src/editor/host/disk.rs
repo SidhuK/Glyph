@@ -1,11 +1,10 @@
 use std::{
     fs,
-    io::ErrorKind,
+    io::{self, ErrorKind},
     path::{Path, PathBuf},
-    time::UNIX_EPOCH,
 };
 
-use glyph_core::io_atomic::write_atomic;
+use glyph_core::{io_atomic::replace_atomic, utils::mtime_ms};
 use gpui::SharedString;
 
 use super::{DocumentHost, HostResult, StoredText, Version, WriteOutcome};
@@ -20,33 +19,34 @@ impl DiskHost {
     }
 }
 
-fn version(path: &Path) -> std::io::Result<Version> {
-    let modified = fs::metadata(path)?.modified()?;
-    let since = modified.duration_since(UNIX_EPOCH).unwrap_or_default();
-    Ok(Version(since.as_millis() as u64))
+fn version(path: &Path) -> io::Result<Option<Version>> {
+    match fs::metadata(path) {
+        Ok(file) => Ok(Some(Version(mtime_ms(&file)))),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
-fn described(path: &Path, error: std::io::Error) -> String {
+fn described(path: &Path, error: io::Error) -> String {
     format!("{}: {error}", path.display())
 }
 
-fn replace(path: &Path, text: &str) -> std::io::Result<()> {
-    let target = match path.canonicalize() {
-        Ok(target) => target,
-        Err(error) if error.kind() == ErrorKind::NotFound => path.to_path_buf(),
-        Err(error) => return Err(error),
-    };
-    let permissions = match fs::metadata(&target) {
-        Ok(found) if is_read_only(&found) => return Err(ErrorKind::PermissionDenied.into()),
-        Ok(found) => Some(found.permissions()),
-        Err(error) if error.kind() == ErrorKind::NotFound => None,
-        Err(error) => return Err(error),
-    };
-    write_atomic(&target, text.as_bytes())?;
-    match permissions {
-        Some(permissions) => fs::set_permissions(&target, permissions),
-        None => Ok(()),
+fn replace(path: &Path, text: &str, expected: Option<Version>) -> io::Result<WriteOutcome> {
+    if fs::metadata(path).is_ok_and(|file| is_read_only(&file)) {
+        return Err(ErrorKind::PermissionDenied.into());
     }
+    let is_expected = || match (version(path), expected) {
+        (Ok(Some(found)), Some(expected)) => found == expected,
+        (Ok(_), _) => true,
+        (Err(_), _) => false,
+    };
+    if !is_expected() {
+        return version(path).map(|_| WriteOutcome::Conflict);
+    }
+    let written = replace_atomic(path, text.as_bytes(), is_expected)?;
+    Ok(written.map_or(WriteOutcome::Conflict, |file| {
+        WriteOutcome::Saved(Version(mtime_ms(&file)))
+    }))
 }
 
 pub fn is_read_only(file: &fs::Metadata) -> bool {
@@ -72,27 +72,20 @@ impl DocumentHost for DiskHost {
 
     fn read(&self) -> HostResult<StoredText> {
         let failed = |error| described(&self.path, error);
-        let version = version(&self.path).map_err(failed)?;
+        let version = version(&self.path)
+            .and_then(|version| version.ok_or(ErrorKind::NotFound.into()))
+            .map_err(failed)?;
         let text = fs::read_to_string(&self.path).map_err(failed)?;
         Ok(StoredText { text, version })
     }
 
     fn write(&self, text: &str, expected: Option<Version>) -> HostResult<WriteOutcome> {
-        let failed = |error| described(&self.path, error);
-        match version(&self.path) {
-            Ok(found) if expected.is_some_and(|expected| expected != found) => {
-                return Ok(WriteOutcome::Conflict);
-            }
-            Err(error) if error.kind() != ErrorKind::NotFound => return Err(failed(error)),
-            _ => {}
-        }
-        replace(&self.path, text).map_err(failed)?;
-        version(&self.path).map(WriteOutcome::Saved).map_err(failed)
+        replace(&self.path, text, expected).map_err(|error| described(&self.path, error))
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {
         let path = copy_path(&self.path);
-        replace(&path, text).map_err(|error| described(&path, error))?;
+        replace(&path, text, None).map_err(|error| described(&path, error))?;
         Ok(path.to_string_lossy().into_owned())
     }
 }
@@ -124,5 +117,31 @@ mod tests {
         assert!(host.write("lost", None).is_err());
         assert_eq!(fs::read_to_string(&note).unwrap(), "new");
         assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn a_file_that_changes_during_a_save_is_a_conflict() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note.md");
+        fs::write(&note, "old").unwrap();
+        let host = DiskHost::new(note.clone());
+        let version = host.read().unwrap().version;
+        let newer = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
+        let text = "mine ".repeat(1_200_000);
+        let outcome = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let is_writing = || fs::read_dir(folder.path()).unwrap().count() > 1;
+                while !is_writing() {
+                    std::hint::spin_loop();
+                }
+                fs::write(&note, "theirs").unwrap();
+                let file = fs::File::options().write(true).open(&note).unwrap();
+                file.set_modified(newer).unwrap();
+            });
+            host.write(&text, Some(version))
+        });
+        assert!(matches!(outcome, Ok(WriteOutcome::Conflict)));
+        assert_eq!(fs::read_to_string(&note).unwrap(), "theirs");
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
     }
 }

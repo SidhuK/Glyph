@@ -62,6 +62,7 @@ pub fn init(cx: &mut App) {
     preview::init(cx);
     mode_switch::init(cx);
     info::init(cx);
+    session::closing::init(cx);
     file::follow_settings(cx);
     cx.observe_global::<ShellSettings>(file::follow_settings)
         .detach();
