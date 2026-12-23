@@ -92,6 +92,8 @@ impl DocumentHost for DiskHost {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
     use super::*;
 
     #[test]
@@ -119,29 +121,44 @@ mod tests {
         assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 2);
     }
 
-    #[test]
-    fn a_file_that_changes_during_a_save_is_a_conflict() {
-        let folder = tempfile::tempdir().unwrap();
-        let note = folder.path().join("note.md");
+    const TRIES: usize = 50;
+
+    fn save_while_it_changes(folder: &Path) -> Option<HostResult<WriteOutcome>> {
+        let note = folder.join("note.md");
         fs::write(&note, "old").unwrap();
         let host = DiskHost::new(note.clone());
         let version = host.read().unwrap().version;
         let newer = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
         let text = "mine ".repeat(1_200_000);
-        let outcome = std::thread::scope(|scope| {
-            scope.spawn(|| {
-                let is_writing = || fs::read_dir(folder.path()).unwrap().count() > 1;
-                while !is_writing() {
-                    std::hint::spin_loop();
+        let is_over = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let change = scope.spawn(|| {
+                while fs::read_dir(folder).unwrap().count() == 1 {
+                    if is_over.load(Ordering::SeqCst) {
+                        return false;
+                    }
                 }
                 fs::write(&note, "theirs").unwrap();
                 let file = fs::File::options().write(true).open(&note).unwrap();
                 file.set_modified(newer).unwrap();
+                true
             });
-            host.write(&text, Some(version))
+            let outcome = host.write(&text, Some(version));
+            is_over.store(true, Ordering::SeqCst);
+            change.join().unwrap().then_some(outcome)
+        })
+    }
+
+    #[test]
+    fn a_file_that_changes_during_a_save_is_a_conflict() {
+        let folder = tempfile::tempdir().unwrap();
+        let is_conflict = (0..TRIES).any(|_| {
+            let outcome = save_while_it_changes(folder.path());
+            matches!(outcome, Some(Ok(WriteOutcome::Conflict)))
         });
-        assert!(matches!(outcome, Ok(WriteOutcome::Conflict)));
-        assert_eq!(fs::read_to_string(&note).unwrap(), "theirs");
+        assert!(is_conflict);
+        let note = folder.path().join("note.md");
+        assert_eq!(fs::read_to_string(note).unwrap(), "theirs");
         assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
     }
 }

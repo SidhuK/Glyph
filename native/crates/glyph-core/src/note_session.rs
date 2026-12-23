@@ -196,7 +196,7 @@ impl NoteSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{wait_for_temporary_file, TestCore};
+    use crate::{io_atomic::interruption::before_next_replace, test_support::TestCore};
 
     fn opened(core: &TestCore, path: &str) -> NoteSession {
         NoteSession::open(space_read_text(core, "main", path.to_string()).unwrap())
@@ -300,8 +300,6 @@ mod tests {
         assert_eq!(&**session.text(), "three");
     }
 
-    const LARGE: usize = 6_000_000;
-
     #[test]
     fn a_change_made_while_a_save_runs_is_not_overwritten() {
         let core = TestCore::new();
@@ -310,14 +308,10 @@ mod tests {
         std::fs::write(&note, "one").unwrap();
         let mut session = opened(&core, "a.md");
         std::thread::sleep(Duration::from_millis(5));
-        session.edit("m".repeat(LARGE));
-        std::thread::scope(|scope| {
-            scope.spawn(|| {
-                wait_for_temporary_file(&root);
-                std::fs::write(&note, "theirs").unwrap();
-            });
-            assert_eq!(save(&core, &mut session), AfterSave::Conflict);
-        });
+        session.edit("mine");
+        let changed = note.clone();
+        before_next_replace(move || std::fs::write(changed, "theirs").unwrap());
+        assert_eq!(save(&core, &mut session), AfterSave::Conflict);
         assert_eq!(std::fs::read_to_string(&note).unwrap(), "theirs");
     }
 
@@ -379,19 +373,22 @@ mod tests {
         let root = core.open_space("main");
         std::fs::write(root.join("a.md"), "one").unwrap();
         let mut session = opened(&core, "a.md");
-        session.edit("m".repeat(LARGE));
+        session.edit("two");
         let request = session.begin_save().unwrap();
+        let (writes, is_writing) = std::sync::mpsc::channel();
+        before_next_replace(move || {
+            writes.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(100));
+        });
+        let shared = &core;
         std::thread::scope(|scope| {
-            scope.spawn(|| {
-                wait_for_temporary_file(&root);
-                crate::api::file_tree_rename(&core, "main", "a.md", "b.md").unwrap();
+            scope.spawn(move || {
+                is_writing.recv().unwrap();
+                crate::api::file_tree_rename(shared, "main", "a.md", "b.md").unwrap();
             });
             note_save(&core, "main", &request).unwrap();
         });
         assert!(!root.join("a.md").exists());
-        assert_eq!(
-            std::fs::metadata(root.join("b.md")).unwrap().len(),
-            LARGE as u64
-        );
+        assert_eq!(std::fs::read_to_string(root.join("b.md")).unwrap(), "two");
     }
 }

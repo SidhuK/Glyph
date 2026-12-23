@@ -68,7 +68,8 @@ mod tests {
     use crate::{
         api::{databases_create, databases_update_cell, space_write_text, NewDatabaseView},
         databases::types::DatabaseCellValue,
-        test_support::{wait_for_temporary_file, TestCore},
+        io_atomic::interruption::before_next_replace,
+        test_support::TestCore,
     };
 
     const WINDOW: &str = "main";
@@ -113,28 +114,24 @@ mod tests {
     fn a_cell_does_not_overwrite_a_note_changed_meanwhile() {
         let core = TestCore::new();
         let root = core.open_space(WINDOW);
-        let text = "text\n".repeat(400_000);
+        let text = "text\n".to_string();
         space_write_text(&core, WINDOW, "a.md".into(), text, None).unwrap();
         let column = serde_json::from_value(serde_json::json!({
             "id": "tags", "type": "tags", "label": "Tags", "visible": true,
         }));
         let value = DatabaseCellValue::list("tags", vec!["new".to_string()]);
         std::thread::sleep(std::time::Duration::from_millis(5));
-        std::thread::scope(|scope| {
-            scope.spawn(|| {
-                wait_for_temporary_file(&root);
-                std::fs::write(root.join("a.md"), "theirs").unwrap();
-            });
-            let updated = databases_update_cell(
-                &core,
-                WINDOW,
-                "a.md".to_string(),
-                column.unwrap(),
-                value,
-                None,
-            );
-            assert!(updated.unwrap_err().starts_with("conflict:"));
-        });
+        let changed = root.join("a.md");
+        before_next_replace(move || std::fs::write(changed, "theirs").unwrap());
+        let updated = databases_update_cell(
+            &core,
+            WINDOW,
+            "a.md".to_string(),
+            column.unwrap(),
+            value,
+            None,
+        );
+        assert!(updated.unwrap_err().starts_with("conflict:"));
         assert_eq!(
             std::fs::read_to_string(root.join("a.md")).unwrap(),
             "theirs"

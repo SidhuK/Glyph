@@ -115,6 +115,8 @@ pub fn replace_atomic(
 
     write_tmp(&tmp, bytes)?;
     copy_permissions(dest, &tmp);
+    #[cfg(test)]
+    interruption::happen();
 
     if !may_replace() {
         discard_tmp(&tmp);
@@ -204,6 +206,27 @@ fn copy_to_tmp(source: &mut File, tmp: &Path) -> io::Result<()> {
     let mut target = File::create(tmp)?;
     io::copy(source, &mut target)?;
     sync_all_best_effort(&target)
+}
+
+#[cfg(test)]
+pub mod interruption {
+    use std::cell::RefCell;
+
+    type Interruption = Box<dyn FnOnce()>;
+
+    thread_local! {
+        static NEXT: RefCell<Option<Interruption>> = const { RefCell::new(None) };
+    }
+
+    pub fn before_next_replace(act: impl FnOnce() + 'static) {
+        NEXT.set(Some(Box::new(act)));
+    }
+
+    pub(super) fn happen() {
+        if let Some(act) = NEXT.take() {
+            act();
+        }
+    }
 }
 
 #[cfg(test)]
