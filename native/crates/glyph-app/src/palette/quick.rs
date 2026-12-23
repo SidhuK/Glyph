@@ -25,14 +25,16 @@ pub fn quick_search(
 ) -> Entity<Palette> {
     cx.new(|cx| {
         let entries = Vec::new();
-        Palette::new(
+        let palette = Palette::new(
             Some(context),
             PaletteLaunch::QuickSearch,
             "",
             entries,
             window,
             cx,
-        )
+        );
+        palette.focus_input(window, cx);
+        palette
     })
 }
 

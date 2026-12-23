@@ -181,6 +181,21 @@ fn escape_clears_the_text_then_the_scope_then_closes(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn closing_the_palette_gives_the_focus_back(cx: &mut TestAppContext) {
+    let mut app = start(cx);
+    let focused = |app: &mut Opened| app.cx.update(|window, cx| window.focused(cx));
+    app.keys("tab tab");
+    let before = focused(&mut app);
+    assert!(before.is_some());
+    app.run(Command::OpenCommandPalette);
+    app.keys("escape");
+    assert!(app.palette().is_none());
+    app.cx.executor().advance_clock(Duration::from_millis(500));
+    app.cx.run_until_parked();
+    assert_eq!(focused(&mut app), before);
+}
+
+#[gpui::test]
 fn settings_flip_in_place_and_choices_open_a_list(cx: &mut TestAppContext) {
     let mut app = start(cx);
     let load = |app: &Opened| settings_load_for_window(&app.app.core, &app.context.window);
