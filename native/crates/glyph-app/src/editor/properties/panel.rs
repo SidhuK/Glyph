@@ -5,10 +5,11 @@ use glyph_core::{
         NoteProperty, TagCount, databases_status_color_set, databases_status_colors_get, tags_list,
     },
     dates::DateDisplayFormat,
+    events::CoreEvent,
 };
 use gpui::{
-    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Task, Window, div,
-    prelude::*, px,
+    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Subscription, Task, Window,
+    div, prelude::*, px,
 };
 
 use super::{
@@ -17,6 +18,7 @@ use super::{
     yaml::{newline_of, read_properties, remove_property, rename_property, write_block},
 };
 use crate::{
+    app::core_events,
     assets::IconName,
     editor::NoteSpace,
     t,
@@ -56,6 +58,7 @@ pub struct PropertiesPanel {
     pub(super) row_height: Pixels,
     next_id: usize,
     loading: Option<Task<()>>,
+    recolored: Option<Subscription>,
 }
 
 impl EventEmitter<PropertiesEvent> for PropertiesPanel {}
@@ -75,6 +78,7 @@ impl PropertiesPanel {
             row_height: px(32.),
             next_id: 0,
             loading: None,
+            recolored: None,
         };
         panel.set_space(space, cx);
         panel.set_block(block, cx);
@@ -91,6 +95,17 @@ impl PropertiesPanel {
         let Some(space) = &self.space else {
             return;
         };
+        let root = space.root().to_string_lossy().into_owned();
+        self.recolored = Some(
+            cx.subscribe(&core_events(cx), move |panel, _, envelope, cx| {
+                if let CoreEvent::StatusColorsChanged { space, colors } = &envelope.event
+                    && *space == root
+                {
+                    panel.status_colors = colors.clone();
+                    cx.notify();
+                }
+            }),
+        );
         let work = space.run(cx, |space| {
             let (core, window) = (space.core(), space.window());
             (
@@ -296,14 +311,12 @@ impl PropertiesPanel {
         });
         cx.spawn_in(window, async move |this, cx| {
             let colors = work.await;
-            this.update_in(cx, |panel, window, cx| match colors {
-                Ok(colors) => {
-                    panel.status_colors = colors;
-                    cx.notify();
-                }
-                Err(error) => report_error(t!("editor:properties.failed"), &error, window, cx),
-            })
-            .ok();
+            if let Err(error) = colors {
+                this.update_in(cx, |_, window, cx| {
+                    report_error(t!("editor:properties.failed"), &error, window, cx);
+                })
+                .ok();
+            }
         })
         .detach();
     }
