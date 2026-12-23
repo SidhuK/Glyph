@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use gpui::Animation;
+use gpui_base::Spring;
 
 pub const FAST: Duration = Duration::from_millis(100);
 pub const BASE: Duration = Duration::from_millis(150);
@@ -9,11 +10,31 @@ pub const PANE_SLIDE: Duration = Duration::from_millis(220);
 pub const SPRING_SMOOTH: Duration = Duration::from_millis(250);
 pub const SPRING_SNAPPY: Duration = Duration::from_millis(300);
 pub const SPRING_BOUNCY: Duration = Duration::from_millis(450);
+pub const TAB_LIT: Duration = Duration::from_millis(200);
+pub const DIALOG: Duration = Duration::from_millis(200);
+pub const MENU_IN: Duration = Duration::from_millis(120);
+pub const MENU_OUT: Duration = Duration::from_millis(80);
+
+pub const GENTLE: Spring = Spring::new(Duration::from_millis(363)).with_damping(0.722);
+pub const BOUNCY: Spring = Spring::new(Duration::from_millis(314)).with_damping(0.425);
+pub const SNAPPY: Spring = Spring::new(Duration::from_millis(281)).with_damping(0.671);
+pub const POP: Spring = Spring::new(Duration::from_millis(314)).with_damping(0.725);
+pub const WELCOME: Spring = Spring::new(Duration::from_millis(390)).with_damping(0.744);
+pub const ACTIVITY: Spring = Spring::new(Duration::from_millis(341)).with_damping(0.732);
+pub const UPDATE: Spring = Spring::new(Duration::from_millis(307)).with_damping(0.781);
+pub const CHIP_IN: Spring = Spring::new(Duration::from_millis(260)).with_damping(0.85);
+pub const UNFOLD: Spring = Spring::new(Duration::from_millis(513)).with_damping(0.898);
+pub const GLIDE: Spring = Spring::new(Duration::from_millis(281)).with_damping(0.894);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Curve {
+    Linear,
     Standard,
     Ease,
+    EaseIn,
+    EaseOut,
+    Drawer,
+    Morph,
     OutQuint,
     InOutStrong,
     SpringSmooth,
@@ -24,8 +45,13 @@ pub enum Curve {
 impl Curve {
     pub fn sample(self, progress: f32) -> f32 {
         match self {
+            Self::Linear => progress.clamp(0., 1.),
             Self::Standard => cubic_bezier(0.4, 0., 0.2, 1.)(progress),
             Self::Ease => cubic_bezier(0.25, 0.1, 0.25, 1.)(progress),
+            Self::EaseIn => cubic_bezier(0.42, 0., 1., 1.)(progress),
+            Self::EaseOut => cubic_bezier(0., 0., 0.58, 1.)(progress),
+            Self::Drawer => cubic_bezier(0.32, 0.72, 0., 1.)(progress),
+            Self::Morph => cubic_bezier(0.19, 1., 0.22, 1.)(progress),
             Self::OutQuint => cubic_bezier(0.22, 1., 0.36, 1.)(progress),
             Self::InOutStrong => cubic_bezier(0.65, 0., 0.35, 1.)(progress),
             Self::SpringSmooth => sample_stops(SMOOTH_STOPS, progress),
@@ -88,8 +114,13 @@ mod tests {
     #[test]
     fn curves_start_at_zero_and_end_at_one() {
         for curve in [
+            Curve::Linear,
             Curve::Standard,
             Curve::Ease,
+            Curve::EaseIn,
+            Curve::EaseOut,
+            Curve::Drawer,
+            Curve::Morph,
             Curve::OutQuint,
             Curve::InOutStrong,
             Curve::SpringSmooth,

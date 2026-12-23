@@ -5,7 +5,10 @@ use gpui::{
 };
 use gpui_base::{Selectable, StyledExt as _};
 
-use super::{FocusRing as _, Hint, Hinted as _, Named as _, WindowDrag as _, button::ClickHandler};
+use super::{
+    FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _, WindowDrag as _,
+    button::ClickHandler, hovering,
+};
 use crate::theme::ActiveTheme as _;
 
 const DISABLED_OPACITY: f32 = 0.45;
@@ -117,11 +120,19 @@ impl Selectable for Pressable {
 }
 
 impl RenderOnce for Pressable {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hover = hovering(self.id.clone(), window, cx);
+        let ink_at_rest = self.style.text.color.unwrap_or(window.text_style().color);
         let (fill, ink) = (self.hover_fill, self.hover_ink);
         let radius = cx.theme().radius.md;
         let resting_ink = cx.theme().colors.text_quaternary;
         let selector = self.selector;
+        let is_resting = !self.is_selected && !self.is_disabled;
+        let rising = fill.filter(|_| is_resting).map(|fill| {
+            let corner = self.style.corner_radii.top_left;
+            let corner = corner.map_or(radius, |corner| corner.to_pixels(window.rem_size()));
+            HoverFill::new(fill, corner)
+        });
         div()
             .id(self.id)
             .role(Role::Button)
@@ -140,6 +151,7 @@ impl RenderOnce for Pressable {
             .when_some(selector, |button, selector| {
                 button.debug_selector(move || selector.to_string())
             })
+            .when_some(rising, |button, rising| button.hover_fill(rising))
             .children(self.children)
             .map(|button| {
                 if self.is_disabled {
@@ -148,15 +160,10 @@ impl RenderOnce for Pressable {
                 button
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .hover(move |style| {
-                        let style = match fill {
-                            Some(fill) => style.bg(fill),
-                            None => style,
-                        };
-                        match ink {
-                            Some(ink) => style.text_color(ink),
-                            None => style,
-                        }
+                    .when_some(ink.filter(|_| !self.is_selected), |button, ink| {
+                        button
+                            .text_color(hover.ink(ink_at_rest, ink))
+                            .child(hover.marker())
                     })
                     .when_some(self.on_click, |button, handler| {
                         button

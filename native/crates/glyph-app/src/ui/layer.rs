@@ -2,35 +2,28 @@ use gpui::{
     App, AppContext as _, Bounds, Context, DispatchPhase, Entity, IntoElement, MouseDownEvent,
     ParentElement as _, Pixels, Render, ScrollEvent, Styled as _, Window, canvas, div,
 };
-use gpui_base::{Root, RootPlugin, TooltipDefaults, TooltipOverlay};
+use gpui_base::{Root, RootPlugin};
 
-use super::{
-    hint::{SHOW_DELAY, WARM_PERIOD},
-    toast::ToastStack,
-};
+use super::{toast::ToastStack, tooltips::Tooltips};
 
 #[cfg(not(target_os = "macos"))]
 use super::menu::ContextMenuHost;
 
 pub struct UiLayer {
-    tooltips: Entity<TooltipOverlay>,
+    tooltips: Entity<Tooltips>,
     toasts: Entity<ToastStack>,
     #[cfg(not(target_os = "macos"))]
     context_menu: Entity<ContextMenuHost>,
 }
 
 pub(super) fn init(cx: &mut App) {
-    TooltipDefaults::new()
-        .with_show_delay(SHOW_DELAY)
-        .with_grace_period(WARM_PERIOD)
-        .install(cx);
     Root::register_plugin::<UiLayer>(cx, UiLayer::new);
 }
 
 impl UiLayer {
     fn new(_: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
-            tooltips: cx.new(|_| TooltipOverlay::new()),
+            tooltips: cx.new(|_| Tooltips::default()),
             toasts: cx.new(|_| ToastStack::default()),
             #[cfg(not(target_os = "macos"))]
             context_menu: cx.new(|_| ContextMenuHost::default()),
@@ -41,7 +34,7 @@ impl UiLayer {
         window.root::<Root>().flatten()?.read(cx).plugin::<Self>()
     }
 
-    pub(super) fn tooltips(window: &Window, cx: &App) -> Option<Entity<TooltipOverlay>> {
+    pub(super) fn tooltips(window: &Window, cx: &App) -> Option<Entity<Tooltips>> {
         Some(Self::of(window, cx)?.read(cx).tooltips.clone())
     }
 
@@ -61,12 +54,12 @@ impl UiLayer {
             move |_, _, window, _| {
                 window.on_mouse_event(move |_: &MouseDownEvent, phase, _, cx| {
                     if phase == DispatchPhase::Capture {
-                        pressed.update(cx, |tooltips, cx| tooltips.hide(cx));
+                        pressed.update(cx, |tooltips, cx| tooltips.dismiss(cx));
                     }
                 });
                 window.on_mouse_event(move |_: &ScrollEvent, phase, _, cx| {
                     if phase == DispatchPhase::Capture {
-                        scrolled.update(cx, |tooltips, cx| tooltips.hide(cx));
+                        scrolled.update(cx, |tooltips, cx| tooltips.dismiss(cx));
                     }
                 });
             },

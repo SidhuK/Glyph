@@ -1,20 +1,15 @@
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     AnyView, App, AppContext as _, Bounds, Context, ParentElement, Pixels, Render, SharedString,
     StatefulInteractiveElement, Window, canvas, div, prelude::*, px,
 };
-use gpui_base::{Placement, TooltipRequest};
 
-use super::{KeyHint, layer::UiLayer};
+use super::{KeyHint, layer::UiLayer, tooltips::Request};
 use crate::{
     commands::{self, Command},
     theme::{ActiveTheme as _, color::mix},
 };
-
-pub(super) const SHOW_DELAY: Duration = Duration::from_millis(400);
-pub(super) const WARM_PERIOD: Duration = Duration::from_millis(600);
-const TRIGGER_GAP: f32 = 6.;
 
 #[derive(Clone, Debug)]
 pub struct Hint {
@@ -114,14 +109,13 @@ pub trait Hinted: StatefulInteractiveElement + ParentElement + Sized {
             };
             if *hovered {
                 let hint = hint.clone();
-                let request = TooltipRequest::new(bounds.get(), move |_, cx| hint.view(cx))
-                    .with_placement(Placement::Bottom)
-                    .with_offset(px(TRIGGER_GAP));
-                tooltips.update(cx, |tooltips, cx| {
-                    tooltips.request_show(request, window, cx)
-                });
+                let request = Request {
+                    beside: bounds.get(),
+                    build: Rc::new(move |cx| hint.view(cx)),
+                };
+                tooltips.update(cx, |tooltips, cx| tooltips.request(request, cx));
             } else {
-                tooltips.update(cx, |tooltips, cx| tooltips.request_hide(window, cx));
+                tooltips.update(cx, |tooltips, cx| tooltips.leave(cx));
             }
         })
     }

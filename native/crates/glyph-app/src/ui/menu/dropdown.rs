@@ -81,6 +81,7 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
             .refine_style(&self.style)
             .child(
                 popover(self.id)
+                    .like_menu()
                     .anchor(self.anchor)
                     .refine_style(&self.style)
                     .trigger(self.trigger)
