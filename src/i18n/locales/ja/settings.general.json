@@ -381,5 +381,109 @@
 			"missing": "このスペースにもうありません",
 			"referenced": "現在ノートからリンクされています"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "接続",
+			"description": "開いているスペースがすでにリポジトリの場合、Glyph は自動的に Git を使用します。",
+			"availability": "Git の利用可否",
+			"availabilityHelp": "Glyph はシステムの git と既存の Git 認証情報を使用します。",
+			"installed": "インストール済み",
+			"missing": "見つかりません",
+			"repository": "リポジトリの状態",
+			"repositoryHelp": "Glyph は、現在のスペースがちょうどルートになっているリポジトリのみに対応しています。",
+			"openRepository": "Git が初期化済みのフォルダを開いてください。",
+			"branch": "ブランチ",
+			"branchHelp": "Glyph はスペースごとに 1 つのブランチを同期します。"
+		},
+		"sync": {
+			"title": "同期",
+			"description": "自動同期を管理し、いつでも手動で同期できます。",
+			"automatic": "自動同期",
+			"automaticHelp": "スペースを開いたときと、その後は選択した間隔で実行されます。"
+		},
+		"content": {
+			"title": "内容",
+			"description": "同期コミットに含めるスペースの内容を選択します。",
+			"templates": "テンプレートを含める",
+			"templatesHelp": "現在のテンプレートフォルダとその内容を同期します。",
+			"attachments": "添付ファイルを含める",
+			"attachmentsHelp": "設定した添付ファイルフォルダのファイルを同期します。",
+			"attachmentsUnavailable": "添付ファイルだけの絞り込みは、保存場所が「{{mode}}」のときのみ機能します。他のモードでは、添付ファイルは「Markdown 以外のファイルを含める」の設定に従います。",
+			"otherFiles": "Markdown 以外のファイルを含める",
+			"otherFilesHelp": "オフのとき、同期は Markdown と明示的に含めたフォルダに限定されます。"
+		},
+		"repository": {
+			"gitMissing": "Git が未インストール",
+			"nested": "入れ子のリポジトリは非対応",
+			"detected": "Git リポジトリを検出",
+			"none": "スペースのルートにリポジトリなし"
+		},
+		"help": {
+			"gitMissing": "リポジトリのあるスペースで Git 同期を使うには、Git をインストールしてください。",
+			"nested": "このスペースは、より大きな Git リポジトリの中にあります。Glyph は、開いているスペースがちょうどルートになっているリポジトリのみに対応しています。",
+			"configured": "Glyph は、このスペースのルートにある Git リポジトリを自動的に使用します。",
+			"needsRemote": "リポジトリが見つかりましたが、同期を始めるには origin リモートが必要です。",
+			"none": "開いているスペースのルートに .git リポジトリがあると、Git 同期が自動的に使えるようになります。"
+		},
+		"headline": {
+			"gitMissing": "同期を有効にするには Git をインストールしてください",
+			"nestedRepo": "このスペースは別のリポジトリの中にあります",
+			"syncing": "このスペースを同期中",
+			"paused": "自動同期は一時停止中です",
+			"needsAttention": "Git 同期に確認が必要です",
+			"ready": "Git 同期の準備ができました",
+			"manual": "手動同期のみ",
+			"repoFound": "リポジトリを検出しましたが、同期の準備ができていません",
+			"unavailable": "Git 同期は利用できません"
+		}
+	},
+	"space": {
+		"folderOutside": "選択したフォルダは現在のスペース内にある必要があります。",
+		"dailyNotes": {
+			"sectionTitle": "デイリーノート",
+			"folder": "フォルダ",
+			"description": "日付付きノートは、アクティブなスペースからの相対パスに保存されます。",
+			"clear": "デイリーノートのフォルダを解除"
+		},
+		"attachments": {
+			"sectionTitle": "添付ファイル",
+			"location": "保存場所",
+			"description": "ノートに貼り付けた画像やファイルの保存先です。",
+			"resetFolder": "添付ファイルフォルダをリセット",
+			"resetSubfolder": "添付ファイルのサブフォルダをリセット",
+			"options": {
+				"space-root": "スペースの最上位",
+				"specific-folder": "すべての添付ファイルを 1 つのフォルダに",
+				"note-folder": "各ノートの隣",
+				"note-subfolder": "ノートと同じ場所のサブフォルダ"
+			},
+			"help": {
+				"space-root": "スペースの最上位に保存されます。",
+				"specific-folder": "すべての添付ファイルが 1 つのフォルダに入ります。",
+				"note-folder": "添付先のノートの隣に保存されます。",
+				"note-subfolder": "添付ファイルは、ノートのフォルダ内のこのサブフォルダに入ります。"
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "クイックノート",
+			"folder": "フォルダ",
+			"description": "新しいクイックノートは、このフォルダにある今日のノートに追加されます。",
+			"reset": "クイックノートのフォルダをリセット"
+		},
+		"searchIndex": {
+			"sectionTitle": "検索インデックス",
+			"status": "状態",
+			"description": "ノートやファイルを大きく変更した後、検索結果が古いと感じたときに使用します。",
+			"ready": "インデックスは準備完了です。",
+			"noSpace": "スペースが選択されていません。",
+			"completed": "インデックスを再構築しました。",
+			"rebuild": "再構築",
+			"rebuilding": "再構築中…",
+			"peopleMentions": {
+				"label": "人物へのメンションをタグとして扱う",
+				"description": "オンにすると、単独の @メンションがインデックスに登録され、サイドバーと検索に人物として表示されます。"
+			}
+		}
 	}
 }

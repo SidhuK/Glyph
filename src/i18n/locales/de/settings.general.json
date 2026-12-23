@@ -382,5 +382,107 @@
 			"missing": "nicht mehr in diesem Space",
 			"referenced": "jetzt mit einer Notiz verlinkt"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Verbindung",
+			"description": "Glyph verwendet Git automatisch, wenn der geöffnete Space bereits ein Repository ist.",
+			"availability": "Git-Verfügbarkeit",
+			"availabilityHelp": "Glyph verwendet das Git des Systems und deine vorhandenen Git-Zugangsdaten.",
+			"installed": "Installiert",
+			"missing": "Fehlt",
+			"repository": "Repository-Status",
+			"repositoryHelp": "Glyph unterstützt nur Repositorys, deren Stammordner genau der aktuelle Space ist.",
+			"openRepository": "Öffne einen Ordner, in dem Git bereits initialisiert ist.",
+			"branchHelp": "Glyph synchronisiert einen einzelnen Branch pro Space."
+		},
+		"sync": {
+			"title": "Synchronisierung",
+			"description": "Steuere automatische Synchronisierungen und starte jederzeit eine manuelle.",
+			"automatic": "Automatische Synchronisierung",
+			"automaticHelp": "Läuft beim Öffnen des Space und danach im gewählten Intervall."
+		},
+		"content": {
+			"title": "Inhalt",
+			"description": "Wähle, welche Inhalte des Space Glyph in Sync-Commits aufnehmen soll.",
+			"templates": "Vorlagen einschließen",
+			"templatesHelp": "Den aktuellen Vorlagenordner und seinen Inhalt synchronisieren.",
+			"attachments": "Anhänge einschließen",
+			"attachmentsHelp": "Dateien aus dem eingestellten Anhangsordner synchronisieren.",
+			"attachmentsUnavailable": "Das Filtern nach Anhängen funktioniert nur, wenn Anhänge „{{mode}}“ verwenden. In anderen Modi richten sich Anhänge nach der Option „Nicht-Markdown-Dateien einschließen“.",
+			"otherFiles": "Nicht-Markdown-Dateien einschließen",
+			"otherFilesHelp": "Wenn aus, synchronisiert Glyph nur Markdown und ausdrücklich eingeschlossene Ordner."
+		},
+		"repository": {
+			"gitMissing": "Git nicht installiert",
+			"nested": "Verschachteltes Repo nicht unterstützt",
+			"detected": "Git-Repo erkannt",
+			"none": "Kein Repo im Stammordner des Space"
+		},
+		"help": {
+			"gitMissing": "Installiere Git, um Git-Synchronisierung in Spaces mit Repository zu verwenden.",
+			"nested": "Dieser Space liegt in einem größeren Git-Repository. Glyph unterstützt nur Repos, deren Stammordner genau der geöffnete Space ist.",
+			"configured": "Glyph verwendet automatisch das Git-Repository im Stammordner dieses Space.",
+			"needsRemote": "Glyph hat hier ein Repository gefunden, aber es braucht noch ein Remote namens „origin“, bevor die Synchronisierung starten kann.",
+			"none": "Git-Synchronisierung ist automatisch verfügbar, wenn der geöffnete Space bereits ein .git-Repository in seinem Stammordner enthält."
+		},
+		"headline": {
+			"gitMissing": "Installiere Git, um die Synchronisierung zu aktivieren",
+			"nestedRepo": "Dieser Space liegt in einem anderen Repo",
+			"syncing": "Dieser Space wird synchronisiert",
+			"paused": "Automatische Synchronisierung ist pausiert",
+			"needsAttention": "Git-Synchronisierung braucht deine Aufmerksamkeit",
+			"ready": "Git-Synchronisierung ist bereit",
+			"manual": "Nur manuelle Synchronisierung",
+			"repoFound": "Repository erkannt, aber nicht bereit zur Synchronisierung",
+			"unavailable": "Git-Synchronisierung nicht verfügbar"
+		}
+	},
+	"space": {
+		"folderOutside": "Der ausgewählte Ordner muss im aktuellen Space liegen.",
+		"dailyNotes": {
+			"sectionTitle": "Tägliche Notizen",
+			"folder": "Ordner",
+			"description": "Glyph speichert datierte Notizen relativ zum aktiven Space.",
+			"clear": "Ordner für tägliche Notizen entfernen"
+		},
+		"attachments": {
+			"sectionTitle": "Anhänge",
+			"location": "Speicherort",
+			"description": "Wo Bilder und Dateien gespeichert werden, die du in Notizen einfügst.",
+			"resetFolder": "Anhangsordner zurücksetzen",
+			"resetSubfolder": "Unterordner für Anhänge zurücksetzen",
+			"options": {
+				"space-root": "Auf der obersten Ebene deines Space",
+				"specific-folder": "Ein Ordner für alle Anhänge",
+				"note-folder": "Neben der jeweiligen Notiz",
+				"note-subfolder": "In einem Unterordner bei der Notiz"
+			},
+			"help": {
+				"space-root": "Wird auf der obersten Ebene deines Space gespeichert.",
+				"specific-folder": "Alle Anhänge kommen in einen Ordner.",
+				"note-folder": "Wird neben der Notiz gespeichert, an die sie angehängt sind.",
+				"note-subfolder": "Anhänge kommen in diesen Unterordner im Ordner der Notiz."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Schnellnotizen",
+			"folder": "Ordner",
+			"description": "Neue Schnellnotizen werden der heutigen Notiz in diesem Ordner hinzugefügt.",
+			"reset": "Ordner für Schnellnotizen zurücksetzen"
+		},
+		"searchIndex": {
+			"sectionTitle": "Suchindex",
+			"description": "Verwende dies, wenn Suchergebnisse nach größeren Änderungen an Notizen oder Dateien veraltet wirken.",
+			"ready": "Index ist bereit.",
+			"noSpace": "Kein Space ausgewählt.",
+			"completed": "Index wurde neu aufgebaut.",
+			"rebuild": "Neu aufbauen",
+			"rebuilding": "Wird neu aufgebaut…",
+			"peopleMentions": {
+				"label": "Personenerwähnungen als Tags",
+				"description": "Wenn aktiviert, werden einzelne @Erwähnungen indexiert und in der Seitenleiste und Suche als Personen angezeigt."
+			}
+		}
 	}
 }

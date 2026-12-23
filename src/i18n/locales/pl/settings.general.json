@@ -415,5 +415,107 @@
 			"missing": "nie ma go już w tej przestrzeni",
 			"referenced": "teraz linkowany z notatki"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Połączenie",
+			"description": "Glyph używa Git automatycznie, gdy otwarta przestrzeń jest już repozytorium.",
+			"availability": "Dostępność Git",
+			"availabilityHelp": "Glyph używa systemowego programu git i twoich istniejących danych logowania Git.",
+			"installed": "Zainstalowany",
+			"missing": "Brak",
+			"repository": "Stan repozytorium",
+			"repositoryHelp": "Glyph obsługuje tylko repozytoria, których katalogiem głównym jest dokładnie bieżąca przestrzeń.",
+			"openRepository": "Otwórz folder, w którym Git jest już zainicjowany.",
+			"branch": "Gałąź",
+			"branchHelp": "Glyph synchronizuje jedną gałąź na przestrzeń."
+		},
+		"sync": {
+			"title": "Synchronizacja",
+			"description": "Steruj automatyczną synchronizacją i uruchamiaj ręczną w dowolnej chwili.",
+			"automatic": "Automatyczna synchronizacja",
+			"automaticHelp": "Uruchamia się przy otwarciu przestrzeni, a potem w wybranych odstępach."
+		},
+		"content": {
+			"title": "Zawartość",
+			"description": "Wybierz, jaką zawartość przestrzeni Glyph ma uwzględniać w commitach synchronizacji.",
+			"templates": "Uwzględnij szablony",
+			"templatesHelp": "Synchronizuj bieżący folder szablonów i jego zawartość.",
+			"attachments": "Uwzględnij załączniki",
+			"attachmentsHelp": "Synchronizuj pliki ze skonfigurowanego folderu załączników.",
+			"attachmentsUnavailable": "Filtrowanie samych załączników działa tylko wtedy, gdy załączniki używają trybu „{{mode}}”. W innych trybach załączniki podlegają opcji „Uwzględnij pliki inne niż Markdown”.",
+			"otherFiles": "Uwzględnij pliki inne niż Markdown",
+			"otherFilesHelp": "Gdy wyłączone, Glyph ogranicza synchronizację do Markdown i jawnie uwzględnionych folderów."
+		},
+		"repository": {
+			"gitMissing": "Git nie jest zainstalowany",
+			"nested": "Zagnieżdżone repozytorium nieobsługiwane",
+			"detected": "Wykryto repozytorium Git",
+			"none": "Brak repozytorium w katalogu głównym przestrzeni"
+		},
+		"help": {
+			"gitMissing": "Zainstaluj Git, aby używać synchronizacji w przestrzeniach z repozytorium.",
+			"nested": "Ta przestrzeń znajduje się w większym repozytorium Git. Glyph obsługuje tylko repozytoria, których katalogiem głównym jest dokładnie otwarta przestrzeń.",
+			"configured": "Glyph automatycznie używa repozytorium Git znalezionego w katalogu głównym tej przestrzeni.",
+			"needsRemote": "Glyph znalazł tu repozytorium, ale przed rozpoczęciem synchronizacji potrzebuje ono zdalnego repozytorium origin.",
+			"none": "Synchronizacja Git staje się dostępna automatycznie, gdy otwarta przestrzeń zawiera już repozytorium .git w katalogu głównym."
+		},
+		"headline": {
+			"gitMissing": "Zainstaluj Git, aby włączyć synchronizację",
+			"nestedRepo": "Ta przestrzeń znajduje się w innym repozytorium",
+			"syncing": "Synchronizowanie tej przestrzeni",
+			"paused": "Automatyczna synchronizacja jest wstrzymana",
+			"needsAttention": "Synchronizacja Git wymaga uwagi",
+			"ready": "Synchronizacja Git jest gotowa",
+			"manual": "Tylko synchronizacja ręczna",
+			"repoFound": "Wykryto repozytorium, ale nie jest gotowe do synchronizacji",
+			"unavailable": "Synchronizacja Git niedostępna"
+		}
+	},
+	"space": {
+		"folderOutside": "Wybrany folder musi znajdować się w bieżącej przestrzeni.",
+		"dailyNotes": {
+			"sectionTitle": "Notatki dzienne",
+			"description": "Glyph przechowuje notatki z datą względem aktywnej przestrzeni.",
+			"clear": "Usuń folder notatek dziennych"
+		},
+		"attachments": {
+			"sectionTitle": "Załączniki",
+			"location": "Lokalizacja",
+			"description": "Gdzie zapisywać obrazy i pliki wklejane do notatek.",
+			"resetFolder": "Zresetuj folder załączników",
+			"resetSubfolder": "Zresetuj podfolder załączników",
+			"options": {
+				"space-root": "Na najwyższym poziomie przestrzeni",
+				"specific-folder": "Jeden folder na wszystkie załączniki",
+				"note-folder": "Obok każdej notatki",
+				"note-subfolder": "W podfolderze przy notatce"
+			},
+			"help": {
+				"space-root": "Zapisywane na najwyższym poziomie przestrzeni.",
+				"specific-folder": "Wszystkie załączniki trafiają do jednego folderu.",
+				"note-folder": "Zapisywane obok notatki, do której są dołączone.",
+				"note-subfolder": "Załączniki trafiają do tego podfolderu w folderze notatki."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Szybkie notatki",
+			"description": "Nowe szybkie notatki są dodawane do dzisiejszej notatki w tym folderze.",
+			"reset": "Zresetuj folder szybkich notatek"
+		},
+		"searchIndex": {
+			"sectionTitle": "Indeks wyszukiwania",
+			"status": "Stan",
+			"description": "Użyj, gdy wyniki wyszukiwania wydają się nieaktualne po dużych zmianach w notatkach lub plikach.",
+			"ready": "Indeks jest gotowy.",
+			"noSpace": "Nie wybrano przestrzeni.",
+			"completed": "Indeks odbudowany.",
+			"rebuild": "Odbuduj",
+			"rebuilding": "Odbudowywanie…",
+			"peopleMentions": {
+				"label": "Wzmianki o osobach jako tagi",
+				"description": "Gdy włączone, samodzielne @wzmianki są indeksowane i pokazywane jako osoby na pasku bocznym i w wyszukiwaniu."
+			}
+		}
 	}
 }

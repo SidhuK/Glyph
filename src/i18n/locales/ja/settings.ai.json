@@ -60,5 +60,29 @@
 		"label": "ローカルネットワークを許可",
 		"descriptionLlama": "localhost やプライベートネットワークの llama.cpp エンドポイントを使う場合に有効にします。",
 		"descriptionCustom": "localhost やプライベートネットワークの http:// エンドポイント (LM Studio、vLLM など) を使う場合に有効にします。"
+	},
+	"availability": {
+		"title": "利用可否",
+		"features": "AI 機能",
+		"featuresHelp": "オフのとき、AI パネルとコマンドパレットの AI アクションは非表示になります。",
+		"tools": "AI チャットにツールの使用を許可",
+		"toolsHelp": "オンのとき、AI はツールを使って作成や操作ができます。オフのときはチャットのみになります。",
+		"configuration": "設定",
+		"configurationHelp": "プロバイダ、モデル、アカウントへのアクセスを管理するには、AI を再びオンにしてください。",
+		"hidden": "AI 機能を有効にするまで、AI の設定は表示されません。"
+	},
+	"apiKey": {
+		"title": "API キー",
+		"description": "Glyph が使用する安全なシークレット保管領域にローカル保存されます。",
+		"active": "有効",
+		"missing": "未設定",
+		"unknown": "不明",
+		"set": "キーを設定",
+		"update": "キーを更新",
+		"help": "プロバイダのキーを貼り付けてローカルに保存するか、保存済みのキーを消去します。",
+		"placeholder": "キーを貼り付け…",
+		"save": "保存",
+		"clear": "消去",
+		"saved": "API キーを保存しました"
 	}
 }

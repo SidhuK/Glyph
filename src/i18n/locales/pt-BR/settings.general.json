@@ -389,5 +389,108 @@
 			"missing": "não está mais neste espaço",
 			"referenced": "agora tem link em uma nota"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Conexão",
+			"description": "O Glyph usa o Git automaticamente quando o espaço aberto já é um repositório.",
+			"availability": "Disponibilidade do Git",
+			"availabilityHelp": "O Glyph usa o Git do sistema e suas credenciais existentes do Git.",
+			"installed": "Instalado",
+			"missing": "Ausente",
+			"repository": "Estado do repositório",
+			"repositoryHelp": "O Glyph só aceita repositórios cuja raiz seja exatamente o espaço atual.",
+			"openRepository": "Abra uma pasta em que o Git já foi inicializado.",
+			"branchHelp": "O Glyph sincroniza um único branch por espaço."
+		},
+		"sync": {
+			"title": "Sincronização",
+			"description": "Controle as sincronizações automáticas e inicie uma manual a qualquer momento.",
+			"automatic": "Sincronização automática",
+			"automaticHelp": "Executa ao abrir o espaço e depois no intervalo selecionado."
+		},
+		"content": {
+			"title": "Conteúdo",
+			"description": "Escolha qual conteúdo do espaço o Glyph deve incluir nos commits de sincronização.",
+			"templates": "Incluir modelos",
+			"templatesHelp": "Sincronizar a pasta de modelos atual e seu conteúdo.",
+			"attachments": "Incluir anexos",
+			"attachmentsHelp": "Sincronizar os arquivos da pasta de anexos configurada.",
+			"attachmentsUnavailable": "A filtragem de anexos só funciona quando os anexos usam \"{{mode}}\". Em outros modos, os anexos seguem a opção \"Incluir arquivos que não são Markdown\".",
+			"otherFiles": "Incluir arquivos que não são Markdown",
+			"otherFilesHelp": "Quando desativado, o Glyph limita a sincronização ao Markdown e às pastas incluídas explicitamente."
+		},
+		"repository": {
+			"gitMissing": "Git não instalado",
+			"nested": "Repositório aninhado não compatível",
+			"detected": "Repositório Git detectado",
+			"none": "Nenhum repositório na raiz do espaço"
+		},
+		"help": {
+			"gitMissing": "Instale o Git para usar a sincronização em espaços com repositório.",
+			"nested": "Este espaço está dentro de um repositório Git maior. O Glyph só aceita repositórios cuja raiz seja exatamente o espaço aberto.",
+			"configured": "O Glyph usa automaticamente o repositório Git encontrado na raiz deste espaço.",
+			"needsRemote": "O Glyph encontrou um repositório aqui, mas ele ainda precisa de um remoto origin para começar a sincronizar.",
+			"none": "A sincronização com o Git fica disponível automaticamente quando o espaço aberto já contém um repositório .git na raiz."
+		},
+		"headline": {
+			"gitMissing": "Instale o Git para ativar a sincronização",
+			"nestedRepo": "Este espaço está dentro de outro repositório",
+			"syncing": "Sincronizando este espaço",
+			"paused": "A sincronização automática está pausada",
+			"needsAttention": "A sincronização com o Git precisa de atenção",
+			"ready": "A sincronização com o Git está pronta",
+			"manual": "Somente sincronização manual",
+			"repoFound": "Repositório detectado, mas não pronto para sincronizar",
+			"unavailable": "Sincronização com o Git indisponível"
+		}
+	},
+	"space": {
+		"folderOutside": "A pasta selecionada deve estar dentro do espaço atual.",
+		"dailyNotes": {
+			"sectionTitle": "Notas diárias",
+			"folder": "Pasta",
+			"description": "O Glyph armazena as notas com data em relação ao espaço ativo.",
+			"clear": "Remover pasta de notas diárias"
+		},
+		"attachments": {
+			"sectionTitle": "Anexos",
+			"location": "Local",
+			"description": "Onde salvar as imagens e os arquivos que você cola nas notas.",
+			"resetFolder": "Redefinir pasta de anexos",
+			"resetSubfolder": "Redefinir subpasta de anexos",
+			"options": {
+				"space-root": "No nível superior do seu espaço",
+				"specific-folder": "Uma pasta para todos os anexos",
+				"note-folder": "Ao lado de cada nota",
+				"note-subfolder": "Em uma subpasta com a nota"
+			},
+			"help": {
+				"space-root": "Salvo no nível superior do seu espaço.",
+				"specific-folder": "Todos os anexos vão para uma pasta.",
+				"note-folder": "Salvo ao lado da nota à qual estão anexados.",
+				"note-subfolder": "Os anexos vão para esta subpasta dentro da pasta da nota."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Notas rápidas",
+			"folder": "Pasta",
+			"description": "As novas notas rápidas são adicionadas à nota de hoje nesta pasta.",
+			"reset": "Redefinir pasta de notas rápidas"
+		},
+		"searchIndex": {
+			"sectionTitle": "Índice de busca",
+			"status": "Estado",
+			"description": "Use quando os resultados da busca parecerem desatualizados após grandes mudanças em notas ou arquivos.",
+			"ready": "O índice está pronto.",
+			"noSpace": "Nenhum espaço selecionado.",
+			"completed": "Índice reconstruído.",
+			"rebuild": "Reconstruir",
+			"rebuilding": "Reconstruindo…",
+			"peopleMentions": {
+				"label": "Menções a pessoas como tags",
+				"description": "Quando ativado, @menções isoladas são indexadas e mostradas como pessoas na barra lateral e na busca."
+			}
+		}
 	}
 }

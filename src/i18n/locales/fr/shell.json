@@ -995,7 +995,16 @@
 		"manualCommitMessages": "Messages de commit manuels",
 		"manualCommitMessagesDescription": "Demander un message avant chaque synchronisation manuelle. Sinon, Glyph utilise « Glyph sync ».",
 		"resumeAutoSync": "Reprendre la synchronisation automatique",
-		"remote": "Dépôt distant"
+		"remote": "Dépôt distant",
+		"completed": "Synchronisation Git terminée.",
+		"failed": "Échec de la synchronisation Git",
+		"autoSyncPrompt": {
+			"title": "Activer la synchronisation Git ?",
+			"message": "Cet espace est lié à un dépôt Git à l’adresse {{remote}}. Activer la synchronisation automatique pour valider et envoyer les modifications régulièrement ?",
+			"unnamedRemote": "son dépôt distant",
+			"enable": "Activer la synchronisation automatique",
+			"notNow": "Pas maintenant"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} note le {{date}}",
@@ -1136,5 +1145,45 @@
 		"pageLinkCopyFailed": "Impossible de copier le lien de la page",
 		"commentPlaceholder": "Ajouter un commentaire à ce surlignage…",
 		"commentLabel": "Commentaire du surlignage"
+	},
+	"license": {
+		"communityTitle": "Version communautaire",
+		"communityThanks": "Merci d’avoir téléchargé et compilé Glyph vous-même.",
+		"communitySupport": "Soutenez le projet avec la licence officielle pour obtenir les mises à jour automatiques et la version officielle.",
+		"communityUpdates": "Les versions communautaires n’incluent pas les mises à jour automatiques.",
+		"buyOfficial": "Acheter la licence officielle",
+		"trial": "Essai",
+		"upgrade": "Mettre à niveau",
+		"manage": "Gérer la licence",
+		"remaining": {
+			"expired": "Essai expiré",
+			"underAMinute": "Moins d’une minute restante",
+			"minutes_one": "{{count}} minute restante",
+			"minutes_other": "{{count}} minutes restantes",
+			"hours_one": "{{count}} heure restante",
+			"hours_other": "{{count}} heures restantes",
+			"hoursMinutes": "{{hours}} h {{minutes}} min restantes",
+			"days_one": "{{count}} jour restant",
+			"days_other": "{{count}} jours restants",
+			"daysHours": "{{days}} j {{hours}} h restants",
+			"minutes_many": "{{count}} minutes restantes",
+			"hours_many": "{{count}} heures restantes",
+			"days_many": "{{count}} jours restants"
+		},
+		"lock": {
+			"eyebrow": "Version officielle",
+			"title": "Glyph nécessite une clé de licence",
+			"body": "Cette version officielle comprend un essai gratuit de 7 jours. Ensuite, une licence Gumroad à vie déverrouille Glyph pour toujours sur tous vos appareils.",
+			"trialEnded": "Essai terminé",
+			"activate": "Activer la licence",
+			"buy": "Acheter sur Gumroad",
+			"retry": "Vérifier à nouveau l’état",
+			"support": "Obtenir de l’aide"
+		}
+	},
+	"updates": {
+		"action": "Mettre à jour",
+		"installVersion": "Installer la mise à jour {{version}}",
+		"installFailed": "Impossible d’installer la mise à jour"
 	}
 }

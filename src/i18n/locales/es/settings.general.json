@@ -390,5 +390,109 @@
 			"missing": "ya no está en este espacio",
 			"referenced": "ahora está enlazado desde una nota"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Conexión",
+			"description": "Glyph usa Git automáticamente cuando el espacio abierto ya es un repositorio.",
+			"availability": "Disponibilidad de Git",
+			"availabilityHelp": "Glyph usa el Git del sistema y tus credenciales de Git existentes.",
+			"installed": "Instalado",
+			"missing": "No encontrado",
+			"repository": "Estado del repositorio",
+			"repositoryHelp": "Glyph solo admite repositorios cuya raíz sea exactamente el espacio actual.",
+			"openRepository": "Abre una carpeta que ya tenga Git inicializado.",
+			"branch": "Rama",
+			"branchHelp": "Glyph sincroniza una sola rama por espacio."
+		},
+		"sync": {
+			"title": "Sincronización",
+			"description": "Controla las sincronizaciones automáticas e inicia una manual en cualquier momento.",
+			"automatic": "Sincronización automática",
+			"automaticHelp": "Se ejecuta al abrir el espacio y después con el intervalo seleccionado."
+		},
+		"content": {
+			"title": "Contenido",
+			"description": "Elige qué contenido del espacio debe incluir Glyph en los commits de sincronización.",
+			"templates": "Incluir plantillas",
+			"templatesHelp": "Sincronizar la carpeta de plantillas actual y su contenido.",
+			"attachments": "Incluir adjuntos",
+			"attachmentsHelp": "Sincronizar los archivos de la carpeta de adjuntos configurada.",
+			"attachmentsUnavailable": "El filtrado de adjuntos solo funciona cuando los adjuntos usan «{{mode}}». En otros modos, los adjuntos siguen la opción «Incluir archivos que no son Markdown».",
+			"otherFiles": "Incluir archivos que no son Markdown",
+			"otherFilesHelp": "Si está desactivado, Glyph limita la sincronización a Markdown y a las carpetas incluidas expresamente."
+		},
+		"repository": {
+			"gitMissing": "Git no está instalado",
+			"nested": "Repositorio anidado no compatible",
+			"detected": "Repositorio de Git detectado",
+			"none": "Sin repositorio en la raíz del espacio"
+		},
+		"help": {
+			"gitMissing": "Instala Git para usar la sincronización en espacios con repositorio.",
+			"nested": "Este espacio está dentro de un repositorio de Git mayor. Glyph solo admite repositorios cuya raíz sea exactamente el espacio abierto.",
+			"configured": "Glyph usa automáticamente el repositorio de Git que se encuentra en la raíz de este espacio.",
+			"needsRemote": "Glyph encontró un repositorio aquí, pero necesita un remoto origin para poder empezar a sincronizar.",
+			"none": "La sincronización con Git está disponible automáticamente cuando el espacio abierto ya contiene un repositorio .git en su raíz."
+		},
+		"headline": {
+			"gitMissing": "Instala Git para activar la sincronización",
+			"nestedRepo": "Este espacio está dentro de otro repositorio",
+			"syncing": "Sincronizando este espacio",
+			"paused": "La sincronización automática está en pausa",
+			"needsAttention": "La sincronización con Git requiere atención",
+			"ready": "La sincronización con Git está lista",
+			"manual": "Solo sincronización manual",
+			"repoFound": "Repositorio detectado, pero no está listo para sincronizar",
+			"unavailable": "Sincronización con Git no disponible"
+		}
+	},
+	"space": {
+		"folderOutside": "La carpeta seleccionada debe estar dentro del espacio actual.",
+		"dailyNotes": {
+			"sectionTitle": "Notas diarias",
+			"folder": "Carpeta",
+			"description": "Glyph guarda las notas con fecha en una ruta relativa al espacio activo.",
+			"clear": "Quitar carpeta de notas diarias"
+		},
+		"attachments": {
+			"sectionTitle": "Adjuntos",
+			"location": "Ubicación",
+			"description": "Dónde guardar las imágenes y los archivos que pegas en las notas.",
+			"resetFolder": "Restablecer carpeta de adjuntos",
+			"resetSubfolder": "Restablecer subcarpeta de adjuntos",
+			"options": {
+				"space-root": "En el nivel superior de tu espacio",
+				"specific-folder": "Una carpeta para todos los adjuntos",
+				"note-folder": "Junto a cada nota",
+				"note-subfolder": "En una subcarpeta con la nota"
+			},
+			"help": {
+				"space-root": "Se guardan en el nivel superior de tu espacio.",
+				"specific-folder": "Todos los adjuntos van a una carpeta.",
+				"note-folder": "Se guardan junto a la nota a la que están adjuntos.",
+				"note-subfolder": "Los adjuntos van a esta subcarpeta dentro de la carpeta de la nota."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Notas rápidas",
+			"folder": "Carpeta",
+			"description": "Las notas rápidas nuevas se añaden a la nota de hoy en esta carpeta.",
+			"reset": "Restablecer carpeta de notas rápidas"
+		},
+		"searchIndex": {
+			"sectionTitle": "Índice de búsqueda",
+			"status": "Estado",
+			"description": "Úsalo cuando los resultados de búsqueda parezcan desactualizados tras grandes cambios en notas o archivos.",
+			"ready": "El índice está listo.",
+			"noSpace": "Ningún espacio seleccionado.",
+			"completed": "Índice reconstruido.",
+			"rebuild": "Reconstruir",
+			"rebuilding": "Reconstruyendo…",
+			"peopleMentions": {
+				"label": "Menciones de personas como etiquetas",
+				"description": "Si está activado, las @menciones independientes se indexan y se muestran como personas en la barra lateral y la búsqueda."
+			}
+		}
 	}
 }

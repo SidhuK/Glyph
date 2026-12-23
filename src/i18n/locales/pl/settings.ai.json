@@ -59,5 +59,29 @@
 		"label": "Zezwól na sieć lokalną",
 		"descriptionLlama": "Włącz, aby używać punktów końcowych llama.cpp na localhost lub w sieci prywatnej.",
 		"descriptionCustom": "Włącz, aby używać punktów końcowych http:// na localhost lub w sieciach prywatnych (np. LM Studio, vLLM)."
+	},
+	"availability": {
+		"title": "Dostępność",
+		"features": "Funkcje AI",
+		"featuresHelp": "Gdy wyłączone, panele AI i działania AI w palecie poleceń pozostają ukryte.",
+		"tools": "Czat AI ma dostęp do narzędzi",
+		"toolsHelp": "Gdy włączone, AI może używać narzędzi do tworzenia i wykonywania działań. Gdy wyłączone, pozostaje w trybie samego czatu.",
+		"configuration": "Konfiguracja",
+		"configurationHelp": "Włącz ponownie AI, aby zarządzać dostawcami, modelami i dostępem do kont.",
+		"hidden": "Konfiguracja AI pozostaje ukryta, dopóki funkcje AI nie zostaną włączone."
+	},
+	"apiKey": {
+		"title": "Klucz API",
+		"description": "Przechowywany lokalnie w bezpiecznym magazynie sekretów używanym przez Glyph.",
+		"active": "Aktywny",
+		"missing": "Brak",
+		"unknown": "Nieznany",
+		"set": "Ustaw klucz",
+		"update": "Zaktualizuj klucz",
+		"help": "Wklej klucz dostawcy, zapisz go lokalnie lub usuń zapisany klucz.",
+		"placeholder": "Wklej klucz…",
+		"save": "Zapisz",
+		"clear": "Wyczyść",
+		"saved": "Zapisano klucz API"
 	}
 }
