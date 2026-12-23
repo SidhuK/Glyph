@@ -290,8 +290,12 @@ fn list_type(target: ParseTarget<'_>) -> String {
 /// and a break there is read as dashes whatever it is spelled with: the two
 /// write the same.
 fn thematic_break_attrs(target: ParseTarget<'_>) -> Attrs {
+    // comrak gives a break that ends a list before blank lines no width.
+    let mut pos = target.sourcepos();
+    pos.end = pos.start;
     let mut mark = target
-        .source()
+        .cx
+        .source(pos)
         .chars()
         .find(|c| matches!(c, '-' | '*' | '_'))
         .unwrap_or('-');

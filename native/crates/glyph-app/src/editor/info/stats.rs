@@ -84,7 +84,7 @@ fn file_row(
                         .justify_center()
                         .child(Icon::new(icon).size(theme.scale.icon.sm)),
                 )
-                .child(label),
+                .child(div().min_w_0().truncate().child(label)),
         )
         .child(shown.child(value.clone()).hinted(value))
 }

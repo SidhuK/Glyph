@@ -51,6 +51,21 @@ impl FlowLine {
     pub fn own(&self) -> &Level {
         self.levels.last().expect("a line has its own block")
     }
+
+    pub fn outer_left(&self) -> Pixels {
+        let mut left = self.own().left;
+        for pair in self
+            .levels
+            .windows(2)
+            .rev()
+            .take_while(|pair| pair[1].index == 0)
+        {
+            if pair[0].kind.is_item() {
+                left = pair[0].left;
+            }
+        }
+        left
+    }
 }
 
 struct Frame {

@@ -7,7 +7,7 @@ use markraft_core::{
 
 use crate::editor::text::raw_lines::line_node;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Spot {
     pub line: usize,
     pub column: usize,
@@ -91,6 +91,22 @@ impl Page {
         }
     }
 
+    pub fn replace_top(&self, count: usize, block: &str) -> PageEdit {
+        let mut text: Vec<_> = block.lines().map(str::to_owned).collect();
+        let added = text.len();
+        text.push(self.line(count).to_owned());
+        let moved = |spot: Spot| match spot.line.checked_sub(count) {
+            Some(below) => Spot::new(added + below, spot.column),
+            None => Spot::default(),
+        };
+        PageEdit {
+            lines: 0..count + 1,
+            text,
+            anchor: moved(self.anchor),
+            head: moved(self.head),
+        }
+    }
+
     pub fn position(&self, spot: Spot) -> usize {
         let line = self.projection.line(spot.line);
         line.map_or(0, |line| line.from() + spot.column)
@@ -112,9 +128,17 @@ impl PageEdit {
         let last = page.projection.line(self.lines.end - 1)?;
         let (from, to) = (first.from() - 1, last.to() + 1);
         let start = self.lines.start;
-        let place = |spot: Spot| {
-            let above = self.text.iter().take(spot.line.saturating_sub(start));
-            from + 1 + above.map(|line| line.chars().count() + 2).sum::<usize>() + spot.column
+        let size =
+            |lines: &[String]| -> usize { lines.iter().map(|line| line.chars().count() + 2).sum() };
+        let place = |spot: Spot| match spot.line.checked_sub(start) {
+            None => page.position(spot),
+            Some(line) if line < self.text.len() => {
+                from + 1 + size(&self.text[..line]) + spot.column
+            }
+            Some(line) => {
+                let was = Spot::new(line - self.text.len() + self.lines.end, spot.column);
+                page.position(was) + size(&self.text) - (to - from)
+            }
         };
         let selection = Selection::text(place(self.anchor), place(self.head));
         let nodes: Vec<_> = self.text.iter().map(|line| line_node(line)).collect();

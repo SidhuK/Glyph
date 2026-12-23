@@ -636,7 +636,8 @@ impl SourceDocument {
             old: prefix..end,
             new: prefix..new_end,
         };
-        self.write_blocks(schema, document, &changed, suffix, &after)
+        let after = unled(&after);
+        self.write_blocks(schema, document, &changed, suffix, after)
             .or_else(|error| {
                 self.with_neighbours_respelled(schema, document, &changed)
                     .ok_or(error)
@@ -678,7 +679,7 @@ impl SourceDocument {
         }
         let new_end = changed.new.end;
         let region = self.blocks[prefix].start..self.blocks[end - 1].end;
-        let pieces = self.pieces(
+        let (pieces, faithful) = self.pieces(
             schema,
             document,
             &old[prefix..end],
@@ -687,8 +688,29 @@ impl SourceDocument {
         );
         let mut result = self.source.clone();
         result.replace_range(region.clone(), &pieces);
-        if let Ok(done) = self.validate_near(schema, document, result, changed) {
-            return Ok(done);
+        let pieced = self.validate_near(schema, document, result, changed);
+        if faithful && pieced.is_ok() {
+            return pieced;
+        }
+        if end - prefix != changed.new.len() {
+            // Blocks split, joined or lifted: no block stands for one before,
+            // but most of their lines do.
+            let was = block_markdown(schema, &self.document, &old[prefix..end]);
+            let raw = &self.source[region.clone()];
+            let placed = |text: &str| {
+                let mut result = self.source.clone();
+                result.replace_range(region.clone(), text);
+                self.validate_near(schema, document, result, changed)
+            };
+            let carried = crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
+                placed(text).is_ok()
+            });
+            if let Some(text) = carried {
+                return placed(&text);
+            }
+        }
+        if pieced.is_ok() {
+            return pieced;
         }
         // The blocks the edit touched, written together the way the writer
         // writes them: what the file reads back as when their own spellings
@@ -716,8 +738,7 @@ impl SourceDocument {
         let new = document.content().as_slice();
         // An emptied line spells nothing, and is left out rather than written
         // as the blank line the writer would part it from the next block by.
-        let paragraph = schema.node_id(crate::schema::PARAGRAPH);
-        let spells = |block: &&Node| Some(block.type_id()) != paragraph || block.child_count() > 0;
+        let spells = |block: &&Node| !spells_nothing(schema, block);
         [(0, 1), (1, 0), (1, 1)]
             .into_iter()
             .find_map(|(before, after)| {
@@ -754,7 +775,8 @@ impl SourceDocument {
     /// with nothing is new and spelled by the writer; an old block nothing
     /// pairs with goes. Two blocks that both stand for old ones are parted by
     /// the gap the source has after the first; any other pair by the writer's
-    /// blank line.
+    /// blank line. Also answers whether every block but the empty ones was
+    /// patched in a source of its own.
     fn pieces(
         &self,
         schema: &Schema,
@@ -762,17 +784,24 @@ impl SourceDocument {
         old: &[Node],
         new: &[Node],
         first: usize,
-    ) -> String {
+    ) -> (String, bool) {
         let pairs = pair_in_order(old.len(), new.len(), |i, j| {
             if old[i] == new[j] {
                 2
+            } else if spells_nothing(schema, &new[j]) {
+                0
             } else {
-                usize::from(same_shape(schema, &old[i], &new[j]))
+                let alone = old.len() == 1 && new.len() == 1;
+                usize::from(
+                    same_shape(schema, &old[i], &new[j])
+                        || (alone && old[i].type_id() == new[j].type_id()),
+                )
             }
         });
         let partner = |j: usize| pairs.iter().find(|(_, b)| *b == j).map(|(a, _)| *a);
         let separator = self.newline.repeat(2);
         let mut out = String::new();
+        let mut faithful = true;
         let mut previous: Option<Option<usize>> = None;
         for (j, block) in new.iter().enumerate() {
             let paired = partner(j);
@@ -780,10 +809,26 @@ impl SourceDocument {
             let piece = paired
                 .and_then(|i| {
                     let raw = &self.source[self.blocks[first + i].clone()];
-                    let patched = patch_block(schema, &old[i], block, raw, self.newline)?;
-                    reads_same(schema, &patched, &self.with_newlines(&canonical)).then_some(patched)
+                    let reads = |patched: &str| {
+                        reads_same(schema, patched, &self.with_newlines(&canonical))
+                    };
+                    patch_block(schema, &old[i], block, raw, self.newline)
+                        .filter(|patched| reads(patched))
+                        .or_else(|| {
+                            let was = block_markdown(schema, &self.document, &old[i..i + 1]);
+                            crate::aligned::carry_edit(
+                                &was,
+                                &canonical,
+                                raw,
+                                self.newline,
+                                reads,
+                            )
+                        })
                 })
-                .unwrap_or_else(|| self.with_newlines(&canonical));
+                .unwrap_or_else(|| {
+                    faithful &= canonical.is_empty();
+                    self.with_newlines(&canonical)
+                });
             // A block that spells nothing — an empty paragraph, typing in
             // progress — adds nothing, not even a gap.
             if piece.is_empty() {
@@ -801,7 +846,7 @@ impl SourceDocument {
             out.push_str(&piece);
             previous = Some(paired);
         }
-        out
+        (out, faithful)
     }
 
     /// The source top-level blocks `prefix..end` take, with the gap that parts
@@ -867,6 +912,9 @@ impl SourceDocument {
         // Anything but whitespace between them stays, with the new blocks
         // parted from it on both sides.
         let gap = before.end..self.blocks[prefix].start;
+        if gap.start > gap.end {
+            return Err(SourceError::UnsupportedEdit);
+        }
         let range = if result[gap.clone()].trim().is_empty() {
             gap
         } else {
@@ -1081,12 +1129,23 @@ impl SourceDocument {
         let window = self.window(changed);
         let (first, end) = (changed.old.start, changed.old.end);
         let after = block_markdown(schema, document, &new[changed.new.clone()]);
+        let respells = after != block_markdown(schema, &self.document, &old[first..end]);
+        let after = unled(&after);
         let separator = self.newline.repeat(2);
-        let blocks = self.with_newlines(&after);
+        let blocks = self.with_newlines(after);
         let has_after = end < self.blocks.len();
+        let reads = |(range, text): &(Range<usize>, String)| {
+            let stretch = format!(
+                "{}{text}{}",
+                &self.source[window.start..range.start],
+                &self.source[range.end..window.end]
+            );
+            !self.edits_definition(schema, document, changed)
+                && self.stretch_reads(schema, document, &stretch, changed)
+        };
         let mut candidates: Vec<(Range<usize>, String)> = Vec::new();
         let keep = window.start..window.start;
-        if after == block_markdown(schema, &self.document, &old[first..end]) {
+        if !respells {
             candidates.push((keep.clone(), String::new()));
         }
         if first == end {
@@ -1126,25 +1185,31 @@ impl SourceDocument {
             ));
         } else {
             let region = self.blocks[first].start..self.blocks[end - 1].end;
-            let pieces = self.pieces(
+            let (pieces, faithful) = self.pieces(
                 schema,
                 document,
                 &old[first..end],
                 &new[changed.new.clone()],
                 first,
             );
+            if faithful && reads(&(region.clone(), pieces.clone())) {
+                return Some((region, pieces));
+            }
+            if end - first != changed.new.len() {
+                let was = block_markdown(schema, &self.document, &old[first..end]);
+                let raw = &self.source[region.clone()];
+                let carried =
+                    crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
+                        reads(&(region.clone(), text.to_owned()))
+                    });
+                if let Some(text) = carried {
+                    return Some((region, text));
+                }
+            }
             candidates.push((region.clone(), pieces));
             candidates.push((region, blocks));
         }
-        candidates.into_iter().find(|(range, text)| {
-            let stretch = format!(
-                "{}{text}{}",
-                &self.source[window.start..range.start],
-                &self.source[range.end..window.end]
-            );
-            !self.edits_definition(schema, document, changed)
-                && self.stretch_reads(schema, document, &stretch, changed)
-        })
+        candidates.into_iter().find(reads)
     }
 }
 
@@ -1336,6 +1401,18 @@ const WIDE: usize = 16;
 /// How many blocks have to lie outside that for reading them all to cost more
 /// than it is worth.
 const FAR: usize = 256;
+
+/// Whether `block` is an empty paragraph, which has no line in the file.
+fn spells_nothing(schema: &Schema, block: &Node) -> bool {
+    schema.node_id(crate::schema::PARAGRAPH) == Some(block.type_id()) && block.child_count() == 0
+}
+
+/// `blocks` without the blank lines the writer opens with for paragraphs that
+/// are empty: a place in the file has its gap already, and each edit there
+/// would widen it.
+fn unled(blocks: &str) -> &str {
+    blocks.trim_start_matches('\n')
+}
 
 /// The islands of top-level blocks `new` changed from `old`, in order: each
 /// the blocks between two runs of equal blocks, joined with the next when
@@ -2406,12 +2483,10 @@ fn table_rows(schema: &Schema, old: &Node, new: &Node, raw: &str, newline: &str)
             Some(from) if old.child(from) == row => line_of(from).to_owned(),
             Some(from) => {
                 let mut line = RowLine::parse(line_of(from))?;
-                if line.cells.len() != columns {
-                    return None;
-                }
                 let was = old.child(from);
                 for column in 0..columns {
                     if was.child(column) != row.child(column) {
+                        line.reach(column, &header);
                         line.set(column, cell_text(schema, row.child(column))?, &header);
                     }
                 }
@@ -2535,6 +2610,33 @@ impl RowLine {
         }
     }
 
+    /// Give a row shorter than its table the cells up to `column`, so that a
+    /// cell the file leaves out can take text.
+    fn reach(&mut self, column: usize, header: &RowLine) {
+        if self.cells.len() > column {
+            return;
+        }
+        if self.lead.is_empty() && self.cells.len() == 1 && self.trail.is_empty() {
+            self.trail = header.trail.clone();
+        }
+        if let Some((_, text, after)) = self.cells.last_mut()
+            && after.is_empty()
+            && !text.is_empty()
+            && header.cells.first().is_some_and(|cell| !cell.2.is_empty())
+        {
+            *after = " ".to_owned();
+        }
+        while self.cells.len() <= column {
+            self.cells.push(Default::default());
+        }
+        for index in 0..column {
+            let (before, text, after) = &mut self.cells[index];
+            if before.is_empty() && text.is_empty() && after.is_empty() {
+                *before = " ".to_owned();
+            }
+        }
+    }
+
     /// Put `text` in cell `column`. A cell with text keeps the spaces around
     /// it; an empty one — all space, or new — takes the header's first cell's.
     fn set(&mut self, column: usize, text: String, header: &RowLine) {
@@ -2585,7 +2687,13 @@ fn block_lines<'a>(
     let raw = schema.node_id(crate::schema::RAW_BLOCK);
     let mut nodes = root.children();
     let mut next = 1;
-    let mut out = Vec::new();
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut after_node = false;
+    let last_written = |from: usize, to: usize| {
+        let gap = lines.get(from - 1..to.min(lines.len()));
+        let last = gap.and_then(|gap| gap.iter().rposition(|line| !line.trim().is_empty()));
+        last.map(|last| from + last)
+    };
     for child in document.children() {
         let text: String = child.children().filter_map(|leaf| leaf.text()).collect();
         let definitions =
@@ -2600,6 +2708,7 @@ fn block_lines<'a>(
             let end = next + text.split('\n').count() - 1;
             out.push((next, end));
             next = end + 1;
+            after_node = false;
             continue;
         }
         let Some(node) = nodes.next() else {
@@ -2607,6 +2716,13 @@ fn block_lines<'a>(
         };
         let pos = node.data.borrow().sourcepos;
         let start = pos.start.line.max(next);
+        // comrak ends a list whose last item ends in an indented code block at
+        // that block's first blank line; what follows it is still the list's.
+        if after_node
+            && let (Some(before), Some(last)) = (out.last_mut(), last_written(next, start - 1))
+        {
+            before.1 = last;
+        }
         // comrak ends an indented code block after the blank lines that follow
         // it, which belong to the gap before the next block: a block respelled
         // over them would lose that gap and run into its neighbour.
@@ -2620,6 +2736,12 @@ fn block_lines<'a>(
         }
         out.push((start, end));
         next = end + 1;
+        after_node = true;
+    }
+    if after_node
+        && let (Some(before), Some(last)) = (out.last_mut(), last_written(next, lines.len()))
+    {
+        before.1 = last;
     }
     out
 }

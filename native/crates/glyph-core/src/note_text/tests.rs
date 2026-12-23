@@ -62,6 +62,10 @@ fn builds_plain_text_from_markdown() {
         inline_markdown_text("![a](b.png) [[Plan|the plan]] `x` **y** _z_ ~~q~~"),
         "a the plan x y z q"
     );
+    assert_eq!(
+        inline_markdown_text("Link by typing `[[`, like [[My Note]] or `a_b_c` in **`x`**"),
+        "Link by typing [[, like My Note or a_b_c in x"
+    );
     assert_eq!(count_words("  one two\nthree "), 3);
 }
 

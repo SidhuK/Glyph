@@ -10,7 +10,7 @@ use gpui::{
 };
 use markraft_gpui::{PlacedLine, Widget};
 
-use super::{Excerpts, Frame};
+use super::{Excerpts, Frame, live::LivePreviews};
 use crate::{
     editor::{
         present::{Facts, Level},
@@ -43,7 +43,10 @@ struct Shown {
 }
 
 #[derive(Clone, Default)]
-pub struct Previews(Rc<RefCell<HashMap<Key, Shown>>>);
+pub struct Previews {
+    canvases: Rc<RefCell<HashMap<Key, Shown>>>,
+    live: LivePreviews,
+}
 
 fn page_height(source: &str, facts: &Facts, excerpts: &Excerpts) -> Pixels {
     let notice = if runs_code(source) { NOTICE } else { px(0.) };
@@ -64,13 +67,13 @@ fn picture_height(canvas: &Canvas, width: Pixels) -> Pixels {
 
 impl Previews {
     fn height(&self, source: &str) -> Pixels {
-        let held = self.0.borrow();
+        let held = self.canvases.borrow();
         let key = (PreviewKind::Svg, SharedString::from(source.to_owned()), 0);
         held.get(&key).map_or(FIRST, |shown| shown.height)
     }
 
     fn canvas(&self, key: Key, before: usize, frame: &Frame<'_>, cx: &mut App) -> Entity<Canvas> {
-        let mut held = self.0.borrow_mut();
+        let mut held = self.canvases.borrow_mut();
         if held.len() > KEPT && !held.contains_key(&key) {
             held.clear();
         }
@@ -100,7 +103,7 @@ impl Previews {
     }
 
     fn measure(&self, key: &Key, width: Pixels, frame: &Frame<'_>, window: &Window, cx: &App) {
-        let mut held = self.0.borrow_mut();
+        let mut held = self.canvases.borrow_mut();
         let Some(shown) = held.get_mut(key) else {
             return;
         };
@@ -152,7 +155,10 @@ pub fn height(
     let whole = match facts.preview(index)? {
         PreviewKind::Mermaid => MERMAID_HEIGHT,
         PreviewKind::Svg => previews.height(source),
-        PreviewKind::Html => page_height(source, facts, excerpts),
+        PreviewKind::Html => match previews.live.height(source) {
+            Some(height) => (height + FRAME).clamp(SMALLEST, LARGEST),
+            None => page_height(source, facts, excerpts),
+        },
     };
     let flow = facts.flow(index)?;
     let margins = margin_above(facts, index) + margin_below(facts, index);
@@ -280,7 +286,8 @@ fn card(
     let width = frame.column.right() - own.right - left;
     let theme = &facts.theme;
     let content = if kind == PreviewKind::Html {
-        page(frame, source, stores.1, window, cx)
+        let live = stores.0.live.view(source, twin, frame, window, cx);
+        live.unwrap_or_else(|| page(frame, source, stores.1, window, cx))
     } else {
         let key = (kind, SharedString::from(source.to_owned()), twin);
         let canvas = stores.0.canvas(key.clone(), before, frame, cx);

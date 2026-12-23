@@ -28,7 +28,7 @@ pub struct Format {
 
 impl NoteEditor {
     pub fn active_format(&self, cx: &App) -> Format {
-        let Some(view) = &self.view else {
+        let Some(view) = self.view.as_ref().filter(|_| self.entered) else {
             return Format::default();
         };
         let view = view.read(cx);

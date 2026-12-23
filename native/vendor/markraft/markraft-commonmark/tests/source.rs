@@ -926,8 +926,8 @@ fn toggling_a_task_box_changes_only_the_box() {
 }
 
 /// A table edit the user asks for by shape — a column added or deleted, an
-/// alignment changed — respells the table the way the writer writes tables
-/// when its hand-written spelling cannot take the change in place.
+/// alignment changed — respells the lines it changes the way the writer writes
+/// tables when their hand-written spelling cannot take the change in place.
 /// Only that table is rewritten.
 #[test]
 fn a_structural_edit_respells_a_hand_written_table() {
@@ -940,7 +940,7 @@ fn a_structural_edit_respells_a_hand_written_table() {
         ("|a|\n|-|\n|1|\n", "| a   |\n| --- |\n| 1   |\n"),
         (
             "|a|b|\n|:-:|-|\n|1|2|\n",
-            "| a   | b   |\n| :-: | --- |\n| 1   | 2   |\n",
+            "|a|b|\n| :-: | --- |\n|1|2|\n",
         ),
     ] {
         let original = before;
@@ -1306,15 +1306,15 @@ fn a_line_a_patch_empties_keeps_no_trailing_spaces() {
 /// A line added inside a hand-written block takes the prefix of the lines
 /// around it: a paragraph in a quote its `>`, a bullet item the marker of the
 /// item before it, spaced as that was. A heading's level changes in its own
-/// `#`s. An ordered item added would carry the number of the one before it,
-/// so the writer numbers the list afresh.
+/// `#`s. An ordered item added moves the numbers after it on, and the items
+/// before it stay as they were written.
 #[test]
 fn lines_added_inside_a_block_take_the_prefixes_around_them() {
     for (original, edited) in [
         ("> one\n>\n> two\n", "> one\n>\n> new\n>\n> two\n"),
         ("-  a\n-  b\n", "-  a\n-  new\n-  b\n"),
         ("##  Title  ##\n\ntext\n", "###  Title  ##\n\ntext\n"),
-        ("1.  a\n2.  b\n", "1. a\n2. new\n3. b\n"),
+        ("1.  a\n2.  b\n", "1.  a\n2.  new\n3. b\n"),
     ] {
         assert_eq!(edit(original, edited).unwrap(), edited, "{original:?}");
     }
@@ -1664,5 +1664,34 @@ fn transaction_tracking_matches_snapshot_writes_through_real_commands() {
             transactions.save(&schema, transaction.new_doc()).unwrap(),
             snapshots.write(&schema, transaction.new_doc()).unwrap(),
         );
+    }
+}
+
+/// The gap an empty line leaves in front of a paragraph is not written again
+/// with every letter typed after it.
+#[test]
+fn typing_below_an_empty_first_line_adds_no_blank_lines() {
+    let schema = commonmark_schema();
+    let track = SourceTrack::new(SourceDocument::parse_body(&schema, "one\n").unwrap());
+    let paragraph = |text: &str| {
+        let content = (!text.is_empty()).then(|| schema.text(text));
+        schema.node(markraft_commonmark::schema::PARAGRAPH, content).unwrap()
+    };
+    for typed in ["x", "xy", "xyz"] {
+        let doc = schema.doc([paragraph(""), paragraph(typed), paragraph("one")]).unwrap();
+        assert_eq!(track.write(&schema, &doc).unwrap(), format!("{typed}\n\none\n"));
+    }
+}
+
+/// comrak places the end of a list that ends in indented code too early, and
+/// gives a break there no width; both keep their source all the same.
+#[test]
+fn a_list_ending_in_code_or_a_break_keeps_its_lines() {
+    for original in [
+        "- Foo\n\n      bar\n\n\n      baz\n\n\nAfter\n=====\n",
+        "*  Foo\n*  it\n\n    ***\n\n\nAfter\n=====\n",
+    ] {
+        let expected = original.replace("Foo", "Fool");
+        assert_eq!(edit(original, &expected).unwrap(), expected);
     }
 }

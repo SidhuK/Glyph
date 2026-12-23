@@ -13,7 +13,7 @@ const ICON_SCALE: f32 = 1.1;
 fn icon(kind: CalloutKind) -> IconName {
     match kind {
         CalloutKind::Note => IconName::CalloutNoteIcon,
-        CalloutKind::Info => IconName::CalloutInfoIcon,
+        CalloutKind::Info | CalloutKind::Other => IconName::CalloutInfoIcon,
         CalloutKind::Tip => IconName::CalloutTipIcon,
         CalloutKind::Warning => IconName::CalloutWarningIcon,
         CalloutKind::Error => IconName::CalloutErrorIcon,

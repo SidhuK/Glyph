@@ -46,6 +46,7 @@ impl NoteEditor {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.dragged(event, cx);
         let link = event
             .pressed_button
             .is_none()

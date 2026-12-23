@@ -22,6 +22,7 @@ pub(super) fn place_atoms(layout: &mut LayoutLine, pending: Vec<PendingAtom>) {
             label: atom.label,
             at: atom.at,
             image: atom.image,
+            on_baseline: atom.on_baseline,
             frame: atom.frame,
             note: atom.note,
             chip: atom.chip,
@@ -336,6 +337,7 @@ pub(super) struct PendingAtom {
     pub(super) width: Pixels,
     pub(super) label: Rc<ShapedLine>,
     pub(super) image: Option<(Arc<crate::animation::Picture>, Size<Pixels>)>,
+    pub(super) on_baseline: bool,
     pub(super) frame: Option<Size<Pixels>>,
     pub(super) note: bool,
     pub(super) chip: Option<Rc<ShapedChip>>,
@@ -388,6 +390,7 @@ pub(super) fn display_text_mode(
     // size, side by side where they fit; one sharing its line with text has to
     // stay within a row.
     let alone = pictures_only(input, line);
+    let full_size = alone || !input.style.shrink_inline_pictures;
     let reveal = reveal_of(input);
     let shown = markraft_core::kind::conceal::shown(input.types.syntax, line, &reveal);
     let math_spans = crate::math_spans::formula_spans(line, source, input.types);
@@ -665,7 +668,15 @@ pub(super) fn display_text_mode(
             );
             continue;
         }
-        match atom_of(input, line, run, font_size, column, alone, text_system) {
+        match atom_of(
+            input,
+            line,
+            run,
+            font_size,
+            column,
+            full_size,
+            text_system,
+        ) {
             Some(mut atom) => {
                 if !render_objects && !atom.shape.is_own_text() {
                     let source = match &run.content {
@@ -703,16 +714,26 @@ pub(super) fn display_text_mode(
                         .map(|(_, size)| size.height)
                         .or(atom.frame.map(|size| size.height))
                         .unwrap_or(font_size * input.style.line_height_ratio);
+                    let row_height = font_size * input.style.line_height_ratio;
+                    let on_baseline = !alone && atom.image.is_some() && height > row_height;
                     objects.push(InlineObject {
                         display: display..display + 1,
                         width: atom.width.min(column),
-                        alignment: InlineAlignment::Center { height },
+                        alignment: if on_baseline {
+                            InlineAlignment::Baseline {
+                                ascent: height,
+                                descent: px(0.),
+                            }
+                        } else {
+                            InlineAlignment::Center { height }
+                        },
                     });
                     atoms.push(PendingAtom {
                         width: atom.width.min(column),
                         chars: display..display + count,
                         at: line.abs(run.start),
                         note: atom.note,
+                        on_baseline,
                         label: atom.label,
                         image: atom.image,
                         frame: atom.frame,
@@ -806,6 +827,7 @@ fn push_chip(
         at,
         chars: *display..*display + 1,
         note: false,
+        on_baseline: false,
         label: chip.label.clone(),
         image: None,
         frame: None,

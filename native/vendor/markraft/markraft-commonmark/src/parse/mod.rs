@@ -164,8 +164,8 @@ pub fn commonmark_options() -> Options<'static> {
     options.extension.autolink = true;
     options.extension.wikilinks_title_after_pipe = true;
     options.extension.highlight = true;
-    options.extension.superscript = true;
-    options.extension.subscript = true;
+    options.extension.superscript = false;
+    options.extension.subscript = false;
     options.extension.footnotes = true;
     options.extension.math_dollars = true;
     options.extension.math_code = true;

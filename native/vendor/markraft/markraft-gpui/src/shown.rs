@@ -193,7 +193,7 @@ mod tests {
         assert!(text.text().contains("x^2"));
         assert!(text.text().contains("Diagram"));
         assert!(text.text().contains("Cover"));
-        assert!(text.text().contains("😄"));
+        assert!(text.text().contains(":smile:"));
         assert_eq!(
             text.mapped_matches("Diagram")[0].mapping,
             MatchMapping::WholeSourceSpan

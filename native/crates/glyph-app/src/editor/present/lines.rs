@@ -1,7 +1,7 @@
 use gpui::{FontFeatures, FontWeight, Hsla, Pixels, SharedString, px};
 use markraft_core::{
     kind::DocTypes,
-    projection::{Line, Projection},
+    projection::{Line, Projection, RunContent},
 };
 use markraft_gpui::{Label, LineLook, TextLook};
 
@@ -33,14 +33,24 @@ pub struct LineRules<'a> {
     pub bare: bool,
 }
 
+pub fn tint_ink(theme: &Theme, tint: Tint) -> Hsla {
+    let colors = &theme.colors;
+    match tint {
+        Tint::Body => colors.editor_body_color,
+        Tint::Quiet => colors.text_secondary,
+        Tint::Faded => colors.text_tertiary,
+    }
+}
+
+fn starts_with_tag(line: &Line) -> bool {
+    line.runs().first().is_some_and(
+        |run| matches!(&run.content, RunContent::Text(text) if text.trim_start().starts_with('<')),
+    )
+}
+
 impl LineRules<'_> {
     fn ink(&self, tint: Tint) -> Hsla {
-        let colors = &self.theme.colors;
-        match tint {
-            Tint::Body => colors.editor_body_color,
-            Tint::Quiet => colors.text_secondary,
-            Tint::Faded => colors.text_tertiary,
-        }
+        tint_ink(self.theme, tint)
     }
 
     fn strike(&self, flow: &FlowLine) -> Option<Hsla> {
@@ -72,12 +82,18 @@ impl LineRules<'_> {
         match own.kind {
             BlockKind::Heading(level) => {
                 let heading = self.metrics.headings[level];
+                let is_plain = flow.tint == Tint::Body || self.metrics.settings.colorful_headings;
+                let color = if is_plain {
+                    heading.color
+                } else {
+                    self.ink(flow.tint)
+                };
                 TextLook {
                     family: Some(self.theme.fonts.heading.clone()),
                     size: Some(heading.size),
                     line_height: Some(heading.line_height),
                     weight: Some(heading.weight),
-                    color: Some(heading.color),
+                    color: Some(color),
                     ..TextLook::default()
                 }
             }
@@ -157,6 +173,10 @@ impl LineRules<'_> {
             title => title.to_owned(),
         };
         let top = level.top.unwrap_or_default() + px(13.);
+        let ink = match kind {
+            CalloutKind::Other => self.theme.colors.text_secondary,
+            kind => callout_accent(kind, self.theme),
+        };
         Label {
             family: self.metrics.font.clone(),
             size: level.size,
@@ -164,7 +184,7 @@ impl LineRules<'_> {
             row: Some((top, level.line_height)),
             ..self.label(
                 title,
-                callout_accent(kind, self.theme),
+                ink,
                 level.text_left + level.size * CALLOUT_ICON_SPACE,
             )
         }
@@ -220,7 +240,7 @@ impl LineRules<'_> {
         if let BlockKind::Heading(level) = own.kind
             && self.metrics.shows_prefixes()
         {
-            labels.push(self.heading_prefix(level, own.left));
+            labels.push(self.heading_prefix(level, flow.outer_left()));
         }
         for (depth, level) in flow.levels.iter().enumerate() {
             if let (BlockKind::Callout(kind), Some(_)) = (level.kind, level.top) {
@@ -230,7 +250,8 @@ impl LineRules<'_> {
         labels.extend(self.ordinal(line, flow));
         if !self.bare && matches!(own.kind, BlockKind::Code | BlockKind::Html) {
             let name = match own.kind {
-                BlockKind::Html => "html",
+                BlockKind::Html if starts_with_tag(line) => "html",
+                BlockKind::Html => "",
                 _ => self.types.code_language(line).unwrap_or_default(),
             };
             let size = self.theme.scale.text.xs2;

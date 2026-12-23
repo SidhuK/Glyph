@@ -217,6 +217,14 @@ impl Menu {
         (0..self.entries.len())
             .filter_map(|index| Some((index, self.selectable(index)?.label.as_ref())))
     }
+
+    #[cfg(test)]
+    pub fn choose(&self, label: &str, window: &mut Window, cx: &mut App) {
+        let index = self.find_prefix(&label.to_lowercase());
+        let item = index.and_then(|index| self.selectable(index));
+        let select = item.and_then(|item| item.on_select.clone());
+        select.expect("the menu has this item")(window, cx);
+    }
 }
 
 #[cfg(test)]

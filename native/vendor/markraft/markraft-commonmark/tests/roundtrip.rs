@@ -151,8 +151,8 @@ impl Gen<'_> {
                 md::STRONG,
                 md::EM,
                 md::HIGHLIGHT,
-                md::SUPERSCRIPT,
-                md::SUBSCRIPT,
+                md::UNDERLINE,
+                md::HIGHLIGHT,
             ]
         } else {
             &[
@@ -160,8 +160,8 @@ impl Gen<'_> {
                 md::STRONG,
                 md::EM,
                 md::HIGHLIGHT,
-                md::SUPERSCRIPT,
-                md::SUBSCRIPT,
+                md::UNDERLINE,
+                md::HIGHLIGHT,
             ]
         };
         for name in style {
@@ -710,10 +710,8 @@ fn random_documents_survive_a_round_trip() {
     }
     // Giving a style up must stay the exception, or a `spell` that wrote no
     // delimiters at all would pass. What each style may lose, in percent, a
-    // little above what was measured when this was set: a subscript cannot hold
-    // a space and the generated runs often do (82%); a superscript is lost in
-    // a link's text and where runs meet (29%); the rest only where runs meet
-    // (under 3%).
+    // little above what was measured when this was set: they are lost
+    // only where runs meet (under 3%).
     let ceilings = [
         ("code", 1),
         ("link", 1),
@@ -722,8 +720,6 @@ fn random_documents_survive_a_round_trip() {
         ("em", 5),
         ("strikethrough", 5),
         ("highlight", 5),
-        ("superscript", 40),
-        ("subscript", 90),
     ];
     for (name, ceiling) in ceilings {
         let (all, lost) = tally.get(name).copied().unwrap_or_default();

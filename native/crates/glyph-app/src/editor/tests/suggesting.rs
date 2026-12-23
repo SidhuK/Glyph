@@ -6,7 +6,7 @@ use gpui::{Entity, TestAppContext, VisualTestContext};
 use crate::{
     app::testing::TestApp,
     commands::Command,
-    editor::{NoteEditor, file::open_note},
+    editor::{NoteEditor, file::open_note, ribbon::NoteMenu},
     shell::{
         Shell,
         tests::{open_shell, run},
@@ -103,4 +103,27 @@ fn links_are_offered_in_raw_mode(cx: &mut TestAppContext) {
     cx.run_until_parked();
     cx.simulate_keystrokes("enter");
     assert_eq!(text(&note, cx), "one\n[[other/c d]] [x](other/c%20d.md)");
+}
+
+#[gpui::test]
+fn the_name_of_an_extracted_note_is_not_typed_into_the_note(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let (folder, note) = open_a_note(&app, &shell, cx);
+    cx.simulate_input("moved");
+    cx.simulate_keystrokes("shift-home");
+    cx.update(|window, cx| {
+        let format = note.read(cx).active_format(cx);
+        let menu = NoteMenu {
+            note: &note,
+            format,
+        };
+        menu.more(cx).choose("Extract to note", window, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_input("Taken");
+    assert_eq!(text(&note, cx).trim_end(), "one\n\nmoved");
+    cx.simulate_keystrokes("enter");
+    assert_eq!(text(&note, cx).trim_end(), "one\n\n[[Taken]]");
+    let taken = std::fs::read_to_string(folder.join("Taken.md")).expect("the note was made");
+    assert_eq!(taken.trim_end(), "moved");
 }

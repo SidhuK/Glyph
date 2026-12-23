@@ -7,9 +7,8 @@
 //!   `[ ] `/`[x] ` at the start of a bullet item, and a fence. The fence waits
 //!   for the space that ends its info string — ```` ``` ```` opens a code block
 //!   with no language and ```` ```rust ```` opens one with `rust` — because the
-//!   two cannot be told apart before it. `[!note] ` at the start of a block
-//!   quote turns it into a callout on the same space a check box waits for,
-//!   and `[^label]: ` at the start of a block makes a footnote definition.
+//!   two cannot be told apart before it. `[^label]: ` at the start of a block
+//!   makes a footnote definition.
 //! * **Corrections** — a list merge, the repair that puts a required child
 //!   back into an emptied container, and the canonicalising correction that
 //!   keeps every textblock's marks what its source says. Two lists of the same
@@ -251,7 +250,8 @@ fn merge_adjacent_lists(cx: &markraft_core::corrections::CorrectionContext<'_>) 
 /// before them, text and all: selecting a paragraph and the
 /// first item of `1. a` / `2. b` and deleting leaves `2. b`. Lifting the
 /// first item out takes the item but keeps its text, so the rest are
-/// numbered from the list's start as before.
+/// numbered from the list's start as before. A list cut in two by an item
+/// lifted out of its middle carries the count on in its second half.
 ///
 /// The list's first item is matched to the item of a list the transaction
 /// started with that it was, and the list starts at that item's number when
@@ -273,7 +273,9 @@ fn keep_numbers(cx: &CorrectionContext<'_>) -> Vec<Change> {
     };
     let ordered = cx.node.type_id();
     let mut number = None;
-    cx.start_state.doc().descendants(&mut |old, pos, _, _| {
+    let depth = |doc: &Node, pos: usize| doc.resolve(pos).ok().map(|at| at.depth());
+    let started = cx.start_state.doc();
+    started.descendants(&mut |old, pos, _, _| {
         if number.is_some() {
             return false;
         }
@@ -281,16 +283,25 @@ fn keep_numbers(cx: &CorrectionContext<'_>) -> Vec<Change> {
             return true;
         }
         let mut item = pos + 1;
+        // The items before this one still in a list, and whether every one
+        // before it is gone.
+        let (mut kept, mut all_gone) = (0, true);
         for (index, child) in old.children().enumerate() {
             // The item's open token and the first of what it held both
             // deleted: an item lifted out loses the one and keeps the other.
-            let gone = changes.map_pos(item, 1, TrackMode::After).is_none()
-                && changes.map_pos(item + 2, 1, TrackMode::After).is_none();
+            let stays = changes.map_pos(item, 1, TrackMode::After).is_some();
+            let gone = !stays && changes.map_pos(item + 2, 1, TrackMode::After).is_none();
             if !gone {
                 if changes.map_pos(item, 1, TrackMode::Simple) == Some(before + 1) {
-                    number = Some(start(old) + index as i64);
+                    if all_gone {
+                        number = Some(start(old) + index as i64);
+                    } else if stays && kept > 0 && depth(cx.doc, before) == depth(started, pos) {
+                        number = Some(start(old) + kept);
+                    }
+                    break;
                 }
-                break;
+                all_gone = false;
+                kept += i64::from(stays);
             }
             item += child.node_size();
         }
@@ -327,7 +338,6 @@ pub fn commonmark_input_rules() -> Vec<InputRule> {
         code_rule(),
         divider_rule(),
         task_rule(),
-        callout_rule(),
         footnote_rule(),
     ]
 }
@@ -524,79 +534,6 @@ fn task_rule() -> InputRule {
             let markup = markup_of(m.schema, task_type, &attrs! {"checked" => checked});
             let before = resolved.before(depth - 1);
             let after = before + item.node_size() - 1;
-            Some(spec(vec![
-                Change::replace(
-                    before,
-                    before + 1,
-                    Slice::from_tokens(&[Token::Open(markup.clone())]),
-                ),
-                Change::delete(m.from, m.to),
-                Change::replace(
-                    after,
-                    after + 1,
-                    Slice::from_tokens(&[Token::Close(markup)]),
-                ),
-            ]))
-        },
-    )
-}
-
-/// `[!note] ` at the start of a block quote turns it into a callout.
-///
-/// The space is what completes the marker, the way it completes a check box:
-/// before it, `[!note]-` may still be growing a fold marker. Only an ordinary
-/// quote converts, and only from its own first block, which is where a reader
-/// looks for the marker too. A title is not typed here — it is not text once
-/// the quote is a callout, and nothing edits one.
-fn callout_rule() -> InputRule {
-    InputRule::new(
-        |before| {
-            let marker = before.strip_suffix(' ')?;
-            crate::callout::read_callout(marker)
-                .filter(|callout| callout.title.is_empty())
-                .map(|_| before.chars().count())
-        },
-        |m| {
-            let quote_type = m.schema.node_id(md::BLOCKQUOTE)?;
-            let callout = crate::callout::read_callout(m.text.trim_end_matches(' '))?;
-            let resolved = m.doc.resolve(m.block_start).ok()?;
-            let depth = resolved.depth();
-            // The marker opens the quote, so it sits in its first block.
-            if depth < 1 || resolved.index(depth - 1) != 0 {
-                return None;
-            }
-            let quote = resolved.node(depth - 1);
-            if quote.type_id() != quote_type {
-                return None;
-            }
-            // A quote that is already a callout has its marker in hand.
-            let named = quote
-                .attrs()
-                .get("callout")
-                .and_then(|value| value.as_str())
-                .is_some_and(|kind| !kind.is_empty());
-            if named {
-                return None;
-            }
-            let in_code = m.schema.mark_id(md::CODE).is_some_and(|code| {
-                m.doc
-                    .resolve(m.from)
-                    .is_ok_and(|resolved| resolved.marks(m.schema).contains_type(code))
-            });
-            if in_code {
-                return None;
-            }
-            let markup = markup_of(
-                m.schema,
-                quote_type,
-                &attrs! {
-                    "callout" => callout.kind,
-                    "fold" => callout.fold,
-                    "title" => "",
-                },
-            );
-            let before = resolved.before(depth - 1);
-            let after = before + quote.node_size() - 1;
             Some(spec(vec![
                 Change::replace(
                     before,

@@ -13,6 +13,8 @@ use markraft_core::{
     },
 };
 
+use crate::editor::edits::shortcuts;
+
 use super::codecs::{NoteCodecs, house_style};
 
 static SCHEMA: LazyLock<Schema> = LazyLock::new(commonmark_schema);
@@ -33,7 +35,7 @@ pub fn types() -> &'static DocTypes {
 }
 
 pub fn extensions() -> Extension {
-    commonmark_extensions(schema())
+    Extension::all([shortcuts(), commonmark_extensions(schema())])
 }
 
 pub fn formatter() -> Formatter {

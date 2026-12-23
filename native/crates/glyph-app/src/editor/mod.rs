@@ -27,6 +27,7 @@ mod suggest;
 #[cfg(test)]
 mod tests;
 mod text;
+mod vim;
 mod widgets;
 
 use gpui::App;
