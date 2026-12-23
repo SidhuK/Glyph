@@ -42,7 +42,7 @@ impl WidgetSource for ExcerptWidgets {
         lines: &[PlacedLine],
         column: Bounds<Pixels>,
         view: &Entity<EditorView>,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> Vec<Widget> {
         let Some(note) = self.note.upgrade() else {
@@ -55,7 +55,7 @@ impl WidgetSource for ExcerptWidgets {
             view,
             note: &note,
         };
-        let mut widgets = tasks::checkboxes(&frame, cx);
+        let mut widgets = tasks::checkboxes(&frame, window, cx);
         widgets.extend(callouts::icons(&frame));
         widgets
     }

@@ -62,6 +62,7 @@ impl NoteEditor {
                 }))
                 .child(
                     FloatingSurface::new()
+                        .fades_in()
                         .w(PANEL_WIDTH)
                         .gap(px(5.))
                         .px(px(14.))
@@ -122,7 +123,7 @@ impl NoteEditor {
                 cx.notify();
             }))
             .child(
-                FloatingSurface::new().w(PANEL_WIDTH).child(
+                FloatingSurface::new().fades_in().w(PANEL_WIDTH).child(
                     div()
                         .id("contents-outline")
                         .flex()

@@ -192,6 +192,7 @@ impl NoteEditor {
             view.update(cx, |view, cx| view.set_exact_height(Some(MEASURED), cx));
         }
         self.view = Some(view.clone());
+        self.seen = Some(view.read(cx).committed_document().clone());
         if raw {
             self.presenter = None;
             self.raw = Some(RawView::new(&view, theme, metrics, cx));
@@ -312,6 +313,8 @@ impl NoteEditor {
     ) {
         if let EditorEvent::Changed { text_input, .. } = event {
             let doc: Node = view.read(cx).committed_document().clone();
+            let caret = view.read(cx).state().selection().from(&doc);
+            self.follow_new_blocks(&doc, caret, cx);
             self.session
                 .update(cx, |session, cx| session.edited(doc, cx));
             self.check_links(false, cx);
