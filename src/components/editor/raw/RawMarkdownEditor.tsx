@@ -1,4 +1,5 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { redoDepth, undoDepth } from "@codemirror/commands";
+import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { applyDomSpellCheck, useRawMarkdownSettings } from "../hooks/useEditorSpellCheck";
@@ -145,6 +146,7 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 
 			const currentSelection = view.state.selection.main;
 			const nextLength = markdown.length;
+			const hasUndoHistory = undoDepth(view.state) > 0 || redoDepth(view.state) > 0;
 			const selection = didChangeDocument
 				? { anchor: 0 }
 				: {
@@ -156,7 +158,10 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 					currentMarkdown === markdown ? undefined : diffMarkdownChange(currentMarkdown, markdown),
 				selection,
 				effects: didChangeDocument ? EditorView.scrollIntoView(0, { y: "start" }) : [],
-				annotations: externalRawMarkdownUpdate.of(true),
+				annotations: [
+					externalRawMarkdownUpdate.of(true),
+					Transaction.addToHistory.of(hasUndoHistory),
+				],
 			});
 		}, [markdown, relPath]);
 
