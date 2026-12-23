@@ -1,3 +1,5 @@
+mod reveal;
+
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use glyph_core::workspace::{TabId, WorkspaceTab};
@@ -39,6 +41,8 @@ pub(super) struct Strip {
     scroll: ScrollHandle,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     overflows: bool,
+    active: Option<TabId>,
+    is_revealed: bool,
     _left: Option<Task<()>>,
 }
 
@@ -158,6 +162,7 @@ impl PaneArea {
             return None;
         }
         let strip = self.strips.entry(pane.id.clone()).or_default();
+        strip.show_active(pane.active);
         let (scroll, bounds) = (strip.scroll.clone(), strip.bounds.clone());
         let (entering, drag, overflows) = (strip.entering, strip.drag, strip.overflows);
         let shown = strip.shown();
@@ -181,10 +186,15 @@ impl PaneArea {
             move |_, _, cx| {
                 let overflows = measured.max_offset().x > px(0.5);
                 let changed = area.update(cx, |area, cx| {
-                    if let Some(strip) = area.strips.get_mut(&id)
-                        && strip.overflows != overflows
-                    {
+                    let Some(strip) = area.strips.get_mut(&id) else {
+                        return;
+                    };
+                    if strip.overflows != overflows {
                         strip.overflows = overflows;
+                        strip.is_revealed = false;
+                        cx.notify();
+                    }
+                    if strip.reveal_active(width) {
                         cx.notify();
                     }
                 });
