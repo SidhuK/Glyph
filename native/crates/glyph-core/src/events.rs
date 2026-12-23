@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::pin::Pin;
 use std::sync::Mutex;
 use std::task::{Context, Poll};
@@ -29,6 +30,10 @@ pub enum CoreEvent {
     AiDone(AiDoneEvent),
     AiError(AiErrorEvent),
     AiProfilesUpdated,
+    StatusColorsChanged {
+        space: String,
+        colors: BTreeMap<String, String>,
+    },
     OpenCollection {
         id: String,
     },

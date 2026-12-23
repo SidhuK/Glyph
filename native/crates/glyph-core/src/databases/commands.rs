@@ -1,4 +1,4 @@
-use crate::Core;
+use crate::{Core, CoreEvent};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -830,5 +830,9 @@ pub fn databases_status_color_set(
         store.status_colors.remove(&status_id);
     }
     save_store(&root, &store)?;
+    core.emit(CoreEvent::StatusColorsChanged {
+        space: root.to_string_lossy().into_owned(),
+        colors: store.status_colors.clone(),
+    });
     Ok(store.status_colors)
 }
