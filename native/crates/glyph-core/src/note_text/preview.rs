@@ -41,7 +41,7 @@ static INLINE_LINKS: LazyLock<Replacements> = LazyLock::new(|| {
 });
 
 static WIKI_LINK: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]").expect("wiki link pattern is valid")
+    Regex::new(r"!?\[\[([^\[\]|]+)(?:\|([^\]]+))?\]\]").expect("wiki link pattern is valid")
 });
 
 static INLINE_CODE: LazyLock<Regex> =
@@ -144,8 +144,37 @@ pub fn markdown_preview_snippet(markdown: &str, line_limit: usize) -> String {
     lines.join(" ")
 }
 
+const CODE_OPEN: char = '\u{e000}';
+const CODE_CLOSE: char = '\u{e001}';
+
+fn set_code_aside(text: &str) -> (String, Vec<String>) {
+    let mut spans = Vec::new();
+    let text = INLINE_CODE.replace_all(text, |captures: &regex::Captures<'_>| {
+        spans.push(captures[1].to_string());
+        format!("{CODE_OPEN}{}{CODE_CLOSE}", spans.len() - 1)
+    });
+    (text.into_owned(), spans)
+}
+
+fn put_code_back(text: &str, spans: &[String]) -> String {
+    let mut parts = text.split(CODE_OPEN);
+    let mut whole = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let span = part.split_once(CODE_CLOSE).and_then(|(index, rest)| {
+            let code = spans.get(index.parse::<usize>().ok()?)?;
+            Some((code, rest))
+        });
+        match span {
+            Some((code, rest)) => whole.extend([code.as_str(), rest]),
+            None => whole.push_str(part),
+        }
+    }
+    whole
+}
+
 pub fn inline_markdown_text(text: &str) -> String {
-    let without_links = replace_all(text, &INLINE_LINKS);
+    let (text, code) = set_code_aside(text);
+    let without_links = replace_all(&text, &INLINE_LINKS);
     let without_wiki_links =
         WIKI_LINK.replace_all(&without_links, |captures: &regex::Captures<'_>| {
             captures
@@ -154,12 +183,9 @@ pub fn inline_markdown_text(text: &str) -> String {
                 .map(|label| label.as_str().trim().to_string())
                 .unwrap_or_default()
         });
-    let without_code = INLINE_CODE.replace_all(&without_wiki_links, "$1");
-    EMPHASIS
-        .iter()
-        .fold(without_code.into_owned(), |text, (pattern, replacement)| {
-            pattern.replace_all(&text, *replacement).into_owned()
-        })
-        .trim()
-        .to_string()
+    let plain = EMPHASIS.iter().fold(
+        without_wiki_links.into_owned(),
+        |text, (pattern, replacement)| pattern.replace_all(&text, *replacement).into_owned(),
+    );
+    put_code_back(&plain, &code).trim().to_string()
 }
