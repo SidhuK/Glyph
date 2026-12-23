@@ -24,7 +24,10 @@ use crate::{
         widgets::{TaskGlyph, date_panel, priority_glyph, status_label},
     },
     theme::ActiveTheme as _,
-    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, menu_row_frame},
+    ui::{
+        FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _,
+        menu_row_frame,
+    },
 };
 
 const LIST_WIDTH: f32 = 208.;
@@ -88,7 +91,7 @@ impl Render for CheckList {
                 .switched(item.is_checked)
                 .tab_index(0)
                 .inner_focus_ring(cx)
-                .hover(move |style| style.bg(hovered))
+                .hover_fill(HoverFill::new(hovered, theme.radius.md))
                 .child(item.icon)
                 .child(div().min_w_0().truncate().child(item.label))
                 .children(item.is_checked.then(|| {

@@ -17,7 +17,7 @@ use crate::{
     i18n::{DateStyle, current_language, first_weekday, format_date},
     t,
     theme::ActiveTheme as _,
-    ui::Named as _,
+    ui::{HoverFill, HoverFilled as _, Named as _},
 };
 
 const WIDTH: f32 = 236.;
@@ -199,7 +199,8 @@ impl Render for DatePicker {
                     menu_row_frame(false, cx)
                         .id("remove-date")
                         .named(Role::Button, t!("editor:taskDatePicker.remove"))
-                        .hover(move |style| style.bg(hover).text_color(error))
+                        .hover_fill(HoverFill::new(hover, theme.radius.md))
+                        .hover(move |style| style.text_color(error))
                         .child(t!("editor:taskDatePicker.remove"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(DatePickerEvent::Removed))),
                 )

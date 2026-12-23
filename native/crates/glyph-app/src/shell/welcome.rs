@@ -8,7 +8,7 @@ use crate::{
     commands::APP_NAME,
     t,
     theme::{ActiveTheme as _, motion::WELCOME},
-    ui::{FocusRing as _, Named as _, WindowDrag as _, arrival},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _, WindowDrag as _, arrival},
 };
 
 const BODY_WIDTH: f32 = 480.;
@@ -44,6 +44,10 @@ impl Shell {
             .text_size(text.sm)
             .font_weight(FontWeight::MEDIUM)
             .named(Role::Button, label.clone())
+            .when(!opening, |button| {
+                let hover = HoverFill::new(colors.interactive_accent_hover, theme.radius.md);
+                button.hover_fill(hover.resting(Some(colors.interactive_accent)))
+            })
             .child(label)
             .focus_ring(cx)
             .keeps_window_still()
@@ -54,7 +58,6 @@ impl Shell {
                 button
                     .tab_index(0)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(colors.interactive_accent_hover))
                     .on_click(|_, window, cx| choose_space(SpaceEntry::Open, window, cx))
             });
         div()

@@ -8,7 +8,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hint, Icon, Named as _, Pressable, tabular},
+    ui::{FocusRing as _, Hint, HoverFill, HoverFilled as _, Icon, Named as _, Pressable, tabular},
 };
 
 const BUTTON: f32 = 32.;
@@ -165,6 +165,10 @@ impl QuickNote {
             .text_color(ink)
             .when(is_saved, |button| button.max_w(px(SAVED_WIDTH)))
             .when(!is_lit, |button| button.opacity(0.5))
+            .when(is_enabled && !is_saved, |button| {
+                let hover = HoverFill::new(colors.interactive_accent_hover, theme.radius.md);
+                button.hover_fill(hover.resting(Some(fill)))
+            })
             .child(Icon::new(icon).size(theme.scale.icon.lg).color(ink))
             .child(
                 div()
@@ -176,11 +180,8 @@ impl QuickNote {
                     .child(label),
             )
             .children(shortcut);
-        let hover = colors.interactive_accent_hover;
         button
-            .when(is_enabled && !is_saved, |button| {
-                button.cursor_pointer().hover(move |style| style.bg(hover))
-            })
+            .when(is_enabled && !is_saved, |button| button.cursor_pointer())
             .when(is_enabled, |button| {
                 button
                     .tab_index(0)

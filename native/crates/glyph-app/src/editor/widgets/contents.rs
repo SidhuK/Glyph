@@ -135,9 +135,8 @@ fn card(frame: &Frame<'_>, from: usize) -> impl IntoElement {
                         .text_color(colors.text_tertiary)
                         .text_size(theme.scale.text.base)
                         .cursor_pointer()
-                        .hover(move |style| {
-                            style.bg(colors.bg_hover).text_color(colors.text_primary)
-                        })
+                        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.sm))
+                        .hover(move |style| style.text_color(colors.text_primary))
                         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                         .on_click(move |_, window, cx| {
                             confirm_removal(view.clone(), from, window, cx);

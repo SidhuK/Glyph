@@ -42,14 +42,13 @@ fn action(
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap()
         .inner_focus_ring(cx)
+        .when(!is_busy, |button| {
+            button.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.sm))
+        })
         .child(label)
         .map(|button| match is_busy {
             true => button.opacity(BUSY_OPACITY),
-            false => button
-                .tab_index(0)
-                .cursor_pointer()
-                .hover(move |style| style.bg(colors.bg_hover))
-                .on_click(run),
+            false => button.tab_index(0).cursor_pointer().on_click(run),
         })
 }
 
