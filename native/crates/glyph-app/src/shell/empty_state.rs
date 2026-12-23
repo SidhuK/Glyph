@@ -1,9 +1,10 @@
-use gpui::{App, FontWeight, IntoElement, RenderOnce, Window, div, prelude::*, px};
+use gpui::{App, FontWeight, IntoElement, RenderOnce, Role, Window, div, prelude::*, px};
 
 use crate::{
     commands::{Command, RunCommand, shortcut_for},
     t,
     theme::ActiveTheme as _,
+    ui::{FocusRing as _, Named as _},
 };
 
 pub(super) const APP_TAGLINE: &str = "Write. Reflect. Discover.";
@@ -44,6 +45,9 @@ impl RenderOnce for MainEmptyState {
                     });
                 let badge = div()
                     .id("open-palette")
+                    .named(Role::Button, t!("emptyState.openCommandPalette"))
+                    .tab_index(0)
+                    .inner_focus_ring(cx)
                     .flex()
                     .h(px(20.))
                     .min_w(px(20.))
@@ -71,6 +75,9 @@ impl RenderOnce for MainEmptyState {
             }
             None => div()
                 .id("open-palette")
+                .named(Role::Button, t!("emptyState.openCommandPalette"))
+                .tab_index(0)
+                .inner_focus_ring(cx)
                 .cursor_pointer()
                 .child(t!("emptyState.openCommandPalette"))
                 .on_click(|_, window, cx| open_palette(window, cx))

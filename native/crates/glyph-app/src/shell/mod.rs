@@ -22,6 +22,8 @@ mod settings;
 mod slots;
 mod spaces;
 #[cfg(test)]
+mod spoken;
+#[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
 pub(crate) mod tests;

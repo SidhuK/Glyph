@@ -1,5 +1,6 @@
 use gpui::{
-    AnyElement, AnyView, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px,
+    AnyElement, AnyView, Context, FontWeight, IntoElement, Pixels, Role, Window, div, prelude::*,
+    px,
 };
 
 use super::{PaneArea, PaneSnapshot};
@@ -132,6 +133,8 @@ impl PaneArea {
                     button.hover_fill(fill.pressed(colors.bg_active))
                 })
                 .child(arrow)
+                .role(Role::Button)
+                .when(enabled, |button| button.tab_index(0))
                 .inner_focus_ring(cx)
                 .keeps_window_still()
                 .when(!enabled, |button| button.opacity(DISABLED_OPACITY))
@@ -191,6 +194,7 @@ impl PaneArea {
                 };
                 IconButton::new(("panel", panel.id as usize), panel.icon)
                     .selected(open == Some(panel.id))
+                    .toggled(open == Some(panel.id))
                     .hint(hint)
                     .on_click(move |_, _, cx| {
                         layout.update(cx, |layout, cx| layout.toggle_panel(panel.id, cx));

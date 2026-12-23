@@ -5,12 +5,28 @@ use gpui::{
     Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, TestAppContext,
     VisualTestContext, point, px,
 };
+use serde_json::Value;
 
 use super::{
     Shell, ShellContext,
     tests::{open_files, open_shell},
 };
 use crate::app::testing::TestApp;
+
+const SPOKEN_ROLES: &[&str] = &[
+    "Button",
+    "CheckBox",
+    "ComboBox",
+    "ListBoxOption",
+    "MenuItem",
+    "MenuItemCheckBox",
+    "RadioButton",
+    "Slider",
+    "Switch",
+    "Tab",
+    "TextInput",
+    "TreeItem",
+];
 
 const REFRESH_STEPS: usize = 3;
 const REFRESH_STEP: Duration = Duration::from_secs(1);
@@ -23,6 +39,29 @@ pub(crate) struct OpenedSpace<'a> {
 }
 
 impl<'a> OpenedSpace<'a> {
+    pub fn hear(&mut self, expected: &[&str]) {
+        self.wait();
+        let tree = self.cx.update(|window, _| window.debug_a11y_tree_json());
+        let tree: Value = serde_json::from_str(&tree.unwrap()).unwrap();
+        let nodes = tree["nodes"].as_object().unwrap().values();
+        let (mut spoken, mut silent) = (Vec::new(), Vec::new());
+        for node in nodes {
+            let role = node["aria"]["role"].as_str().unwrap_or_default();
+            match node["aria"]["label"].as_str() {
+                _ if !SPOKEN_ROLES.contains(&role) => {}
+                Some(label) if !label.is_empty() => spoken.push(format!("{role}: {label}")),
+                _ => silent.push(format!("{role} {}", node["element_id"])),
+            }
+        }
+        assert!(silent.is_empty(), "controls without a name: {silent:#?}");
+        for name in expected {
+            assert!(
+                spoken.iter().any(|heard| heard == name),
+                "{name} is not in {spoken:#?}"
+            );
+        }
+    }
+
     pub fn with(files: &[(&str, &str)], cx: &'a mut TestAppContext) -> Self {
         Self::prepared(files, |_| {}, cx)
     }

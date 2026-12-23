@@ -4,7 +4,7 @@ use glyph_core::{
 };
 use gpui::{
     Animation, AnimationExt as _, App, Context, FontWeight, IntoElement, Pixels, Render,
-    RenderOnce, SharedString, Window, div, prelude::*, px, relative,
+    RenderOnce, Role, SharedString, Window, div, prelude::*, px, relative,
 };
 
 use super::{
@@ -21,7 +21,7 @@ use crate::{
         motion::{BASE, Curve, SPRING_SMOOTH},
         ring,
     },
-    ui::{FocusRing as _, Hinted as _, Icon, animate},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _, animate},
 };
 
 const FULL_LABEL: usize = 20;
@@ -105,7 +105,9 @@ impl Tab {
             .items_center()
             .justify_center()
             .rounded_full()
-            .inner_focus_ring(cx);
+            .role(Role::Button)
+            .tab_index(0)
+            .revealing_focus_ring(cx);
         if self.tab.is_pinned {
             return button
                 .group("unpin")
@@ -222,6 +224,9 @@ impl RenderOnce for Tab {
             })
             .hover(move |style| style.text_color(colors.text_primary))
             .cursor_pointer()
+            .named(Role::Tab, label.clone())
+            .aria_selected(self.is_active)
+            .tab_index(0)
             .inner_focus_ring(cx)
             .child(text)
             .on_drag(dragged, move |tab, _, _, cx| {

@@ -1,7 +1,12 @@
-use gpui::{AnyElement, Context, FontWeight, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, Role, SharedString, div, prelude::*, px};
 
 use super::{catalog::shortcut_keys, footer::keycap, preview::PreviewBody, state::Palette};
-use crate::{commands::Command, t, theme::ActiveTheme as _};
+use crate::{
+    commands::Command,
+    t,
+    theme::ActiveTheme as _,
+    ui::{FocusRing as _, Named as _},
+};
 
 impl Palette {
     pub(super) fn note_pane(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -68,6 +73,9 @@ impl Palette {
             let theme = cx.theme();
             div()
                 .id("edit-shortcut")
+                .named(Role::Button, t!("commandPalette.editShortcut"))
+                .tab_index(0)
+                .inner_focus_ring(cx)
                 .self_start()
                 .mt(px(4.))
                 .text_size(theme.scale.text.xs)
