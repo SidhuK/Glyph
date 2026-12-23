@@ -80,10 +80,10 @@ impl PropertiesPanel {
                 false => theme.colors.text_primary,
             })
             .cursor_pointer()
-            .child(match blank {
+            .child(div().min_w_0().truncate().child(match blank {
                 true => EMPTY.to_owned(),
                 false => shown,
-            });
+            }));
         let panel = cx.entity().downgrade();
         let picker = popover(("property-date-picker", id))
             .trigger(Trigger::new(face))
@@ -148,7 +148,7 @@ impl PropertiesPanel {
                 .items_center()
                 .gap(px(4.))
                 .min_h(px(ROW))
-                .child(self.linked_text(id, &text, cx))
+                .child(div().min_w_0().child(self.linked_text(id, &text, cx)))
                 .child(
                     IconButton::new(("edit-property", id), IconName::Edit)
                         .size(px(20.))

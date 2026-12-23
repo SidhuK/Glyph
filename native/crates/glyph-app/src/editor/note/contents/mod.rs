@@ -138,7 +138,7 @@ impl NoteEditor {
         let (view, presenter) = (self.view.as_ref()?.read(cx), self.presenter.as_ref()?);
         let facts = presenter.facts();
         let reach = (window.viewport_size().height * ACTIVE_SHARE).min(ACTIVE_WITHIN);
-        let limit = view.scroll_offset() + reach;
+        let limit = view.scroll_offset().max(px(0.)) + reach;
         let above = headings.partition_point(|heading| view.line_top(heading.line) <= limit);
         (0..above)
             .rev()
