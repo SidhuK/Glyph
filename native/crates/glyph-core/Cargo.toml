@@ -28,7 +28,7 @@ reqwest = { version = "0.12", default-features = false, features = [
 ] }
 roxmltree = "0.21"
 rustix = { version = "1.1", features = ["fs", "process"] }
-rusqlite = { version = "0.31", features = ["bundled"] }
+rusqlite = { version = "0.31", features = ["bundled", "trace"] }
 url = "2"
 icu_normalizer = { version = "2.1", default-features = false, features = ["compiled_data"] }
 futures-util = { version = "0.3", features = ["sink"] }

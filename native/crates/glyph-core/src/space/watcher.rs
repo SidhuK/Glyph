@@ -7,6 +7,7 @@ use std::sync::mpsc as std_mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::index::health::{self, Keeper};
 use crate::note_mutation::{emit_changed, indexed_ids_at_or_under, SpaceChange};
 use crate::{index, paths, utils};
 
@@ -23,12 +24,26 @@ struct Seen {
 
 enum Signal {
     Path { rel: String, seen: Seen },
+    CheckIndex,
     Rescan,
+}
+
+struct IndexKeeper(std_mpsc::Sender<Signal>);
+
+impl Keeper for IndexKeeper {
+    fn check(&self) {
+        let _ = self.0.send(Signal::CheckIndex);
+    }
+
+    fn refill(&self) {
+        let _ = self.0.send(Signal::Rescan);
+    }
 }
 
 #[derive(Default)]
 struct Batch {
     paths: HashMap<String, Seen>,
+    checks_index: bool,
     rescan: bool,
 }
 
@@ -40,12 +55,13 @@ impl Batch {
                 known.structural |= seen.structural;
                 known.outside |= seen.outside;
             }
+            Signal::CheckIndex => self.checks_index = true,
             Signal::Rescan => self.rescan = true,
         }
     }
 
     fn is_empty(&self) -> bool {
-        self.paths.is_empty() && !self.rescan
+        self.paths.is_empty() && !self.rescan && !self.checks_index
     }
 }
 
@@ -200,7 +216,6 @@ fn run_index_thread(
                 continue;
             }
         };
-        batch.rescan |= index::db::take_remade(&root);
         let changes = apply_batch(conn, &root, &space_path, std::mem::take(&mut batch));
         drop(guard);
         if !changes.is_empty() {
@@ -226,6 +241,10 @@ pub fn create_notes_watcher(
         run_index_thread(rx, core, index_root, window_label, note_mutation_mutex)
     });
 
+    let keeper: Arc<IndexKeeper> = Arc::new(IndexKeeper(tx));
+    let waiting = Arc::downgrade(&keeper);
+    health::keep(index::db::db_path(&root)?, waiting);
+
     let watch_root = root.clone();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         let event = match res {
@@ -236,7 +255,7 @@ pub fn create_notes_watcher(
             }
         };
         if event.need_rescan() {
-            let _ = tx.send(Signal::Rescan);
+            keeper.refill();
             return;
         }
         let structural = match event.kind {
@@ -255,7 +274,7 @@ pub fn create_notes_watcher(
                 structural,
                 outside,
             };
-            let _ = tx.send(Signal::Path { rel, seen });
+            let _ = keeper.0.send(Signal::Path { rel, seen });
         }
     })
     .map_err(|e| e.to_string())?;
@@ -294,6 +313,40 @@ mod tests {
             assert!(Instant::now() < deadline, "the index is stale");
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    #[test]
+    fn a_damaged_or_deleted_index_is_filled_again_without_another_change() {
+        const INDEXED: &str = "SELECT COUNT(preview) FROM notes WHERE id IN ('a.md', 'b.md')";
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        for note in ["a.md", "b.md"] {
+            space_write_text(&core, "main", note.into(), "text".into(), None).unwrap();
+        }
+        std::thread::sleep(DEBOUNCE * 4);
+        let database = index::db::db_path(&root).unwrap();
+        let count = || -> rusqlite::Result<i64> {
+            let conn = index::open_db(&root).unwrap();
+            conn.query_row(INDEXED, [], |row| row.get(0))
+        };
+        let comes_back = |step: &str| {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while count() != Ok(2) {
+                assert!(Instant::now() < deadline, "{step}: the index stays broken");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        comes_back("at first");
+        std::fs::remove_file(&database).unwrap();
+        comes_back("deleted");
+        let checkpoint = "PRAGMA wal_checkpoint(TRUNCATE)";
+        let conn = index::open_db(&root).unwrap();
+        conn.query_row(checkpoint, [], |_| Ok(())).unwrap();
+        drop(conn);
+        let mut bytes = std::fs::read(&database).unwrap();
+        bytes[4096..].fill(0x5a);
+        std::fs::write(&database, bytes).unwrap();
+        comes_back("damaged");
     }
 
     #[test]
