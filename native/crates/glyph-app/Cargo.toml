@@ -1,6 +1,6 @@
 [package]
 name = "glyph-app"
-version = "0.1.0"
+version = "0.9.9-alpha.2"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
