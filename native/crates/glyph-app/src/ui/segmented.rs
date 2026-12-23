@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    prelude::*, px, relative,
 };
 
 use super::{FocusRing as _, Hint, Hinted as _};
@@ -52,7 +52,7 @@ pub struct SegmentedControl<T: Clone + PartialEq + 'static> {
     id: ElementId,
     value: T,
     segments: Vec<Segment<T>>,
-    gap: f32,
+    padding: f32,
     on_change: ChangeHandler<T>,
 }
 
@@ -67,13 +67,13 @@ impl<T: Clone + PartialEq + 'static> SegmentedControl<T> {
             id: id.into(),
             value,
             segments,
-            gap: 12.,
+            padding: 4.,
             on_change: Rc::new(on_change),
         }
     }
 
-    pub fn compact(mut self) -> Self {
-        self.gap = 2.;
+    pub fn roomy(mut self) -> Self {
+        self.padding = 10.;
         self
     }
 }
@@ -97,7 +97,8 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .justify_center()
                     .gap(px(8.))
                     .min_w_0()
-                    .p(px(4.))
+                    .py(px(4.))
+                    .px(px(self.padding))
                     .rounded(theme.radius.md)
                     .border_1()
                     .border_color(gpui::transparent_black())
@@ -111,6 +112,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .children(segment.label.map(|label| {
                         div()
                             .text_size(theme.scale.text.xs)
+                            .line_height(relative(1.5))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(if selected {
                                 colors.text_primary
@@ -130,7 +132,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
             .id(self.id)
             .flex()
             .flex_none()
-            .gap(px(self.gap))
+            .gap(px(12.))
             .children(segments)
     }
 }

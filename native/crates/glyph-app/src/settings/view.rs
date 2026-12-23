@@ -3,6 +3,7 @@ use gpui::{
     App, Context, FontWeight, Hsla, IntoElement, Pixels, Render, SharedString, Window, canvas, div,
     linear_color_stop, linear_gradient, prelude::*, px,
 };
+use gpui_component::scroll::ScrollableElement as _;
 
 use super::{dialog::SettingsDialog, nav::NAV_WIDTH, pane::Rows};
 use crate::{
@@ -137,6 +138,7 @@ impl SettingsDialog {
             )
             .child(fade(TOP_FADE, 0., surface).top_0().right(radius))
             .child(fade(BOTTOM_FADE, 180., surface).bottom_0().right(radius))
+            .vertical_scrollbar(&self.scroll)
     }
 }
 

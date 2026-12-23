@@ -1,17 +1,20 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, Context, Entity, Focusable as _, IntoElement, KeyDownEvent, Render, SharedString,
-    Subscription, Window, div, prelude::*, px,
+    App, Context, Entity, Focusable as _, IntoElement, KeyDownEvent, MouseButton, Render,
+    SharedString, Subscription, Window, div, prelude::*, px,
 };
 
 use super::{CONTROL_HEIGHT, pill};
 use crate::{
+    assets::IconName,
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{InputEvent, InputState, bare_input},
+    ui::{Icon, InputEvent, InputState, bare_input},
 };
 
 const NUMBER_WIDTH: f32 = 64.;
+const STEPPER_WIDTH: f32 = 14.;
+const STEP_HEIGHT: f32 = 10.;
 const RING_WIDTH: f32 = 2.;
 const RING_PERCENT: f32 = 42.;
 
@@ -129,6 +132,31 @@ impl NumberField {
         self.write(next, window, cx);
     }
 
+    fn stepper(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let colors = cx.theme().colors;
+        let arrow = |id: &'static str, icon, is_up| {
+            div()
+                .id(id)
+                .flex()
+                .w_full()
+                .h(px(STEP_HEIGHT))
+                .items_center()
+                .justify_center()
+                .rounded(px(3.))
+                .text_color(colors.text_tertiary)
+                .hover(move |arrow| arrow.bg(colors.bg_hover).text_color(colors.text_primary))
+                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                .on_click(cx.listener(move |field, _, window, cx| field.step(is_up, window, cx)))
+                .child(Icon::new(icon).size(px(STEP_HEIGHT)))
+        };
+        div()
+            .flex_none()
+            .w(px(STEPPER_WIDTH))
+            .mr(px(-4.))
+            .child(arrow("step-up", IconName::ArrowUp01Icon, true))
+            .child(arrow("step-down", IconName::ArrowDown01Icon, false))
+    }
+
     pub fn follow(&mut self, value: u32, window: &mut Window, cx: &mut Context<Self>) {
         let is_focused = self.input.focus_handle(cx).is_focused(window);
         if self.saved != value && !is_focused {
@@ -140,14 +168,14 @@ impl NumberField {
 
 impl Render for NumberField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        text_box(&self.input, px(NUMBER_WIDTH), false, window, cx).capture_key_down(cx.listener(
-            |field, event: &KeyDownEvent, window, cx| {
+        text_box(&self.input, px(NUMBER_WIDTH), false, window, cx)
+            .child(self.stepper(cx))
+            .capture_key_down(cx.listener(|field, event: &KeyDownEvent, window, cx| {
                 let key = event.keystroke.key.as_str();
                 if matches!(key, "up" | "down") {
                     cx.stop_propagation();
                     field.step(key == "up", window, cx);
                 }
-            },
-        ))
+            }))
     }
 }
