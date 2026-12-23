@@ -9,8 +9,8 @@ use crate::space::state::{is_no_space_session_error, SpaceState};
 use super::git::{
     ahead_behind_counts, commit_all, fetch_remote, git_is_installed, has_head_commit,
     has_remote_named, inspect_repo, merge_remote, overlapping_change_risk, push_remote,
-    remote_branch_exists, stage_for_sync, upsert_managed_gitignore, working_tree_change_count,
-    working_tree_dirty, RepoInspection,
+    remote_branch_exists, stage_for_sync, unsettled_files, upsert_managed_gitignore,
+    working_tree_change_count, working_tree_dirty, RepoInspection,
 };
 use super::store::{load_store, save_store};
 use super::types::{
@@ -150,6 +150,15 @@ fn inspect_repo_health(
 
     if !has_head_commit(space_root)? {
         health.preflight_issue = Some("This repo has no commits yet.".to_string());
+        return Ok(health);
+    }
+
+    let unsettled = unsettled_files(space_root)?;
+    if !unsettled.is_empty() {
+        health.preflight_issue = Some(format!(
+            "A merge conflict is not settled yet in {}. Settle it in Git before syncing.",
+            unsettled.join(", ")
+        ));
         return Ok(health);
     }
 
