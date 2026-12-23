@@ -170,7 +170,13 @@ impl NoteEditor {
         });
         self.menu = None;
         self.popup = None;
+        self.entered = false;
+        let text_focus = gpui::Focusable::focus_handle(view.read(cx), cx);
         self.view_events = vec![
+            cx.on_focus_in(&text_focus, window, |note, _, cx| {
+                note.entered = true;
+                cx.notify();
+            }),
             cx.subscribe_in(&view, window, Self::view_event),
             cx.observe_in(&view, window, |note, _, window, cx| {
                 if note.menu.is_some() || note.dismissed.is_some() {

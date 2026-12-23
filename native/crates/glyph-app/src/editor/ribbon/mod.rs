@@ -207,8 +207,10 @@ pub fn ribbon(
         .justify_center()
         .child(
             div()
+                .id("ribbon")
                 .flex()
                 .max_w_full()
+                .overflow_x_scroll()
                 .items_center()
                 .gap(px(14.))
                 .px(px(6.))
