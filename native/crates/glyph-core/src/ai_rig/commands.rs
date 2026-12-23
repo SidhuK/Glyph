@@ -1,4 +1,4 @@
-use crate::{events::CoreEvent, settings::SettingsChange, Core};
+use crate::{events::CoreEvent, net::validate_url_host, settings::SettingsChange, Core};
 use tracing::warn;
 
 use crate::space::SpaceState;
@@ -93,7 +93,8 @@ pub fn ai_profile_upsert(
     next.id = next.provider.key().to_string();
     next.name = next.provider.display_name().to_string();
 
-    let _ = parse_base_url(&next)?;
+    let base_url = parse_base_url(&next)?;
+    validate_url_host(&base_url, next.allow_private_hosts)?;
 
     let mut replaced = false;
     for p in &mut store.profiles {

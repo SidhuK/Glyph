@@ -2,9 +2,11 @@ use std::time::Duration;
 
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use futures::executor::block_on;
-use glyph_core::{Core, net::validate_url_host};
+use glyph_core::{
+    Core,
+    net::{client_builder, validate_url_host},
+};
 use reqwest::{
-    Client,
     header::{CONTENT_TYPE, HeaderMap, LOCATION},
     redirect::Policy,
 };
@@ -40,9 +42,9 @@ fn may_be_picture(headers: &HeaderMap) -> bool {
     })
 }
 
-async fn hop(url: Url) -> Result<Hop, String> {
+async fn hop(url: Url, is_open: bool) -> Result<Hop, String> {
     let described = |error: reqwest::Error| error.to_string();
-    let client = Client::builder()
+    let client = client_builder(is_open)
         .timeout(TIMEOUT)
         .redirect(Policy::none())
         .build()
@@ -79,7 +81,7 @@ pub async fn picture_at(core: Core, address: String, reach: Reach) -> Result<Vec
         let target = url.clone();
         core.run_blocking(move || validate_url_host(&target, is_open))
             .await?;
-        match core.run(hop(url)).await? {
+        match core.run(hop(url, is_open)).await? {
             Hop::Picture(bytes) => return Ok(bytes),
             Hop::Moved(next) => url = next,
         }

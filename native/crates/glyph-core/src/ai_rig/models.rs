@@ -429,7 +429,7 @@ async fn load_models(
         .ok_or_else(|| "unknown profile".to_string())?;
     let effective_provider = provider.unwrap_or(profile.provider);
 
-    let client = http_client()?;
+    let client = http_client(&profile)?;
     let api_key = local_secrets::secret_get(&space_root, &profile.id)?.unwrap_or_default();
     let api_key = api_key.trim().to_string();
 

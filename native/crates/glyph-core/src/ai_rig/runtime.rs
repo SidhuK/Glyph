@@ -664,7 +664,7 @@ fn build_http_client(profile: &AiProfile) -> Result<reqwest::Client, String> {
         let value = HeaderValue::from_str(&h.value).map_err(|e| e.to_string())?;
         headers.insert(name, value);
     }
-    reqwest::Client::builder()
+    crate::net::client_builder(profile.allow_private_hosts)
         .timeout(std::time::Duration::from_secs(90))
         .user_agent("Glyph/0.1 (ai)")
         .default_headers(headers)
