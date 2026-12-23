@@ -20,7 +20,7 @@ fn truncate(s: &str, max: usize) -> String {
     if s.len() <= max {
         return s.to_string();
     }
-    format!("{}…(truncated)", &s[..max])
+    format!("{}…(truncated)", &s[..s.floor_char_boundary(max)])
 }
 
 pub struct AuditLogParams<'a> {
@@ -118,4 +118,15 @@ fn write_chat_history(params: &AuditLogParams<'_>, response: &str, created_at_ms
     });
     let bytes = serde_json::to_vec_pretty(&payload).unwrap_or_default();
     let _ = io_atomic::write_atomic(&path, &bytes);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_reply_is_cut_between_letters() {
+        assert_eq!(truncate("aéé", 2), "a…(truncated)");
+        assert_eq!(truncate("aé", 3), "aé");
+    }
 }
