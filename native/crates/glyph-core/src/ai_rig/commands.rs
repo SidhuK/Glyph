@@ -6,7 +6,7 @@ use crate::space::SpaceState;
 use super::audit::{Answer, ChatLog};
 use super::helpers::{parse_base_url, split_system_and_messages};
 use super::local_secrets;
-use super::outcome::{RunFailure, RunResult};
+use super::outcome::{report_if_stopped, RunFailure, RunResult};
 use super::runtime;
 use super::store::{read_with_default_profiles, store_path_for_space, write_store, AiStore};
 use super::types::{
@@ -200,7 +200,7 @@ pub fn ai_chat_start(
     let job_id_for_task = job_id.clone();
     let window_label = window.to_string();
 
-    core.spawn(async move {
+    let answering = core.spawn(async move {
         let ai_state_for_task = task_core.ai();
 
         let log = Arc::new(ChatLog {
@@ -307,6 +307,7 @@ pub fn ai_chat_start(
             }
         }
     });
+    report_if_stopped(core, &job_id, answering);
 
     Ok(AiChatStartResult { job_id })
 }

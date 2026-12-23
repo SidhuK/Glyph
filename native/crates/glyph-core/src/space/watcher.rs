@@ -7,6 +7,7 @@ use std::sync::mpsc as std_mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::diagnostics::contained;
 use crate::index::health::{self, Keeper};
 use crate::note_mutation::{emit_changed, indexed_ids_at_or_under, SpaceChange};
 use crate::{index, paths, utils};
@@ -216,7 +217,12 @@ fn run_index_thread(
                 continue;
             }
         };
-        let changes = apply_batch(conn, &root, &space_path, std::mem::take(&mut batch));
+        let batch = std::mem::take(&mut batch);
+        let changes =
+            contained(|| apply_batch(conn, &root, &space_path, batch)).unwrap_or_else(|_| {
+                tracing::error!("changes to files were not indexed because of a panic");
+                vec![SpaceChange::create(&space_path, "")]
+            });
         drop(guard);
         if !changes.is_empty() {
             emit_changed(

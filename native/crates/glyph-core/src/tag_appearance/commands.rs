@@ -1,7 +1,7 @@
 use crate::Core;
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
 use crate::index::tags::normalize_tag;
 use crate::tag_refactor::TagRefactor;
@@ -10,8 +10,9 @@ use super::store::{load_store, normalize_appearance, normalize_tag_key, save_sto
 use super::types::TagAppearance;
 
 fn tag_appearance_mutex() -> &'static Mutex<()> {
-    static TAG_APPEARANCE_MUTEX: OnceLock<Mutex<()>> = OnceLock::new();
-    TAG_APPEARANCE_MUTEX.get_or_init(|| Mutex::new(()))
+    static TAG_APPEARANCE_MUTEX: Mutex<()> = Mutex::new(());
+    TAG_APPEARANCE_MUTEX.clear_poison();
+    &TAG_APPEARANCE_MUTEX
 }
 
 pub(crate) fn move_tag_appearance(

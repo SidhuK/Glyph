@@ -1,4 +1,7 @@
-use super::types::AiStoredToolEvent;
+use tokio::task::JoinHandle;
+
+use super::types::{AiErrorEvent, AiStoredToolEvent};
+use crate::{app_core::stopped, Core};
 
 const WRAPPERS: [&str; 7] = [
     "CompletionError: ",
@@ -43,6 +46,18 @@ impl From<String> for RunFailure {
     }
 }
 
+pub fn report_if_stopped(core: &Core, job_id: &str, answering: JoinHandle<()>) {
+    let (watching, job_id) = (core.clone(), job_id.to_string());
+    core.spawn(async move {
+        if let Err(error) = answering.await {
+            let message = stopped(error);
+            tracing::error!(%job_id, %message, "an answer of the assistant stopped");
+            watching.ai().finish(&job_id);
+            watching.emit(AiErrorEvent { job_id, message });
+        }
+    });
+}
+
 fn unwrapped<'a>(message: &'a str, wrappers: &[&str]) -> &'a str {
     let mut inner = message;
     while let Some(rest) = wrappers.iter().find_map(|name| inner.strip_prefix(name)) {
@@ -71,7 +86,10 @@ pub fn tool_failure(output: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use futures_util::StreamExt as _;
+
     use super::*;
+    use crate::events::CoreEvent;
 
     #[test]
     fn a_tool_that_returns_an_error_has_failed() {
@@ -96,6 +114,23 @@ mod tests {
             tool_failure(&refused).as_deref(),
             Some("file already exists")
         );
+    }
+
+    #[test]
+    fn an_answer_that_panics_ends_with_an_error() {
+        let core = crate::test_support::TestCore::new();
+        let mut events = core.subscribe();
+        core.ai().register("job");
+        core.ai().mark_replied("job");
+        report_if_stopped(
+            &core,
+            "job",
+            core.spawn(async { panic!("while answering") }),
+        );
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let told = runtime.block_on(events.next()).unwrap();
+        assert!(matches!(told.event, CoreEvent::AiError(error) if error.job_id == "job"));
+        assert!(!core.ai().has_replied("job"));
     }
 
     #[test]

@@ -53,6 +53,11 @@ pub(crate) fn has_recent_local_change(changes: &RecentLocalChanges, rel_path: &s
     guard.contains_key(&normalized)
 }
 
+fn usable(turn: &Arc<Mutex<()>>) -> Arc<Mutex<()>> {
+    turn.clear_poison();
+    Arc::clone(turn)
+}
+
 pub(crate) struct SpaceSession {
     pub(crate) root: PathBuf,
     pub(crate) _notes_watcher: Option<notify::RecommendedWatcher>,
@@ -168,23 +173,23 @@ impl SpaceState {
     }
 
     pub(crate) fn db_store_mutex(&self) -> Arc<Mutex<()>> {
-        Arc::clone(&self.db_store_mutex)
+        usable(&self.db_store_mutex)
     }
 
     pub(crate) fn file_tree_appearance_mutex(&self) -> Arc<Mutex<()>> {
-        Arc::clone(&self.file_tree_appearance_mutex)
+        usable(&self.file_tree_appearance_mutex)
     }
 
     pub(crate) fn list_collapse_state_mutex(&self) -> Arc<Mutex<()>> {
-        Arc::clone(&self.list_collapse_state_mutex)
+        usable(&self.list_collapse_state_mutex)
     }
 
     pub(crate) fn note_mutation_mutex(&self) -> Arc<Mutex<()>> {
-        Arc::clone(&self.note_mutation_mutex)
+        usable(&self.note_mutation_mutex)
     }
 
     pub(crate) fn pinned_files_mutex(&self) -> Arc<Mutex<()>> {
-        Arc::clone(&self.pinned_files_mutex)
+        usable(&self.pinned_files_mutex)
     }
 }
 

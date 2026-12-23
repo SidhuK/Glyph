@@ -1,5 +1,10 @@
 pub mod commands;
+mod contained;
 pub mod export;
+mod panics;
+
+pub use contained::{contained, lock_soon, Panicked};
+pub use panics::{guarded, rescue_with};
 
 use crate::Core;
 use std::fs::{self, File, OpenOptions};
@@ -59,27 +64,7 @@ pub fn init_tracing() {
         )
         .try_init();
 
-    install_panic_hook();
-}
-
-fn install_panic_hook() {
-    let previous = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let thread = std::thread::current();
-        let thread_name = thread.name().unwrap_or("unnamed");
-        let location = info
-            .location()
-            .map(|location| format!("{}:{}", location.file(), location.line()))
-            .unwrap_or_else(|| "unknown location".to_string());
-        let payload = info.payload();
-        let message = payload
-            .downcast_ref::<&str>()
-            .map(|message| (*message).to_string())
-            .or_else(|| payload.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "non-string panic payload".to_string());
-        tracing::error!("panic on thread '{thread_name}' at {location}: {message}");
-        previous(info);
-    }));
+    panics::install_hook();
 }
 
 pub fn init(core: &Core) -> Result<(), String> {
