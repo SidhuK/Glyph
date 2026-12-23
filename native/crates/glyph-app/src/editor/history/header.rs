@@ -180,6 +180,7 @@ impl VersionView {
             .flex()
             .gap(px(8.))
             .text_size(text.xs)
+            .line_height(relative(1.5))
             .text_color(theme.colors.text_tertiary)
             .whitespace_nowrap()
             .children(saved.as_ref().map(SavedAt::day_and_time))

@@ -135,7 +135,10 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for Select<T> {
             open: false,
         };
         if self.disabled {
-            return trigger.into_any_element();
+            return div()
+                .child(trigger)
+                .refine_style(&self.style)
+                .into_any_element();
         }
         let (value, options, on_change) = (self.value, self.options, self.on_change);
         DropdownMenu::new(self.id, trigger, move |_, _| {

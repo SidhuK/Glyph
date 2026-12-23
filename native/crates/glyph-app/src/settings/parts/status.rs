@@ -86,6 +86,7 @@ pub(in crate::settings) fn value_text(
             div()
                 .min_w_0()
                 .text_size(theme.scale.text.sm)
+                .text_color(theme.colors.text_secondary)
                 .line_height(px(20.))
                 .child(value.into()),
         )

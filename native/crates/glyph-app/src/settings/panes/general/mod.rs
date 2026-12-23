@@ -11,6 +11,7 @@ use crate::{
     settings::{pane::Pane, parts::Section},
     t,
     theme::ActiveTheme as _,
+    ui::FocusRing as _,
 };
 
 const LINK: &str = "discord";
@@ -34,9 +35,11 @@ fn language_notice(cx: &App) -> impl IntoElement + use<> {
         .child(
             div()
                 .id("language-discord")
-                .text_color(colors.interactive_accent)
-                .hover(|style| style.underline())
+                .text_color(colors.text_primary)
+                .underline()
+                .cursor_pointer()
                 .tab_index(0)
+                .focus_ring(cx)
                 .child(link.to_owned())
                 .on_click(|_, window, cx| {
                     cx.stop_propagation();

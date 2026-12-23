@@ -126,7 +126,7 @@ impl Render for SidebarPane {
         let reset = SettingsButton::new("reset-sidebar", text("reset"), move |_, cx| {
             sidebar.update(cx, |sidebar, cx| sidebar.reset(cx));
         })
-        .tone(Tone::Ghost)
+        .tone(Tone::Text)
         .hint(text("resetToDefaults"));
         let mut section = Section::new(text("sectionTitle"))
             .description(text("sectionDescription"))

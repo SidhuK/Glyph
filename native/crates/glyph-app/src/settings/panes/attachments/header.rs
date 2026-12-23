@@ -154,8 +154,16 @@ impl AttachmentsPane {
             });
         })
         .size(px(CHECK))
-        .label(title)
         .disabled(!has_selectable);
+        let check = match has_selectable {
+            true => div().child(check.label(title)),
+            false => div()
+                .flex()
+                .gap(px(8.))
+                .items_center()
+                .child(check)
+                .child(title),
+        };
         let theme = cx.theme();
         let colors = theme.colors;
         div()
@@ -168,8 +176,14 @@ impl AttachmentsPane {
             .border_t_1()
             .border_color(colors.border_light)
             .font_weight(FontWeight::MEDIUM)
-            .text_size(theme.scale.text.xs)
-            .text_color(colors.text_tertiary)
+            .map(|header| match is_active {
+                true => header
+                    .text_size(theme.scale.text.sm)
+                    .text_color(colors.text_primary),
+                false => header
+                    .text_size(theme.scale.text.xs)
+                    .text_color(colors.text_tertiary),
+            })
             .child(div().flex().flex_1().min_w_0().child(check))
             .map(|header| {
                 if is_active {

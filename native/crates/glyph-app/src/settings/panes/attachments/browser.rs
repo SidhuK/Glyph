@@ -28,6 +28,7 @@ use crate::{
 };
 
 const MAX_HEIGHT: f32 = 520.;
+const RESCAN_OUTDENT: f32 = -7.;
 const SPIN: Duration = Duration::from_millis(900);
 
 fn note(message: gpui::SharedString, cx: &App) -> gpui::Div {
@@ -85,6 +86,7 @@ impl AttachmentsPane {
             return div()
                 .flex()
                 .size(px(28.))
+                .mr(px(RESCAN_OUTDENT))
                 .items_center()
                 .justify_center()
                 .opacity(0.5)
@@ -95,14 +97,17 @@ impl AttachmentsPane {
                 )
                 .into_any_element();
         }
-        IconButton::new("rescan", IconName::ArrowReloadHorizontalIcon)
+        let button = IconButton::new("rescan", IconName::ArrowReloadHorizontalIcon)
             .size(px(28.))
             .icon_size(theme.scale.icon.md)
             .hint(text("rescan"))
             .on_click(cx.listener(|attachments, _, _, cx| {
                 attachments.outcome = None;
                 attachments.scan(cx);
-            }))
+            }));
+        div()
+            .mr(px(RESCAN_OUTDENT))
+            .child(button)
             .into_any_element()
     }
 

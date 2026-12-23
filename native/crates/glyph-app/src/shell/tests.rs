@@ -1,5 +1,8 @@
 use glyph_core::api::{SpaceEntry, registered_spaces_list, setting_write};
-use glyph_core::{settings::app_settings, workspace::workspace_session_load};
+use glyph_core::{
+    settings::{app_settings, editor_settings},
+    workspace::workspace_session_load,
+};
 use gpui::{
     AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, Task, TestAppContext,
     VisualTestContext, point, px, size,
@@ -180,6 +183,22 @@ fn the_sidebar_follows_the_command_and_the_window(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(700.), px(600.)));
     cx.run_until_parked();
     assert!(hidden(cx));
+}
+
+#[gpui::test]
+fn zen_mode_hides_an_open_sidebar(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    open_space(&app, &shell, cx);
+    let hidden = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| shell.read(cx).layout().read(cx).sidebar_hidden(window, cx))
+    };
+    assert!(!hidden(cx));
+    setting_write(&app.core, &editor_settings::EDITOR_ZEN_MODE, &true).unwrap();
+    cx.run_until_parked();
+    assert!(hidden(cx));
+    setting_write(&app.core, &editor_settings::EDITOR_ZEN_MODE, &false).unwrap();
+    cx.run_until_parked();
+    assert!(!hidden(cx));
 }
 
 #[gpui::test]

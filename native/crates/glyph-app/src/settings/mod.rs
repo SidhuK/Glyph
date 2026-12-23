@@ -5,6 +5,8 @@ mod panes;
 mod parts;
 mod picking;
 mod search;
+#[cfg(test)]
+mod tests;
 mod view;
 mod writes;
 
