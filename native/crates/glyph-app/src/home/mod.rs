@@ -1,3 +1,33 @@
-use gpui::App;
+mod card;
+mod cards;
+mod colors;
+mod dates;
+mod flight;
+mod folder;
+mod folder_art;
+mod folder_shape;
+mod ghosts;
+mod heading;
+mod layout;
+mod lines;
+mod loading;
+mod mini_folder;
+mod page;
+mod render;
+mod scene;
+mod shelf;
+#[cfg(test)]
+mod tests;
+mod year;
 
-pub fn init(_: &mut App) {}
+use gpui::{App, AppContext as _};
+
+use self::page::HomePage;
+use crate::shell::{Section, register_section};
+
+pub fn init(cx: &mut App) {
+    register_section(Section::AllNotes, cx, |context, window, cx| {
+        let context = context.clone();
+        cx.new(|cx| HomePage::new(context, window, cx))
+    });
+}

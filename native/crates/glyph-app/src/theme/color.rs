@@ -32,6 +32,18 @@ pub fn mix_oklab(color: Hsla, percent: f32, into: Hsla) -> Hsla {
     mix_channels(color, percent, into, to_oklab, from_oklab)
 }
 
+pub fn oklch([lightness, chroma, hue]: [f32; 3]) -> Hsla {
+    let angle = hue.to_radians();
+    let [r, g, b] = from_oklab([lightness, chroma * angle.cos(), chroma * angle.sin()])
+        .map(|channel| channel.clamp(0., 1.));
+    from_channels([r, g, b, 1.])
+}
+
+pub fn to_oklch(color: Hsla) -> [f32; 3] {
+    let [lightness, a, b] = to_oklab(color.into());
+    [lightness, a.hypot(b), b.atan2(a).to_degrees()]
+}
+
 pub fn fade(color: Hsla, percent: f32) -> Hsla {
     color.opacity(percent / 100.)
 }
@@ -121,6 +133,13 @@ mod tests {
         assert!(close(half, from_channels([0.5, 0., 0.5, 1.])));
         let faded = mix(hex(0x336699), 25., gpui::transparent_black());
         assert!(close(faded, hex(0x336699).opacity(0.25)));
+    }
+
+    #[test]
+    fn a_color_survives_the_trip_through_oklch() {
+        let color = hex(0x336699);
+        assert!(close(oklch(to_oklch(color)), color));
+        assert!(close(oklch([1., 0., 0.]), hex(0xffffff)));
     }
 
     #[test]

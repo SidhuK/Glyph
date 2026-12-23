@@ -142,6 +142,10 @@ impl Files {
         cx.notify();
     }
 
+    pub fn appearances(&self) -> &BTreeMap<String, FileTreeAppearance> {
+        &self.appearance
+    }
+
     pub fn appearance(&self, path: &str) -> Option<&FileTreeAppearance> {
         self.appearance.get(path)
     }

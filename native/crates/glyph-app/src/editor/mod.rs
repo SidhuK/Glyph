@@ -42,6 +42,7 @@ pub use mode_switch::ModeSwitch;
 pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Surface};
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use preview::note_preview;
+pub use previews::Drawing;
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;

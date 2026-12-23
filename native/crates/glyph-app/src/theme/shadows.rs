@@ -59,6 +59,27 @@ impl Theme {
         ]
     }
 
+    pub fn card_shadow(&self) -> Vec<BoxShadow> {
+        let near = if self.is_dark() { 25. } else { 5. };
+        let far = match self.is_dark() {
+            true => shadow(6., 16., -4., black(35.)),
+            false => shadow(5., 14., -4., black(9.)),
+        };
+        vec![
+            ring(0.5, fade(self.colors.text_primary, 9.)),
+            shadow(1., 2., 0., black(near)),
+            far,
+        ]
+    }
+
+    pub fn raised_card_shadow(&self) -> Vec<BoxShadow> {
+        vec![
+            ring(0.5, fade(self.colors.text_primary, 9.)),
+            shadow(2., 4., 0., black(6.)),
+            shadow(12., 26., -6., black(17.)),
+        ]
+    }
+
     pub fn canvas_shadow(&self) -> Vec<BoxShadow> {
         let (line, drop) = if self.is_dark() {
             (88., 28.)

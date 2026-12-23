@@ -44,7 +44,7 @@ pub struct HomeActivity {
     pub tray_days: ActivityDays,
 }
 
-fn child_folder_of<'a>(path: &'a str, parent: Option<&str>) -> Option<&'a str> {
+pub fn child_folder_of<'a>(path: &'a str, parent: Option<&str>) -> Option<&'a str> {
     if !is_inside(path, parent) {
         return None;
     }
@@ -63,7 +63,7 @@ pub fn folders_above(place: &str) -> Vec<&str> {
     folders
 }
 
-fn color_of(path: &str, appearance: &Appearance) -> Option<TextColor> {
+pub fn folder_color(path: &str, appearance: &Appearance) -> Option<TextColor> {
     let mut folders = folders_above(path);
     folders.push(path);
     folders.into_iter().rev().find_map(|folder| {
@@ -91,7 +91,7 @@ pub fn home_folders<'a>(
         .map(|(path, note_paths)| HomeFolder {
             path: path.to_string(),
             name: basename(path).to_string(),
-            color: color_of(path, appearance),
+            color: folder_color(path, appearance),
             icon: appearance.get(path).and_then(|entry| entry.icon.clone()),
             note_paths,
         })
