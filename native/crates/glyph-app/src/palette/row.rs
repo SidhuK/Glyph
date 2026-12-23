@@ -182,6 +182,7 @@ impl Palette {
         let folder = result
             .description
             .clone()
+            .filter(|folder| !folder.is_empty())
             .map(|folder| detail(folder.into()).max_w(relative(0.4)).truncate());
         let line = result.content.as_ref().and_then(|content| content.line);
         let line = line.map(|line| detail(t!("commandPalette.lineNumber", line = line)));
