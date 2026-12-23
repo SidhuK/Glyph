@@ -65,6 +65,27 @@ fn create_file(core: &Core, window: &str, path: &str, text: &str) -> Result<(), 
     }
 }
 
+fn create_in_free_place(
+    core: &Core,
+    window: &str,
+    dir: &str,
+    (stem, extension): (&str, &str),
+    text: &str,
+) -> Result<String, String> {
+    let mut path = free_path(core, window, dir, stem, extension)?;
+    loop {
+        let made = space_open_or_create_text(core, window, path.clone(), text.into(), None)?;
+        if made.created {
+            return Ok(path);
+        }
+        let next = free_path(core, window, dir, stem, extension)?;
+        if next == path {
+            return Err(format!("File already exists: {path}"));
+        }
+        path = next;
+    }
+}
+
 pub fn unsaved_copy_create(
     core: &Core,
     window: &str,
@@ -110,15 +131,12 @@ pub fn note_create_with_text(
     stem: &str,
     text: &str,
 ) -> Result<String, String> {
-    let path = free_path(core, window, dir, stem, "md")?;
-    create_file(core, window, &path, text)?;
-    Ok(path)
+    create_in_free_place(core, window, dir, (stem, "md"), text)
 }
 
 pub fn canvas_create(core: &Core, window: &str, dir: &str) -> Result<String, String> {
-    let path = free_path(core, window, dir, UNTITLED_CANVAS, "excalidraw")?;
-    create_file(core, window, &path, EMPTY_CANVAS)?;
-    Ok(path)
+    let name = (UNTITLED_CANVAS, "excalidraw");
+    create_in_free_place(core, window, dir, name, EMPTY_CANVAS)
 }
 
 pub fn folder_create(core: &Core, window: &str, dir: &str, name: &str) -> Result<String, String> {
@@ -196,6 +214,25 @@ mod tests {
         file_tree_appearance_list, file_tree_appearance_set,
     };
     use crate::test_support::TestCore;
+
+    #[test]
+    fn notes_made_at_the_same_time_all_get_a_name() {
+        let core = TestCore::new();
+        core.open_space("main");
+        let core: &Core = &core;
+        let mut made = std::thread::scope(|scope| {
+            let makers: Vec<_> = (0..8)
+                .map(|_| scope.spawn(|| note_create(core, "main", "", None).unwrap()))
+                .collect();
+            makers
+                .into_iter()
+                .map(|maker| maker.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        made.sort();
+        made.dedup();
+        assert_eq!(made.len(), 8);
+    }
 
     #[test]
     fn creates_notes_canvases_and_folders_with_free_names() {
