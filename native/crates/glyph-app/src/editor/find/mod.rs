@@ -191,6 +191,7 @@ impl NoteEditor {
 
     pub(super) fn step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
         let Some(bar) = &mut self.find else {
+            cx.propagate();
             return;
         };
         bar.jump = None;

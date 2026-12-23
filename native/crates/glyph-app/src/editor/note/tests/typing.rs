@@ -1,7 +1,9 @@
+use std::{cell::Cell, rc::Rc};
+
 use gpui::TestAppContext;
 
 use super::Opened;
-use crate::commands::Command;
+use crate::commands::{Command, RunCommand};
 
 fn typed(text: &str, before: &str, keys: &str, cx: &mut TestAppContext) -> String {
     let mut opened = Opened::new(text, cx);
@@ -131,4 +133,25 @@ fn typing_words_keeps_the_lines_around_them(cx: &mut TestAppContext) {
         opened.saved(),
         "*  one\n*  two more\n\nSetext x\n======\n\n+  [ ] task y\n"
     );
+}
+
+#[gpui::test]
+fn the_find_previous_keys_reach_the_app_while_the_find_bar_is_closed(cx: &mut TestAppContext) {
+    let mut opened = Opened::new("one one\n", cx);
+    let heard = Rc::new(Cell::new(0));
+    let listener = heard.clone();
+    opened.cx.update(|_, cx| {
+        cx.on_action(move |command: &RunCommand, _| {
+            assert_eq!(command.0, Command::OpenLocalConnections);
+            listener.set(listener.get() + 1);
+        });
+    });
+    opened.cx.simulate_keystrokes("cmd-shift-g");
+    assert_eq!(heard.get(), 1);
+    opened.cx.simulate_keystrokes("cmd-f");
+    opened
+        .note
+        .read_with(opened.cx, |note, _| assert!(note.find.is_some()));
+    opened.cx.simulate_keystrokes("o n e cmd-shift-g");
+    assert_eq!(heard.get(), 1);
 }
