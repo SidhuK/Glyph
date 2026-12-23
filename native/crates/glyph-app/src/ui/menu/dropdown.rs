@@ -8,10 +8,12 @@ use gpui_base::{Selectable, StyledExt as _};
 
 use super::{
     item::Menu,
-    view::{MenuStart, MenuView},
+    view::{MIN_WIDTH, MenuStart, MenuView},
 };
 use crate::ui::WindowDrag as _;
 use crate::ui::popover;
+
+const SELECT_MIN_WIDTH: f32 = 160.;
 
 type MenuBuilder = Rc<dyn Fn(&mut Window, &mut App) -> Menu>;
 
@@ -91,9 +93,9 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
                                 }
                             });
                             let width = if match_trigger {
-                                bounds.get().size.width
+                                bounds.get().size.width.max(px(SELECT_MIN_WIDTH))
                             } else {
-                                menu_width
+                                menu_width.max(px(MIN_WIDTH))
                             };
                             let start = match (window.last_input_was_keyboard(), match_trigger) {
                                 (true, _) => MenuStart::CheckedOrFirst,
