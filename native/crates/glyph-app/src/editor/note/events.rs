@@ -203,11 +203,7 @@ impl NoteEditor {
             window.viewport_size().width,
             window.text_system(),
         );
-        if self.options.surface.fits_content() {
-            metrics.flush()
-        } else {
-            metrics
-        }
+        self.options.surface.fit(metrics, theme)
     }
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

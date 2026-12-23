@@ -1,3 +1,4 @@
+use glyph_core::workspace::links::LinkedFile;
 use gpui::{Context, Window};
 use markraft_core::kind::Codecs as _;
 
@@ -45,8 +46,14 @@ impl NoteEditor {
         toast
             .description(created.title)
             .action(t!("editor:extract.open"), move |_, cx| {
-                note.update(cx, |_, cx| cx.emit(NoteEvent::OpenNote(path.clone())))
-                    .ok();
+                note.update(cx, |_, cx| {
+                    cx.emit(NoteEvent::OpenNote(LinkedFile {
+                        path: path.to_string(),
+                        place: None,
+                        is_new: true,
+                    }))
+                })
+                .ok();
             })
             .show(window, cx);
     }

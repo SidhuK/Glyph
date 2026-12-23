@@ -40,14 +40,14 @@ pub use indexing::Indexing;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};
 pub use list_header::ListHeader;
 pub use navigation::{
-    DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, SearchJump, Section,
+    DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, PageJump, SearchJump, Section,
 };
 pub use open_shells::{open_space_paths, shell_in};
 pub use registry::{
     NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
     register_calendar_palette, register_file_view, register_header_item, register_list,
     register_note_preview, register_note_window, register_panel, register_section,
-    register_section_header, register_sidebar_calendar, register_sidebar_menu,
+    register_section_header, register_side_peek, register_sidebar_calendar, register_sidebar_menu,
     register_sidebar_view,
 };
 pub(crate) use registry::{

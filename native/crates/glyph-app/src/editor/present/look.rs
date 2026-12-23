@@ -2,7 +2,7 @@ use gpui::{FontFeatures, Hsla, px, size, transparent_black};
 use markraft_gpui::EditorStyle;
 use markraft_syntax::Tone;
 
-use super::metrics::{BODY_LEADING, Metrics};
+use super::metrics::Metrics;
 use crate::theme::{
     CodeColors, HighlightColor, TextColor, Theme,
     color::{fade, mix},
@@ -19,7 +19,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
         font_family: theme.fonts.editor.clone(),
         body_size: metrics.size,
         heading_sizes: metrics.headings.map(|heading| heading.size),
-        line_height_ratio: BODY_LEADING,
+        line_height_ratio: metrics.line_ratio,
         background: transparent_black(),
         text: colors.editor_body_color,
         muted_text: colors.text_tertiary,

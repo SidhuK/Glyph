@@ -22,6 +22,6 @@ pub use folds::{Folded, Outline};
 pub use html::{TOC_MARKER, with_details_open};
 pub use inline::{is_picture, link_name};
 pub use look::{code_color, editor_style};
-pub use metrics::{Metrics, RAIL_GAP, leading, page_gutter};
+pub use metrics::{HeadingLook, Metrics, RAIL_GAP, leading, page_gutter};
 pub use presenter::{GlyphPresenter, WidgetSource};
 pub use tokens::{TokenKind, tokens_in};

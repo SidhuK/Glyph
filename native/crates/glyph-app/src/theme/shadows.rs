@@ -59,6 +59,19 @@ impl Theme {
         }
     }
 
+    pub fn side_peek_shadow(&self) -> Vec<BoxShadow> {
+        let (near, far) = if self.is_dark() {
+            (24., 48.)
+        } else {
+            (6., 20.)
+        };
+        vec![
+            ring(1., fade(self.colors.border_default, 88.)),
+            shadow(2., 6., 0., black(near)),
+            shadow(16., 40., -8., black(far)),
+        ]
+    }
+
     pub fn overlay_shadow(&self) -> Vec<BoxShadow> {
         let strength = if self.is_dark() { 36. } else { 13. };
         vec![shadow(12., 32., 0., black(strength))]

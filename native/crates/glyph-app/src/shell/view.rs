@@ -1,6 +1,6 @@
 use gpui::{
-    App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, Subscription, Window, div,
-    prelude::*, px,
+    App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, SharedString, Subscription,
+    Window, div, prelude::*, px,
 };
 use gpui_component::WindowExt as _;
 
@@ -38,6 +38,7 @@ pub struct Shell {
     pub(super) bloom: Entity<GlyphBloom>,
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
+    pub(super) peek: ViewCache<SharedString>,
     pub(super) last_panel: Option<PanelId>,
     lock: Option<Entity<LockScreen>>,
     _changes: [Subscription; 7],
@@ -87,6 +88,7 @@ impl Shell {
             bloom: cx.new(|_| GlyphBloom::default()),
             list: ViewCache::default(),
             panels: ViewCache::default(),
+            peek: ViewCache::default(),
             last_panel: None,
             lock: None,
         }
@@ -162,6 +164,7 @@ impl Shell {
     pub(super) fn reset_views(&mut self) {
         self.list = ViewCache::default();
         self.panels = ViewCache::default();
+        self.peek = ViewCache::default();
         self.last_panel = None;
     }
 

@@ -16,6 +16,9 @@ use crate::{
 };
 
 const LIST_HANDLE: &str = "list-resize";
+const PEEK_INSET: f32 = 12.;
+const PEEK_SHARE: f32 = 0.48;
+const PEEK_WIDTH: f32 = 520.;
 const PANEL_HANDLE: &str = "panel-resize";
 
 impl Shell {
@@ -28,10 +31,12 @@ impl Shell {
     ) -> impl IntoElement + use<> {
         let list = self.render_list(context, window, cx);
         let panel = self.render_panel(context, window, cx).into_any_element();
+        let peek = self.render_peek(context, window, cx);
         let theme = cx.theme();
         let framed = theme.is_framed();
         let corner = if framed { theme.radius.lg } else { px(0.) };
         let canvas = div()
+            .relative()
             .flex()
             .size_full()
             .overflow_hidden()
@@ -40,7 +45,8 @@ impl Shell {
                 canvas.rounded(corner).shadow(theme.canvas_shadow())
             })
             .children(list)
-            .child(panes);
+            .child(panes)
+            .children(peek);
         let (list_layout, panel_layout) = (context.layout.clone(), context.layout.clone());
         div()
             .id("main-area")
@@ -68,6 +74,31 @@ impl Shell {
                     .child(canvas),
             )
             .child(panel)
+    }
+
+    fn render_peek(
+        &mut self,
+        context: &ShellContext,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        let zen = ShellSettings::get(cx).zen;
+        let peeked = context.navigation.read(cx).peeked().cloned();
+        self.peek.retain(|path| Some(path) == peeked.as_ref());
+        let path = peeked.filter(|_| !zen && context.settings(cx).ui.note_side_peek)?;
+        let view = self.peek.get(path.clone(), || {
+            registry::side_peek(context, path, window, cx)
+        })?;
+        Some(
+            div()
+                .absolute()
+                .top(px(PEEK_INSET))
+                .right(px(PEEK_INSET))
+                .bottom(px(PEEK_INSET))
+                .w(gpui::relative(PEEK_SHARE))
+                .max_w(px(PEEK_WIDTH))
+                .child(view),
+        )
     }
 
     fn render_list(

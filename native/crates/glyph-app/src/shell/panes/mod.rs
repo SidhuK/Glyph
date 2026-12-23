@@ -97,6 +97,7 @@ impl PaneArea {
             NavigationEvent::Opened(_)
             | NavigationEvent::JumpRequested(_)
             | NavigationEvent::LineRequested(_)
+            | NavigationEvent::PageRequested(_)
             | NavigationEvent::DatabaseRequested => {}
         }
         cx.notify();

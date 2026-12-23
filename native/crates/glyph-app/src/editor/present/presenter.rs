@@ -96,6 +96,10 @@ impl GlyphPresenter {
         self.touch();
     }
 
+    pub fn is_unresolved(&self, target: &str) -> bool {
+        self.facts.borrow().unresolved.contains(target)
+    }
+
     pub fn set_unresolved(&self, targets: HashSet<String>) -> bool {
         let mut facts = self.facts.borrow_mut();
         if facts.unresolved == targets {

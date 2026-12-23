@@ -137,7 +137,7 @@ impl Table {
     fn open(&mut self, path: &str, cx: &mut Context<Self>) {
         self.select(path, cx);
         let context = self.collections.read(cx).context().clone();
-        context.open_file(path.to_owned(), cx);
+        context.peek_or_open(path.to_owned(), cx);
     }
 
     fn toggle_sort(&mut self, column: &str, cx: &mut Context<Self>) {

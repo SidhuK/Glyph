@@ -144,6 +144,6 @@ impl Board {
     fn open(&mut self, path: &SharedString, cx: &mut Context<Self>) {
         self.select(path, cx);
         let context = self.collections.read(cx).context().clone();
-        context.open_file(path.to_string(), cx);
+        context.peek_or_open(path.to_string(), cx);
     }
 }

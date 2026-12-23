@@ -1,9 +1,9 @@
 use gpui::{
-    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, Size,
-    Styled as _, Window, div, prelude::*, px,
+    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, ScrollEvent,
+    Size, Styled as _, Window, div, prelude::*, px,
 };
 
-use super::NoteEditor;
+use super::{NoteEditor, NoteEvent};
 use crate::{
     commands::EDITOR_CONTEXT,
     editor::{
@@ -100,6 +100,12 @@ impl Render for NoteEditor {
                         Some(height) => frame.h(height),
                         None => frame.flex_1().min_h_0(),
                     })
+                    .id("note-text")
+                    .on_mouse_move(cx.listener(Self::pointed))
+                    .on_hover(cx.listener(Self::pointer_crossed))
+                    .on_scroll(
+                        cx.listener(|_, _: &ScrollEvent, _, cx| cx.emit(NoteEvent::Scrolled)),
+                    )
                     .capture_any_mouse_down(cx.listener(Self::pressed))
                     .capture_any_mouse_up(cx.listener(Self::released))
                     .on_drop(cx.listener(|note, paths: &ExternalPaths, window, cx| {

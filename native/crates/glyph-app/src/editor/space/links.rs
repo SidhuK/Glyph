@@ -8,6 +8,7 @@ use glyph_core::{
         wiki_link_open,
     },
     note_text::wiki_link::WikiLink,
+    workspace::links::LinkedFile,
 };
 
 use super::NoteSpace;
@@ -112,17 +113,15 @@ impl NoteSpace {
             .collect())
     }
 
-    pub fn open_wiki_link(&self, target: &str) -> Result<String, String> {
+    pub fn open_wiki_link(&self, target: &str) -> Result<LinkedFile, String> {
         let link = WikiLink::parse(&format!("[[{target}]]"))
             .ok_or_else(|| format!("[[{target}]] is not a link"))?;
         wiki_link_open(&self.core, &self.window, &link, Some(&self.path))
-            .map(|file| file.path)
             .map_err(|error| error.to_string())
     }
 
-    pub fn open_path_link(&self, href: &str) -> Result<String, String> {
+    pub fn open_path_link(&self, href: &str) -> Result<LinkedFile, String> {
         markdown_link_open(&self.core, &self.window, href, &self.path)
-            .map(|file| file.path)
             .map_err(|error| error.to_string())
     }
 

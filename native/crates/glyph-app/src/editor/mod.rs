@@ -14,7 +14,7 @@ mod note;
 mod options;
 mod popups;
 mod present;
-mod preview;
+pub(crate) mod preview;
 mod previews;
 mod properties;
 mod raw;
@@ -40,7 +40,9 @@ pub use host::{
 };
 pub use mode::EditorMode;
 pub use mode_switch::ModeSwitch;
-pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Surface};
+pub use note::{
+    EXAMPLE_ADDRESS, EditorOptions, HoveredLink, NoteEditor, NoteEvent, Paint, Surface,
+};
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
 pub use preview::note_preview;

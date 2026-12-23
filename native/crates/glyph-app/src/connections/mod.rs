@@ -10,7 +10,6 @@ use self::space::SpaceView;
 use crate::{
     commands::Command,
     palette::search_for,
-    preview::browse,
     shell::{
         Section, ShellContext, register_for_space_when, register_section, register_section_header,
     },
@@ -18,7 +17,7 @@ use crate::{
 
 fn open_node(context: &ShellContext, node: &ConnectionsNode, window: &mut Window, cx: &mut App) {
     match node.kind {
-        NodeKind::Note => browse(context, &node.id, cx),
+        NodeKind::Note => context.peek_or_open(node.id.clone(), cx),
         NodeKind::Tag => {
             let tag = node.title.trim_start_matches('#');
             search_for(context, &format!("#{tag} tag:only"), window, cx);

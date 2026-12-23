@@ -203,7 +203,7 @@ impl HomePage {
             .cursor_pointer()
             .tab_index(0)
             .on_click(cx.listener(move |page, _, _, cx| {
-                page.context.open_file(path.clone(), cx);
+                page.context.peek_or_open(path.clone(), cx);
             }))
             .into_any_element()
     }

@@ -38,6 +38,7 @@ pub struct HeadingLook {
 pub struct Metrics {
     pub size: Pixels,
     pub line_height: Pixels,
+    pub line_ratio: f32,
     pub font: SharedString,
     pub headings: [HeadingLook; 6],
     pub heading_above: Pixels,
@@ -167,6 +168,7 @@ impl Metrics {
         Self {
             size,
             line_height: leading(size, BODY_LEADING),
+            line_ratio: BODY_LEADING,
             font: theme.fonts.editor.clone(),
             headings,
             heading_above: if narrow { px(16.) } else { px(18.) },
@@ -203,6 +205,18 @@ impl Metrics {
         metrics.previews = false;
         (metrics.left, metrics.right) = (px(0.), px(0.));
         metrics
+    }
+
+    pub fn sized(mut self, size: Pixels, ratio: f32) -> Self {
+        let scale = size / self.size;
+        for heading in &mut self.headings {
+            heading.size *= scale;
+            heading.line_height *= scale;
+        }
+        self.size = size;
+        self.line_ratio = ratio;
+        self.line_height = leading(size, ratio);
+        self
     }
 
     pub fn shows_prefixes(&self) -> bool {
