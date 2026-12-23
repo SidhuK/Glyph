@@ -723,7 +723,12 @@
 		"dropNote": "Upuść notatkę, aby dodać ją do płótna",
 		"loadError": "Nie można otworzyć płótna: {{message}}",
 		"invalidAgentCanvas": "blok glyphCanvas zawiera nieprawidłowy węzeł lub krawędź",
-		"saveError": "Nie można zapisać płótna: {{message}}"
+		"saveError": "Nie można zapisać płótna: {{message}}",
+		"macOnly": "Płótna można otwierać tylko w systemie macOS.",
+		"tooLarge": "plik jest większy niż 200 MB",
+		"noAnswer": "obszar rysowania nie odpowiedział",
+		"stopped": "obszar rysowania przestał działać. Zamknij kartę i otwórz płótno ponownie",
+		"exportError": "Nie udało się zapisać wyeksportowanego pliku: {{message}}"
 	},
 	"tasks": {
 		"views": {

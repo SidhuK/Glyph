@@ -54,10 +54,7 @@ fn text_look(document: &Document, dictionary: &Dictionary) -> (f32, [f32; 3]) {
 
 fn quads(document: &Document, dictionary: &Dictionary) -> Option<Vec<Quad>> {
     let values = read_numbers(document, dictionary, b"QuadPoints")?;
-    let quads: Vec<Quad> = values
-        .chunks_exact(8)
-        .filter_map(|quad| quad.try_into().ok())
-        .collect();
+    let quads: Vec<Quad> = values.as_chunks::<8>().0.to_vec();
     (!quads.is_empty()).then_some(quads)
 }
 
@@ -84,10 +81,7 @@ fn stroke(document: &Document, dictionary: &Dictionary) -> Option<NoteShape> {
     let style = dictionary.get_deref(b"BS", document).ok()?.as_dict().ok()?;
     let width = style.get_deref(b"W", document).ok()?.as_float().ok();
     Some(NoteShape::Stroke {
-        points: values
-            .chunks_exact(2)
-            .map(|point| [point[0], point[1]])
-            .collect(),
+        points: values.as_chunks::<2>().0.to_vec(),
         thickness: width.unwrap_or(STROKE_THICKNESS),
     })
 }

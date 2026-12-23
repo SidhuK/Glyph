@@ -757,7 +757,12 @@
 		"dropNote": "Drop note to add it to the canvas",
 		"loadError": "Could not open canvas: {{message}}",
 		"invalidAgentCanvas": "its glyphCanvas block has an invalid node or edge",
-		"saveError": "Could not save canvas: {{message}}"
+		"saveError": "Could not save canvas: {{message}}",
+		"macOnly": "Canvases open only on macOS.",
+		"tooLarge": "the file is larger than 200 MB",
+		"noAnswer": "the drawing surface did not answer",
+		"stopped": "the drawing surface stopped working. Close the tab and open the canvas again",
+		"exportError": "Could not save the exported file: {{message}}"
 	},
 	"tasks": {
 		"views": {

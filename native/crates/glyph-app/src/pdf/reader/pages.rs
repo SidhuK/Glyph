@@ -37,27 +37,27 @@ impl Reader {
         self.viewport.width.into()
     }
 
-    fn from_top(&self) -> f32 {
+    fn scrolled(&self) -> f32 {
         -f32::from(self.scroll.offset().y)
     }
 
     pub(super) fn visible(&self) -> Range<usize> {
         self.layout.as_ref().map_or(0..0, |layout| {
-            layout.visible(self.from_top(), self.height())
+            layout.visible(self.scrolled(), self.height())
         })
     }
 
     pub fn current_page(&self) -> usize {
         self.layout
             .as_ref()
-            .map_or(0, |layout| layout.current(self.from_top(), self.height()))
+            .map_or(0, |layout| layout.current(self.scrolled(), self.height()))
     }
 
     pub fn place(&self) -> Place {
         let Some(layout) = &self.layout else {
             return self.wanted.unwrap_or_default();
         };
-        let from = self.from_top();
+        let from = self.scrolled();
         let page = layout.page_at(from);
         Place {
             page,
@@ -208,7 +208,7 @@ impl Reader {
             this.update(cx, |reader, cx| {
                 reader.drawing.remove(&page);
                 let picture = Picture {
-                    drawn: drawn.map_err(|error| t!("pdf.loadError", message = error).into()),
+                    drawn: drawn.map_err(|error| t!("pdf.loadError", message = error)),
                     sharpness,
                     edition,
                 };

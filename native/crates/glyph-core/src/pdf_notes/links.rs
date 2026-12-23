@@ -28,7 +28,7 @@ struct Places<'a> {
     names: HashMap<Vec<u8>, &'a Object>,
 }
 
-fn named<'a>(document: &'a Document) -> HashMap<Vec<u8>, &'a Object> {
+fn named(document: &Document) -> HashMap<Vec<u8>, &Object> {
     let mut names = HashMap::new();
     let Ok(catalog) = document.catalog() else {
         return names;
@@ -57,8 +57,10 @@ fn named<'a>(document: &'a Document) -> HashMap<Vec<u8>, &'a Object> {
         {
             names.extend(
                 pairs
-                    .chunks_exact(2)
-                    .filter_map(|pair| Some((pair[0].as_str().ok()?.to_vec(), &pair[1]))),
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .filter_map(|[name, place]| Some((name.as_str().ok()?.to_vec(), place))),
             );
         }
         if let Ok(kids) = node.get_deref(b"Kids", document).and_then(Object::as_array) {

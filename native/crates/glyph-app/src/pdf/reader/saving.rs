@@ -143,7 +143,7 @@ impl Reader {
                 }
             }
             Err(error) => {
-                self.saving.error = Some(t!("pdf.saveError", message = error).into());
+                self.saving.error = Some(t!("pdf.saveError", message = error));
             }
         }
         self.mark_dirty(cx);

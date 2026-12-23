@@ -677,7 +677,12 @@
 		"dropNote": "ノートをドロップしてキャンバスに追加",
 		"loadError": "キャンバスを開けませんでした: {{message}}",
 		"invalidAgentCanvas": "glyphCanvas ブロックに無効なノードまたはエッジがあります",
-		"saveError": "キャンバスを保存できませんでした: {{message}}"
+		"saveError": "キャンバスを保存できませんでした: {{message}}",
+		"macOnly": "キャンバスは macOS でのみ開けます。",
+		"tooLarge": "ファイルが 200 MB を超えています",
+		"noAnswer": "描画領域が応答しませんでした",
+		"stopped": "描画領域が停止しました。タブを閉じてキャンバスを開き直してください",
+		"exportError": "書き出したファイルを保存できませんでした: {{message}}"
 	},
 	"tasks": {
 		"views": {

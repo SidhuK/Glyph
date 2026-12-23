@@ -672,7 +672,12 @@
 		"dropNote": "Déposez la note pour l’ajouter au canevas",
 		"loadError": "Impossible d’ouvrir le canevas : {{message}}",
 		"invalidAgentCanvas": "le bloc glyphCanvas contient un nœud ou un lien non valide",
-		"saveError": "Impossible d’enregistrer le canevas : {{message}}"
+		"saveError": "Impossible d’enregistrer le canevas : {{message}}",
+		"macOnly": "Les canevas ne s’ouvrent que sur macOS.",
+		"tooLarge": "le fichier dépasse 200 Mo",
+		"noAnswer": "la surface de dessin n’a pas répondu",
+		"stopped": "la surface de dessin a cessé de fonctionner. Fermez l’onglet et rouvrez le canevas",
+		"exportError": "Impossible d’enregistrer le fichier exporté : {{message}}"
 	},
 	"tasks": {
 		"views": {

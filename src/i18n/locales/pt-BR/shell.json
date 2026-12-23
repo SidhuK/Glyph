@@ -675,7 +675,12 @@
 		"dropNote": "Solte a nota para adicioná-la à tela",
 		"loadError": "Não foi possível abrir a tela: {{message}}",
 		"invalidAgentCanvas": "o bloco glyphCanvas tem um nó ou uma conexão inválidos",
-		"saveError": "Não foi possível salvar a tela: {{message}}"
+		"saveError": "Não foi possível salvar a tela: {{message}}",
+		"macOnly": "As telas só abrem no macOS.",
+		"tooLarge": "o arquivo tem mais de 200 MB",
+		"noAnswer": "a superfície de desenho não respondeu",
+		"stopped": "a superfície de desenho parou de funcionar. Feche a aba e abra a tela novamente",
+		"exportError": "Não foi possível salvar o arquivo exportado: {{message}}"
 	},
 	"tasks": {
 		"views": {

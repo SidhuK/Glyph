@@ -1,10 +1,10 @@
 use glyph_core::{
-    rel_path::is_workspace_document_path,
+    rel_path::{is_excalidraw_path, is_markdown_path, is_workspace_document_path},
     workspace::{SplitEdge, TabDrop, TabId},
 };
 use gpui::{
-    Bounds, Context, Div, DragMoveEvent, IntoElement, Pixels, Point, SharedString, Stateful, div,
-    prelude::*, px,
+    App, Bounds, Context, Div, DragMoveEvent, IntoElement, Pixels, Point, SharedString, Stateful,
+    div, prelude::*, px,
 };
 
 use super::PaneArea;
@@ -46,8 +46,9 @@ fn place_at(position: Point<Pixels>, bounds: Bounds<Pixels>) -> Option<SplitEdge
     }
 }
 
-fn opens_in_pane(entry: &DraggedEntry) -> bool {
-    !entry.is_dir && is_workspace_document_path(&entry.path)
+fn opens_in_pane(entry: &DraggedEntry, shown: Option<&str>) -> bool {
+    let joins_canvas = is_markdown_path(&entry.path) && shown.is_some_and(is_excalidraw_path);
+    !entry.is_dir && is_workspace_document_path(&entry.path) && !joins_canvas
 }
 
 impl PaneArea {
@@ -62,21 +63,25 @@ impl PaneArea {
         }
     }
 
+    fn shown_file(&self, pane: &str, cx: &App) -> Option<String> {
+        let tabs = self.context.navigation.read(cx).tabs();
+        let path = tabs.pane(pane).active_tab?.content.file_path()?;
+        Some(path.to_owned())
+    }
+
     fn take_place(&mut self, pane: &str, cx: &mut Context<Self>) -> Option<Option<SplitEdge>> {
         let preview = self.preview.take().filter(|preview| preview.pane == pane);
         cx.notify();
         Some(preview?.place)
     }
 
-    pub(super) fn accept_drops(
+    pub(super) fn follow_drags(
         &self,
         pane: Stateful<Div>,
         pane_id: &str,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
-        let id = pane_id.to_owned();
-        let (over_tab, over_file) = (id.clone(), id.clone());
-        let (drop_tab, drop_file) = (id.clone(), id);
+        let (over_tab, over_file) = (pane_id.to_owned(), pane_id.to_owned());
         pane.on_drag_move(
             cx.listener(move |area, event: &DragMoveEvent<DraggedTab>, _, cx| {
                 let position = event.event.position;
@@ -97,18 +102,29 @@ impl PaneArea {
                 area.aim(&over_tab, preview, cx);
             }),
         )
-        .on_drag_move(
-            cx.listener(move |area, event: &DragMoveEvent<DraggedEntry>, _, cx| {
+        .on_drag_move(cx.listener(
+            move |area, event: &DragMoveEvent<DraggedEntry>, _, cx| {
                 let position = event.event.position;
-                let shown = event.bounds.contains(&position) && opens_in_pane(event.drag(cx));
+                let content = area.shown_file(&over_file, cx);
+                let shown = event.bounds.contains(&position)
+                    && opens_in_pane(event.drag(cx), content.as_deref());
                 let preview = shown.then(|| Preview {
                     pane: over_file.clone(),
                     place: place_at(position, event.bounds),
                 });
                 area.aim(&over_file, preview, cx);
-            }),
-        )
-        .on_drop(cx.listener(move |area, tab: &DraggedTab, _, cx| {
+            },
+        ))
+    }
+
+    pub(super) fn accept_drops(
+        &self,
+        pane: Stateful<Div>,
+        pane_id: &str,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let (drop_tab, drop_file) = (pane_id.to_owned(), pane_id.to_owned());
+        pane.on_drop(cx.listener(move |area, tab: &DraggedTab, _, cx| {
             let Some(place) = area.take_place(&drop_tab, cx) else {
                 return;
             };
@@ -186,8 +202,10 @@ mod tests {
             label: path.into(),
             is_dir,
         };
-        assert!(opens_in_pane(&entry("a.md", false)));
-        assert!(!opens_in_pane(&entry("a", true)));
-        assert!(!opens_in_pane(&entry("a.zip", false)));
+        assert!(opens_in_pane(&entry("a.md", false), Some("b.md")));
+        assert!(!opens_in_pane(&entry("a", true), None));
+        assert!(!opens_in_pane(&entry("a.zip", false), None));
+        assert!(!opens_in_pane(&entry("a.md", false), Some("b.excalidraw")));
+        assert!(opens_in_pane(&entry("a.pdf", false), Some("b.excalidraw")));
     }
 }

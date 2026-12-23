@@ -1,0 +1,61 @@
+@import "@excalidraw/excalidraw/index.css";
+
+html,
+body,
+#root,
+.canvas {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background: var(--bg-primary);
+}
+
+.canvas .excalidraw,
+.canvas .excalidraw.theme--dark {
+	--ui-font: var(--font-sans);
+	--color-primary: var(--interactive-accent);
+	--color-primary-hover: var(--interactive-accent-hover);
+	--color-primary-darker: color-mix(in srgb, var(--interactive-accent) 88%, var(--text-primary));
+	--color-primary-darkest: color-mix(in srgb, var(--interactive-accent) 76%, var(--text-primary));
+	--color-primary-light: color-mix(in srgb, var(--interactive-accent) 14%, var(--bg-primary));
+	--color-primary-light-darker: color-mix(
+		in srgb,
+		var(--interactive-accent) 20%,
+		var(--bg-primary)
+	);
+	--color-brand-hover: var(--interactive-accent-hover);
+	--color-brand-active: var(--color-primary-darker);
+	--color-surface-primary-container: var(--color-primary-light);
+	--color-on-primary-container: var(--interactive-accent);
+	--island-bg-color: var(--bg-primary);
+	--shadow-island: 0 0 0 0.5px var(--border-default), var(--shadow-overlay);
+	--border-radius-lg: var(--radius-md);
+	--button-hover-bg: var(--bg-hover);
+	--button-active-bg: var(--bg-active);
+	--button-border: transparent;
+}
+
+@property --color-selection {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: #6965db;
+}
+
+.canvas .excalidraw:not(.theme--dark) {
+	--color-selection: var(--interactive-accent);
+}
+
+@supports (color: hsl(from red h s l)) {
+	.canvas .excalidraw.theme--dark {
+		--color-selection: hsl(from var(--interactive-accent) h s calc(100 - l));
+	}
+}
+
+.canvas .excalidraw .sidebar-trigger:not(.active, :active) {
+	box-shadow: var(--shadow-island);
+}
+
+.canvas[data-panning-hint-hidden] .excalidraw .HintViewer {
+	display: none;
+}

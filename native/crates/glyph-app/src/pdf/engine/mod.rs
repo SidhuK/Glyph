@@ -33,11 +33,11 @@ impl PageShape {
         [a * x + c * y + e, b * x + d * y + f].map(|value| value as f32)
     }
 
-    pub fn to_paper(&self, point: [f32; 2]) -> [f32; 2] {
+    pub fn to_paper(self, point: [f32; 2]) -> [f32; 2] {
         Self::moved(point, self.to_paper)
     }
 
-    pub fn to_page(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+    pub fn to_page(self, [x, y]: [f32; 2]) -> [f32; 2] {
         let [a, b, c, d, e, f] = self.to_paper;
         let size = a * d - b * c;
         let (x, y) = (f64::from(x) - e, f64::from(y) - f);

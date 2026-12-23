@@ -65,27 +65,24 @@ impl PdfFile {
             file.update(cx, |file, cx| file.flush(cx))
                 .unwrap_or_else(|_| Task::ready(Ok(())))
         });
-        let subscriptions =
-            [
-                cx.subscribe_in(&context.navigation, window, |file, _, event, window, cx| {
-                    match event {
-                        NavigationEvent::Renamed { from, to } if *from == file.path => {
-                            file.renamed(to.clone(), cx);
-                        }
-                        NavigationEvent::PageRequested(path) if *path == file.path => {
-                            file.go_to_page(cx);
-                        }
-                        _ => {}
-                    }
-                }),
-                cx.subscribe_in(&context.changes, window, |file, _, event, window, cx| {
-                    if let SpaceEvent::Changed(refresh) = event
-                        && refresh.is_stale(&file.path)
-                    {
-                        file.check_disk(window, cx);
-                    }
-                }),
-            ];
+        let subscriptions = [
+            cx.subscribe(&context.navigation, |file, _, event, cx| match event {
+                NavigationEvent::Renamed { from, to } if *from == file.path => {
+                    file.renamed(to.clone(), cx);
+                }
+                NavigationEvent::PageRequested(path) if *path == file.path => {
+                    file.go_to_page(cx);
+                }
+                _ => {}
+            }),
+            cx.subscribe_in(&context.changes, window, |file, _, event, window, cx| {
+                if let SpaceEvent::Changed(refresh) = event
+                    && refresh.is_stale(&file.path)
+                {
+                    file.check_disk(window, cx);
+                }
+            }),
+        ];
         let mut file = Self {
             context,
             path,
@@ -140,7 +137,7 @@ impl PdfFile {
                 cx.set_global(super::reader::testing::OpenReader(reader.downgrade()));
                 State::Open(reader)
             }
-            Err(error) => State::Failed(t!("pdf.loadError", message = error).into()),
+            Err(error) => State::Failed(t!("pdf.loadError", message = error)),
         };
         self.go_to_page(cx);
         cx.notify();

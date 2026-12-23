@@ -1,0 +1,31 @@
+{
+	"fromApp": [
+		{
+			"type": "load",
+			"revision": 1,
+			"text": "{\"type\":\"excalidraw\",\"version\":2,\"elements\":[],\"appState\":{},\"files\":{}}",
+			"name": "Plans/Sketch.excalidraw",
+			"hintSeen": false
+		},
+		{ "type": "look", "look": { "dark": true, "variables": { "bg-primary": "#101010" } } },
+		{ "type": "language", "code": "pt-BR" },
+		{ "type": "active", "active": true },
+		{ "type": "read", "id": 7 },
+		{ "type": "dropNote", "path": "Plans/Trip.md", "x": 320.5, "y": 200.5 }
+	],
+	"fromPage": [
+		{ "type": "ready" },
+		{ "type": "loaded", "revision": 1 },
+		{ "type": "loadFailed", "revision": 1, "reason": "agentCanvas", "message": "Invalid" },
+		{ "type": "loadFailed", "revision": 2, "reason": "document", "message": "Broken" },
+		{ "type": "changed" },
+		{ "type": "drawn" },
+		{ "type": "typing", "typing": true },
+		{ "type": "text", "id": 7, "text": "{}" },
+		{ "type": "text", "id": 8, "text": null },
+		{ "type": "openNote", "path": "Plans/Trip.md" },
+		{ "type": "openLink", "address": "https://example.com/" },
+		{ "type": "export", "name": "Sketch.png", "data": "AAAA" },
+		{ "type": "failed", "message": "Something broke" }
+	]
+}

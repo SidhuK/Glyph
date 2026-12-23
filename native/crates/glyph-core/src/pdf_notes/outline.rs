@@ -86,9 +86,9 @@ fn joined(edges: &[[Point; 2]]) -> Vec<Vec<Point>> {
         a[1].total_cmp(&b[1]).then(a[0].total_cmp(&b[0]))
     });
     let mut across = vec![[(0, 0); 2]; edges.len()];
-    for pair in ends.chunks_exact(2) {
-        across[pair[0].0][pair[0].1] = pair[1];
-        across[pair[1].0][pair[1].1] = pair[0];
+    for &[one, other] in ends.as_chunks::<2>().0 {
+        across[one.0][one.1] = other;
+        across[other.0][other.1] = one;
     }
     let mut seen = vec![false; edges.len()];
     let mut paths = Vec::new();

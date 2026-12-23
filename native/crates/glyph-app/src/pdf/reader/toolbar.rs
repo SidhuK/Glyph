@@ -34,17 +34,11 @@ impl Reader {
             PdfLock::Damaged => t!("pdf.readOnlyDamaged"),
         });
         match locked {
-            Some(locked) => (Some(IconName::InformationCircleIcon), locked.into(), false),
-            None if self.saving.is_dirty() => (
-                Some(IconName::Loading03Icon),
-                t!("pdf.saving").into(),
-                false,
-            ),
-            None => (
-                Some(IconName::Tick02Icon),
-                t!("pdf.savedInFile").into(),
-                false,
-            ),
+            Some(locked) => (Some(IconName::InformationCircleIcon), locked, false),
+            None if self.saving.is_dirty() => {
+                (Some(IconName::Loading03Icon), t!("pdf.saving"), false)
+            }
+            None => (Some(IconName::Tick02Icon), t!("pdf.savedInFile"), false),
         }
     }
 
