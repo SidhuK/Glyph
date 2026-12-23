@@ -4,7 +4,7 @@ use glyph_core::{
     dates::localized::{DateStyle, format_localized},
 };
 use gpui::{
-    AnyElement, ClickEvent, Context, FontWeight, IntoElement, SharedString, Window, div,
+    AnyElement, ClickEvent, Context, FontWeight, IntoElement, Role, SharedString, Window, div,
     prelude::*, px,
 };
 
@@ -64,6 +64,7 @@ impl YearTray {
                 .cursor_pointer()
                 .tab_index(0)
                 .inner_focus_ring(cx)
+                .role(Role::Button)
                 .hover(move |style| style.bg(hovered).text_color(colors.text_primary))
                 .on_click(cx.listener(move |tray, _: &ClickEvent, window, cx| {
                     act(tray, window, cx);

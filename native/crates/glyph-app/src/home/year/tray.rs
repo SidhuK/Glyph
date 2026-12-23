@@ -7,7 +7,7 @@ use glyph_core::{
     home::HomeActivity,
 };
 use gpui::{
-    Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent, Pixels, Point, Render,
+    Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent, Pixels, Point, Render, Role,
     SharedString, Size, Window, div, prelude::*, px,
 };
 
@@ -16,8 +16,9 @@ use crate::{
     app::day,
     home::{colors::day_colors, render::UNFOLD},
     i18n::app_language,
+    t,
     theme::{ActiveTheme as _, TextColor, color::fade, motion::Curve, ring},
-    ui::{animate, measured},
+    ui::{Named as _, animate, measured},
 };
 
 pub(super) const QUICK: std::time::Duration = std::time::Duration::from_millis(140);
@@ -165,6 +166,7 @@ impl YearTray {
         div()
             .id("unfold-year")
             .debug_selector(|| "unfold-year".into())
+            .named(Role::Button, t!("home.year.show"))
             .track_focus(&self.unfold_focus.clone().tab_stop(true))
             .absolute()
             .top_0()
