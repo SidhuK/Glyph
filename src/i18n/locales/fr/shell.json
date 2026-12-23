@@ -682,7 +682,12 @@
 		"dropNote": "Déposez la note pour l’ajouter au canevas",
 		"loadError": "Impossible d’ouvrir le canevas : {{message}}",
 		"invalidAgentCanvas": "le bloc glyphCanvas contient un nœud ou un lien non valide",
-		"saveError": "Impossible d’enregistrer le canevas : {{message}}"
+		"saveError": "Impossible d’enregistrer le canevas : {{message}}",
+		"macOnly": "Les canevas ne s’ouvrent que sur macOS.",
+		"tooLarge": "le fichier dépasse 200 Mo",
+		"noAnswer": "la surface de dessin n’a pas répondu",
+		"stopped": "la surface de dessin a cessé de fonctionner. Fermez l’onglet et rouvrez le canevas",
+		"exportError": "Impossible d’enregistrer le fichier exporté : {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1154,7 +1159,14 @@
 		"pageLinkCopied": "Lien vers la page {{page}} copié",
 		"pageLinkCopyFailed": "Impossible de copier le lien de la page",
 		"commentPlaceholder": "Ajouter un commentaire à ce surlignage…",
-		"commentLabel": "Commentaire du surlignage"
+		"commentLabel": "Commentaire du surlignage",
+		"readOnlyProtected": "Lecture seule : ce PDF est protégé",
+		"readOnlySigned": "Lecture seule : ce PDF est signé",
+		"readOnlyDamaged": "Lecture seule : ce PDF est endommagé",
+		"tooLarge": "Le PDF dépasse 1 Go",
+		"notValid": "le fichier n’est pas un PDF valide",
+		"needsPassword": "le PDF nécessite un mot de passe",
+		"noPages": "le PDF n’a aucune page"
 	},
 	"license": {
 		"communityTitle": "Version communautaire",

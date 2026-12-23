@@ -39,7 +39,11 @@ cargo test -p glyph-app
 | `notes/` | Lists of notes with their covers, dates and status colours, shared by the pages below. See [Lists of notes](#lists-of-notes) |
 | `home/ folio/ activity/` | All notes with its year of activity, the note list column, and the Inbox and Archive pages |
 | `ai/` | The assistant: side panel, Agent page, composer, chat and history |
-| `connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `connections/` | The graph of a space and of one note. See [Connections](#connections) |
+| `preview/` | The side peek and the card over a note link. See [Previews](#previews) |
+| `pdf/` | The PDF reader. See [PDF files](#pdf-files) |
+| `canvas/` | Excalidraw canvases in a web view. See [Canvases](#canvases) |
+| `windows/` | Empty except for `init` until its windows are added |
 
 ## Add an area
 
@@ -171,11 +175,62 @@ The title bar is transparent, so headers move the window: add `.drags_window()` 
 ## Lists of notes
 
 - `NoteList` reads pages of a `NoteQuery` in the background, keeps the rows on screen while it reloads, and drops answers that arrive too late.
-- `Covers` loads pictures, and `Extras` loads tags and statuses for the visible rows only. Call `Extras::want` once per frame with the whole visible range, because it replaces the last one.
+- `Covers` loads pictures from the space, from web addresses and from `data:` addresses, and `Extras` loads tags and statuses for the visible rows only. Call `Extras::want` once per frame with the whole visible range, because it replaces the last one.
 - `context.browse(FolioScope, cx)` shows all notes, a folder, a tag or a person in the folio column and in home. `Location` stays what it was, so an open note is not closed.
 - Folio mode is on by default. The column is shown at the locations listed in `folio/`, and an empty pane then shows home.
 - Home computes the place of every card before it draws. `home/layout.rs` does that, and `home/flight.rs` moves cards and folders between two layouts. Folders are drawn as SVG in `home/folder_art.rs`.
 - `home/year/` paints the days of a year as one element, so it costs the same for any number of notes.
+
+### Covers from the web
+
+A cover is fetched when its card is on screen, at most six at a time, and is kept in memory with the others. `web_picture.rs` does the download for covers and for pictures in notes. It checks every address and every redirect with `glyph_core::net`, so nothing on this computer or its network can be reached, and it stops after 20 seconds, 32 MB or five redirects. An answer that is not an image is dropped. Tests use `Reach::Anywhere`, which exists only in test builds.
+
+## Connections
+
+`glyph_core::connections` places the notes, off the UI thread, with the same steps and the same seed as the old app. It follows graphology's ForceAtlas2, Louvain and noverlap; their licence is in that folder.
+
+- `graph/` is the drawing surface that both views share. `paint.rs` draws only what is in view, `titles.rs` chooses the labels for the zoom level, and `camera.rs`, `pointer.rs` and `focus.rs` handle moving, dragging and hovering.
+- `space/` is the page for the whole space: search, display options, clusters, the path between two notes, and the peek card.
+- `local.rs` is the dialog for one note.
+
+`tracing` reports the time of each layout at debug level.
+
+## Previews
+
+`preview/side_peek.rs` shows a note beside the open one, and `preview/link_card.rs` shows a card over a link. `context.peek_or_open(path, cx)` chooses between a peek and a tab as the user's setting says. Files that are not notes, canvases or PDFs open in the system's app, as in the old app.
+
+## PDF files
+
+- `engine/` owns one PDF on its own thread. It draws pages with `hayro` and reads their letters. A page that makes the renderer panic becomes an error on that page.
+- `reader/` is the view. It draws only pages near the viewport, first from a small picture and then sharp.
+- `notes.rs` holds the highlights, comments and text notes with undo and redo.
+- `glyph_core::pdf_notes` reads and writes them as normal PDF annotations. It appends to the file and never rewrites what was there.
+
+Saving goes through `space_write_pdf` with the etag of the bytes that were read, so a file that changed on disk is never overwritten. Encrypted, signed and damaged files are read-only and say why.
+
+## Canvases
+
+A canvas is drawn by Excalidraw in a `WKWebView`, which GPUI shows as a `NativeView`. Other systems show a line of text instead. The code in `canvas/editor/` is still compiled for tests everywhere, with a page that is played by the test.
+
+- `document.rs`, `saving.rs` and `reading.rs` load, watch and save the file. They ask the page for the drawing 500 ms after the last change and write it with the time of the version that was read. A newer file on disk wins, as in the old app. Quitting and closing a tab wait for the save.
+- `messages.rs` lists every message between app and page. `native/canvas-page/messages.json` has a sample of each, and both sides are tested against it.
+- `surface/webkit.rs` holds the web view. It serves the embedded page from `glyph-canvas://page/`, refuses every other navigation, and keeps nothing between runs.
+- App shortcuts come first, then the page's own keys, then the rest of the app's bindings.
+
+### Change the canvas page
+
+The page lives in `native/canvas-page/` and uses the packages in the repository's `package.json`. Its built form is committed in `assets/canvas`, so building the app needs no Node. After a change, run these in the root of the repository:
+
+```bash
+vp install
+vp check native/canvas-page
+vp build --config native/canvas-page/vite.config.ts
+node native/canvas-page/check/run.mjs
+```
+
+The last command opens the built page in Chromium with Playwright and draws, saves, exports, drops notes, changes theme and language, and tries to reach the network. Add a folder at the end to get pictures.
+
+Scripts and styles are stored compressed, and `licenses.md` lists the licences of what is inside. The page has no network access: `POLICY` in `vite.config.ts` allows only its own files. `KEPT_LOCALES` and `FONT_FAMILIES` choose what ships. Excalidraw's Chinese, Japanese and Korean handwriting font (13 MB) is left out, so that text uses a system font; add `"Xiaolai"` to `FONT_FAMILIES` to ship it.
 
 ## Commands
 
@@ -391,5 +446,7 @@ The scripts in `tools/` made the contents of `assets/`. They read the old app's 
 | `export-fonts.py` | `fonts/` |
 | `export-dates.cjs` | `date-formats.json` |
 | `export-relative-times.cjs` | `relative-times.json` |
+
+`assets/canvas` is built from `native/canvas-page`. See [Canvases](#canvases).
 
 Add an icon by running `export-icons.cjs`, or by placing `NameIcon.svg` in `assets/icons` with `currentColor` strokes.

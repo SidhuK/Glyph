@@ -11,7 +11,10 @@ mod trail;
 
 use std::collections::HashMap;
 
-use glyph_core::workspace::{SplitBranch, SplitDirection, SplitNode, TabId, WorkspaceTab};
+use glyph_core::{
+    rel_path::is_excalidraw_path,
+    workspace::{SplitBranch, SplitDirection, SplitNode, TabId, WorkspaceTab},
+};
 use gpui::{
     AnyElement, AnyView, App, Context, IntoElement, Pixels, Render, SharedString, Subscription,
     Window, div, prelude::*, px, relative,
@@ -97,6 +100,7 @@ impl PaneArea {
             NavigationEvent::Opened(_)
             | NavigationEvent::JumpRequested(_)
             | NavigationEvent::LineRequested(_)
+            | NavigationEvent::PageRequested(_)
             | NavigationEvent::DatabaseRequested => {}
         }
         cx.notify();
@@ -254,9 +258,33 @@ impl PaneArea {
                 navigation.update(cx, |navigation, cx| navigation.focus_pane(&id, cx));
             })
             .child(header)
-            .child(div().flex().flex_col().flex_1().min_h_0().child(content))
+            .child(self.over_native_view(&pane, content, cx))
             .children(preview);
+        let body = self.follow_drags(body, pane_id, cx);
         self.accept_drops(body, pane_id, cx).into_any_element()
+    }
+
+    fn over_native_view(
+        &self,
+        pane: &PaneSnapshot,
+        content: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let is_canvas =
+            matches!(&pane.location, Some(Location::File(path)) if is_excalidraw_path(path));
+        let body = div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .child(content);
+        if !is_canvas {
+            return body.into_any_element();
+        }
+        let catcher = div().id("canvas-pane-drops").absolute().inset_0();
+        body.child(self.accept_drops(catcher, &pane.id, cx))
+            .into_any_element()
     }
 
     fn render_content(

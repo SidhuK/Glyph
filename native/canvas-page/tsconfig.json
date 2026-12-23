@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"target": "ES2022",
+		"types": ["vite-plus/client"],
+		"paths": {}
+	},
+	"include": ["src"],
+	"references": []
+}

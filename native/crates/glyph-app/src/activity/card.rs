@@ -170,12 +170,12 @@ impl ActivityPane {
                 move |pane, event: &ClickEvent, _, cx| match event.click_count() {
                     _ if event.is_keyboard() => {}
                     1 => pane.select(&clicked, cx),
-                    _ => pane.context.open_file(clicked.clone(), cx),
+                    _ => pane.context.peek_or_open(clicked.clone(), cx),
                 },
             ))
             .on_key_down(cx.listener(move |pane, event: &KeyDownEvent, _, cx| {
                 match event.keystroke.key.as_str() {
-                    "enter" => pane.context.open_file(pressed.clone(), cx),
+                    "enter" => pane.context.peek_or_open(pressed.clone(), cx),
                     "space" => pane.select(&pressed, cx),
                     _ => return,
                 }

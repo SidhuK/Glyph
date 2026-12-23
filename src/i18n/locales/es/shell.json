@@ -694,7 +694,12 @@
 		"dropNote": "Suelta la nota para añadirla al lienzo",
 		"loadError": "No se pudo abrir el lienzo: {{message}}",
 		"invalidAgentCanvas": "el bloque glyphCanvas tiene un nodo o una conexión no válidos",
-		"saveError": "No se pudo guardar el lienzo: {{message}}"
+		"saveError": "No se pudo guardar el lienzo: {{message}}",
+		"macOnly": "Los lienzos solo se abren en macOS.",
+		"tooLarge": "el archivo supera los 200 MB",
+		"noAnswer": "la superficie de dibujo no respondió",
+		"stopped": "la superficie de dibujo dejó de funcionar. Cierra la pestaña y vuelve a abrir el lienzo",
+		"exportError": "No se pudo guardar el archivo exportado: {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1171,7 +1176,14 @@
 		"pageLinkCopied": "Enlace a la página {{page}} copiado",
 		"pageLinkCopyFailed": "No se pudo copiar el enlace de la página",
 		"commentPlaceholder": "Añade un comentario a este resaltado…",
-		"commentLabel": "Comentario del resaltado"
+		"commentLabel": "Comentario del resaltado",
+		"readOnlyProtected": "Solo lectura: este PDF está protegido",
+		"readOnlySigned": "Solo lectura: este PDF está firmado",
+		"readOnlyDamaged": "Solo lectura: este PDF está dañado",
+		"tooLarge": "El PDF supera 1 GB",
+		"notValid": "el archivo no es un PDF válido",
+		"needsPassword": "el PDF necesita una contraseña",
+		"noPages": "el PDF no tiene páginas"
 	},
 	"license": {
 		"communityTitle": "Versión de la comunidad",

@@ -110,6 +110,7 @@ pub enum NavigationEvent {
     TabsChanged,
     JumpRequested(SharedString),
     LineRequested(SharedString),
+    PageRequested(SharedString),
     DatabaseRequested,
 }
 
@@ -127,6 +128,12 @@ pub struct LineJump {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PageJump {
+    pub path: SharedString,
+    pub page: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatabaseRequest {
     Open(SharedString),
     Create,
@@ -137,7 +144,9 @@ pub struct Navigation {
     tabs: WorkspaceTabs,
     jump: Option<SearchJump>,
     line: Option<LineJump>,
+    page: Option<PageJump>,
     database: Option<(String, DatabaseRequest)>,
+    peeked: Option<SharedString>,
 }
 
 impl EventEmitter<NavigationEvent> for Navigation {}
@@ -179,6 +188,7 @@ impl Navigation {
         }
         let current = self.current();
         if current != before {
+            self.peeked = None;
             cx.emit(NavigationEvent::Moved(current));
         }
         if self.tabs.revision() != revision {
@@ -189,12 +199,24 @@ impl Navigation {
     }
 
     pub fn open(&mut self, location: Location, cx: &mut Context<Self>) {
+        self.peeked = None;
         self.change(cx, |tabs| match location {
             Location::File(path) => {
                 tabs.open_file(&path);
             }
             Location::Section(section) => tabs.open_special(section.tab_id()),
         });
+    }
+
+    pub fn peeked(&self) -> Option<&SharedString> {
+        self.peeked.as_ref()
+    }
+
+    pub fn peek(&mut self, path: Option<SharedString>, cx: &mut Context<Self>) {
+        if self.peeked != path {
+            self.peeked = path;
+            cx.notify();
+        }
     }
 
     pub fn open_in_new_tab(&mut self, location: Location, cx: &mut Context<Self>) {
@@ -238,6 +260,17 @@ impl Navigation {
 
     pub fn take_line(&mut self, path: &str) -> Option<LineJump> {
         self.line.take_if(|jump| jump.path == path)
+    }
+
+    pub fn request_page(&mut self, jump: PageJump, cx: &mut Context<Self>) {
+        let path = jump.path.clone();
+        self.page = Some(jump);
+        self.open(Location::File(path.clone()), cx);
+        cx.emit(NavigationEvent::PageRequested(path));
+    }
+
+    pub fn take_page(&mut self, path: &str) -> Option<PageJump> {
+        self.page.take_if(|jump| jump.path == path)
     }
 
     pub fn request_database(&mut self, request: DatabaseRequest, cx: &mut Context<Self>) {

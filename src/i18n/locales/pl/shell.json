@@ -733,7 +733,12 @@
 		"dropNote": "Upuść notatkę, aby dodać ją do płótna",
 		"loadError": "Nie można otworzyć płótna: {{message}}",
 		"invalidAgentCanvas": "blok glyphCanvas zawiera nieprawidłowy węzeł lub krawędź",
-		"saveError": "Nie można zapisać płótna: {{message}}"
+		"saveError": "Nie można zapisać płótna: {{message}}",
+		"macOnly": "Płótna można otwierać tylko w systemie macOS.",
+		"tooLarge": "plik jest większy niż 200 MB",
+		"noAnswer": "obszar rysowania nie odpowiedział",
+		"stopped": "obszar rysowania przestał działać. Zamknij kartę i otwórz płótno ponownie",
+		"exportError": "Nie udało się zapisać wyeksportowanego pliku: {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1225,7 +1230,14 @@
 		"pageLinkCopied": "Skopiowano link do strony {{page}}",
 		"pageLinkCopyFailed": "Nie można skopiować linku do strony",
 		"commentPlaceholder": "Dodaj komentarz do tego zakreślenia…",
-		"commentLabel": "Komentarz do zakreślenia"
+		"commentLabel": "Komentarz do zakreślenia",
+		"readOnlyProtected": "Tylko do odczytu: ten PDF jest chroniony",
+		"readOnlySigned": "Tylko do odczytu: ten PDF jest podpisany",
+		"readOnlyDamaged": "Tylko do odczytu: ten PDF jest uszkodzony",
+		"tooLarge": "Plik PDF jest większy niż 1 GB",
+		"notValid": "plik nie jest prawidłowym plikiem PDF",
+		"needsPassword": "plik PDF wymaga hasła",
+		"noPages": "plik PDF nie ma stron"
 	},
 	"license": {
 		"communityTitle": "Wersja społecznościowa",

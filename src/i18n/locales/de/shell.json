@@ -677,7 +677,12 @@
 		"dropNote": "Notiz ablegen, um sie zur Zeichenfläche hinzuzufügen",
 		"loadError": "Zeichenfläche konnte nicht geöffnet werden: {{message}}",
 		"invalidAgentCanvas": "der glyphCanvas-Block enthält einen ungültigen Knoten oder eine ungültige Kante",
-		"saveError": "Zeichenfläche konnte nicht gespeichert werden: {{message}}"
+		"saveError": "Zeichenfläche konnte nicht gespeichert werden: {{message}}",
+		"macOnly": "Zeichenflächen lassen sich nur unter macOS öffnen.",
+		"tooLarge": "die Datei ist größer als 200 MB",
+		"noAnswer": "die Zeichenansicht hat nicht geantwortet",
+		"stopped": "die Zeichenansicht funktioniert nicht mehr. Schließe den Tab und öffne die Zeichenfläche erneut",
+		"exportError": "Die exportierte Datei konnte nicht gespeichert werden: {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1143,7 +1148,14 @@
 		"pageLinkCopied": "Link zu Seite {{page}} kopiert",
 		"pageLinkCopyFailed": "Seitenlink konnte nicht kopiert werden",
 		"commentPlaceholder": "Kommentar zu dieser Markierung hinzufügen…",
-		"commentLabel": "Kommentar zur Markierung"
+		"commentLabel": "Kommentar zur Markierung",
+		"readOnlyProtected": "Schreibgeschützt: Dieses PDF ist geschützt",
+		"readOnlySigned": "Schreibgeschützt: Dieses PDF ist signiert",
+		"readOnlyDamaged": "Schreibgeschützt: Dieses PDF ist beschädigt",
+		"tooLarge": "Das PDF ist größer als 1 GB",
+		"notValid": "Die Datei ist kein gültiges PDF",
+		"needsPassword": "Das PDF benötigt ein Passwort",
+		"noPages": "Das PDF hat keine Seiten"
 	},
 	"license": {
 		"communityTitle": "Community-Build",

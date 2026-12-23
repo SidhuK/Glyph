@@ -6,6 +6,7 @@ mod files;
 mod folds;
 mod format;
 mod front;
+mod link_hover;
 mod links;
 mod menu;
 mod opening;
@@ -25,6 +26,7 @@ mod vim;
 
 use std::rc::Rc;
 
+use glyph_core::workspace::links::LinkedFile;
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString,
     Subscription, Task, Window,
@@ -41,6 +43,7 @@ pub use actions::Paint;
 use contents::Contents;
 pub use format::Format;
 use front::FrontPanel;
+pub use link_hover::HoveredLink;
 pub use links::EXAMPLE_ADDRESS;
 pub use passage::{Passage, PassageEdit, PassageRefusal};
 use pointer::Press;
@@ -73,13 +76,15 @@ impl Default for EditorOptions {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum NoteEvent {
     ModeChanged(EditorMode),
     Saved,
     Conflict,
-    OpenNote(SharedString),
+    OpenNote(LinkedFile),
     Search(SharedString),
+    LinkHovered(Option<HoveredLink>),
+    Scrolled,
 }
 
 pub struct NoteEditor {
@@ -95,6 +100,7 @@ pub struct NoteEditor {
     look: Option<LookKey>,
     scrolling: Option<Task<()>>,
     press: Option<Press>,
+    hovered_link: Option<HoveredLink>,
     link_check: Option<Task<()>>,
     mentioned: Option<Mentions>,
     kept_branches: Vec<String>,
@@ -158,6 +164,7 @@ impl NoteEditor {
             look: None,
             scrolling: None,
             press: None,
+            hovered_link: None,
             link_check: None,
             mentioned: None,
             kept_branches: Vec::new(),

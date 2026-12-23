@@ -7,7 +7,7 @@ use markraft_core::{
 };
 use markraft_gpui::{EditRejection, EditorEvent, EditorView, Setup};
 
-use super::{NoteEditor, NoteEvent, Surface, raw::RawView};
+use super::{NoteEditor, NoteEvent, raw::RawView};
 use crate::{
     editor::{
         EditorMode,
@@ -203,11 +203,7 @@ impl NoteEditor {
             window.viewport_size().width,
             window.text_system(),
         );
-        match self.options.surface {
-            Surface::Pane | Surface::Embedded => metrics,
-            Surface::Inline => metrics.flush(),
-            Surface::Chat => metrics.flush().at_chat_size(theme),
-        }
+        self.options.surface.fit(metrics, theme)
     }
 
     pub(super) fn settings_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

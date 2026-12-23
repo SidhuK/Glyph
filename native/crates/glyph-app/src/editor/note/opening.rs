@@ -1,6 +1,10 @@
 use std::collections::HashMap;
 
-use glyph_core::note_text::headings::{NoteHeading, heading_for_anchor, heading_slug};
+use glyph_core::{
+    note_text::headings::{NoteHeading, heading_for_anchor, heading_slug},
+    rel_path::is_markdown_path,
+    workspace::links::LinkedFile,
+};
 use gpui::{App, Context, Global, SharedString, Window, px};
 use markraft_gpui::EditorView;
 
@@ -81,7 +85,7 @@ impl NoteEditor {
 
     fn opening(
         &mut self,
-        work: gpui::Task<Result<Option<String>, String>>,
+        work: gpui::Task<Result<Option<LinkedFile>, String>>,
         anchor: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -89,7 +93,7 @@ impl NoteEditor {
         cx.spawn_in(window, async move |this, cx| {
             let opened = work.await;
             this.update_in(cx, |editor, window, cx| match opened {
-                Ok(Some(path)) => editor.go_to_note(path, anchor, window, cx),
+                Ok(Some(file)) => editor.go_to_note(file, anchor, window, cx),
                 Ok(None) => {}
                 Err(error) => report_error(t!("deeplink.openFailed"), &error, window, cx),
             })
@@ -100,22 +104,23 @@ impl NoteEditor {
 
     fn go_to_note(
         &mut self,
-        path: String,
+        file: LinkedFile,
         anchor: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let here = self.space(cx).is_some_and(|space| space.path() == path);
+        let here = self
+            .space(cx)
+            .is_some_and(|space| space.path() == file.path);
         let anchor = anchor.filter(|anchor| !anchor.is_empty() && !anchor.starts_with('^'));
         if let (true, Some(anchor)) = (here, &anchor) {
             self.scroll_to_anchor(anchor, window, cx);
             return;
         }
-        let path = SharedString::from(path);
-        if let Some(anchor) = anchor {
-            arrive_at(path.clone(), anchor, cx);
+        if let Some(anchor) = anchor.filter(|_| is_markdown_path(&file.path)) {
+            arrive_at(file.path.clone().into(), anchor, cx);
         }
-        cx.emit(NoteEvent::OpenNote(path));
+        cx.emit(NoteEvent::OpenNote(file));
     }
 
     pub(super) fn arrived(&mut self, window: &mut Window, cx: &mut Context<Self>) {

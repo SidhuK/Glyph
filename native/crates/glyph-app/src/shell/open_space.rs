@@ -133,6 +133,7 @@ impl Shell {
             | NavigationEvent::TabsChanged
             | NavigationEvent::JumpRequested(_)
             | NavigationEvent::LineRequested(_)
+            | NavigationEvent::PageRequested(_)
             | NavigationEvent::DatabaseRequested => {}
         }
     }

@@ -41,6 +41,8 @@ pub struct InterfaceState {
     pub window_frames: IndexMap<String, WindowFrame>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panel_widths: Option<PanelWidths>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub canvas_hint_seen_spaces: Vec<String>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -54,6 +56,7 @@ impl Default for InterfaceState {
             recent_icon_ids: Vec::new(),
             window_frames: IndexMap::new(),
             panel_widths: None,
+            canvas_hint_seen_spaces: Vec::new(),
             other: Map::new(),
         }
     }
@@ -64,6 +67,16 @@ impl InterfaceState {
         self.recent_icon_ids.retain(|known| known != icon_id);
         self.recent_icon_ids.insert(0, icon_id.to_string());
         self.recent_icon_ids.truncate(MAX_RECENT_ICONS);
+    }
+
+    pub fn hide_canvas_hint(&mut self, space: &str) {
+        if !self
+            .canvas_hint_seen_spaces
+            .iter()
+            .any(|seen| seen == space)
+        {
+            self.canvas_hint_seen_spaces.push(space.to_string());
+        }
     }
 
     pub fn select_view(&mut self, database_id: &str, view_id: Option<&str>) {

@@ -6,10 +6,13 @@ use gpui::{
 };
 
 use super::FocusRing as _;
-use crate::theme::ActiveTheme as _;
+use crate::theme::{ActiveTheme as _, color::mix};
 
 const TRACK_HEIGHT: f32 = 4.;
+const SLIM_TRACK: f32 = 3.;
+const SLIM_THUMB_INK: f32 = 82.;
 const THUMB: f32 = 14.;
+const THUMB_ROOM: f32 = 2.;
 
 type ChangeHandler = Rc<dyn Fn(f32, &mut Window, &mut App)>;
 
@@ -48,6 +51,7 @@ pub struct Slider {
     id: ElementId,
     value: f32,
     range: SliderRange,
+    is_slim: bool,
     on_change: ChangeHandler,
 }
 
@@ -62,8 +66,14 @@ impl Slider {
             id: id.into(),
             value,
             range,
+            is_slim: false,
             on_change: Rc::new(on_change),
         }
+    }
+
+    pub fn slim(mut self) -> Self {
+        self.is_slim = true;
+        self
     }
 }
 
@@ -81,6 +91,17 @@ impl RenderOnce for Slider {
         let theme = cx.theme();
         let colors = &theme.colors;
         let (value, range) = (self.value, self.range);
+        let track = if self.is_slim {
+            SLIM_TRACK
+        } else {
+            TRACK_HEIGHT
+        };
+        let room = if self.is_slim { 0. } else { THUMB_ROOM };
+        let slim_thumb = match theme.is_dark() {
+            true => mix(colors.text_primary, SLIM_THUMB_INK, colors.bg_primary),
+            false => gpui::white(),
+        };
+        let slim_shadow = theme.thumb_shadow();
         let fraction = range.fraction(value);
         let change: ChangeHandler = Rc::new(move |next, window, cx| {
             if next != value {
@@ -93,7 +114,7 @@ impl RenderOnce for Slider {
             .relative()
             .flex()
             .w_full()
-            .h(px(THUMB + 4.))
+            .h(px(THUMB + room * 2.))
             .items_center()
             .tab_index(0)
             .rounded(px(THUMB / 2.))
@@ -102,8 +123,8 @@ impl RenderOnce for Slider {
                 div()
                     .relative()
                     .w_full()
-                    .h(px(TRACK_HEIGHT))
-                    .rounded(px(TRACK_HEIGHT / 2.))
+                    .h(px(track))
+                    .rounded(px(track / 2.))
                     .bg(colors.bg_active)
                     .child(
                         div()
@@ -111,7 +132,7 @@ impl RenderOnce for Slider {
                             .left_0()
                             .h_full()
                             .w(relative(fraction))
-                            .rounded(px(TRACK_HEIGHT / 2.))
+                            .rounded(px(track / 2.))
                             .bg(colors.interactive_accent),
                     ),
             )
@@ -121,12 +142,16 @@ impl RenderOnce for Slider {
                         div()
                             .absolute()
                             .left(relative(fraction))
-                            .top(px(2.))
+                            .top(px(room))
                             .size(px(THUMB))
                             .rounded(px(THUMB / 2.))
-                            .bg(colors.interactive_accent)
-                            .border_2()
-                            .border_color(colors.bg_primary),
+                            .map(|thumb| match self.is_slim {
+                                true => thumb.bg(slim_thumb).shadow(slim_shadow),
+                                false => thumb
+                                    .bg(colors.interactive_accent)
+                                    .border_2()
+                                    .border_color(colors.bg_primary),
+                            }),
                     ),
                 ),
             )

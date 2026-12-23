@@ -1,27 +1,14 @@
 use std::path::PathBuf;
 
-use base64::Engine as _;
 use glyph_core::api::{ImageSourceRequest, space_resolve_image_sources_batch};
 
-use super::{
-    NoteSpace,
-    remote::{fetch_picture, is_remote},
-};
+use super::NoteSpace;
+use crate::web_picture::{fetch_picture, inline_picture, is_remote};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct PictureSource {
     pub href: String,
     pub embed: bool,
-}
-
-fn inline_picture(data: &str) -> Result<Vec<u8>, String> {
-    let (kind, body) = data.split_once(',').ok_or("the image has no data")?;
-    if kind.ends_with(";base64") {
-        let engine = base64::engine::general_purpose::STANDARD;
-        return engine.decode(body).map_err(|error| error.to_string());
-    }
-    let decoded = percent_encoding::percent_decode_str(body);
-    Ok(decoded.collect())
 }
 
 impl NoteSpace {

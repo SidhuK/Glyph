@@ -1,9 +1,19 @@
 use std::path::{Path, PathBuf};
 
-use glyph_core::{Core, api::AppSettings, rel_path::is_workspace_document_path, workspace::TabId};
+use glyph_core::{
+    Core,
+    api::AppSettings,
+    rel_path::{is_markdown_path, is_workspace_document_path},
+    workspace::{
+        TabId,
+        links::{LinkPlace, LinkedFile},
+    },
+};
 use gpui::{App, AppContext as _, Entity, SharedString, Task, Window};
 
-use super::{AppearanceHost, Location, Navigation, ShellLayout, SpaceChanges, show_space_error};
+use super::{
+    AppearanceHost, Location, Navigation, PageJump, ShellLayout, SpaceChanges, show_space_error,
+};
 use crate::{
     app::{self, Saves},
     files::Files,
@@ -62,6 +72,31 @@ impl ShellContext {
 
     pub fn open_file(&self, path: impl Into<SharedString>, cx: &mut App) {
         self.open(Location::File(path.into()), cx);
+    }
+
+    pub fn peek_or_open(&self, path: impl Into<SharedString>, cx: &mut App) {
+        let path = path.into();
+        if !self.settings(cx).ui.note_side_peek || !is_markdown_path(&path) {
+            return self.open_file(path, cx);
+        }
+        self.navigation
+            .update(cx, |navigation, cx| navigation.peek(Some(path), cx));
+    }
+
+    pub fn open_linked(&self, file: &LinkedFile, cx: &mut App) {
+        if let Some(LinkPlace::PdfPage(page)) = file.place {
+            let jump = PageJump {
+                path: file.path.clone().into(),
+                page,
+            };
+            return self
+                .navigation
+                .update(cx, |navigation, cx| navigation.request_page(jump, cx));
+        }
+        match file.is_new {
+            true => self.open_file(file.path.clone(), cx),
+            false => self.peek_or_open(file.path.clone(), cx),
+        }
     }
 
     pub fn open_in_new_tab(&self, path: impl Into<SharedString>, cx: &mut App) {

@@ -69,6 +69,7 @@ struct AreaRegistry {
     sidebar_calendar: Option<ViewBuilder>,
     calendar_palette: Option<OpenCalendar>,
     note_preview: Option<NotePreviewBuilder>,
+    side_peek: Option<FileBuilder>,
     ask_ai: Option<AskAi>,
 }
 
@@ -255,6 +256,27 @@ pub(crate) fn note_preview(
 ) -> Option<AnyView> {
     let build = cx.global::<AreaRegistry>().note_preview.clone()?;
     Some(build(context, note, window, cx))
+}
+
+pub fn register_side_peek<V: Render>(
+    cx: &mut App,
+    build: impl Fn(&ShellContext, SharedString, &mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    let slot = &mut cx.global_mut::<AreaRegistry>().side_peek;
+    let previous = slot.replace(Rc::new(move |context, path, window, cx| {
+        build(context, path, window, cx).into()
+    }));
+    assert!(previous.is_none(), "the side peek has two views");
+}
+
+pub(super) fn side_peek(
+    context: &ShellContext,
+    path: SharedString,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let build = cx.global::<AreaRegistry>().side_peek.clone()?;
+    Some(build(context, path, window, cx))
 }
 
 pub fn has_section(section: Section, cx: &App) -> bool {

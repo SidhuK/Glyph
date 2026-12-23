@@ -3,7 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use glyph_core::rel_path::is_markdown_path;
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, IntoElement, Render,
-    SharedString, Subscription, WeakEntity, Window, WindowId,
+    SharedString, Subscription, WeakEntity, Window, WindowId, div, prelude::*,
 };
 
 use super::{
@@ -13,7 +13,8 @@ use super::{
 use crate::{
     app::{self, SaveRegistration},
     palette::{PaletteLaunch, open_palette},
-    shell::{Location, NavigationEvent, PanelId, ShellContext, register_file_view},
+    preview::LinkCard,
+    shell::{NavigationEvent, PanelId, ShellContext, register_file_view},
 };
 
 #[derive(Default)]
@@ -53,6 +54,7 @@ pub struct NoteFile {
     editor: Entity<NoteEditor>,
     history: Entity<NoteHistory>,
     version: Option<Entity<VersionView>>,
+    card: Entity<LinkCard>,
     _saves: SaveRegistration,
     _subscriptions: Vec<Subscription>,
 }
@@ -176,7 +178,9 @@ impl NoteFile {
                 });
             }),
         ];
+        let card = cx.new(|cx| LinkCard::new(context.clone(), cx));
         let mut file = Self {
+            card,
             context,
             path,
             editor,
@@ -237,8 +241,10 @@ impl NoteFile {
     }
 
     fn follow(&mut self, event: &NoteEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.card
+            .update(cx, |card, cx| card.follow(event, window, cx));
         match event {
-            NoteEvent::OpenNote(path) => self.context.open(Location::File(path.clone()), cx),
+            NoteEvent::OpenNote(file) => self.context.open_linked(file, cx),
             NoteEvent::ModeChanged(_) => self.go_to_line(window, cx),
             NoteEvent::Search(query) => {
                 let (context, query) = (Some(self.context.clone()), query.clone());
@@ -273,7 +279,11 @@ impl Render for NoteFile {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         match &self.version {
             Some(version) => version.clone().into_any_element(),
-            None => self.editor.clone().into_any_element(),
+            None => div()
+                .size_full()
+                .child(self.editor.clone())
+                .child(self.card.clone())
+                .into_any_element(),
         }
     }
 }

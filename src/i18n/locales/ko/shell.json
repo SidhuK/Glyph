@@ -687,7 +687,12 @@
 		"dropNote": "노트를 놓아 캔버스에 추가",
 		"loadError": "캔버스를 열 수 없습니다: {{message}}",
 		"invalidAgentCanvas": "glyphCanvas 블록에 잘못된 노드나 연결선이 있습니다",
-		"saveError": "캔버스를 저장할 수 없습니다: {{message}}"
+		"saveError": "캔버스를 저장할 수 없습니다: {{message}}",
+		"macOnly": "캔버스는 macOS에서만 열 수 있습니다.",
+		"tooLarge": "파일이 200MB보다 큽니다",
+		"noAnswer": "그리기 영역이 응답하지 않았습니다",
+		"stopped": "그리기 영역이 멈췄습니다. 탭을 닫고 캔버스를 다시 여세요",
+		"exportError": "내보낸 파일을 저장할 수 없습니다: {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1148,7 +1153,14 @@
 		"pageLinkCopied": "{{page}}페이지 링크를 복사했습니다",
 		"pageLinkCopyFailed": "페이지 링크를 복사할 수 없습니다",
 		"commentPlaceholder": "이 하이라이트에 댓글 추가…",
-		"commentLabel": "하이라이트 댓글"
+		"commentLabel": "하이라이트 댓글",
+		"readOnlyProtected": "읽기 전용: 보호된 PDF입니다",
+		"readOnlySigned": "읽기 전용: 서명된 PDF입니다",
+		"readOnlyDamaged": "읽기 전용: 손상된 PDF입니다",
+		"tooLarge": "PDF가 1GB를 초과합니다",
+		"notValid": "올바른 PDF 파일이 아닙니다",
+		"needsPassword": "이 PDF에는 암호가 필요합니다",
+		"noPages": "이 PDF에는 페이지가 없습니다"
 	},
 	"license": {
 		"communityTitle": "커뮤니티 빌드",

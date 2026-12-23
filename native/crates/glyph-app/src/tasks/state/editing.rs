@@ -94,6 +94,9 @@ impl Tasks {
     }
 
     pub fn open_in_note(&self, record: &TaskRecord, cx: &mut Context<Self>) {
+        if settings(cx).ui.note_side_peek {
+            return self.context.peek_or_open(record.note_path.clone(), cx);
+        }
         let jump = LineJump {
             path: record.note_path.clone().into(),
             byte_offset: record.start,

@@ -767,7 +767,12 @@
 		"dropNote": "Drop note to add it to the canvas",
 		"loadError": "Could not open canvas: {{message}}",
 		"invalidAgentCanvas": "its glyphCanvas block has an invalid node or edge",
-		"saveError": "Could not save canvas: {{message}}"
+		"saveError": "Could not save canvas: {{message}}",
+		"macOnly": "Canvases open only on macOS.",
+		"tooLarge": "the file is larger than 200 MB",
+		"noAnswer": "the drawing surface did not answer",
+		"stopped": "the drawing surface stopped working. Close the tab and open the canvas again",
+		"exportError": "Could not save the exported file: {{message}}"
 	},
 	"tasks": {
 		"views": {
@@ -1187,7 +1192,14 @@
 		"pageLinkCopied": "Copied link to page {{page}}",
 		"pageLinkCopyFailed": "Could not copy page link",
 		"commentPlaceholder": "Add a comment to this highlight…",
-		"commentLabel": "Highlight comment"
+		"commentLabel": "Highlight comment",
+		"readOnlyProtected": "Read-only: this PDF is protected",
+		"readOnlySigned": "Read-only: this PDF is signed",
+		"readOnlyDamaged": "Read-only: this PDF is damaged",
+		"tooLarge": "The PDF is larger than 1 GB",
+		"notValid": "the file is not a valid PDF",
+		"needsPassword": "the PDF needs a password",
+		"noPages": "the PDF has no pages"
 	},
 	"license": {
 		"communityTitle": "Community Build",

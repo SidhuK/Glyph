@@ -146,14 +146,14 @@ impl AssistantView {
         let subscriptions = [
             cx.observe(&note, |_, _, cx| cx.notify()),
             cx.subscribe_in(&note, window, |view, _, event, window, cx| match event {
-                NoteEvent::OpenNote(path) => view.context.open_file(path.clone(), cx),
+                NoteEvent::OpenNote(file) => view.context.open_linked(file, cx),
                 NoteEvent::Search(query) => {
                     let (context, query) = (Some(view.context.clone()), query.clone());
                     window.defer(cx, move |window, cx| {
                         open_palette(context, PaletteLaunch::Search, &query, window, cx);
                     });
                 }
-                NoteEvent::ModeChanged(_) | NoteEvent::Saved | NoteEvent::Conflict => {}
+                _ => {}
             }),
         ];
         let reply = Reply {

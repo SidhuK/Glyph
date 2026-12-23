@@ -47,6 +47,31 @@ impl Theme {
         }
     }
 
+    pub fn thumb_shadow(&self) -> Vec<BoxShadow> {
+        vec![ring(0.5, black(16.)), shadow(1., 2., 0., black(20.))]
+    }
+
+    pub fn card_float_shadow(&self) -> Vec<BoxShadow> {
+        let edge = ring(0.5, self.colors.border_strong);
+        match self.is_dark() {
+            true => vec![edge, shadow(8., 24., 0., black(32.))],
+            false => vec![edge, shadow(2., 10., 0., black(6.))],
+        }
+    }
+
+    pub fn side_peek_shadow(&self) -> Vec<BoxShadow> {
+        let (near, far) = if self.is_dark() {
+            (24., 48.)
+        } else {
+            (6., 20.)
+        };
+        vec![
+            ring(1., fade(self.colors.border_default, 88.)),
+            shadow(2., 6., 0., black(near)),
+            shadow(16., 40., -8., black(far)),
+        ]
+    }
+
     pub fn overlay_shadow(&self) -> Vec<BoxShadow> {
         let strength = if self.is_dark() { 36. } else { 13. };
         vec![shadow(12., 32., 0., black(strength))]

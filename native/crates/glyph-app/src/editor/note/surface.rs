@@ -1,6 +1,16 @@
-use gpui::{Pixels, px};
+use gpui::{FontWeight, Pixels, px};
+
+use crate::{
+    editor::present::{HeadingLook, Metrics, leading},
+    theme::Theme,
+};
 
 const TEXT_TOP: Pixels = px(18.);
+const CARD_LEADING: f32 = 1.45;
+const CARD_HEADING_LEADING: f32 = 1.4;
+const CHAT_LEADING: f32 = 1.625;
+const PEEK_LEADING: f32 = 1.6;
+const PEEK_SIDE: Pixels = px(20.);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Surface {
@@ -9,6 +19,8 @@ pub enum Surface {
     Embedded,
     Inline,
     Chat,
+    Card,
+    Peek,
 }
 
 impl Surface {
@@ -17,13 +29,39 @@ impl Surface {
     }
 
     pub fn fits_content(self) -> bool {
-        matches!(self, Self::Inline | Self::Chat)
+        matches!(self, Self::Inline | Self::Card | Self::Chat)
+    }
+
+    pub(super) fn fit(self, metrics: Metrics, theme: &Theme) -> Metrics {
+        match self {
+            Self::Pane | Self::Embedded => metrics,
+            Self::Inline => metrics.flush(),
+            Self::Card => {
+                let size = theme.scale.text.sm;
+                let mut metrics = metrics.flush().sized(size, CARD_LEADING);
+                metrics.headings = metrics.headings.map(|_| HeadingLook {
+                    size,
+                    line_height: leading(size, CARD_HEADING_LEADING),
+                    weight: FontWeight::SEMIBOLD,
+                    color: theme.colors.text_primary,
+                });
+                (metrics.heading_above, metrics.heading_below) = (px(10.), px(2.));
+                metrics
+            }
+            Self::Chat => metrics.flush().sized(theme.scale.text.base, CHAT_LEADING),
+            Self::Peek => {
+                let mut metrics = metrics.flush().sized(theme.scale.text.base, PEEK_LEADING);
+                (metrics.left, metrics.right) = (PEEK_SIDE, PEEK_SIDE);
+                metrics
+            }
+        }
     }
 
     pub fn trailing(self) -> Pixels {
         match self {
             Self::Pane | Self::Embedded => px(40.),
-            Self::Inline | Self::Chat => px(0.),
+            Self::Peek => px(20.),
+            Self::Inline | Self::Card | Self::Chat => px(0.),
         }
     }
 
@@ -35,7 +73,8 @@ impl Surface {
         match self {
             Self::Pane => height * 0.09 + TEXT_TOP,
             Self::Embedded => px(12.),
-            Self::Inline | Self::Chat => px(0.),
+            Self::Peek => px(18.),
+            Self::Inline | Self::Card | Self::Chat => px(0.),
         }
     }
 
@@ -43,7 +82,8 @@ impl Surface {
         match self {
             Self::Pane => height * 0.5,
             Self::Embedded => px(12.),
-            Self::Inline | Self::Chat => px(0.),
+            Self::Peek => px(40.),
+            Self::Inline | Self::Card | Self::Chat => px(0.),
         }
     }
 }
