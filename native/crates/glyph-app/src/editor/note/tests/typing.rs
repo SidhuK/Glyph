@@ -53,6 +53,15 @@ fn enter_and_tab_work_in_tasks(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_quote_shortcut_works_as_in_the_old_editor(cx: &mut TestAppContext) {
+    assert_eq!(
+        typed("one\n\ntwo\n", "two", "<cmd-shift-b", cx),
+        "one\n\n> two\n"
+    );
+    assert_eq!(typed("> one\n", "one", "<cmd-shift-b", cx), "one\n");
+}
+
+#[gpui::test]
 fn tab_keeps_the_caret_in_the_note(cx: &mut TestAppContext) {
     assert_eq!(typed("one\n", "", "<end|<tab|two", cx), "onetwo\n");
     assert_eq!(typed("- a\n- b\n", "b", "<shift-tab|c", cx), "- a\n- cb\n");

@@ -109,7 +109,7 @@ pub fn toggles(frame: &Frame<'_>, window: &mut Window, cx: &mut App) -> Vec<Widg
             let rails = facts.metrics.toggle_rail + facts.metrics.level_rail + RAIL_GAP * 2.;
             let offset = if facts.is_editing() { rails } else { px(20.) };
             place(
-                frame.column.left() + own.left - offset + px(1.),
+                frame.column.left() + flow.outer_left() - offset + px(1.),
                 line.text.center().y - side / 2.,
                 Toggle {
                     id: ("heading-toggle", before).into(),

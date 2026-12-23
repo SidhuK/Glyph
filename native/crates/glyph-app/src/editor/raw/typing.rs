@@ -1,4 +1,4 @@
-use gpui::{App, KeyBinding, KeyContext, actions};
+use gpui::{App, KeyBinding, KeyContext, NoAction, actions};
 use markraft_core::{Transaction, TransactionSpec, commands::insert_text, kind::chains};
 use markraft_gpui::{ActionHandler, EditorCx, Extension, Update};
 
@@ -43,6 +43,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-shift-m", RawMath, ANY_MODE),
         KeyBinding::new("cmd-b", RawBold, ANY_MODE),
         KeyBinding::new("cmd-i", RawItalic, ANY_MODE),
+        KeyBinding::new("cmd-shift-b", NoAction {}, ANY_MODE),
         KeyBinding::new("cmd-shift-x", RawStrike, ANY_MODE),
     ]);
 }

@@ -11,6 +11,9 @@
 		"open": "Abrir en {{mode}}",
 		"stay": "Seguir en Sin formato"
 	},
+	"htmlPreview": {
+		"unreadable": "No se pudo leer esta página."
+	},
 	"toolbar": {
 		"aiPanel": "Panel de IA",
 		"info": "Información"

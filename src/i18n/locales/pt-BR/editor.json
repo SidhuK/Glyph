@@ -11,6 +11,9 @@
 		"open": "Abrir em {{mode}}",
 		"stay": "Ficar em Bruto"
 	},
+	"htmlPreview": {
+		"unreadable": "Não foi possível ler esta página."
+	},
 	"toolbar": {
 		"aiPanel": "Painel de IA",
 		"info": "Informações"

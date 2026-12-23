@@ -10,6 +10,9 @@
 		"open": "{{mode}}で開く",
 		"stay": "Rawのまま"
 	},
+	"htmlPreview": {
+		"unreadable": "このページを読み取れませんでした。"
+	},
 	"toolbar": {
 		"aiPanel": "AIパネル",
 		"info": "情報"

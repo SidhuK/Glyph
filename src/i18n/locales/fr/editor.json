@@ -11,6 +11,9 @@
 		"open": "Ouvrir en mode {{mode}}",
 		"stay": "Rester en mode Brut"
 	},
+	"htmlPreview": {
+		"unreadable": "Impossible de lire cette page."
+	},
 	"toolbar": {
 		"aiPanel": "Panneau IA",
 		"info": "Infos"

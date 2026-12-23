@@ -82,12 +82,18 @@ impl LineRules<'_> {
         match own.kind {
             BlockKind::Heading(level) => {
                 let heading = self.metrics.headings[level];
+                let is_plain = flow.tint == Tint::Body || self.metrics.settings.colorful_headings;
+                let color = if is_plain {
+                    heading.color
+                } else {
+                    self.ink(flow.tint)
+                };
                 TextLook {
                     family: Some(self.theme.fonts.heading.clone()),
                     size: Some(heading.size),
                     line_height: Some(heading.line_height),
                     weight: Some(heading.weight),
-                    color: Some(heading.color),
+                    color: Some(color),
                     ..TextLook::default()
                 }
             }
@@ -234,7 +240,7 @@ impl LineRules<'_> {
         if let BlockKind::Heading(level) = own.kind
             && self.metrics.shows_prefixes()
         {
-            labels.push(self.heading_prefix(level, own.left));
+            labels.push(self.heading_prefix(level, flow.outer_left()));
         }
         for (depth, level) in flow.levels.iter().enumerate() {
             if let (BlockKind::Callout(kind), Some(_)) = (level.kind, level.top) {

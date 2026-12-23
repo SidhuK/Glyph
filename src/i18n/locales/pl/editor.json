@@ -11,6 +11,9 @@
 		"open": "Otwórz w trybie {{mode}}",
 		"stay": "Zostań w trybie źródłowym"
 	},
+	"htmlPreview": {
+		"unreadable": "Nie udało się odczytać tej strony."
+	},
 	"toolbar": {
 		"aiPanel": "Panel AI",
 		"info": "Informacje"

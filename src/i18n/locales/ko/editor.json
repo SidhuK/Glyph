@@ -10,6 +10,9 @@
 		"open": "{{mode}} 모드로 열기",
 		"stay": "Raw 모드 유지"
 	},
+	"htmlPreview": {
+		"unreadable": "이 페이지를 읽을 수 없습니다."
+	},
 	"toolbar": {
 		"aiPanel": "AI 패널",
 		"info": "정보"

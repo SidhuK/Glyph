@@ -9,6 +9,9 @@
 		"open": "In „{{mode}}“ öffnen",
 		"stay": "In „Raw“ bleiben"
 	},
+	"htmlPreview": {
+		"unreadable": "Diese Seite konnte nicht gelesen werden."
+	},
 	"toolbar": {
 		"aiPanel": "KI-Bereich"
 	},

@@ -18,6 +18,9 @@
 		"open": "Open in {{mode}}",
 		"stay": "Stay in Raw"
 	},
+	"htmlPreview": {
+		"unreadable": "This page could not be read."
+	},
 	"toolbar": {
 		"aiPanel": "AI panel",
 		"info": "Info"

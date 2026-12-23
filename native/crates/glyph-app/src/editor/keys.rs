@@ -4,7 +4,7 @@ use markraft_gpui as markraft;
 use super::{previews::CANVAS_CONTEXT, raw, vim};
 
 const CONTEXT: Option<&str> = Some("Markraft");
-const UNUSED: [&str; 9] = [
+const UNUSED: [&str; 8] = [
     "cmd-0",
     "cmd-1",
     "cmd-2",
@@ -12,7 +12,6 @@ const UNUSED: [&str; 9] = [
     "cmd-4",
     "cmd-5",
     "cmd-6",
-    "cmd-shift-b",
     "cmd-enter",
 ];
 
