@@ -1,12 +1,16 @@
 use gpui::TestAppContext;
 
-use super::{Chat, server::serve};
+use super::{
+    Chat,
+    server::{serve, serve_broken},
+};
 use crate::{
     commands::{Command, unhandled_commands},
     shell::{ShellSettings, tests::run},
 };
 
 const NOWHERE: &str = "http://127.0.0.1:9/v1";
+const KEY: &str = "made-up-key-for-tests";
 
 fn entry(role: &str, text: &str) -> (String, String) {
     (role.to_owned(), text.to_owned())
@@ -66,6 +70,40 @@ fn a_refused_question_can_be_asked_again(cx: &mut TestAppContext) {
         .into_iter()
         .filter(|(role, _)| role == "user");
     assert_eq!(questions.count(), 1);
+}
+
+#[gpui::test]
+fn a_key_reaches_only_its_provider(cx: &mut TestAppContext) {
+    let server = serve(&["Fine"], true);
+    let mut chat = Chat::open(&server.address, cx);
+    chat.save_key(KEY);
+    chat.type_in("Hello");
+    chat.press("enter");
+    chat.wait_for_reply();
+    let request = server.requests.recv().unwrap();
+    assert!(request.to_lowercase().contains(&format!("bearer {KEY}")));
+    assert!(chat.history_files().iter().all(|text| !text.contains(KEY)));
+
+    chat.point_at(NOWHERE);
+    chat.type_in("Hello again");
+    chat.press("enter");
+    chat.wait_for_reply();
+    assert!(chat.has_failed());
+    let status = chat.assistant.read_with(chat.cx, |assistant, _| {
+        format!("{:?}", assistant.conversation().status())
+    });
+    assert!(!status.contains(KEY));
+}
+
+#[gpui::test]
+fn a_broken_answer_is_an_error(cx: &mut TestAppContext) {
+    let server = serve_broken(&["The first words"]);
+    let mut chat = Chat::open(&server.address, cx);
+    chat.type_in("Go on");
+    chat.press("enter");
+    chat.wait_for_reply();
+    assert!(chat.has_failed());
+    assert_eq!(chat.messages()[1], entry("assistant", "The first words"));
 }
 
 #[gpui::test]

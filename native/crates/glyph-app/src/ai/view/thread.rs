@@ -106,10 +106,16 @@ impl AssistantView {
     ) -> AnyElement {
         let message = self.message(index, window, cx);
         let above = if index == 0 { 12. } else { 8. };
-        self.column(window)
+        let row = self
+            .column(window)
             .when(message.is_some(), |row| row.pt(px(above)))
             .when(index + 1 == count, |row| row.pb(px(12.)))
-            .children(message)
+            .children(message);
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(row)
             .into_any_element()
     }
 

@@ -1,11 +1,14 @@
 mod flows;
 mod server;
 
-use std::time::Duration;
+use std::{path::PathBuf, time::Duration};
 
 use glyph_core::{
     ai_chat::ChatStatus,
-    api::{AiProviderKind, ai_profile_upsert, ai_profiles_list},
+    api::{
+        AiProviderKind, ai_active_profile_get, ai_active_profile_set, ai_profile_upsert,
+        ai_profiles_list, ai_secret_set,
+    },
 };
 use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext};
 
@@ -19,11 +22,26 @@ use crate::{
     },
 };
 
+const HISTORY: &str = ".glyph/Glyph/ai_history";
 const WAITS: usize = 200;
 const WAIT: Duration = Duration::from_millis(25);
 
+fn point_at(app: &TestApp, window: &str, address: &str) {
+    let active = ai_active_profile_get(&app.core, window).unwrap();
+    let mut profiles = ai_profiles_list(&app.core, window).unwrap().into_iter();
+    let mut profile = profiles
+        .find(|profile| active.as_ref().is_none_or(|id| *id == profile.id))
+        .unwrap();
+    profile.provider = AiProviderKind::LlamaCpp;
+    profile.base_url = Some(address.to_owned());
+    profile.allow_private_hosts = true;
+    profile.model = "fake".into();
+    let profile = ai_profile_upsert(&app.core, window, profile).unwrap();
+    ai_active_profile_set(&app.core, window, Some(profile.id)).unwrap();
+}
+
 struct Chat<'a> {
-    _app: TestApp,
+    app: TestApp,
     context: ShellContext,
     assistant: Entity<Assistant>,
     cx: &'a mut VisualTestContext,
@@ -38,26 +56,35 @@ impl<'a> Chat<'a> {
         ];
         let context = open_files(&files, &app, &shell, cx);
         let window = context.window.clone();
-        let mut profile = ai_profiles_list(&app.core, &window)
-            .unwrap()
-            .into_iter()
-            .next()
-            .unwrap();
-        profile.provider = AiProviderKind::LlamaCpp;
-        profile.base_url = Some(address.to_owned());
-        profile.allow_private_hosts = true;
-        profile.model = "fake".into();
-        let profile = ai_profile_upsert(&app.core, &window, profile).unwrap();
-        glyph_core::api::ai_active_profile_set(&app.core, &window, Some(profile.id)).unwrap();
+        point_at(&app, &window, address);
         let assistant = cx.update(|_, cx| assistant(&context, cx));
         cx.run_until_parked();
         run(Command::ToggleAi, cx);
         Self {
-            _app: app,
+            app,
             context,
             assistant,
             cx,
         }
+    }
+
+    fn point_at(&mut self, address: &str) {
+        point_at(&self.app, &self.context.window, address);
+        self.cx.run_until_parked();
+    }
+
+    fn save_key(&self, key: &str) {
+        let (core, window) = (&self.app.core, &self.context.window);
+        let profile = ai_active_profile_get(core, window).unwrap().unwrap();
+        ai_secret_set(core, window, profile, key.to_owned()).unwrap();
+    }
+
+    fn history_files(&self) -> Vec<String> {
+        let folder = PathBuf::from(self.context.absolute(HISTORY));
+        let files = std::fs::read_dir(folder).unwrap();
+        files
+            .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+            .collect()
     }
 
     fn click(&mut self, selector: &'static str) {
