@@ -204,6 +204,7 @@ impl FileTree {
         } else {
             colors.bg_hover
         };
+        let selected = look.is_active.then_some(colors.state_selected);
         let has_tone = look.tone.is_some();
         let has_icon_color = look.icon_color.is_some();
         let dragged = DraggedEntry {
@@ -229,7 +230,6 @@ impl FileTree {
             .rounded(theme.radius.r8)
             .text_size(theme.scale.text.base)
             .text_color(name_color)
-            .when(look.is_active, |row| row.bg(colors.state_selected))
             .when(look.is_target, |row| {
                 row.bg(fade(accent, 18.))
                     .shadow(vec![ring(1., fade(accent, 34.)).inset()])
@@ -242,7 +242,7 @@ impl FileTree {
                 }
             })
             .inner_focus_ring(cx)
-            .hover_fill(HoverFill::new(hover, theme.radius.r8))
+            .hover_fill(HoverFill::new(hover, theme.radius.r8).resting(selected))
             .child(
                 div()
                     .flex_none()

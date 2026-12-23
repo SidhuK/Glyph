@@ -122,6 +122,7 @@ impl RenderOnce for ListRow {
         };
         let on_click = self.on_click;
         let has_detail = self.detail.is_some();
+        let selected = self.active.then_some(colors.state_selected);
         let icon = div()
             .id("icon")
             .flex_none()
@@ -154,9 +155,8 @@ impl RenderOnce for ListRow {
             .text_size(theme.scale.text.base)
             .text_color(resting)
             .tab_index(0)
-            .when(self.active, |row| row.bg(colors.state_selected))
             .hover(move |style| style.text_color(primary))
-            .hover_fill(HoverFill::new(hover, theme.radius.r8))
+            .hover_fill(HoverFill::new(hover, theme.radius.r8).resting(selected))
             .inner_focus_ring(cx)
             .child(icon)
             .child(
