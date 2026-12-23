@@ -980,7 +980,8 @@
 		"docxComplete": "노트를 Word로 내보냈습니다.",
 		"pdfFailed": "노트를 PDF로 내보내지 못했습니다",
 		"docxFailed": "노트를 Word로 내보내지 못했습니다",
-		"tryAgain": "잠시 후 다시 시도하세요."
+		"tryAgain": "잠시 후 다시 시도하세요.",
+		"printMacOnly": "노트는 macOS에서만 인쇄할 수 있습니다."
 	},
 	"quickNoteTarget": {
 		"today": "오늘의 빠른 노트",

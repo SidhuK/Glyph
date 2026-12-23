@@ -980,7 +980,8 @@
 		"docxComplete": "ノートを Word として書き出しました。",
 		"pdfFailed": "ノートを PDF として書き出せませんでした",
 		"docxFailed": "ノートを Word として書き出せませんでした",
-		"tryAgain": "しばらくしてからもう一度お試しください。"
+		"tryAgain": "しばらくしてからもう一度お試しください。",
+		"printMacOnly": "ノートの印刷は macOS でのみ行えます。"
 	},
 	"quickNoteTarget": {
 		"today": "今日のクイックノート",

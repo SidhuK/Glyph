@@ -963,7 +963,8 @@
 		"docxComplete": "Notiz als Word exportiert.",
 		"pdfFailed": "Die Notiz konnte nicht als PDF exportiert werden",
 		"docxFailed": "Die Notiz konnte nicht als Word exportiert werden",
-		"tryAgain": "Versuche es gleich noch einmal."
+		"tryAgain": "Versuche es gleich noch einmal.",
+		"printMacOnly": "Notizen lassen sich nur unter macOS drucken."
 	},
 	"quickNoteTarget": {
 		"today": "Heutige Schnellnotiz",

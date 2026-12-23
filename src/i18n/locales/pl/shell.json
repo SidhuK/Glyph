@@ -595,7 +595,8 @@
 		"docxComplete": "Wyeksportowano notatkę do Worda.",
 		"pdfFailed": "Nie udało się wyeksportować notatki do PDF",
 		"docxFailed": "Nie udało się wyeksportować notatki do Worda",
-		"tryAgain": "Spróbuj ponownie za chwilę."
+		"tryAgain": "Spróbuj ponownie za chwilę.",
+		"printMacOnly": "Notatki można drukować tylko w systemie macOS."
 	},
 	"ai": {
 		"toolFailed": "Narzędzie {{tool}} nie powiodło się",
