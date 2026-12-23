@@ -94,7 +94,7 @@ impl QuickNote {
         }
     }
 
-    fn render_body(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+    fn render_body(&self, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
         if self.kind == Kind::Note {
             return div()
                 .size_full()
@@ -104,7 +104,7 @@ impl QuickNote {
                 .into_any_element();
         }
         let (texts, chips) = self.fields.update(cx, |fields, cx| {
-            (fields.render_texts(cx), fields.render_chips(cx))
+            (fields.render_texts(cx), fields.render_chips(window, cx))
         });
         div()
             .id("quick-note-task")
@@ -119,6 +119,7 @@ impl QuickNote {
             .children(texts)
             .child(
                 div()
+                    .relative()
                     .flex()
                     .flex_wrap()
                     .items_center()
@@ -138,7 +139,7 @@ impl Render for QuickNote {
         }
         let header = self.render_header(frame.crumb, cx).into_any_element();
         let footer = self.render_footer(cx).into_any_element();
-        let body = self.render_body(cx);
+        let body = self.render_body(window, cx);
         let note = cx.entity();
         let measure = canvas(
             move |bounds, window, cx| {

@@ -18,7 +18,7 @@ use crate::{
     i18n::{DateStyle, format_date},
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Named as _, Pressable, tabular},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _, Pressable, tabular},
 };
 
 pub(super) const WEEK_COLUMN: f32 = 22.;
@@ -184,7 +184,7 @@ impl Calendar {
             .map(|day| match is_selected {
                 true => day.bg(colors.text_primary).focus_ring(cx),
                 false => day
-                    .hover(move |style| style.bg(colors.bg_active))
+                    .hover_fill(HoverFill::new(colors.bg_active, theme.radius.md))
                     .inner_focus_ring(cx),
             })
             .when(is_tab_stop, |day| {

@@ -1,7 +1,9 @@
+use std::time::Duration;
+
 use glyph_core::ai_chat::{Activity, ActivityKind};
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
-    relative,
+    AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, point,
+    prelude::*, px, relative,
 };
 
 use super::{
@@ -13,10 +15,12 @@ use crate::{
     app::settings,
     assets::IconName,
     t,
-    theme::{ActiveTheme as _, color::fade},
-    ui::{Icon, IconButton},
+    theme::{ActiveTheme as _, color::fade, motion::Curve},
+    ui::{HoverFill, HoverFilled as _, Icon, IconButton, drift, presence},
 };
 
+const THINKING_IN: Duration = Duration::from_millis(180);
+const THINKING_RISE: f32 = 4.;
 const RETRY_HEIGHT: f32 = 32.;
 const REPLY_ACTION_HEIGHT: f32 = 26.;
 
@@ -38,16 +42,23 @@ const fn orb_state(kind: ActivityKind) -> OrbState {
     }
 }
 
-pub(super) fn activity_row(activity: Activity, cx: &App) -> impl IntoElement + use<> {
+pub(super) fn activity_row(
+    activity: Activity,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
+    let motion = (THINKING_IN, Curve::EaseOut);
+    let shown = presence("assistant-activity", true, motion, motion, window, cx);
     let theme = cx.theme();
-    div()
+    let row = div()
         .flex()
         .items_center()
         .gap(px(6.))
         .text_size(theme.scale.text.xs)
         .text_color(theme.colors.text_secondary)
         .child(Orb(orb_state(activity.kind)))
-        .child(activity_text(activity))
+        .child(activity_text(activity));
+    drift(row, shown, point(px(0.), px(THINKING_RISE * (1. - shown))))
 }
 
 impl AssistantView {
@@ -69,7 +80,7 @@ impl AssistantView {
         let text = message.content.trim().to_owned();
         let has_text = !text.is_empty();
         let body = match activity.filter(|_| state.is_pending) {
-            Some(activity) => Some(activity_row(activity, cx).into_any_element()),
+            Some(activity) => Some(activity_row(activity, window, cx).into_any_element()),
             None if !has_text || state.is_in_timeline => None,
             None if state.is_streaming => Some(Self::growing_text(
                 ReplyKey::Message(index),
@@ -137,7 +148,7 @@ impl AssistantView {
             .line_height(relative(1.3))
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
-            .hover(move |style| style.bg(colors.status_danger_bg))
+            .hover_fill(HoverFill::new(colors.status_danger_bg, px(999.)))
             .child(Icon::new(IconName::ArrowReloadHorizontalIcon).size(theme.scale.icon.xs))
             .child(t!("ai.thread.retry"))
             .on_click(cx.listener(move |view, _, _, cx| view.retry(index, cx)));

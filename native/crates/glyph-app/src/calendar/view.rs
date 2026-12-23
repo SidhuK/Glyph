@@ -17,6 +17,7 @@ use crate::{
     app::day,
     i18n::app_language,
     shell::{ShellContext, SpaceEvent},
+    ui::{unfold, unfolding},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -189,6 +190,14 @@ impl Render for Calendar {
         if !is_folded {
             self.load(cx);
         }
+        let shown = unfolding("calendar-grid", !is_folded, window, cx);
+        let grid = (shown > 0.).then(|| {
+            let grid = self.render_grid(cx).into_any_element();
+            match shown < 1. {
+                true => unfold("calendar-reveal", shown, grid),
+                false => grid,
+            }
+        });
         div()
             .flex()
             .flex_col()
@@ -196,6 +205,6 @@ impl Render for Calendar {
                 card.mx(px(8.)).pt(px(4.)).px(px(2.)).pb(px(6.))
             })
             .child(self.render_header(window, cx))
-            .when(!is_folded, |card| card.child(self.render_grid(cx)))
+            .children(grid)
     }
 }

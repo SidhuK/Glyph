@@ -1,3 +1,5 @@
+use std::{collections::HashMap, time::Duration};
+
 use glyph_core::{
     dates::iso_date,
     note_properties::tags::tag_label,
@@ -6,7 +8,7 @@ use glyph_core::{
         quick_add::{QuickAddDraft, QuickAddToken, QuickAddTokenKind},
     },
 };
-use gpui::{AnyElement, Context, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, ElementId, SharedString, Window, div, point, prelude::*, px};
 
 use super::{
     TaskFields,
@@ -19,9 +21,15 @@ use crate::{
     tasks::widgets::{
         date_popover, due_label, due_tone, priority_glyph, priority_label, priority_menu, tag_panel,
     },
-    theme::ActiveTheme as _,
-    ui::{DropdownMenu, Icon, PriorityGlyph, popover},
+    theme::{
+        ActiveTheme as _,
+        motion::{CHIP_IN, Curve},
+    },
+    ui::{DropdownMenu, Icon, PriorityGlyph, arrival, drift, glide, popover},
 };
+
+const CHIP_SLIDE: Duration = Duration::from_millis(220);
+const CHIP_DROP: f32 = -10.;
 
 impl TaskFields {
     fn render_due(&self, draft: &QuickAddDraft, cx: &mut Context<Self>) -> AnyElement {
@@ -87,26 +95,38 @@ impl TaskFields {
             .into_any_element()
     }
 
-    fn render_tag(&self, token: &QuickAddToken, cx: &mut Context<Self>) -> AnyElement {
-        let text = self.title.read(cx).value();
-        let label = SharedString::from(text[token.range.clone()].to_owned());
+    fn render_tag(
+        &self,
+        token: &QuickAddToken,
+        label: SharedString,
+        key: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let entering = (ElementId::from("entering"), key.clone());
+        let shown = arrival(entering, CHIP_IN, Duration::ZERO, window, cx);
         let (form, removed) = (cx.entity(), token.clone());
         let remove = move |window: &mut Window, cx: &mut gpui::App| {
             form.update(cx, |form, cx| form.remove_token(&removed, window, cx));
         };
         let ink = cx.theme().colors.palette_purple;
-        chip(("tag-chip", token.range.start), ink, cx)
+        let tag = chip((ElementId::from("tag-chip"), key), ink, cx)
             .child(
                 div()
                     .pl(px(9.))
                     .pr(px(4.))
                     .child(tag_label(label.trim_start_matches('#'))),
             )
-            .child(chip_remove(&label, remove, cx))
-            .into_any_element()
+            .child(chip_remove(&label, remove, cx));
+        drift(tag, shown, point(px(0.), px(CHIP_DROP * (1. - shown)))).into_any_element()
     }
 
-    fn render_tags(&self, draft: &QuickAddDraft, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn render_tags(
+        &self,
+        draft: &QuickAddDraft,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<(SharedString, AnyElement)> {
         let tokens: Vec<_> = draft
             .tokens
             .iter()
@@ -135,17 +155,34 @@ impl TaskFields {
         let ink = cx.theme().colors.text_secondary;
         let first =
             picker.map(|picker| chip("tag-search", ink, cx).child(picker).into_any_element());
-        let tags = tokens.into_iter().map(|token| self.render_tag(token, cx));
-        first.into_iter().chain(tags.collect::<Vec<_>>()).collect()
+        let mut chips: Vec<_> = first
+            .map(|chip| ("tag-search".into(), chip))
+            .into_iter()
+            .collect();
+        let mut seen: HashMap<&str, usize> = HashMap::new();
+        for token in tokens {
+            let tag = &text[token.range.clone()];
+            let nth = seen.entry(tag).or_default();
+            let key = SharedString::from(format!("{tag}-{nth}"));
+            *nth += 1;
+            let chip = self.render_tag(token, tag.to_owned().into(), key.clone(), window, cx);
+            chips.push((key, chip));
+        }
+        chips
     }
 
-    pub fn render_chips(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub fn render_chips(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let draft = self.draft(cx);
         let mut chips = vec![
-            self.render_due(&draft, cx),
-            self.render_priority(&draft, cx),
+            ("due".into(), self.render_due(&draft, cx)),
+            ("priority".into(), self.render_priority(&draft, cx)),
         ];
-        chips.extend(self.render_tags(&draft, cx));
-        chips
+        chips.extend(self.render_tags(&draft, window, cx));
+        let slide = (CHIP_SLIDE, Curve::SpringSmooth);
+        let chips = chips.into_iter().map(|(key, chip)| {
+            glide((ElementId::from("chip"), key), &self.chip_area, slide, chip).into_any_element()
+        });
+        let marker = self.chip_area.marker().into_any_element();
+        std::iter::once(marker).chain(chips).collect()
     }
 }
