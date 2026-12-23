@@ -81,13 +81,13 @@ mod archive_tests {
         for (note, archived) in [
             (
                 "\u{feff}---\ntitle: A\n---\nBody\n",
-                "\u{feff}---\narchived: true\ntitle: A\n---\nBody\n",
+                "\u{feff}---\ntitle: A\narchived: true\n---\nBody\n",
             ),
             (
                 "\u{feff}Body\r\n",
                 "\u{feff}---\r\narchived: true\r\n---\r\nBody\r\n",
             ),
-            ("---\ntitle: A\n---", "---\narchived: true\ntitle: A\n---"),
+            ("---\ntitle: A\n---", "---\ntitle: A\narchived: true\n---"),
         ] {
             assert_eq!(set_archived(note, true).as_deref(), Ok(archived));
             let body = split_frontmatter(note).1;

@@ -60,6 +60,26 @@ fn word_files_link_only_to_addresses() {
 }
 
 #[test]
+fn every_part_of_a_word_file_is_well_formed() {
+    let names = "[a\"<b>&'](https://x.test/?a=\"<&'>) ![\"/><w:evil/>](p\"<&.png) \
+                 [[a|\"</w:t><w:evil/>]] <a href='https://x.test/\"><w:evil/>'>z</a>\n\n\
+                 # \"</w:p>\n\n[x](#\"</w:p>)\n\n[^\"<]\n\n[^\"<]: ]]></w:t>\n\n\
+                 $\"</a:t>$ <img src='p.png' alt='\"/><w:evil/>' width='1e39' height='-1'>\n\n";
+    let tables = "<table><tr><td colspan='999999' rowspan='999999'>a</td><td rowspan='-1'>\
+                  </td></tr><tr><table><tr></tr></table></tr></table>\n";
+    for note in [HOSTILE, names, tables] {
+        for (name, content) in word_files(note) {
+            let is_xml = name.ends_with(".xml") || name.ends_with(".rels");
+            if let Some(text) = is_xml.then(|| String::from_utf8(content).unwrap()) {
+                let read = roxmltree::Document::parse(&text).map(|_| ());
+                assert_eq!(read, Ok(()), "{name}: {text}");
+                assert!(!text.contains("<w:evil"), "{name}: {text}");
+            }
+        }
+    }
+}
+
+#[test]
 fn letters_that_xml_forbids_are_left_out() {
     let text = "a\u{1}b\u{c}c\u{fffe}d\u{1b}[0m";
     let html = printed(text);
