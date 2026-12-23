@@ -1231,7 +1231,6 @@
 		"outsideSpace": "Außerhalb deines Space",
 		"readOnly": "Schreibgeschützt",
 		"openInGlyphHint": "Diese Notiz sichern und im Hauptfenster öffnen",
-		"closeFailed": "Diese Notiz konnte nicht gesichert werden",
 		"discard": "Änderungen verwerfen",
 		"unsavedTitle": "Einige Änderungen konnten nicht gesichert werden",
 		"unsavedFiles": "Nicht gesichert: {{names}}. {{message}}",
