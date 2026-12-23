@@ -188,6 +188,7 @@ impl VersionView {
             .when_some(saved, |when, saved| when.hinted(saved.full(format)));
         let tools = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .justify_between()
             .gap(px(8.))

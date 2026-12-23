@@ -38,7 +38,7 @@ fn a_header_click_sorts_up_and_then_down(cx: &mut TestAppContext) {
     let mut opened = open("table", cx);
     let order = |opened: &mut OpenedSpace| {
         opened.click("head-property:owner", 1);
-        let sorts = saved(&opened).views.remove(0).sorts;
+        let sorts = saved(opened).views.remove(0).sorts;
         let direction = sorts.first().map(|sort| sort.direction.clone());
         let row = |opened: &mut OpenedSpace, path| opened.middle(path).y;
         let alex = row(opened, "cell-Work/Third.md-title");
