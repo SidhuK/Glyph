@@ -50,6 +50,7 @@ use crate::{
         sidebar_view,
     },
     theme::motion::{Curve, PANE_SLIDE},
+    ui::{RevealsFocus as _, follows_focus},
 };
 
 pub fn init(cx: &mut App) {
@@ -240,9 +241,18 @@ impl Render for Sidebar {
                     .pt(px(10.))
                     .pb(px(2.))
                     .px(px(8.))
-                    .children(navigation),
+                    .children(navigation.into_iter().enumerate().map(|(index, item)| {
+                        div()
+                            .child(item)
+                            .reveals_focus(("sidebar-nav", index), window, cx)
+                    })),
             )
-            .child(strip)
+            .child(
+                div()
+                    .flex_none()
+                    .child(strip)
+                    .reveals_focus("sidebar-strip", window, cx),
+            )
             .child(
                 div()
                     .relative()
@@ -273,7 +283,8 @@ impl Render for Sidebar {
                     )
                     .children(bottom_fade(cx)),
             )
-            .children(calendar);
+            .children(calendar)
+            .child(follows_focus(&self.scroll));
         let is_cut = self.scroll.max_offset().y > px(0.);
         let body = div()
             .relative()

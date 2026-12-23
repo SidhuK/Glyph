@@ -72,7 +72,11 @@ impl Chip {
 }
 
 impl RenderOnce for Chip {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let within =
+            window.use_keyed_state((self.id.clone(), "removal"), cx, |_, cx| cx.focus_handle());
+        let within = within.read(cx).clone();
+        let is_reached = within.contains_focused(window, cx);
         let theme = cx.theme();
         let colors = self.colors;
         let removable = self.on_remove.is_some();
@@ -124,10 +128,14 @@ impl RenderOnce for Chip {
                     .color(colors.ink)
                     .on_click(move |event, window, cx| handler(event, window, cx));
                 div()
+                    .track_focus(&within)
                     .flex()
                     .flex_none()
                     .justify_end()
-                    .w(px(0.))
+                    .w(match is_reached {
+                        true => px(17.),
+                        false => px(0.),
+                    })
                     .overflow_hidden()
                     .group_hover(REMOVABLE, |style| style.w(px(17.)))
                     .child(remove)

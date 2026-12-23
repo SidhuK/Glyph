@@ -1,6 +1,6 @@
 use gpui::{
-    Anchor, App, Context, Entity, FontWeight, IntoElement, KeyDownEvent, Render, RenderOnce,
-    SharedString, Subscription, WeakEntity, Window, div, prelude::*, px,
+    Anchor, App, Context, Entity, Focusable as _, FontWeight, IntoElement, KeyDownEvent, Render,
+    RenderOnce, SharedString, Subscription, WeakEntity, Window, div, prelude::*, px,
 };
 
 use super::{data::Data, display::DisplayPanel, options::Options, view::SpaceView};
@@ -145,7 +145,7 @@ impl Toolbar {
     fn search_field(&self, disabled: bool, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let input = self.search.read(cx);
         let is_empty = input.value().is_empty();
-        let is_focused = gpui::Focusable::focus_handle(input, cx).is_focused(window);
+        let is_focused = input.focus_handle(cx).is_focused(window);
         let theme = cx.theme();
         let colors = theme.colors;
         div()
@@ -154,6 +154,7 @@ impl Toolbar {
             .w(px(SEARCH_WIDTH))
             .flex_shrink(1.)
             .min_w_0()
+            .overflow_hidden()
             .h(px(HEIGHT))
             .items_center()
             .gap(px(4.))
@@ -222,8 +223,11 @@ impl Render for Toolbar {
             .frame(cx)
             .keeps_window_still()
             .when(!disabled, |button| {
-                button.on_click(cx.listener(move |toolbar, _, _, cx| {
-                    toolbar.with_view(cx, |view, cx| view.set_path_mode(!is_picking, cx));
+                button.on_click(cx.listener(move |toolbar, _, window, cx| {
+                    toolbar.with_view(cx, |view, cx| {
+                        view.set_path_mode(!is_picking, cx);
+                        window.focus(&view.focus_handle(cx), cx);
+                    });
                     cx.notify();
                 }))
             });

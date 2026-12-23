@@ -11,7 +11,10 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, TextColor, color::fade},
-    ui::{FloatingSurface, Hinted as _, Icon, PriorityValue, StatusValue, menu_row_frame, popover},
+    ui::{
+        FloatingSurface, FocusRing as _, Hinted as _, Icon, PriorityValue, StatusValue,
+        menu_row_frame, popover,
+    },
 };
 
 const LEAST_WIDTH: f32 = 188.;
@@ -223,6 +226,8 @@ impl PropertiesPanel {
             .items_center()
             .h(px(ROW))
             .cursor_pointer()
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .child(face);
         let cell = popover(("property-workflow-picker", id))
             .offset(px(OFFSET))

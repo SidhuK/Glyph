@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use super::{
-    grid::bottom_room,
+    grid::{bottom_room, content_width},
     pane::{ActivityPane, Collection, Item},
 };
 use crate::{
@@ -35,7 +35,7 @@ impl ActivityPane {
             .child(title)
     }
 
-    fn render_setup(&self, cx: &Context<Self>) -> AnyElement {
+    fn render_setup(&self, window: &Window, cx: &Context<Self>) -> AnyElement {
         let label = match self.collection {
             Collection::Inbox => t!("noteCollections.configureInbox"),
             Collection::Archive => t!("noteCollections.enableArchive"),
@@ -46,7 +46,11 @@ impl ActivityPane {
             .flex_col()
             .items_start()
             .mx_auto()
-            .w(self.grid.content)
+            .w(content_width(
+                self.viewport.width,
+                window.viewport_size().width,
+            ))
+            .debug_selector(|| "activity-setup".into())
             .child(self.render_title(cx))
             .child(
                 Button::new("set-up-collection", label)
@@ -150,7 +154,7 @@ impl Render for ActivityPane {
                     .size_full()
                     .into_any_element()
             }
-            None => self.render_setup(cx),
+            None => self.render_setup(window, cx),
         };
         let background = cx.theme().colors.bg_primary;
         let fade = linear_gradient(

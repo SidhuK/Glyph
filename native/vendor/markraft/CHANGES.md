@@ -97,7 +97,8 @@ preset.
   host, so that the app's own checks decide what is read or fetched.
 - **Glyph.** `lib.rs`: a read-only state, `set_transaction_guard`, `paste_plain`,
   and what a host needs to place things beside the text (`placed_text`,
-  `bounds_of`, `position_at`, scrolling). `extension.rs`: `as_extension`.
+  `bounds_of`, `position_at`, scrolling, `wiki_link_under` in `wiki.rs`).
+  `extension.rs`: `as_extension`, and `EditorCx::app`.
 - **Fix.** `images.rs`: a picture's size is read before it is decoded, and one of
   more than 128 million pixels is refused, because gpui would allocate whatever
   the file asks for. A picture larger than a texture can be, or than any window

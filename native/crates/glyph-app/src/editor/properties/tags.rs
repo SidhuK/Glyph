@@ -6,7 +6,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Chip, Hinted as _, Icon, bare_input, report_error},
+    ui::{Chip, FocusRing as _, Hinted as _, Icon, bare_input, report_error},
 };
 
 const SUGGESTIONS: usize = 8;
@@ -123,7 +123,7 @@ impl PropertiesPanel {
                         .h(px(20.))
                         .child(bare_input(&editing.state).text_size(theme.scale.text.sm)),
                 ),
-                None if tags.is_empty() => field.child(
+                None if tags.is_empty() => field.tab_index(0).inner_focus_ring(cx).child(
                     div()
                         .text_color(theme.colors.text_placeholder)
                         .child(t!("editor:properties.addTag")),
@@ -141,7 +141,13 @@ impl PropertiesPanel {
                         .border_color(theme.colors.border_default)
                         .text_color(theme.colors.text_tertiary)
                         .hover(|style| style.text_color(theme.colors.text_primary))
+                        .tab_index(0)
+                        .inner_focus_ring(cx)
                         .child(Icon::new(IconName::PlusSignIcon).size(theme.scale.icon.xs))
+                        .on_click(cx.listener(move |panel, _, window, cx| {
+                            cx.stop_propagation();
+                            panel.edit_tag(id, window, cx);
+                        }))
                         .hinted(t!("editor:properties.addTag")),
                 ),
             });

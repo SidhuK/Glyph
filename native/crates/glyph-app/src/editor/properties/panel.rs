@@ -23,7 +23,7 @@ use crate::{
     editor::{NoteSession, NoteSpace},
     t,
     theme::{ActiveTheme as _, TextColor},
-    ui::{Icon, report_error},
+    ui::{FocusRing as _, Icon, report_error},
 };
 
 const TAG_LIMIT: u32 = 40;
@@ -385,6 +385,8 @@ impl PropertiesPanel {
             .text_color(theme.colors.text_tertiary)
             .hover(|style| style.text_color(theme.colors.text_primary))
             .cursor_pointer()
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .child(
                 div()
                     .flex()

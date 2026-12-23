@@ -1,7 +1,7 @@
 use glyph_core::api::DatabaseViewDefinition;
 use gpui::{
     AnyElement, Context, Entity, FocusHandle, FontWeight, IntoElement, KeyDownEvent, Render, Role,
-    SharedString, Subscription, Window, div, prelude::*, px,
+    ScrollHandle, SharedString, Subscription, Window, div, prelude::*, px,
 };
 
 use super::view_names::stepped_view;
@@ -22,6 +22,7 @@ use crate::{
 const TAB_HEIGHT: f32 = 28.;
 const LABEL_WIDTH: f32 = 132.;
 const CLUSTER_WIDTH: f32 = 500.;
+const TABS_START: usize = 1;
 pub(super) const BOARD: &str = "board";
 pub(super) const TABLE: &str = "table";
 const GROUP: &str = "collection-view-tabs";
@@ -36,16 +37,39 @@ pub struct ViewTabs {
     pub(super) collections: Entity<Collections>,
     renaming: Option<Renaming>,
     focus: FocusHandle,
+    scroll: ScrollHandle,
+    shown: Option<String>,
     _changes: Subscription,
 }
 
 impl ViewTabs {
     pub fn new(collections: Entity<Collections>, cx: &mut Context<Self>) -> Self {
         Self {
-            _changes: cx.observe(&collections, |_, _, cx| cx.notify()),
+            _changes: cx.observe(&collections, |tabs, _, cx| {
+                tabs.show_selected(cx);
+                cx.notify();
+            }),
             collections,
             renaming: None,
+            scroll: ScrollHandle::new(),
+            shown: None,
             focus: cx.focus_handle(),
+        }
+    }
+
+    fn show_selected(&mut self, cx: &Context<Self>) {
+        let collections = self.collections.read(cx);
+        let selected = collections.selected_view().map(str::to_owned);
+        if self.shown == selected {
+            return;
+        }
+        let tab = collections.active().and_then(|active| {
+            let mut views = active.document.database.views.iter();
+            views.position(|view| Some(&view.id) == selected.as_ref())
+        });
+        if let Some(tab) = tab {
+            self.scroll.scroll_to_item(tab + TABS_START);
+            self.shown = selected;
         }
     }
 
@@ -239,6 +263,7 @@ impl Render for ViewTabs {
                     .items_center()
                     .gap(px(2.))
                     .overflow_x_scroll()
+                    .track_scroll(&self.scroll)
                     .child(slider)
                     .children(tabs),
             )
