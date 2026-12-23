@@ -170,7 +170,9 @@ impl HomePage {
         }
         self.show_year(&scene, cx);
         self.layout = Rc::new(layout);
-        self.scene = Some(Rc::new(scene));
+        let scene = Rc::new(scene);
+        self.remember_scene(scene.clone(), cx);
+        self.scene = Some(scene);
         cx.notify();
     }
 

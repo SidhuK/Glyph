@@ -26,8 +26,9 @@ impl Strip {
     pub(super) fn measured(&mut self, excess: Pixels, room: Pixels, width: Pixels) -> bool {
         let overflows = self.overflows_by(excess, room);
         let changed = self.overflows != overflows;
-        if changed {
+        if changed || self.room != room {
             self.overflows = overflows;
+            self.room = room;
             self.is_revealed = false;
         }
         self.reveal_active(width) || changed

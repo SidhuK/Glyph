@@ -279,7 +279,16 @@ impl Render for Sidebar {
                     .children(bottom_fade(cx)),
             )
             .children(calendar);
-        sidebar_frame(content, cx)
+        let is_cut = self.scroll.max_offset().y > px(0.);
+        let body = div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .child(content)
+            .children(is_cut.then(|| bottom_fade(cx)).flatten());
+        sidebar_frame(body, cx)
     }
 }
 

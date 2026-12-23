@@ -42,6 +42,7 @@ pub(super) struct Strip {
     bounds: Rc<Cell<Bounds<Pixels>>>,
     overflows: bool,
     crowded_at: Option<Pixels>,
+    room: Pixels,
     active: Option<TabId>,
     is_revealed: bool,
     _left: Option<Task<()>>,

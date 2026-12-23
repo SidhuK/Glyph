@@ -199,3 +199,19 @@ fn folders_are_reached_before_cards(cx: &mut TestAppContext) {
     enter_before_the_year(NOTES.len() + 1, &mut space);
     assert!(matches!(scope(&mut space), FolioScope::Folder(_)));
 }
+
+#[gpui::test]
+fn the_home_page_returns_with_its_last_cards(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    let context = space.context.clone();
+    let go = |space: &mut OpenedSpace, section| {
+        let context = context.clone();
+        space.cx.update(|_, cx| context.open_section(section, cx));
+    };
+    go(&mut space, Section::Inbox);
+    space.wait();
+    assert!(!space.is_shown(&card("Welcome.md")));
+    go(&mut space, Section::AllNotes);
+    space.cx.update(|window, _| window.refresh());
+    assert!(space.is_shown(&card("Welcome.md")));
+}
