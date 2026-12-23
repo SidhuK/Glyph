@@ -49,6 +49,7 @@ use super::{
     settings::ActiveSettings,
     suggest::SuggestMenu,
 };
+use crate::i18n::Language;
 
 pub use actions::Paint;
 use contents::Contents;
@@ -165,6 +166,7 @@ impl NoteEditor {
             cx.observe_global_in::<ActiveSettings>(window, |editor, window, cx| {
                 editor.settings_changed(window, cx);
             }),
+            cx.observe_global::<Language>(Self::language_changed),
         ];
         let focus = cx.focus_handle();
         let focused = cx.on_focus_in(&focus, window, |note, window, cx| {

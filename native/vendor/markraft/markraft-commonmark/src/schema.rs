@@ -143,6 +143,7 @@ pub const FOOTNOTE_REFERENCE: &str = "footnote_reference";
 ///
 /// Attributes:
 /// * `language` (`Str`, default `""`) — the first word of the info string.
+/// * `info` (`Str`, default `""`) — the rest of it, written back as it was.
 /// * `fence_char` (`Str`, default `` "`" ``) — cosmetic; `` ` `` or `~`.
 /// * `fence_length` (`Int`, default 3) — cosmetic minimum fence width.
 ///
@@ -355,6 +356,7 @@ pub fn commonmark_schema_spec() -> SchemaSpec {
                 .defining(true)
                 .marks("")
                 .attr(str_attr(CODE_BLOCK_LANGUAGE_ATTR, ""))
+                .attr(str_attr("info", ""))
                 .attr(str_attr("fence_char", "`"))
                 .attr(AttrSpec::new(
                     "fence_length",

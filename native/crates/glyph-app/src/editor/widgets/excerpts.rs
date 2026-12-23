@@ -6,10 +6,12 @@ use markraft_gpui::{AssetLoader, EditorStyle, EditorView, PlacedLine, Setup, Wid
 use super::{Frame, callouts, tasks};
 use crate::{
     editor::{
+        messages::editor_messages,
         note::NoteEditor,
         present::{Facts, GlyphPresenter, Metrics, WidgetSource, editor_style},
         text::markdown,
     },
+    i18n::{Language, current_language},
     theme::Theme,
 };
 
@@ -21,6 +23,7 @@ struct Excerpt {
     view: Entity<EditorView>,
     presenter: Rc<GlyphPresenter>,
     metrics: Metrics,
+    language: Language,
     height: Option<Pixels>,
 }
 
@@ -86,7 +89,9 @@ impl Excerpt {
                 .types(markdown::types().clone())
                 .extensions(markdown::extensions())
                 .doc(doc);
-            let mut view = EditorView::new(setup, cx).with_style(excerpt_style(theme, &metrics));
+            let mut view = EditorView::new(setup, cx)
+                .with_style(excerpt_style(theme, &metrics))
+                .with_messages(editor_messages());
             view.set_presenter(Some(shared), cx);
             view.set_image_loader(Some(pictures), cx);
             view.set_read_only(true, cx);
@@ -97,12 +102,19 @@ impl Excerpt {
             view,
             presenter,
             metrics,
+            language: current_language(),
             height: None,
         })
     }
 
     fn follow(&mut self, theme: &Theme, metrics: Metrics, cx: &mut App) {
         let dressed = self.presenter.facts().theme.colors.bg_primary == theme.colors.bg_primary;
+        let language = current_language();
+        if self.language != language {
+            self.view
+                .update(cx, |view, cx| view.set_messages(editor_messages(), cx));
+            self.language = language;
+        }
         if self.metrics == metrics && dressed {
             return;
         }

@@ -1,13 +1,12 @@
 use std::{
     cell::{Cell, Ref, RefCell},
+    collections::HashMap,
     ops::Range,
+    rc::Rc,
     sync::Arc,
 };
 
-use gpui::{
-    App, Bounds, Corners, Edges, Entity, FontWeight, Hsla, PaintQuad, Pixels, SharedString, Window,
-    fill, point, px, quad, size,
-};
+use gpui::{App, Bounds, Entity, FontWeight, Hsla, PaintQuad, Pixels, SharedString, Window, px};
 use markraft_core::{
     Node,
     projection::{Line, Projection},
@@ -15,16 +14,17 @@ use markraft_core::{
 use markraft_gpui::{
     Chip, EditorView, LineLook, PlacedLine, Presenter, Scene, Span, SpanLook, TextLook, Widget,
 };
-use markraft_syntax::Tone;
+use markraft_syntax::{Lines, Tone};
 
 use super::{
+    covering::Covering,
     look::{Layer, layer},
-    marks::{Edge, RawLine, RawMark, RowPart},
+    marks::{RawLine, RawMark, RowPart},
     scan::Scan,
 };
 use crate::{
     editor::{
-        present::{Metrics, callout_accent, code_color},
+        present::{Metrics, code_color},
         vim::Painted,
     },
     theme::{
@@ -35,6 +35,7 @@ use crate::{
 
 const HEADING_LEADING: [f32; 6] = [1.26, 1.3, 1.3, 1.3, 1.3, 1.3];
 const NARROW_ROOM: Pixels = px(12.);
+const LONGEST_STYLED: usize = 50_000;
 const BULLET: &str = "•";
 
 pub struct RawPresenter {
@@ -42,13 +43,26 @@ pub struct RawPresenter {
     revision: Cell<u64>,
 }
 
-struct Held {
-    theme: Theme,
-    metrics: Metrics,
-    scan: Scan,
+pub(super) struct Held {
+    pub(super) theme: Theme,
+    pub(super) metrics: Metrics,
+    pub(super) scan: Scan,
     projection: Option<Arc<Projection>>,
-    selection: Range<usize>,
+    tones: RefCell<HashMap<usize, Rc<Lines>>>,
+    selected: Range<usize>,
     vim: Painted,
+}
+
+fn byte_at(projection: &Projection, position: usize) -> usize {
+    let lines = projection.lines();
+    let index = lines.partition_point(|line| line.from() <= position);
+    let Some(line) = index.checked_sub(1).and_then(|index| lines.get(index)) else {
+        return 0;
+    };
+    let own = line.byte_range();
+    let mut letters = projection.plain_text()[own.clone()].char_indices();
+    let inside = letters.nth(position - line.from());
+    inside.map_or(own.end, |(at, _)| own.start + at)
 }
 
 impl RawPresenter {
@@ -59,7 +73,8 @@ impl RawPresenter {
                 metrics,
                 scan: Scan::default(),
                 projection: None,
-                selection: usize::MAX..usize::MAX,
+                tones: RefCell::default(),
+                selected: usize::MAX..usize::MAX,
                 vim: Painted::default(),
             }),
             revision: Cell::new(1),
@@ -87,26 +102,14 @@ impl RawPresenter {
 }
 
 impl Held {
-    fn text(&self) -> &str {
+    pub(super) fn text(&self) -> &str {
         self.projection
             .as_ref()
             .map_or("", |projection| projection.plain_text())
     }
 
-    fn touches(&self, bytes: &Range<usize>) -> bool {
-        let Some(projection) = &self.projection else {
-            return false;
-        };
-        let at = |byte: usize| {
-            let index = projection
-                .lines()
-                .partition_point(|line| line.byte_range().start <= byte);
-            let line = &projection.lines()[index.saturating_sub(1)];
-            let own = line.byte_range();
-            let text = &projection.plain_text()[own.start..byte.min(own.end).max(own.start)];
-            line.from() + text.chars().count()
-        };
-        self.selection.start <= at(bytes.end) && self.selection.end >= at(bytes.start)
+    pub(super) fn touches(&self, bytes: &Range<usize>) -> bool {
+        self.selected.start <= bytes.end && self.selected.end >= bytes.start
     }
 
     fn line(&self, index: usize) -> LineLook {
@@ -216,7 +219,10 @@ impl Held {
         if code.language.is_empty() || index < code.first_line || own.start >= code.bytes.end {
             return Vec::new();
         }
-        let lines = markraft_syntax::highlight(&self.text()[code.bytes.clone()], &code.language);
+        let mut held = self.tones.borrow_mut();
+        let lines = held.entry(*block).or_insert_with(|| {
+            markraft_syntax::highlight(&self.text()[code.bytes.clone()], &code.language)
+        });
         let Some(tones) = lines.get(index - code.first_line) else {
             return Vec::new();
         };
@@ -270,6 +276,9 @@ impl Held {
             return Vec::new();
         }
         let own = self.scan.bytes_of(index, text);
+        if own.len() > LONGEST_STYLED {
+            return Vec::new();
+        }
         let mut layers = self.code_tones(index);
         let marks = self.scan.marks_in(&own).iter();
         layers.extend(marks.map(|marked| (marked.bytes.clone(), layer(marked.mark, &self.theme))));
@@ -297,15 +306,17 @@ impl Held {
             .collect();
         edges.sort_unstable();
         edges.dedup();
-        let chars = |byte: usize| text[own.start..byte].chars().count();
+        let mut covering = Covering::new(layers.iter().map(|(bytes, _)| bytes));
+        let mut hiding = Covering::new(hidden.iter().map(|(bytes, _)| bytes));
+        let first = edges.first().copied().unwrap_or(own.start);
+        let mut chars = text[own.start..first].chars().count();
         let mut spans: Vec<Span> = Vec::new();
         for pair in edges.windows(2) {
             let piece = pair[0]..pair[1];
-            let covers =
-                |bytes: &Range<usize>| bytes.start <= piece.start && piece.end <= bytes.end;
-            let range = chars(piece.start)..chars(piece.end);
-            if let Some((_, bullet)) = hidden.iter().find(|(bytes, _)| covers(bytes)) {
-                let look = if *bullet {
+            let range = chars..chars + text[piece.clone()].chars().count();
+            chars = range.end;
+            if let Some(hider) = hiding.at(piece.start).first() {
+                let look = if hidden[*hider].1 {
                     SpanLook::Chip(Box::new(self.bullet()))
                 } else {
                     SpanLook::Hidden
@@ -318,8 +329,11 @@ impl Held {
                 }
                 continue;
             }
-            let over: Vec<&(Range<usize>, Layer)> =
-                layers.iter().filter(|(bytes, _)| covers(bytes)).collect();
+            let over: Vec<&(Range<usize>, Layer)> = covering
+                .at(piece.start)
+                .iter()
+                .map(|index| &layers[*index])
+                .collect();
             if over.is_empty() {
                 continue;
             }
@@ -351,78 +365,6 @@ impl Held {
             ..Chip::default()
         }
     }
-
-    fn box_quad(&self, line: &PlacedLine, column: Bounds<Pixels>) -> Vec<PaintQuad> {
-        let colors = &self.theme.colors;
-        let left = column.left() + self.metrics.left;
-        let width = column.size.width - self.metrics.left - self.metrics.right;
-        let whole = Bounds::new(
-            point(left, line.bounds.top()),
-            size(width, line.bounds.size.height),
-        );
-        match self.scan.lines.get(line.index).copied().unwrap_or_default() {
-            RawLine::Quote { callout, .. } => {
-                let ink = match callout {
-                    Some(kind) => callout_accent(kind, &self.theme),
-                    None => mix(colors.interactive_accent, 44., colors.border_default),
-                };
-                vec![fill(
-                    Bounds::new(whole.origin, size(px(3.), whole.size.height)),
-                    ink,
-                )]
-            }
-            RawLine::Rule if self.metrics.settings.raw_live_preview => {
-                let bytes = self.scan.bytes_of(line.index, self.text());
-                if self.touches(&bytes) {
-                    return Vec::new();
-                }
-                let middle = whole.top() + whole.size.height / 2.;
-                let rule = Bounds::new(point(left, middle), size(width, px(1.)));
-                vec![fill(rule, colors.border_default)]
-            }
-            RawLine::Row {
-                part,
-                edge,
-                letters,
-            } => {
-                let letter = self.metrics.size * 0.86 * 0.6;
-                let mut bounds = whole;
-                bounds.size.width = width.min(letter * letters as f32 + px(20.));
-                vec![self.row_quad(bounds, part, edge)]
-            }
-            _ => Vec::new(),
-        }
-    }
-
-    fn row_quad(&self, bounds: Bounds<Pixels>, part: RowPart, edge: Edge) -> PaintQuad {
-        let colors = &self.theme.colors;
-        let radius = self.theme.radius.lg;
-        let corner = |on: bool| if on { radius } else { px(0.) };
-        let line = |on: bool| if on { px(1.) } else { px(0.) };
-        let border = match part {
-            RowPart::Header => mix(colors.interactive_accent, 12., colors.border_light),
-            _ if edge.ends() => fade(colors.border_light, 78.),
-            _ => fade(colors.border_light, 55.),
-        };
-        quad(
-            bounds,
-            Corners {
-                top_left: corner(edge.starts()),
-                top_right: corner(edge.starts()),
-                bottom_left: corner(edge.ends()),
-                bottom_right: corner(edge.ends()),
-            },
-            gpui::transparent_black(),
-            Edges {
-                top: line(edge.starts()),
-                right: px(1.),
-                bottom: px(1.),
-                left: px(1.),
-            },
-            border,
-            gpui::BorderStyle::Solid,
-        )
-    }
 }
 
 impl Presenter for RawPresenter {
@@ -432,11 +374,14 @@ impl Presenter for RawPresenter {
 
     fn sync(&self, scene: &Scene<'_>) {
         let mut held = self.held.borrow_mut();
-        held.selection = scene.selection.clone();
+        let ends = [scene.selection.start, scene.selection.end];
+        let [from, to] = ends.map(|position| byte_at(scene.projection, position));
+        held.selected = from..to;
         let same =
             (held.projection.as_ref()).is_some_and(|kept| Arc::ptr_eq(kept, scene.projection));
         if !same {
             held.scan = Scan::of(scene.projection.plain_text());
+            held.tones.get_mut().clear();
             held.projection = Some(scene.projection.clone());
         }
     }

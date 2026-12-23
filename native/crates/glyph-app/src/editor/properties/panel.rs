@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::{
-    edit::Editing,
+    edit::{Editing, Part},
     raw::RawText,
     yaml::{newline_of, read_properties, remove_property, rename_property, write_block},
 };
@@ -48,6 +48,7 @@ pub enum PanelView {
 pub struct PropertiesPanel {
     pub(super) space: Option<NoteSpace>,
     pub(super) block: String,
+    held: String,
     pub(super) view: PanelView,
     pub(super) rows: Vec<Row>,
     pub(super) editing: Option<Editing>,
@@ -70,6 +71,7 @@ impl PropertiesPanel {
         let mut panel = Self {
             space: None,
             block: String::new(),
+            held: String::new(),
             view: PanelView::List,
             rows: Vec::new(),
             editing: None,
@@ -137,6 +139,7 @@ impl PropertiesPanel {
     }
 
     pub fn set_block(&mut self, block: &str, cx: &mut Context<Self>) {
+        block.clone_into(&mut self.held);
         if self.block == block && self.next_id > 0 {
             return;
         }
@@ -146,10 +149,29 @@ impl PropertiesPanel {
         cx.notify();
     }
 
+    pub(super) fn catch_up(&mut self, cx: &mut Context<Self>) {
+        let session = self.session.as_ref().and_then(|session| session.upgrade());
+        let block = session.and_then(|session| session.read(cx).front_block().ok());
+        if let Some(block) = block.filter(|block| *block != self.held) {
+            self.set_block(&block, cx);
+        }
+    }
+
+    fn edited_value(&self) -> Option<Option<String>> {
+        let editing = self.editing.as_ref();
+        let row = editing.filter(|editing| editing.part == Part::Text)?.row;
+        self.row(row).map(|row| row.property.value_text.clone())
+    }
+
     fn read_rows(&mut self) {
+        let edited = self.edited_value();
         match read_properties(&self.block) {
             Ok(properties) => {
                 let mut held = std::mem::take(&mut self.rows);
+                let editing = self.editing.as_ref().map(|editing| editing.row);
+                let nameless = |row: &Row| row.property.key.is_empty() && Some(row.id) == editing;
+                let nameless = held.iter().position(nameless);
+                let nameless = nameless.map(|place| held.remove(place));
                 self.rows = properties
                     .into_iter()
                     .map(|property| {
@@ -160,6 +182,7 @@ impl PropertiesPanel {
                         };
                         Row { id, property }
                     })
+                    .chain(nameless)
                     .collect();
                 self.next_id = self.next_id.max(1);
             }
@@ -169,7 +192,8 @@ impl PropertiesPanel {
                 self.view = PanelView::Raw;
             }
         }
-        let editing = self.editing.take();
+        let is_current = self.edited_value() == edited;
+        let editing = self.editing.take().filter(|_| is_current);
         self.editing = editing.filter(|editing| self.row(editing.row).is_some());
     }
 
@@ -212,6 +236,7 @@ impl PropertiesPanel {
         change: impl FnOnce(&mut NoteProperty),
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
+        self.catch_up(cx);
         let Some(place) = self.rows.iter().position(|row| row.id == id) else {
             return Ok(());
         };
@@ -251,6 +276,7 @@ impl PropertiesPanel {
         key: &str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
+        self.catch_up(cx);
         let Some(place) = self.rows.iter().position(|row| row.id == id) else {
             return Ok(());
         };
@@ -277,6 +303,7 @@ impl PropertiesPanel {
     }
 
     pub(super) fn remove(&mut self, id: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.catch_up(cx);
         let Some(place) = self.rows.iter().position(|row| row.id == id) else {
             return;
         };

@@ -244,15 +244,17 @@ fn heading_attrs(target: ParseTarget<'_>) -> Attrs {
     }
 }
 
+/// The language a code block's info string names, and what follows it.
+pub(crate) fn split_info(info: &str) -> (&str, &str) {
+    let info = info.trim();
+    info.split_once(char::is_whitespace)
+        .map_or((info, ""), |(language, rest)| (language, rest.trim_start()))
+}
+
 fn code_block_attrs(target: ParseTarget<'_>) -> Attrs {
     match &*target.value() {
         NodeValue::CodeBlock(code) => {
-            let language = code
-                .info
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .to_string();
+            let (language, info) = split_info(&code.info);
             let (fence_char, fence_length) = if code.fenced {
                 (
                     char::from(code.fence_char).to_string(),
@@ -263,6 +265,7 @@ fn code_block_attrs(target: ParseTarget<'_>) -> Attrs {
             };
             attrs! {
                 "language" => language,
+                "info" => info,
                 "fence_char" => fence_char,
                 "fence_length" => fence_length,
             }

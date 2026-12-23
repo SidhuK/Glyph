@@ -152,18 +152,18 @@ fn a_quote_marker_wraps_the_block() {
 fn a_fence_makes_a_code_block_and_rules_stop_firing_inside_it() {
     assert_eq!(
         typed("``` "),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]())"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]())"#
     );
     assert_eq!(
         typed("```rust "),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("rust")]())"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("rust")]())"#
     );
     // Input rules are suppressed in code, so a marker typed there stays text.
     let (schema, state) = empty();
     let inside = type_all(&type_all(&state, "``` "), "- ");
     assert_eq!(
         schema.describe(inside.doc()),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("- "))"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("- "))"#
     );
 }
 
@@ -315,7 +315,7 @@ fn a_closing_bracket_pair_makes_the_wiki_link_atom_once_the_caret_leaves() {
     let (schema, state) = empty();
     assert_eq!(
         schema.describe(type_all(&type_all(&state, "``` "), "[[Note]]").doc()),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("[[Note]]"))"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("[[Note]]"))"#
     );
 }
 
@@ -921,7 +921,8 @@ fn at_char(doc: &Node, nth: char, after: bool) -> usize {
 fn a_numbered_list_cut_in_two_counts_on() {
     let schema = commonmark_schema();
     let item = schema.node_id("list_item").expect("items");
-    let doc = markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
+    let doc =
+        markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
     let at = at_char(&doc, 'c', true);
     let state = start_from(doc, &schema, at);
     let run = |state: &EditorState, command: &markraft_core::commands::Command| {

@@ -11,10 +11,9 @@ pub(super) async fn with_disk(
     loop {
         let held = session.read_with(cx, |session, _| {
             let base = session.saved.text.clone();
-            let (doc, front) = (session.doc.clone(), session.front.block.clone());
-            (session.mode, base, session.text(), doc, front)
+            (session.mode, base, session.text(), session.revision)
         });
-        let Ok((mode, base, ours, doc, front)) = held else {
+        let Ok((mode, base, ours, revision)) = held else {
             return Ok(Settled::Conflict(found));
         };
         let (ours, theirs) = (ours?, found.text.clone());
@@ -27,9 +26,10 @@ pub(super) async fn with_disk(
         };
         let opened = opened?;
         let adopted = session.update(cx, |session, cx| {
-            let is_same = session.still_holds(doc.as_ref()) && session.front.block == front;
+            let is_same = session.revision == revision;
             if is_same {
                 session.saved = found.clone();
+                session.is_gone = false;
                 session.adopt(opened);
                 session.changed_since_save = true;
                 cx.emit(SessionEvent::Reloaded);

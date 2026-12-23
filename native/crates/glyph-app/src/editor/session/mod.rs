@@ -27,6 +27,8 @@ pub use opening::{OpenAs, is_large};
 
 pub const AUTOSAVE_DELAY: Duration = Duration::from_millis(900);
 const AUTOSAVE_LIMIT: Duration = Duration::from_secs(5);
+const RETRY_DELAY: Duration = Duration::from_secs(5);
+const RETRY_LIMIT: Duration = Duration::from_secs(120);
 const EXTERNAL_RELOAD_DELAY: Duration = Duration::from_millis(180);
 
 pub struct NoteSession {
@@ -40,9 +42,12 @@ pub struct NoteSession {
     doc: Option<Node>,
     state: SaveState,
     changed_since_save: bool,
-    forced: bool,
+    revision: usize,
     is_gone: bool,
+    is_given_up: bool,
     missed_change: bool,
+    failures: u32,
+    is_asked: bool,
     autosave: Option<Task<()>>,
     save_by: Option<Instant>,
     saving: Option<Shared<Task<()>>>,
@@ -69,9 +74,12 @@ impl NoteSession {
             doc: None,
             state: SaveState::Loading,
             changed_since_save: false,
-            forced: false,
+            revision: 0,
             is_gone: false,
+            is_given_up: false,
             missed_change: false,
+            failures: 0,
+            is_asked: false,
             autosave: None,
             save_by: None,
             saving: None,
@@ -97,6 +105,10 @@ impl NoteSession {
     pub fn move_to(&mut self, host: SharedHost, cx: &mut Context<Self>) {
         self.listening = host.events().map(|events| Self::listen(events, cx));
         self.host = host;
+        self.is_gone = false;
+        if self.changed_since_save {
+            self.schedule_autosave(cx);
+        }
         cx.notify();
     }
 
@@ -155,8 +167,12 @@ impl NoteSession {
     }
 
     fn touched(&mut self, cx: &mut Context<Self>) {
+        self.revision += 1;
+        self.is_given_up = false;
         self.changed_since_save = true;
-        self.set_state(SaveState::Unsaved, cx);
+        if !matches!(self.state, SaveState::Failed(_)) {
+            self.set_state(SaveState::Unsaved, cx);
+        }
         self.schedule_autosave(cx);
     }
 

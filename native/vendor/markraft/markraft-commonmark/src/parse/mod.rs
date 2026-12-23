@@ -747,10 +747,29 @@ impl<'a> Walk<'a> {
             let child_pos = self.target(child).sourcepos();
             self.push_definitions(parent, next, child_pos.start.line, &mut out)?;
             self.block(child, parent_ty, depth, &mut out)?;
-            next = next.max(child_pos.end.line + 1);
+            next = next.max(self.last_line(child) + 1);
         }
         self.push_definitions(parent, next, pos.end.line + 1, &mut out)?;
         Ok(out)
+    }
+
+    /// The last line of `node` and of the last block in it: comrak ends a list
+    /// another list follows before the definitions its last item ends in.
+    fn last_line(&self, node: &'a AstNode<'a>) -> usize {
+        std::iter::successors(Some(node), |node| node.last_child())
+            .map(|node| {
+                let position = self.target(node).sourcepos();
+                // comrak ends an indented code block of a list item at its first
+                // line.
+                let own = match &*self.value(node) {
+                    NodeValue::CodeBlock(code) if !code.fenced => {
+                        position.start.line + code.literal.trim_end().matches('\n').count()
+                    }
+                    _ => 0,
+                };
+                position.end.line.max(own)
+            })
+            .fold(0, usize::max)
     }
 
     /// The link reference definitions between `from` and `to`, each run as a

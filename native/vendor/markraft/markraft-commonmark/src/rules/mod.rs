@@ -21,6 +21,7 @@ use comrak::nodes::{AstNode, NodeValue, Sourcepos};
 use markraft_core::{Attrs, Schema};
 
 mod commonmark;
+pub(crate) use commonmark::split_info;
 
 pub use commonmark::commonmark_rules;
 

@@ -6,8 +6,11 @@ use gpui::{
 };
 use gpui_base::Root;
 
-use super::{EditorOptions, NoteEditor};
-use crate::{app::testing::TestApp, editor::host::memory::MemoryHost};
+use super::{EditorOptions, NoteEditor, Opened};
+use crate::{
+    app::{Saves, testing::TestApp},
+    editor::{NoteSession, host::memory::MemoryHost},
+};
 
 struct Holder(Option<Entity<NoteEditor>>);
 
@@ -49,4 +52,27 @@ fn a_closed_note_is_let_go(cx: &mut TestAppContext) {
         view.upgrade().is_some(),
     ];
     assert_eq!(alive, [false; 3]);
+}
+
+#[gpui::test]
+fn discarded_edits_leave_the_screen(cx: &mut TestAppContext) {
+    let mut opened = Opened::new("kept\n", cx);
+    opened.cx.simulate_input("lost ");
+    let session = opened
+        .note
+        .read_with(opened.cx, |note, _| note.session().downgrade());
+    let saves = Saves::default();
+    let _registration = NoteSession::register(session, &saves);
+    opened.cx.update(|_, cx| {
+        let unsaved = saves.unsaved(cx);
+        assert_eq!(unsaved.len(), 1);
+        (unsaved[0].discard)(cx);
+    });
+    opened.cx.run_until_parked();
+    let shown = opened.note.read_with(opened.cx, |note, cx| {
+        let view = note.view().expect("the note is open").read(cx);
+        view.projection().plain_text().to_string()
+    });
+    assert_eq!(shown, "kept");
+    assert_eq!(opened.saved(), "kept\n");
 }

@@ -149,3 +149,9 @@ fn reads_replaced_lines_as_removed_and_added() {
         ["Delete Old words here", "Add Entirely different text"]
     );
 }
+
+#[test]
+fn a_preview_reads_only_the_start_of_a_very_long_line() {
+    let long = "word ".repeat(300_000);
+    assert_eq!(inline_markdown_text(&long), long[..4_000].trim());
+}

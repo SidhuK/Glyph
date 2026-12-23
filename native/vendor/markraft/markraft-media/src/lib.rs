@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 /// Pictures larger than this are neither drawn nor carried into an export.
-pub const MAX_IMAGE_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_IMAGE_BYTES: u64 = 128 * 1024 * 1024;
 
 /// A picture format the editor draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -318,11 +318,10 @@ fn count_backticks(bytes: &[u8], mut index: usize) -> usize {
 }
 
 fn find_on_line(bytes: &[u8], start: usize, needle: &[u8]) -> Option<usize> {
-    let line_end = bytes[start..]
-        .iter()
-        .position(|byte| *byte == b'\n')
-        .map_or(bytes.len(), |offset| start + offset);
-    find_bytes(&bytes[..line_end], start, needle).map(|index| index + needle.len())
+    (start..bytes.len())
+        .take_while(|index| bytes[*index] != b'\n')
+        .find(|index| bytes[*index..].starts_with(needle))
+        .map(|index| index + needle.len())
 }
 
 fn metadata_scan_text(markdown: &str) -> String {

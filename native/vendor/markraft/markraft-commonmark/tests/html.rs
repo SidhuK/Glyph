@@ -134,7 +134,7 @@ fn whitespace_is_collapsed_the_way_a_browser_lays_it_out() {
     // Text inside `<pre>` is taken exactly as written.
     assert_eq!(
         shape("<pre>  two\n    four</pre>"),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("  two
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("  two
     four"))"#
     );
 }

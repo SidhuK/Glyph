@@ -1,5 +1,9 @@
 use std::{
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread::{self, ThreadId},
     time::Duration,
 };
 
@@ -18,27 +22,58 @@ struct Disk {
     copies: Vec<String>,
     failure: Option<String>,
     refuses_copies: bool,
+    is_gone: bool,
     watchers: Vec<UnboundedSender<HostEvent>>,
+    test: ThreadId,
 }
 
+impl Disk {
+    fn hold(&mut self, text: &str) {
+        self.text = text.into();
+        self.version += 1;
+        self.is_gone = false;
+    }
+
+    fn tell(&self, event: &HostEvent) {
+        if thread::current().id() != self.test {
+            return;
+        }
+        for watcher in &self.watchers {
+            let _ = watcher.unbounded_send(event.clone());
+        }
+    }
+}
+
+static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
+
 #[derive(Clone)]
-pub struct MemoryHost(Arc<Mutex<Disk>>);
+pub struct MemoryHost {
+    id: SharedString,
+    held: Arc<Mutex<Disk>>,
+}
 
 impl MemoryHost {
     pub fn new(text: &str) -> Self {
-        Self(Arc::new(Mutex::new(Disk {
+        let id = format!("note-{}.md", NEXT_ID.fetch_add(1, Ordering::Relaxed));
+        let held = Arc::new(Mutex::new(Disk {
             text: text.into(),
             version: 1,
             writes: Vec::new(),
             copies: Vec::new(),
             failure: None,
             refuses_copies: false,
+            is_gone: false,
             watchers: Vec::new(),
-        })))
+            test: thread::current().id(),
+        }));
+        Self {
+            id: id.into(),
+            held,
+        }
     }
 
     fn disk(&self) -> MutexGuard<'_, Disk> {
-        self.0
+        self.held
             .lock()
             .expect("no test panics while holding the disk")
     }
@@ -71,9 +106,17 @@ impl MemoryHost {
     }
 
     pub fn change_unseen(&self, text: &str) {
+        self.disk().hold(text);
+    }
+
+    pub fn is_missing(&self) -> bool {
+        self.disk().is_gone
+    }
+
+    pub fn remove(&self) {
         let mut disk = self.disk();
-        disk.text = text.into();
-        disk.version += 1;
+        disk.is_gone = true;
+        disk.tell(&HostEvent::Removed);
     }
 
     pub fn refuse_copies(&self, refuses: bool) {
@@ -82,21 +125,21 @@ impl MemoryHost {
 
     pub fn change_outside(&self, text: &str) {
         let mut disk = self.disk();
-        disk.text = text.into();
-        disk.version += 1;
-        for watcher in &disk.watchers {
-            let _ = watcher.unbounded_send(HostEvent::Changed);
-        }
+        disk.hold(text);
+        disk.tell(&HostEvent::Changed);
     }
 }
 
 impl DocumentHost for MemoryHost {
     fn id(&self) -> SharedString {
-        format!("note-{:p}.md", Arc::as_ptr(&self.0)).into()
+        self.id.clone()
     }
 
     fn read(&self) -> HostResult<StoredText> {
         let disk = self.disk();
+        if disk.is_gone {
+            return Err("no such file".into());
+        }
         Ok(StoredText {
             text: disk.text.clone(),
             version: Version(disk.version),
@@ -108,13 +151,24 @@ impl DocumentHost for MemoryHost {
         if let Some(failure) = &disk.failure {
             return Err(failure.clone());
         }
-        if expected.is_some_and(|expected| expected.0 != disk.version) {
+        if expected.is_some_and(|expected| expected.0 != disk.version || disk.is_gone) {
             return Ok(WriteOutcome::Conflict);
         }
-        disk.text = text.into();
-        disk.version += 1;
+        disk.hold(text);
         disk.writes.push(text.into());
+        disk.tell(&HostEvent::Changed);
         Ok(WriteOutcome::Saved(Version(disk.version)))
+    }
+
+    fn is_gone(&self) -> bool {
+        self.disk().is_gone
+    }
+
+    fn write_again(&self, text: &str) -> HostResult<WriteOutcome> {
+        match self.is_gone() {
+            true => self.write(text, None),
+            false => Ok(WriteOutcome::Conflict),
+        }
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {

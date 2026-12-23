@@ -441,9 +441,7 @@ pub(super) fn block_gap(
     style.paragraph_gap
 }
 
-/// A callout's header label, shaped in the accent of its tone: the sentence
-/// face at the body size, in the weight that says it names the note rather
-/// than being part of it.
+/// A presenter's label, shaped.
 pub(super) fn shape_label(label: &crate::Label, text_system: &WindowTextSystem) -> PlacedLabel {
     let mut face = font(label.family.clone());
     face.weight = label.weight;
@@ -468,6 +466,9 @@ pub(super) fn shape_label(label: &crate::Label, text_system: &WindowTextSystem) 
     }
 }
 
+/// A callout's header label, shaped in the accent of its tone: the sentence
+/// face at the body size, in the weight that says it names the note rather
+/// than being part of it.
 pub(super) fn callout_label(
     label: &str,
     tone: Hsla,

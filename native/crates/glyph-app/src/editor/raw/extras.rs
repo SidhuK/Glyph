@@ -91,17 +91,22 @@ pub fn glyph_marks(scan: &mut Scan, text: &str, first: usize) {
         if !source.contains(['#', '=', '%', '^', ':']) {
             continue;
         }
-        let verbatim: Vec<Range<usize>> = scan
-            .marks_in(&own)
-            .iter()
-            .filter(|marked| marked.mark.is_verbatim())
-            .map(|marked| marked.bytes.clone())
-            .collect();
+        let mut verbatim: Vec<Range<usize>> = Vec::new();
+        for marked in scan.marks_in(&own) {
+            if !marked.mark.is_verbatim() {
+                continue;
+            }
+            match verbatim.last_mut() {
+                Some(last) if marked.bytes.start < last.end => {
+                    last.end = last.end.max(marked.bytes.end);
+                }
+                _ => verbatim.push(marked.bytes.clone()),
+            }
+        }
         let whole = |range: Range<usize>| own.start + range.start..own.start + range.end;
         let free = |bytes: &Range<usize>| {
-            !verbatim
-                .iter()
-                .any(|taken| taken.start <= bytes.start && bytes.start < taken.end)
+            let after = verbatim.partition_point(|taken| taken.start <= bytes.start);
+            after == 0 || verbatim[after - 1].end <= bytes.start
         };
         let mut add = |range: Range<usize>, mark| {
             let bytes = whole(range);
