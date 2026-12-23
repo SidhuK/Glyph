@@ -1,6 +1,7 @@
 mod basis;
 mod card;
 mod card_view;
+mod carry;
 mod drag;
 mod empty;
 mod face;
@@ -27,6 +28,7 @@ use gpui::{
 use self::{
     basis::Basis,
     card::CardLook,
+    carry::Carry,
     drag::DragState,
     face::CardFace,
     geometry::{COVER_HEIGHT, LANE_WIDTH, Stack},
@@ -70,6 +72,7 @@ pub struct Board {
     scroll: ScrollHandle,
     viewport: Size<Pixels>,
     drag: DragState,
+    carry: Carry,
     glide: Option<Glide>,
     toolbar: Entity<Toolbar>,
     _changes: Vec<Subscription>,
@@ -106,6 +109,7 @@ impl Board {
             scroll: ScrollHandle::new(),
             viewport: Size::default(),
             drag: DragState::default(),
+            carry: Carry::new(cx.focus_handle()),
             glide: None,
             toolbar,
             _changes: changes,

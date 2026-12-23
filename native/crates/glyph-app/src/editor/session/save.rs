@@ -147,6 +147,12 @@ impl NoteSession {
         })
     }
 
+    pub fn discard(&mut self, cx: &mut Context<Self>) {
+        self.changed_since_save = false;
+        self.autosave = None;
+        self.set_state(SaveState::Saved, cx);
+    }
+
     pub(super) fn unsaved_text(&self) -> Option<String> {
         if !self.changed_since_save && self.saving.is_none() {
             return None;

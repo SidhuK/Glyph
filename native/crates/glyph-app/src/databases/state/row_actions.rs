@@ -146,10 +146,7 @@ impl Collections {
             let saved = saved.await.unwrap_or_else(|_| Err(STOPPED.to_owned()));
             let shown = collections.update(cx, |collections, cx| {
                 match saved {
-                    Ok(colors) => {
-                        collections.status_colors = Rc::new(colors);
-                        collections.announce(cx);
-                    }
+                    Ok(colors) => collections.status_colors = Rc::new(colors),
                     Err(error) => collections.error = Some(error.into()),
                 }
                 cx.notify();

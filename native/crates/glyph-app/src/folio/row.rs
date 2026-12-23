@@ -83,6 +83,7 @@ impl FolioPane {
             (false, true) => mix(colors.bg_hover, 76., colors.bg_secondary),
             (false, false) => fade(colors.bg_hover, 76.),
         };
+        let selected = state.is_selected.then_some(colors.state_selected);
         let height = match item.is_markdown {
             true => self.rows.heights.note,
             false => self.rows.heights.file,
@@ -97,10 +98,7 @@ impl FolioPane {
             .px(px(PADDING))
             .rounded(radius)
             .text_color(colors.text_primary)
-            .when(state.is_selected && !state.is_hovered, |row| {
-                row.bg(colors.state_selected)
-            })
-            .hover_fill(HoverFill::new(hover, radius))
+            .hover_fill(HoverFill::new(hover, radius).resting(selected))
             .when(self.dragged.as_ref() == Some(&path), |row| {
                 row.opacity(DRAGGED_OPACITY)
             })

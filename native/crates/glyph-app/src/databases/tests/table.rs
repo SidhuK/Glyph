@@ -58,3 +58,23 @@ fn shortcuts_still_work_after_a_cell_closes(cx: &mut TestAppContext) {
     let is_focused = |window: &mut Window, cx: &mut App| window.focused(cx).is_some();
     assert!(opened.cx.update(is_focused));
 }
+
+#[gpui::test]
+fn a_picked_column_icon_is_saved_and_closes_the_picker(cx: &mut TestAppContext) {
+    let mut opened = open("table", cx);
+    let icon = |opened: &OpenedSpace| {
+        let columns = saved(opened).views.remove(0).columns;
+        let mut owners = columns.into_iter().filter(|it| it.id == "property:owner");
+        owners.next().and_then(|owner| owner.icon)
+    };
+    let pick = |opened: &mut OpenedSpace, query: &str| {
+        opened.click("column-icon-property:owner", 1);
+        opened.cx.simulate_input(query);
+        opened.cx.simulate_keystrokes("enter");
+        opened.wait();
+    };
+    pick(&mut opened, "pizza");
+    assert_eq!(icon(&opened).as_deref(), Some("pizza"));
+    pick(&mut opened, "camera");
+    assert_eq!(icon(&opened).as_deref(), Some("camera"));
+}

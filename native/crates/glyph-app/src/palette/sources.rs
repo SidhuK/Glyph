@@ -29,6 +29,7 @@ use crate::{
 
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(200);
 const RECENT_LIMIT: usize = 8;
+pub(super) const TAG_LIMIT: usize = 8;
 const FOLDER_LIMIT: u32 = 5_000;
 const ENTRY_LIMIT: u32 = 50_000;
 
@@ -126,7 +127,8 @@ impl Palette {
             },
             |palette, recent| palette.sources.recent = recent,
         );
-        if let Some(folder) = context.settings(cx).templates.folder.clone() {
+        let folder = context.settings(cx).templates.folder.clone();
+        if let Some(folder) = folder.filter(|_| !self.is_quick()) {
             self.load(
                 cx,
                 move |core, window| templates_list(core, window, &folder),
@@ -253,11 +255,18 @@ impl Palette {
         let picks_tag = matches!(self.launch, PaletteLaunch::PickTag(_));
         let context = self.context.as_ref();
         let active = context.and_then(|context| context.open_path(cx));
+        let is_quick = self.is_quick();
+        let quick_tags = match is_quick {
+            true => self.quick_tags(&query, cx),
+            false => Vec::new(),
+        };
         let tags = context.map(|context| context.tags.read(cx));
+        let tags = tags.filter(|_| !is_quick);
+        let shown = context.filter(|_| !is_quick);
         let input = PaletteInput {
             query: &query,
             mode: match self.launch {
-                PaletteLaunch::Search => PaletteMode::Search,
+                PaletteLaunch::Search | PaletteLaunch::QuickSearch => PaletteMode::Search,
                 _ => PaletteMode::Commands,
             },
             has_space: context.is_some(),
@@ -267,21 +276,21 @@ impl Palette {
             now_ms: Utc::now().timestamp_millis(),
             sources: PaletteSources {
                 commands: &commands,
-                settings: Some(&sources.settings),
+                settings: (!is_quick).then_some(&sources.settings),
                 pending_setting: sources.pending.as_ref().map(|(id, value)| (*id, value)),
-                tabs: context.map_or(&[], |context| context.navigation.read(cx).tabs().tabs()),
+                tabs: shown.map_or(&[], |context| context.navigation.read(cx).tabs().tabs()),
                 title_matches: &sources.matches.titles,
                 content_matches: &sources.matches.contents,
                 recent_files: &sources.recent,
-                folders: &sources.folders,
-                tags: tags.map_or(&[], |tags| tags.tags()),
+                folders: if is_quick { &[] } else { &sources.folders },
+                tags: tags.map_or(&quick_tags, |tags| tags.tags()),
                 people: tags.map_or(&[], |tags| tags.people()),
                 databases: sources.databases.as_deref().unwrap_or_default(),
                 templates: &sources.templates,
             },
         };
         let mut results = palette_results(&input, &AppText);
-        if picks_tag || (sources.is_searching && results.is_empty()) {
+        if is_quick || picks_tag || (sources.is_searching && results.is_empty()) {
             return results;
         }
         let actions = palette_actions(

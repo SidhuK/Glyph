@@ -38,7 +38,7 @@ pub use commands::target as note_in_use;
 pub use file::open_note;
 pub use host::{
     CoreHost, DiskHost, DocumentHost, HostEvent, HostEvents, SharedHost, StoredText, TextHost,
-    Version, WriteOutcome,
+    Version, WriteOutcome, is_read_only,
 };
 pub use mode::EditorMode;
 pub use mode_switch::ModeSwitch;
@@ -49,7 +49,7 @@ pub use note::{
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
 pub use preview::{fixed_note, note_preview};
-pub use previews::Drawing;
+pub use previews::{DiagramPalette, Drawing, draw_diagram};
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;

@@ -26,7 +26,7 @@ impl NoteEditor {
         self.mode == EditorMode::Edit
             && self.settings.front_matter_in_editor
             && !self.options.read_only
-            && self.options.surface.has_ribbon()
+            && self.options.surface.has_front_matter()
             && !self.session.read(cx).front_matter().is_empty()
     }
 

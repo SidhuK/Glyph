@@ -13,6 +13,7 @@ use crate::{
     platform::window_options,
     theme::{ActiveTheme as _, Appearance, CornerStyle, Theme, ThemeMode},
     ui::{Segment, SegmentedControl, Select, SelectOption},
+    windows::window_backdrop,
 };
 
 struct Gallery {
@@ -23,7 +24,7 @@ struct Gallery {
 
 pub fn open(cx: &mut App) {
     let bounds = (size(px(1280.), px(860.)), size(px(680.), px(460.)));
-    let options = window_options("Glyph", bounds, app::window_background(cx), cx);
+    let options = window_options("Glyph", bounds, window_backdrop(cx).appearance(), cx);
     app::open_window(options, cx, |window, cx| {
         cx.new(|cx| Gallery {
             controls: cx.new(|cx| Controls::new(window, cx)),

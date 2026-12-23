@@ -78,6 +78,7 @@ impl Render for Board {
         if !self.sync(window, cx) {
             return div().into_any_element();
         }
+        self.follow_carry(window, cx);
         let has_groups = self.active().is_some_and(|active| active.group.is_some());
         if !has_groups {
             return self.render_no_groups(cx);
@@ -98,6 +99,8 @@ impl Render for Board {
             .collect();
         div()
             .id("database-board")
+            .track_focus(&self.carry.focus)
+            .on_key_down(cx.listener(Self::carry_key))
             .relative()
             .flex_1()
             .min_h_0()

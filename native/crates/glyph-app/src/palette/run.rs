@@ -189,6 +189,7 @@ impl Palette {
                 });
                 self.search_instead(&query, window, cx);
             }
+            _ if self.is_quick() => self.open_in_main(&result, cx),
             PaletteTarget::SearchText(query) => {
                 let query = query.clone();
                 self.search_instead(&query, window, cx);

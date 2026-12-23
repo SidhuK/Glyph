@@ -103,6 +103,7 @@ impl NoteEditor {
                 self.check_rollover(cx);
                 cx.emit(NoteEvent::Saved);
             }
+            SessionEvent::SaveFailed(_) if self.options.surface.shows_own_errors() => {}
             SessionEvent::SaveFailed(error) => {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }

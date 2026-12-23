@@ -10,11 +10,11 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    platform::launch(move |cx| {
-        if let Err(error) = app::start(arguments, cx) {
+    platform::launch(move |requests, cx| {
+        if let Err(error) = app::start(arguments, requests, cx) {
             tracing::error!(%error, "Glyph could not start");
             eprintln!("glyph: {error:#}");
-            cx.quit();
+            platform::finish_quitting(true, cx);
         }
     });
     ExitCode::SUCCESS

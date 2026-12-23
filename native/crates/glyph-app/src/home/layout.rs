@@ -9,6 +9,7 @@ pub(super) const WIDEST: f32 = 1000.;
 pub(super) const HEADING_HEIGHT: f32 = 46.;
 
 const TALLEST_CARD: f32 = 240.;
+const DRAG_STEP: f32 = 48.;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Layout {
@@ -63,6 +64,15 @@ impl Layout {
         let first = spots.partition_point(|spot| spot.y + TALLEST_CARD < top);
         let end = spots.partition_point(|spot| spot.y <= bottom);
         first..end.max(first)
+    }
+
+    fn columns(&self) -> usize {
+        let spots = self.cards.spots.iter();
+        spots.take_while(|spot| spot.y == self.cards_top).count()
+    }
+
+    pub fn is_stretched_from(&self, before: &Self) -> bool {
+        self.columns() == before.columns() && (self.width - before.width).abs() < DRAG_STEP
     }
 
     pub fn height(&self) -> f32 {

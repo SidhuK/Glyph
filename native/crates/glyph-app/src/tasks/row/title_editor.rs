@@ -136,6 +136,8 @@ impl Render for TitleEditor {
         };
         div()
             .id("task-title")
+            .flex()
+            .items_center()
             .flex_1()
             .min_w_0()
             .h(px(HEIGHT))

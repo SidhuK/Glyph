@@ -80,7 +80,8 @@ mod appkit {
         let shown = panel.clone();
         let finished = RcBlock::new(move |response: NSModalResponse| {
             let picked = if response == NSModalResponseOK {
-                let paths = shown.URLs().iter().filter_map(|url| url.path());
+                let chosen = shown.URLs();
+                let paths = chosen.iter().filter_map(|url| url.path());
                 paths.map(|path| PathBuf::from(path.to_string())).collect()
             } else {
                 Vec::new()

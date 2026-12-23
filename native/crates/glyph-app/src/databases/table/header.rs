@@ -12,7 +12,7 @@ use crate::{
     assets::IconName,
     databases::{column_icon::icon_of, lane_icon::status_glyph},
     t,
-    theme::ActiveTheme as _,
+    theme::{ActiveTheme as _, color::fade},
     ui::{Hinted as _, Icon, IconButton},
 };
 
@@ -83,7 +83,7 @@ impl Table {
     fn render_icon_picker(&self, column: &TableColumn, cx: &mut Context<Self>) -> Div {
         let theme = cx.theme();
         let is_trailing = column.placement == Placement::Trailing;
-        let id = column.column.id.clone();
+        let (id, for_test) = (column.column.id.clone(), column.column.id.clone());
         let button = IconButton::new("column-icon", icon_of(&column.column))
             .size(theme.scale.icon.md)
             .icon_size(theme.scale.icon.md)
@@ -97,6 +97,7 @@ impl Table {
                 true => slot.mr(px(4.)),
                 false => slot.ml(px(4.)),
             })
+            .debug_selector(move || format!("column-icon-{for_test}"))
             .opacity(0.)
             .group_hover(HEAD_CELL, |style| style.opacity(1.))
             .child(button)
@@ -137,6 +138,19 @@ impl Table {
             .into_any_element()
     }
 
+    fn render_divider(cx: &Context<Self>) -> impl IntoElement + use<> {
+        let theme = cx.theme();
+        let strength = if theme.is_dark() { 40. } else { 60. };
+        let line = fade(theme.colors.border_light, strength);
+        div()
+            .absolute()
+            .top_0()
+            .right_0()
+            .h_full()
+            .w(px(1.))
+            .group_hover(HEADER, move |style| style.bg(line))
+    }
+
     pub(super) fn render_head_cell(
         &self,
         column: &TableColumn,
@@ -144,6 +158,12 @@ impl Table {
     ) -> AnyElement {
         let (id, for_test) = (column.column.id.clone(), column.column.id.clone());
         let sort = cx.listener(move |table: &mut Self, _, _, cx| table.toggle_sort(&id, cx));
+        let is_last = self
+            .layout
+            .columns
+            .last()
+            .is_some_and(|last| last.column.id == column.column.id);
+        let divider = (!is_last).then(|| Self::render_divider(cx));
         let cell = div()
             .id(gpui::SharedString::from(format!(
                 "head-{}",
@@ -159,7 +179,8 @@ impl Table {
             .h_full()
             .pl(column.padding_left)
             .pr(column.padding_right)
-            .when(column.is_title(), |cell| cell.flex_grow_1());
+            .when(column.is_title(), |cell| cell.flex_grow_1())
+            .children(divider);
         if column.is_status() {
             let head = self.render_status_head(column, cx).tab_index(0);
             return cell.child(head.on_click(sort)).into_any_element();

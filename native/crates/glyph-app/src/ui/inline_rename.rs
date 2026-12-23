@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt as _, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
-    IntoElement, Render, SharedString, Subscription, Window, div, prelude::*, px,
+    IntoElement, Pixels, Render, SharedString, Subscription, Window, deferred, div, prelude::*, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 
@@ -118,15 +118,18 @@ impl InlineRename {
     }
 }
 
+fn field_height(cx: &App) -> Pixels {
+    (cx.theme().scale.text.sm * LINE_HEIGHT).ceil() + px(2. * PADDING)
+}
+
 pub fn underlined_rename(input: &Entity<InlineRename>, cx: &App) -> Div {
     let theme = cx.theme();
-    let height = (theme.scale.text.sm * LINE_HEIGHT).ceil() + px(2. * PADDING);
     div()
         .relative()
         .flex()
         .flex_1()
         .min_w_0()
-        .h(height)
+        .h(field_height(cx))
         .items_center()
         .child(input.clone())
         .child(
@@ -156,6 +159,7 @@ impl Render for InlineRename {
             .flex()
             .flex_1()
             .min_w_0()
+            .h(field_height(cx))
             .items_center()
             .capture_key_down(cx.listener(|field, event: &gpui::KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
@@ -167,7 +171,7 @@ impl Render for InlineRename {
                 field.rounded(px(2.)).shadow(vec![ring(1., error).inset()])
             })
             .child(bare_input(&self.input).text_size(cx.theme().scale.text.sm))
-            .when(self.invalid, |field| field.child(self.error(cx)));
+            .when(self.invalid, |field| field.child(deferred(self.error(cx))));
         if !self.invalid {
             return field.into_any_element();
         }

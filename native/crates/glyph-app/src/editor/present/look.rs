@@ -24,6 +24,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
         background: transparent_black(),
         text: colors.editor_body_color,
         muted_text: colors.text_tertiary,
+        placeholder: colors.text_placeholder,
         marker: colors.text_tertiary,
         link: colors.interactive_accent,
         broken_link: colors.text_tertiary,

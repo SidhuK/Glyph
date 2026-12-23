@@ -990,7 +990,8 @@
 		"docxComplete": "Nota exportada como Word.",
 		"pdfFailed": "No se pudo exportar la nota como PDF",
 		"docxFailed": "No se pudo exportar la nota como Word",
-		"tryAgain": "Vuelve a intentarlo en un momento."
+		"tryAgain": "Vuelve a intentarlo en un momento.",
+		"printMacOnly": "Las notas solo se pueden imprimir en macOS."
 	},
 	"quickNoteTarget": {
 		"today": "Nota rápida de hoy",
@@ -1224,5 +1225,24 @@
 		"action": "Actualizar",
 		"installVersion": "Instalar actualización {{version}}",
 		"installFailed": "No se pudo instalar la actualización"
+	},
+	"windows": {
+		"hideFailed": "No se pudo cerrar la ventana",
+		"openFailed": "No se pudo abrir la nota",
+		"spaceClosed": "El espacio de esta nota ya no está abierto.",
+		"outsideSpace": "Fuera de tu espacio",
+		"readOnly": "Solo lectura",
+		"openInGlyphHint": "Guardar y abrir esta nota en la ventana principal",
+		"closeFailed": "No se pudo guardar esta nota",
+		"discard": "Descartar cambios",
+		"shortcutTaken": "Otra app usa el atajo de {{action}}. Elige otro.",
+		"shortcutOnlyOnMac": "Este atajo solo funciona en otras apps en macOS.",
+		"quickNoteNeedsSpace": "Abre un espacio en Glyph para guardar esta nota.",
+		"status": {
+			"opening": "Abriendo",
+			"saving": "Guardando",
+			"edited": "Editado",
+			"saved": "Guardado"
+		}
 	}
 }

@@ -12,6 +12,8 @@ mod widgets;
 
 use gpui::{App, AppContext as _};
 
+pub use quick_add::{TaskFields, TaskFieldsEvent};
+
 use self::pane::TasksPane;
 use crate::shell::{Section, register_section};
 

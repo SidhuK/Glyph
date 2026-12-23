@@ -13,6 +13,7 @@ pub use canvas::{CANVAS_CONTEXT, Canvas, CanvasEvent, MERMAID_HEIGHT};
 pub use drawing::{Drawing, MeasuredFont, font_for};
 #[cfg(target_os = "macos")]
 pub use live::LivePage;
+pub use mermaid::{Palette as DiagramPalette, draw as draw_diagram};
 pub use page::{page_markdown, runs_code};
 pub use viewer::open_viewer;
 

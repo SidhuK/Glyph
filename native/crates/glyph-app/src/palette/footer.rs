@@ -100,13 +100,19 @@ impl Palette {
         } else if result.is_some_and(is_toggle) {
             hints.push(("↩", footer_label("toggle")));
         } else {
-            hints.push(("↩", footer_label(enter_label(result))));
+            let label = match enter_label(result) {
+                "open" if self.is_quick() => "openInGlyph",
+                label => label,
+            };
+            hints.push(("↩", footer_label(label)));
         }
         let query = self.query(cx);
         if !self.prefix.is_empty() && self.typed_text(cx).is_empty() {
             hints.push(("⌫", footer_label("allResults")));
         }
-        let escape = if !query.is_empty() {
+        let escape = if self.is_quick() {
+            "dismiss"
+        } else if !query.is_empty() {
             "clear"
         } else if self.moves().is_some() {
             "cancel"
@@ -119,7 +125,7 @@ impl Palette {
 
     pub(super) fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let is_scoped = parse_palette_query(&self.query(cx)).scope != PaletteScope::All;
-        let shows_scopes = !is_scoped && self.moves().is_none();
+        let shows_scopes = !self.is_quick() && !is_scoped && self.moves().is_none();
         let hints: Vec<_> = self
             .hints(cx)
             .into_iter()

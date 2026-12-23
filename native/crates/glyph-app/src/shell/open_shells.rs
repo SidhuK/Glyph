@@ -2,7 +2,8 @@ use std::collections::HashMap;
 
 use gpui::{App, Entity, Global, SharedString, WeakEntity, Window, WindowId};
 
-use super::Shell;
+use super::{Shell, ShellContext};
+use crate::windows::main_window;
 
 struct OpenShell {
     shell: WeakEntity<Shell>,
@@ -63,4 +64,14 @@ pub fn shell_in(window: &Window, cx: &App) -> Option<Entity<Shell>> {
     let shells = cx.global::<OpenShells>();
     let open = shells.0.get(&window.window_handle().window_id())?;
     open.shell.upgrade()
+}
+
+pub fn main_shell(cx: &App) -> Option<Entity<Shell>> {
+    let window = main_window(cx)?;
+    let shells = cx.global::<OpenShells>();
+    shells.0.get(&window.window_id())?.shell.upgrade()
+}
+
+pub fn main_context(cx: &App) -> Option<ShellContext> {
+    main_shell(cx)?.read(cx).context().cloned()
 }

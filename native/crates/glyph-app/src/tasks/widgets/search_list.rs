@@ -164,6 +164,8 @@ impl Render for SearchList {
             .gap(px(2.))
             .child(
                 div()
+                    .flex()
+                    .items_center()
                     .h(px(28.))
                     .line_height(px(28.))
                     .px(px(8.))

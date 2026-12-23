@@ -53,7 +53,8 @@ pub use crate::diagnostics::commands::{
     diagnostics_sync_logging,
 };
 pub use crate::document_export::{
-    document_read_images_batch, document_write_docx, docx_file_name, DocumentImageData,
+    document_read_images_batch, document_write_docx, docx_bytes, docx_file_name, print_html,
+    DocumentImageData, ExportDocument, ExportPicture, PictureFormat, PictureSource, Pictures,
 };
 pub use crate::external_markdown::{
     external_markdown_read, external_markdown_reveal, external_markdown_window_path,
@@ -117,7 +118,8 @@ pub use crate::initial_space::{
     SpaceEntry,
 };
 pub use crate::interface_state::{
-    interface_state_load, interface_state_update, InterfaceState, PanelWidths, WindowFrame,
+    interface_state_load, interface_state_update, InterfaceState, PanelWidths, QuickNoteDraft,
+    WindowFrame,
 };
 pub use crate::license::commands::{
     license_activate, license_bootstrap_status, license_clear_local,

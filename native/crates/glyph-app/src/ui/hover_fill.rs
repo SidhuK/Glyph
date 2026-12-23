@@ -1,13 +1,17 @@
 use gpui::{
     App, Hitbox, HitboxBehavior, Hsla, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ParentElement, Pixels, Styled as _, Window, canvas, fill,
+    ParentElement, Pixels, Styled as _, Window, canvas, fill, transparent_black,
 };
 
 use super::animate;
-use crate::theme::motion::{Curve, FAST};
+use crate::theme::{
+    color::mix,
+    motion::{Curve, FAST},
+};
 
 #[derive(Clone, Copy)]
 pub struct HoverFill {
+    resting: Hsla,
     hovered: Hsla,
     pressed: Hsla,
     radius: Pixels,
@@ -16,10 +20,16 @@ pub struct HoverFill {
 impl HoverFill {
     pub fn new(hovered: Hsla, radius: Pixels) -> Self {
         Self {
+            resting: transparent_black(),
             hovered,
             pressed: hovered,
             radius,
         }
+    }
+
+    pub fn resting(mut self, resting: Option<Hsla>) -> Self {
+        self.resting = resting.unwrap_or(self.resting);
+        self
     }
 
     pub fn pressed(mut self, pressed: Hsla) -> Self {
@@ -32,13 +42,14 @@ impl HoverFill {
         let is_pressed = window.use_keyed_state("hover-fill-pressed", cx, |_, _| false);
         let target = if is_hovered { 1. } else { 0. };
         let shown = animate("hover-fill", target, (FAST, Curve::Ease), window, cx);
-        if shown > 0. {
+        if shown > 0. || self.resting.a > 0. {
             let color = if is_hovered && *is_pressed.read(cx) {
                 self.pressed
             } else {
                 self.hovered
             };
-            let quad = fill(hitbox.bounds, color.opacity(shown)).corner_radii(self.radius);
+            let color = mix(color, shown * 100., self.resting);
+            let quad = fill(hitbox.bounds, color).corner_radii(self.radius);
             window.paint_quad(quad);
         }
         let view = window.current_view();

@@ -67,7 +67,12 @@ impl TagPicker {
                     .flex_col()
                     .min_w_0()
                     .gap(px(2.))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
+                    .child(
+                        div()
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(label),
+                    )
                     .when(is_new, |main| {
                         main.child(
                             div()

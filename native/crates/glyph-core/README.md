@@ -63,7 +63,7 @@ Queue `SpaceChanged` in `space_changes::SpaceChangeQueue`, wait `SPACE_CHANGE_BA
 
 ### Spaces and startup
 - Commands: `initial_space_resolve` (settings, last space, file tree), `space_enter` (the same for a chosen folder, which becomes the current space), `space_open`, `space_create`, `space_close`, `space_get_current`, `space_get_current_info`, `registered_spaces_list`, `registered_space_set_current`, `registered_space_remove`.
-- Window sizes: `window_geometry_load`, `window_geometry_save`. Panel widths, recent icons and last database views: `interface_state_load`, `interface_state_update`.
+- Window sizes: `window_geometry_load`, `window_geometry_save`. Panel widths, recent icons, last database views, the places of floating windows and the unsaved quick note: `interface_state_load`, `interface_state_update`.
 
 ### Files
 - Lists: `space_list_dir`, `space_list_markdown_files`, `space_list_non_markdown_files`, `space_dir_children_summary`, `space_existing_files`.
@@ -132,5 +132,6 @@ Queue `SpaceChanged` in `space_changes::SpaceChangeQueue`, wait `SPACE_CHANGE_BA
 ### Licence, updates, export and logs
 - `license_bootstrap_status`, `license_activate` (async), `license_clear_local`, `license::trial::TrialRemaining`, `community_invite_state`, `community_invite_claim`, `community_action_record`.
 - `update_check` only looks. `update_download_ready` downloads and verifies. `update_install` replaces the `.app` and returns its path; the app then quits and opens it. macOS only.
-- `document_write_docx` saves finished `.docx` bytes. There is no Markdown to Word converter here. `document_read_images_batch` reads the images for an export.
+- `ExportDocument::read(markdown, note_path)` reads a note for export. `picture_sources()` lists the pictures it needs, and the caller resolves them into `Pictures`. `docx_bytes` then writes a Word file and `print_html` a page to print. A picture that is left out is shown by its name or source. Read deep notes on a thread with a stack of at least 8 MB.
+- `document_write_docx` saves finished `.docx` bytes. `document_read_images_batch` reads the images for an export.
 - `diagnostics_sync_logging`, `diagnostics_export_logs` (macOS only), `diagnostics_clear_logs`.

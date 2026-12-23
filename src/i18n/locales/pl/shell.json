@@ -595,7 +595,8 @@
 		"docxComplete": "Wyeksportowano notatkę do Worda.",
 		"pdfFailed": "Nie udało się wyeksportować notatki do PDF",
 		"docxFailed": "Nie udało się wyeksportować notatki do Worda",
-		"tryAgain": "Spróbuj ponownie za chwilę."
+		"tryAgain": "Spróbuj ponownie za chwilę.",
+		"printMacOnly": "Notatki można drukować tylko w systemie macOS."
 	},
 	"ai": {
 		"toolFailed": "Narzędzie {{tool}} nie powiodło się",
@@ -1281,5 +1282,24 @@
 		"action": "Aktualizuj",
 		"installVersion": "Zainstaluj aktualizację {{version}}",
 		"installFailed": "Nie udało się zainstalować aktualizacji"
+	},
+	"windows": {
+		"hideFailed": "Nie udało się zamknąć okna",
+		"openFailed": "Nie udało się otworzyć notatki",
+		"spaceClosed": "Przestrzeń tej notatki nie jest już otwarta.",
+		"outsideSpace": "Poza twoją przestrzenią",
+		"readOnly": "Tylko do odczytu",
+		"openInGlyphHint": "Zapisz i otwórz tę notatkę w głównym oknie",
+		"closeFailed": "Nie udało się zapisać tej notatki",
+		"discard": "Odrzuć zmiany",
+		"shortcutTaken": "Skrótu dla {{action}} używa inna aplikacja. Wybierz inny.",
+		"shortcutOnlyOnMac": "Ten skrót działa w innych aplikacjach tylko w systemie macOS.",
+		"quickNoteNeedsSpace": "Otwórz przestrzeń w Glyph, aby zapisać tę notatkę.",
+		"status": {
+			"opening": "Otwieranie",
+			"saving": "Zapisywanie",
+			"edited": "Edytowano",
+			"saved": "Zapisano"
+		}
 	}
 }

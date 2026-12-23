@@ -121,6 +121,7 @@ impl NoteEditor {
         let size = theme.scale.text.base;
         let line = |text| div().text_size(size).text_color(ink).child(text);
         match self.session.read(cx).state() {
+            SaveState::Conflict if self.options.surface.shows_own_errors() => None,
             SaveState::Conflict => Some(
                 div()
                     .px(px(24.))

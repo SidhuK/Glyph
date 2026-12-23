@@ -1,7 +1,7 @@
 use glyph_core::rel_path::basename;
 use gpui::{
-    Anchor, App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, SharedString,
-    Window, div, prelude::*, px, relative,
+    App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, SharedString, Window, div,
+    prelude::*, px, relative,
 };
 
 use super::{Sidebar, SidebarView};
@@ -74,7 +74,6 @@ impl Sidebar {
                     .hint(t!("sidebar.fileTreeOptions")),
                 move |window, cx| build(&context, window, cx),
             )
-            .anchor(Anchor::TopRight)
         });
         let theme = cx.theme();
         div()

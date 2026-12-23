@@ -94,7 +94,7 @@ pub fn init(cx: &mut App) {
 }
 
 fn register(command: Command, allowed: fn(&NoteEditor, &App) -> bool, cx: &mut App) {
-    commands::register_when(
+    commands::register_in_any_window(
         command,
         cx,
         move |window, cx| target(window, cx).is_some_and(|note| allowed(note.read(cx), cx)),

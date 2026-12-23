@@ -49,3 +49,26 @@ fn every_card_gets_its_cover_on_a_long_board(cx: &mut TestAppContext) {
     let covered = opened.cx.debug_bounds("card-Todo-Work/First.md").unwrap();
     assert!(covered.size.height > plain.size.height + px(50.));
 }
+
+#[gpui::test]
+fn a_card_moves_with_the_keyboard(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    let start = opened.middle("card-Todo-Work/First.md");
+    let goal = opened.middle("card-Done-Work/Third.md");
+    let way = if goal.x > start.x { "right" } else { "left" };
+    opened.click("card-Todo-Work/First.md", 1);
+    opened
+        .cx
+        .simulate_keystrokes(&format!("space {way} escape"));
+    opened.wait();
+    assert_eq!(opened.text("Work/First.md"), note("Todo", "Jo"));
+    opened.cx.simulate_keystrokes(&format!("space {way} space"));
+    opened.wait();
+    opened.middle("card-Done-Work/First.md");
+    assert_eq!(opened.text("Work/First.md"), note("Done", "Jo"));
+    opened.cx.simulate_keystrokes("space down enter");
+    opened.wait();
+    let view = saved(&opened).views.remove(0);
+    let done = &view.board_card_order["property:status"]["Done"];
+    assert_eq!(done, &["Work/Third.md", "Work/First.md"]);
+}

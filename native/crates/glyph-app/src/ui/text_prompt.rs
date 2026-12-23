@@ -6,8 +6,11 @@ use gpui_component::{
     input::{InputEvent, InputState},
 };
 
-use super::{Button, ButtonVariant, DialogSpec, TextField};
-use crate::theme::ActiveTheme as _;
+use super::{Button, ButtonVariant, DialogSpec, TextField, Toast};
+use crate::{
+    platform::{TextAnswer, TextQuestion, ask_for_text},
+    theme::ActiveTheme as _,
+};
 
 type Check = Rc<dyn Fn(&str) -> Result<String, SharedString>>;
 type Submit = Rc<dyn Fn(String, &mut Window, &mut App)>;
@@ -29,6 +32,52 @@ impl TextPrompt {
         check: impl Fn(&str) -> Result<String, SharedString> + 'static,
         on_submit: impl Fn(String, &mut Window, &mut App) + 'static,
     ) {
+        self.show((Rc::new(check), Rc::new(on_submit)), window, cx);
+    }
+
+    fn show(self, answers: (Check, Submit), window: &mut Window, cx: &mut App) {
+        let question = TextQuestion {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            value: self.value.clone(),
+            placeholder: self.placeholder.clone(),
+            confirm: self.confirm.clone(),
+            cancel: self.cancel.clone(),
+        };
+        match ask_for_text(&question, window) {
+            Some(answer) => self.follow(answer, answers, window, cx),
+            None => self.draw(answers, window, cx),
+        }
+    }
+
+    fn follow(
+        mut self,
+        answer: TextAnswer,
+        answers: (Check, Submit),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        window
+            .spawn(cx, async move |cx| {
+                let Ok(Some(written)) = answer.await else {
+                    return;
+                };
+                let shown = cx.update(|window, cx| match answers.0(&written) {
+                    Ok(value) => answers.1(value, window, cx),
+                    Err(message) => {
+                        Toast::error(message).show(window, cx);
+                        self.value = written.into();
+                        self.show(answers, window, cx);
+                    }
+                });
+                if let Err(error) = shown {
+                    tracing::debug!(%error, "the window closed before its prompt was answered");
+                }
+            })
+            .detach();
+    }
+
+    fn draw(self, (check, on_submit): (Check, Submit), window: &mut Window, cx: &mut App) {
         let input = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(self.value)
@@ -36,7 +85,6 @@ impl TextPrompt {
         });
         let error = cx.new(|_| None::<SharedString>);
         let clear = error.clone();
-        let (check, on_submit): (Check, Submit) = (Rc::new(check), Rc::new(on_submit));
         let submit = {
             let (input, error) = (input.clone(), error.clone());
             Rc::new(move |window: &mut Window, cx: &mut App| {

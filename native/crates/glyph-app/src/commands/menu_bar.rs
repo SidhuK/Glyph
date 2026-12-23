@@ -226,4 +226,88 @@ mod tests {
         assert_eq!(MenuState::default().menus().len(), 7);
         assert!(!MenuState::default().allows(Command::PrintNote));
     }
+
+    fn labels(items: &[MenuItem]) -> Vec<String> {
+        let label = |item: &MenuItem| match item {
+            MenuItem::Separator => "-".to_owned(),
+            MenuItem::Submenu(menu) => format!("{} >", menu.name),
+            MenuItem::SystemMenu(menu) => format!("{} >", menu.name),
+            MenuItem::Action { name, .. } => name.to_string(),
+        };
+        items.iter().map(label).collect()
+    }
+
+    fn is_disabled(menus: &[Menu], label: &str) -> bool {
+        let mut items = menus.iter().flat_map(|menu| &menu.items);
+        let found = items.find_map(|item| match item {
+            MenuItem::Action { name, disabled, .. } if name == label => Some(*disabled),
+            _ => None,
+        });
+        found.unwrap_or_else(|| panic!("{label} is not in the menu bar"))
+    }
+
+    #[test]
+    fn the_menu_bar_has_the_system_items_in_order() {
+        let state = MenuState {
+            markdown_note_open: true,
+            ..MenuState::default()
+        };
+        let menus = state.menus();
+        let names: Vec<&str> = menus.iter().map(|menu| menu.name.as_ref()).collect();
+        assert_eq!(
+            names,
+            [
+                "Glyph", "File", "Edit", "Markdown", "AI", "Space", "Window", "Help"
+            ]
+        );
+        let app = [
+            "About Glyph",
+            "Settings…",
+            "-",
+            "Services >",
+            "-",
+            "Hide Glyph",
+            "Hide Others",
+            "-",
+            "Quit Glyph",
+        ];
+        assert_eq!(labels(&menus[0].items), app);
+        let edit = [
+            "Undo",
+            "Redo",
+            "-",
+            "Cut",
+            "Copy",
+            "Paste",
+            "Paste without Formatting",
+            "Select All",
+        ];
+        assert_eq!(labels(&menus[2].items), edit);
+        let window = ["Minimize", "Zoom", "-", "Close Window"];
+        assert_eq!(labels(&menus[6].items), window);
+    }
+
+    #[test]
+    fn items_follow_the_open_space_and_note() {
+        let file = |state: &MenuState, command: Command| {
+            is_disabled(&state.menus(), &command.menu_label())
+        };
+        let closed = MenuState::default();
+        let open = MenuState {
+            space_open: true,
+            markdown_note_open: true,
+            weekly_notes: true,
+            ..MenuState::default()
+        };
+        for command in [
+            Command::ImportFiles,
+            Command::CloseSpace,
+            Command::OpenWeeklyNote,
+            Command::PrintNote,
+        ] {
+            assert!(file(&closed, command) && !file(&open, command));
+        }
+        assert!(file(&open, Command::OpenMonthlyNote));
+        assert!(!file(&closed, Command::NewNote));
+    }
 }

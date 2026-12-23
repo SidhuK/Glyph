@@ -1,3 +1,4 @@
+use futures::channel::oneshot;
 use gpui::{
     App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, SharedString, Subscription,
     Window, div, prelude::*, px,
@@ -7,6 +8,7 @@ use gpui_component::WindowExt as _;
 use super::{
     PanelId, ShellContext, ShellLayout, ShellSettings,
     bloom::GlyphBloom,
+    columns::Columns,
     indexing_notice::IndexingNotice,
     layout::SIDEBAR,
     layout_store::save_layout,
@@ -41,6 +43,7 @@ pub struct Shell {
     pub(super) peek: ViewCache<SharedString>,
     pub(super) last_panel: Option<PanelId>,
     lock: Option<Entity<LockScreen>>,
+    waiting: Vec<oneshot::Sender<()>>,
     _changes: [Subscription; 7],
 }
 
@@ -66,11 +69,7 @@ impl Shell {
                         window.defer(cx, offer_invite);
                     }
                 }),
-                cx.observe_window_bounds(window, |shell, window, cx| {
-                    let layout = shell.layout.clone();
-                    layout.update(cx, |layout, cx| layout.follow_window(window, cx));
-                    follow_geometry(window, cx);
-                }),
+                cx.observe_window_bounds(window, |_, window, cx| follow_geometry(window, cx)),
                 cx.subscribe(&layout, |_, layout, _, cx| {
                     save_layout(layout.read(cx).sizes(), cx);
                 }),
@@ -91,6 +90,7 @@ impl Shell {
             peek: ViewCache::default(),
             last_panel: None,
             lock: None,
+            waiting: Vec::new(),
         }
     }
 
@@ -128,7 +128,24 @@ impl Shell {
 
     pub fn set_opening(&mut self, opening: bool, cx: &mut Context<Self>) {
         self.opening = opening;
+        if !opening {
+            for waiting in self.waiting.drain(..) {
+                if waiting.send(()).is_err() {
+                    tracing::debug!("nobody waits for the space any more");
+                }
+            }
+        }
         cx.notify();
+    }
+
+    pub fn settled(&mut self) -> oneshot::Receiver<()> {
+        let (done, settled) = oneshot::channel();
+        if self.opening {
+            self.waiting.push(done);
+        } else if done.send(()).is_err() {
+            tracing::debug!("nobody waits for the space any more");
+        }
+        settled
     }
 
     pub(super) fn is_opening(&self) -> bool {
@@ -168,9 +185,23 @@ impl Shell {
         self.last_panel = None;
     }
 
+    fn columns(&self, window: &Window, cx: &App) -> Columns {
+        match self.context() {
+            Some(context) => Columns::shown(context, window, cx),
+            None => {
+                let layout = self.layout.read(cx);
+                let is_hidden = layout.sidebar_hidden(window, cx);
+                Columns {
+                    sidebar: (!is_hidden).then_some(layout.sizes().sidebar_width),
+                    ..Columns::default()
+                }
+            }
+        }
+    }
+
     fn render_sidebar(
         &self,
-        collapsed: bool,
+        columns: Columns,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
@@ -178,7 +209,7 @@ impl Shell {
             Some(space) => space.sidebar.clone().into_any_element(),
             None => sidebar_without_space(cx).into_any_element(),
         };
-        let target = if collapsed { 0. } else { 1. };
+        let target = if columns.sidebar.is_none() { 0. } else { 1. };
         let shown = animate(
             "sidebar",
             target,
@@ -186,7 +217,8 @@ impl Shell {
             window,
             cx,
         );
-        let width = self.layout.read(cx).sizes().sidebar_width;
+        let sizes = self.layout.read(cx).sizes();
+        let width = columns.sidebar.unwrap_or(sizes.sidebar_width);
         let theme = cx.theme();
         let hairline = theme.is_dark() && !theme.is_framed() && !theme.settings.translucent;
         (shown > 0.).then(|| {
@@ -220,17 +252,18 @@ impl Render for Shell {
             return lock.clone().into_any_element();
         }
         let zen = ShellSettings::get(cx).zen;
-        let collapsed = self.layout.read(cx).sidebar_hidden(window, cx);
-        let sidebar = self.render_sidebar(collapsed, window, cx);
         let context = self.context().cloned();
+        let columns = self.columns(window, cx);
+        let collapsed = columns.sidebar.is_none();
+        let sidebar = self.render_sidebar(columns, window, cx);
         let panes = self.space.as_ref().map(|space| space.panes.clone());
         let main = match context.as_ref().zip(panes) {
             Some((context, panes)) => self
-                .render_main_area(context, panes, window, cx)
+                .render_main_area(context, panes, columns, window, cx)
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
-        let actions = (!zen).then(|| self.render_window_actions(collapsed, cx));
+        let actions = (!zen).then(|| self.render_window_actions(window, cx));
         let indexing = self.space.as_ref().filter(|_| !zen).and_then(|space| {
             let indexing = space.indexing.read(cx);
             indexing.is_running().then(|| IndexingNotice {

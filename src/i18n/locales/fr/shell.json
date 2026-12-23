@@ -975,7 +975,8 @@
 		"docxComplete": "Note exportée au format Word.",
 		"pdfFailed": "Impossible d’exporter la note en PDF",
 		"docxFailed": "Impossible d’exporter la note au format Word",
-		"tryAgain": "Réessayez dans un instant."
+		"tryAgain": "Réessayez dans un instant.",
+		"printMacOnly": "Les notes ne s’impriment que sur macOS."
 	},
 	"quickNoteTarget": {
 		"today": "Note rapide du jour",
@@ -1207,5 +1208,24 @@
 		"action": "Mettre à jour",
 		"installVersion": "Installer la mise à jour {{version}}",
 		"installFailed": "Impossible d’installer la mise à jour"
+	},
+	"windows": {
+		"hideFailed": "Impossible de fermer la fenêtre",
+		"openFailed": "Impossible d’ouvrir la note",
+		"spaceClosed": "L’espace de cette note n’est plus ouvert.",
+		"outsideSpace": "Hors de votre espace",
+		"readOnly": "Lecture seule",
+		"openInGlyphHint": "Enregistrer et ouvrir cette note dans la fenêtre principale",
+		"closeFailed": "Impossible d’enregistrer cette note",
+		"discard": "Abandonner les modifications",
+		"shortcutTaken": "Le raccourci de {{action}} est utilisé par une autre app. Choisissez-en un autre.",
+		"shortcutOnlyOnMac": "Ce raccourci ne fonctionne dans les autres apps que sur macOS.",
+		"quickNoteNeedsSpace": "Ouvrez un espace dans Glyph pour enregistrer cette note.",
+		"status": {
+			"opening": "Ouverture",
+			"saving": "Enregistrement",
+			"edited": "Modifié",
+			"saved": "Enregistré"
+		}
 	}
 }

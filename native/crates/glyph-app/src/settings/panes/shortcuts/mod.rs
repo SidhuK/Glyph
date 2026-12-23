@@ -28,6 +28,7 @@ use crate::{
     },
     t,
     ui::{InputEvent, InputState},
+    windows::{refusal_text, shortcut_refusal},
 };
 
 fn text(key: &str) -> SharedString {
@@ -55,6 +56,12 @@ fn description(id: &str) -> SharedString {
     Command::from_id(id)
         .map(Command::description)
         .unwrap_or_default()
+}
+
+fn help(id: &str, cx: &gpui::App) -> SharedString {
+    Command::from_id(id)
+        .filter(|command| shortcut_refusal(*command, cx).is_some())
+        .map_or_else(|| description(id), |command| refusal_text(command, cx))
 }
 
 fn category_label(category: CommandCategory) -> SharedString {
@@ -243,7 +250,7 @@ impl ShortcutsPane {
         });
         let name = self.pane.label(&[], label(&action.id), cx);
         SettingsRow::new(id, name)
-            .help(description(&action.id))
+            .help(help(&action.id, cx))
             .control(controls)
     }
 }

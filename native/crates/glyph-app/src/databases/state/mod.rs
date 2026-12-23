@@ -15,13 +15,16 @@ use std::{
     rc::Rc,
 };
 
-use glyph_core::api::{DatabaseDocument, DatabaseSummary};
+use glyph_core::{
+    CoreEvent,
+    api::{DatabaseDocument, DatabaseSummary},
+};
 use gpui::{AppContext as _, Context, SharedString, Subscription, Task};
 
 pub use self::{active::ActiveView, moving::RowMove, rows::Rows, signal::init};
 use self::{changing::Change, signal::CollectionSignal};
 use crate::{
-    app::SaveRegistration,
+    app::{SaveRegistration, core_events},
     shell::{DatabaseRequest, NavigationEvent, ShellContext, SpaceEvent, Writer},
 };
 
@@ -46,7 +49,7 @@ pub struct Collections {
     more: Option<Task<()>>,
     refresh: Option<Task<()>>,
     _saves: SaveRegistration,
-    _changes: [Subscription; 3],
+    _changes: [Subscription; 4],
 }
 
 impl Collections {
@@ -70,6 +73,14 @@ impl Collections {
                 &CollectionSignal::global(cx),
                 |collections, _, change, cx| collections.follow_other(change, cx),
             ),
+            cx.subscribe(&core_events(cx), |collections, _, envelope, cx| {
+                if let CoreEvent::StatusColorsChanged { space, colors } = &envelope.event
+                    && *space == *collections.context.space
+                {
+                    collections.status_colors = Rc::new(colors.clone());
+                    cx.notify();
+                }
+            }),
         ];
         let queue = writer.clone();
         let saves = context.saves.register(move |cx| {

@@ -1,9 +1,11 @@
+use std::rc::Rc;
+
 use glyph_core::{
     api::FsEntry,
     rel_path::{display_name_from_path, parent_dir},
     text_order::compare_natural,
 };
-use gpui::{App, Context, IntoElement, SharedString, px};
+use gpui::{App, Context, IntoElement, SharedString, Window, px};
 
 use super::{PaneArea, trail::Part};
 use crate::{
@@ -18,56 +20,103 @@ use crate::{
 pub(super) const MENU_WIDTH: f32 = 280.;
 const SHOWN_ENTRIES: usize = 200;
 
-fn entry_item(context: &ShellContext, entry: &FsEntry, cx: &App) -> MenuItem {
-    if entry.kind == "dir" {
-        let menu = folder_menu(context, entry.rel_path.clone().into(), None);
-        return MenuItem::submenu(entry.name.clone(), menu).icon(IconName::Folder01Icon);
-    }
-    let label = if entry.is_markdown {
-        display_name_from_path(&entry.name).to_owned()
-    } else {
-        entry.name.clone()
-    };
-    let (context, path) = (context.clone(), entry.rel_path.clone());
-    let icon = file_glyph(&path, cx.theme()).0;
-    MenuItem::new(label, move |_, cx| context.open_file(path.clone(), cx)).icon(icon)
+type Pick = Rc<dyn Fn(String, &mut Window, &mut App)>;
+
+#[derive(Clone)]
+pub struct FolderPicker {
+    context: ShellContext,
+    only_notes: bool,
+    pick: Pick,
 }
 
-pub(super) fn folder_menu(
-    context: &ShellContext,
-    dir: SharedString,
-    title: Option<SharedString>,
-) -> Menu {
-    let (files, load) = (context.files.clone(), dir.clone());
-    let context = context.clone();
-    Menu::following(
-        &files.clone(),
-        move |cx| files.update(cx, |files, cx| files.load(vec![load.to_string()], cx)),
-        move |cx| {
-            let menu = match &title {
-                Some(title) => Menu::new().label(title.clone()),
-                None => Menu::new(),
+impl FolderPicker {
+    pub fn new(
+        context: &ShellContext,
+        pick: impl Fn(String, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            context: context.clone(),
+            only_notes: false,
+            pick: Rc::new(pick),
+        }
+    }
+
+    pub fn only_notes(mut self) -> Self {
+        self.only_notes = true;
+        self
+    }
+
+    fn entry_item(&self, entry: &FsEntry, cx: &App) -> MenuItem {
+        if entry.kind == "dir" {
+            let menu = self.menu(entry.rel_path.clone().into(), None, None);
+            return MenuItem::submenu(entry.name.clone(), menu).icon(IconName::Folder01Icon);
+        }
+        let label = if entry.is_markdown {
+            display_name_from_path(&entry.name).to_owned()
+        } else {
+            entry.name.clone()
+        };
+        let (pick, path) = (self.pick.clone(), entry.rel_path.clone());
+        let icon = file_glyph(&path, cx.theme()).0;
+        MenuItem::new(label, move |window, cx| pick(path.clone(), window, cx)).icon(icon)
+    }
+
+    pub fn menu(
+        &self,
+        dir: SharedString,
+        title: Option<SharedString>,
+        first: Option<MenuItem>,
+    ) -> Menu {
+        let (files, load) = (self.context.files.clone(), dir.clone());
+        let picker = self.clone();
+        Menu::following(
+            &files.clone(),
+            move |cx| files.update(cx, |files, cx| files.load(vec![load.to_string()], cx)),
+            move |cx| {
+                let menu = match &title {
+                    Some(title) => Menu::new().label(title.clone()),
+                    None => Menu::new(),
+                };
+                let menu = menu.items(first.clone());
+                picker.entries(menu, &dir, first.is_some(), cx)
+            },
+        )
+    }
+
+    fn entries(&self, menu: Menu, dir: &str, has_first: bool, cx: &App) -> Menu {
+        let Some(entries) = self.context.files.read(cx).tree().entries(dir) else {
+            return match has_first {
+                true => menu,
+                false => menu.label(t!("breadcrumbs.loading")),
             };
-            let Some(entries) = context.files.read(cx).tree().entries(&dir) else {
-                return menu.label(t!("breadcrumbs.loading"));
-            };
-            if entries.is_empty() {
-                return menu.label(t!("breadcrumbs.emptyFolder"));
-            }
-            let mut entries = entries.to_vec();
-            entries.sort_by(|left, right| {
-                let files_last = (left.kind != "dir").cmp(&(right.kind != "dir"));
-                files_last.then_with(|| compare_natural(&left.name, &right.name))
-            });
-            let shown = entries.iter().take(SHOWN_ENTRIES);
-            let menu = menu.items(shown.map(|entry| entry_item(&context, entry, cx)));
-            match entries.len().checked_sub(SHOWN_ENTRIES) {
-                Some(more) if more > 0 => {
-                    menu.label(t!("breadcrumbs.moreItems", count = more as i64))
-                }
-                _ => menu,
-            }
-        },
+        };
+        let mut entries: Vec<&FsEntry> = entries
+            .iter()
+            .map(AsRef::as_ref)
+            .filter(|entry| !self.only_notes || entry.kind == "dir" || entry.is_markdown)
+            .collect();
+        if entries.is_empty() {
+            return menu.label(t!("breadcrumbs.emptyFolder"));
+        }
+        entries.sort_by(|left, right| {
+            let files_last = (left.kind != "dir").cmp(&(right.kind != "dir"));
+            files_last.then_with(|| compare_natural(&left.name, &right.name))
+        });
+        let shown = entries.iter().take(SHOWN_ENTRIES);
+        let menu = menu.items(shown.map(|entry| self.entry_item(entry, cx)));
+        match entries.len().checked_sub(SHOWN_ENTRIES) {
+            Some(more) if more > 0 => menu.label(t!("breadcrumbs.moreItems", count = more as i64)),
+            _ => menu,
+        }
+    }
+}
+
+pub(super) fn folder_menu(context: &ShellContext, dir: SharedString, title: SharedString) -> Menu {
+    let opened = context.clone();
+    FolderPicker::new(context, move |path, _, cx| opened.open_file(path, cx)).menu(
+        dir,
+        Some(title),
+        None,
     )
 }
 
@@ -95,7 +144,7 @@ impl PaneArea {
         DropdownMenu::new(
             SharedString::from(format!("browse-menu-{}", parent.path)),
             trigger,
-            move |_, _| folder_menu(&context, dir.clone(), Some(title.clone())),
+            move |_, _| folder_menu(&context, dir.clone(), title.clone()),
         )
         .menu_width(px(MENU_WIDTH))
     }

@@ -1,10 +1,16 @@
 use std::rc::Rc;
 
-use glyph_core::{rel_path::is_markdown_path, space_changes::SpaceRefresh};
+use glyph_core::{CoreEvent, rel_path::is_markdown_path, space_changes::SpaceRefresh};
 use gpui::{Context, Entity, SharedString, Subscription, Task};
 
-use super::reading::{NoteItems, NoteQuery};
-use crate::shell::{SpaceAccess, SpaceChanges, SpaceEvent};
+use super::{
+    reading::{NoteItems, NoteQuery},
+    status_colors::StatusColors,
+};
+use crate::{
+    app::core_events,
+    shell::{SpaceAccess, SpaceChanges, SpaceEvent},
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reading {
@@ -20,7 +26,7 @@ pub struct NoteList {
     reading: Option<(Reading, Task<()>)>,
     is_stale: bool,
     keeps_files: bool,
-    _changes: Subscription,
+    _changes: [Subscription; 2],
 }
 
 fn changes_files(refresh: &SpaceRefresh) -> bool {
@@ -36,12 +42,19 @@ impl NoteList {
         changes: &Entity<SpaceChanges>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let changes = cx.subscribe(changes, |list, _, event, cx| match event {
+        let space_changes = cx.subscribe(changes, |list, _, event, cx| match event {
             SpaceEvent::Changed(refresh) => {
                 list.keeps_files &= !changes_files(refresh);
                 list.reload(cx);
             }
             SpaceEvent::Indexed => list.reload(cx),
+        });
+        let recolored = cx.subscribe(&core_events(cx), |list, _, envelope, cx| {
+            if let CoreEvent::StatusColorsChanged { space, colors } = &envelope.event
+                && *space == *list.access.space
+            {
+                list.recolor(StatusColors(colors.clone()), cx);
+            }
         });
         Self {
             access,
@@ -51,7 +64,7 @@ impl NoteList {
             reading: None,
             is_stale: false,
             keeps_files: true,
-            _changes: changes,
+            _changes: [space_changes, recolored],
         }
     }
 
@@ -84,6 +97,14 @@ impl NoteList {
         }
         self.query = Some(query);
         self.read(1, cx);
+    }
+
+    fn recolor(&mut self, colors: StatusColors, cx: &mut Context<Self>) {
+        self.is_stale |= self.reading.is_some();
+        if let Some(items) = &mut self.items {
+            Rc::make_mut(items).status_colors = colors;
+            cx.notify();
+        }
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {

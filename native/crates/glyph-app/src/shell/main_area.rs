@@ -2,7 +2,7 @@ use gpui::{Context, Entity, IntoElement, Window, div, prelude::*, px};
 
 use super::{
     Shell, ShellContext, ShellSettings,
-    layout::ShellLayout,
+    columns::{Columns, open_panel},
     panes::{FRAME_GAP, PaneArea},
     registry,
 };
@@ -26,11 +26,14 @@ impl Shell {
         &mut self,
         context: &ShellContext,
         panes: Entity<PaneArea>,
+        columns: Columns,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let list = self.render_list(context, window, cx);
-        let panel = self.render_panel(context, window, cx).into_any_element();
+        let list = self.render_list(context, columns, window, cx);
+        let panel = self
+            .render_panel(context, columns, window, cx)
+            .into_any_element();
         let peek = self.render_peek(context, window, cx);
         let theme = cx.theme();
         let framed = theme.is_framed();
@@ -104,15 +107,15 @@ impl Shell {
     fn render_list(
         &mut self,
         context: &ShellContext,
+        columns: Columns,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
-        let location = context.navigation.read(cx).current();
-        let list = registry::list(cx).filter(|list| (list.shown)(location.as_ref(), cx))?;
+        let width = columns.list?;
+        let list = registry::list(cx)?;
         let view = self
             .list
             .get((), || Some((list.build)(context, window, cx)))?;
-        let width = context.layout.read(cx).sizes().list_width;
         let theme = cx.theme();
         let layout = context.layout.clone();
         Some(
@@ -148,18 +151,13 @@ impl Shell {
     fn render_panel(
         &mut self,
         context: &ShellContext,
+        columns: Columns,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let location = context.navigation.read(cx).current();
-        let layout: &ShellLayout = context.layout.read(cx);
-        let width = layout.sizes().panel_width;
-        let zen = ShellSettings::get(cx).zen;
-        let open = layout.panel().filter(|_| !zen).filter(|open| {
-            registry::panels(location.as_ref(), cx)
-                .iter()
-                .any(|panel| panel.id == *open)
-        });
+        let sizes = context.layout.read(cx).sizes();
+        let width = columns.panel.unwrap_or(sizes.panel_width);
+        let open = open_panel(context, cx);
         let shown = animate(
             "right-panel",
             if open.is_some() { 1. } else { 0. },
