@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, Render, SharedString, Subscription, Task,
+    AnyElement, App, ClickEvent, Context, Entity, IntoElement, Render, SharedString, Subscription, Task,
     Window, div, prelude::*, px,
 };
 
@@ -79,12 +79,16 @@ impl ModeSwitch {
             IconButton::new(("mode", item as usize), Icon::new(icon(item)))
                 .selected(item == mode)
                 .hint(item.label())
-                .on_click(move |_, window, cx| {
+                .on_click(cx.listener(move |switch, event: &ClickEvent, window, cx| {
+                    if event.is_keyboard() {
+                        switch.open = false;
+                        cx.notify();
+                    }
                     note.update(cx, |note, cx| {
                         note.set_mode(item, window, cx);
                         note.focus_text(window, cx);
                     });
-                })
+                }))
         });
         let panel = div()
             .flex()
