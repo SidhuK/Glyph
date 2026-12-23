@@ -1,6 +1,6 @@
 mod app_icon;
 #[cfg(all(target_os = "macos", not(test)))]
-mod appkit_window;
+pub(crate) mod appkit_window;
 mod backdrop;
 mod global_shortcuts;
 #[cfg(feature = "desktop")]

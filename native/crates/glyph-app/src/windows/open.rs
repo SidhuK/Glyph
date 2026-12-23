@@ -81,7 +81,7 @@ pub fn open_window<V: Render>(
         cx.update(|cx| cx.global_mut::<OpenWindows>().opening.remove(&opened));
         if let (Ok(window), Some(WindowBounds::Windowed(bounds))) = (&window, wanted)
             && cfg!(target_os = "linux")
-            && let Err(error) = window.update(cx, |_, window, _| place_window(window, bounds))
+            && let Err(error) = window.update(cx, |_, window, cx| place_window(window, bounds, cx))
         {
             tracing::debug!(%error, "the window closed before it was placed");
         }
@@ -135,7 +135,7 @@ pub fn hide(window: &mut Window, cx: &mut App) {
     if is_hidden(id, cx) {
         return;
     }
-    if let Err(error) = hide_window(window) {
+    if let Err(error) = hide_window(window, cx) {
         tracing::error!(%error, "a window could not be hidden");
         Toast::error(crate::t!("windows.hideFailed"))
             .description(error)
@@ -149,7 +149,7 @@ pub fn hide(window: &mut Window, cx: &mut App) {
 pub fn reveal(window: &mut Window, cx: &mut App) {
     let id = window.window_handle().window_id();
     if is_hidden(id, cx) {
-        if let Err(error) = show_window(window) {
+        if let Err(error) = show_window(window, cx) {
             tracing::error!(%error, "a hidden window could not be shown");
         }
         set_hidden(id, false, cx);

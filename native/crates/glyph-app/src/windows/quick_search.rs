@@ -158,7 +158,7 @@ impl QuickSearch {
         if let Some(screen) = Screen::of(window, cx) {
             let bounds = placed(height, &screen);
             self.corner = Some(bounds.origin);
-            place(window, kept_on_screen(bounds, &screen));
+            place(window, kept_on_screen(bounds, &screen), cx);
         }
         cx.notify();
     }
@@ -170,13 +170,13 @@ impl QuickSearch {
         }
         if let (Some(corner), Some(screen)) = (self.corner, Screen::of(window, cx)) {
             let shown = Bounds::new(corner, size(px(WIDTH), height));
-            place(window, kept_on_screen(shown, &screen));
+            place(window, kept_on_screen(shown, &screen), cx);
         }
     }
 }
 
-fn place(window: &Window, bounds: Bounds<Pixels>) {
-    if let Err(error) = place_window(window, bounds) {
+fn place(window: &Window, bounds: Bounds<Pixels>, cx: &App) {
+    if let Err(error) = place_window(window, bounds, cx) {
         tracing::warn!(%error, "quick search could not be placed");
     }
 }

@@ -1,4 +1,4 @@
-use gpui::{Bounds, Pixels, Window};
+use gpui::{App, Bounds, Pixels, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use x11rb::{
     connection::Connection as _,
@@ -89,7 +89,7 @@ fn described(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-pub fn hide(window: &Window) -> Result<(), String> {
+pub fn hide(window: &Window, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     let unmapped = target.connection.unmap_window(target.id);
     unmapped.map_err(described)?;
@@ -103,7 +103,7 @@ pub fn hide(window: &Window) -> Result<(), String> {
     target.flush()
 }
 
-pub fn show(window: &Window) -> Result<(), String> {
+pub fn show(window: &Window, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     target.keep_place()?;
     let mapped = target.connection.map_window(target.id);
@@ -111,7 +111,7 @@ pub fn show(window: &Window) -> Result<(), String> {
     target.flush()
 }
 
-pub fn place(window: &Window, bounds: Bounds<Pixels>) -> Result<(), String> {
+pub fn place(window: &Window, bounds: Bounds<Pixels>, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     let bounds = bounds.to_device_pixels(window.scale_factor());
     let change = ConfigureWindowAux::new()
