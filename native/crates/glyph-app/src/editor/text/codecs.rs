@@ -1,10 +1,11 @@
 use std::sync::LazyLock;
 
 use glyph_core::note_text::markdown_paste::looks_like_markdown;
+use markraft_commonmark::schema as md;
 use markraft_commonmark::{CommonMarkCodecs, HardBreak, HouseStyle, HouseStyleHandle};
 use markraft_core::{Slice, kind::Codecs};
 
-use super::markdown::schema;
+use super::{markdown::schema, web};
 
 static HOUSE: LazyLock<HouseStyleHandle> = LazyLock::new(|| {
     HouseStyleHandle::new(HouseStyle {
@@ -28,6 +29,12 @@ impl Default for NoteCodecs {
 
 fn unix_lines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+fn is_prose(slice: &Slice) -> bool {
+    let paragraph = schema().node_id(md::PARAGRAPH);
+    let mut nodes = slice.content().iter();
+    nodes.all(|node| node.is_inline(schema()) || Some(node.type_id()) == paragraph)
 }
 
 impl NoteCodecs {
@@ -64,7 +71,7 @@ impl Codecs for NoteCodecs {
     }
 
     fn from_html(&self, html: &str) -> Option<Slice> {
-        self.0.from_html(html)
+        web::read(html, &HOUSE)
     }
 
     fn from_markup(&self, markup: &str) -> Option<Slice> {
@@ -76,6 +83,14 @@ impl Codecs for NoteCodecs {
             return Some(self.literal_paragraphs(&text, "\n\n"));
         }
         Some(self.0.from_text(&text))
+    }
+
+    fn is_markup_source(&self, text: &str, html: &Slice) -> bool {
+        let same = |a: &str, b: &str| {
+            let letters = |text: &str| text.split_whitespace().collect::<String>();
+            letters(a) == letters(b)
+        };
+        looks_like_markdown(text) && is_prose(html) && same(text, &self.0.to_text(html))
     }
 
     fn from_text(&self, text: &str) -> Slice {
