@@ -156,7 +156,7 @@ impl Render for LocalConnections {
             .hover(move |style| style.text_color(colors.text_primary))
             .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child("×")
             .on_click(|_, window, cx| window.close_dialog(cx));
         div()

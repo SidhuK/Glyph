@@ -20,6 +20,7 @@ use crate::{
     shell::ShellContext,
     t,
     theme::ActiveTheme as _,
+    ui::translated_input,
 };
 
 pub(super) const THUMBNAIL: f32 = 3.5;
@@ -53,7 +54,7 @@ pub struct FolioPane {
 
 impl FolioPane {
     pub fn new(context: ShellContext, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder(t!("folio.filter")));
+        let filter = translated_input(|| t!("folio.filter"), window, cx);
         let list = cx.new(|cx| NoteList::new(context.access(), &context.changes, cx));
         let extras = cx.new(|cx| Extras::new(context.access(), &context.changes, cx));
         let covers = cx.new(|cx| Covers::new(THUMBNAIL_PIXELS, THUMBNAIL_PIXELS, cx));

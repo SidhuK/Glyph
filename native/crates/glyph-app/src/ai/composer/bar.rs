@@ -71,7 +71,7 @@ impl Composer {
                 }
                 chip.cursor_pointer()
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
                     .on_click(cx.listener(move |composer, _, window, cx| {
                         composer.attach_files(std::slice::from_ref(&path), window, cx);

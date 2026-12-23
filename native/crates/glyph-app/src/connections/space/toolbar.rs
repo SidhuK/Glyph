@@ -71,7 +71,7 @@ impl PlainButton {
             .text_size(theme.scale.text.sm)
             .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_secondary)
-            .child(Icon::new(self.icon).size(theme.scale.icon.sm))
+            .child(Icon::new(self.icon).size(theme.scale.icon.lg))
             .child(self.label)
             .map(|button| {
                 if self.is_disabled {

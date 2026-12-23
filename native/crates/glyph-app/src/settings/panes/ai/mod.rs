@@ -24,7 +24,7 @@ use crate::{
     settings::{pane::Pane, parts::Section},
     t,
     theme::ActiveTheme as _,
-    ui::{InputEvent, InputState},
+    ui::{InputEvent, InputState, translated_input},
 };
 
 const TOOLS_ON: &str = "create";
@@ -92,14 +92,10 @@ fn load(core: &glyph_core::Core, window: &str) -> Result<Loaded, String> {
 
 impl AiPane {
     pub fn new(pane: Pane, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let key = cx.new(|cx| {
-            InputState::new(window, cx)
-                .masked(true)
-                .placeholder(text("apiKey.placeholder"))
-        });
+        let key = translated_input(|| text("apiKey.placeholder"), window, cx);
+        key.update(cx, |key, cx| key.set_masked(true, window, cx));
         let base_url = cx.new(|cx| InputState::new(window, cx));
-        let effort =
-            cx.new(|cx| InputState::new(window, cx).placeholder(text("reasoning.placeholder")));
+        let effort = translated_input(|| text("reasoning.placeholder"), window, cx);
         let events = [
             cx.subscribe(&base_url, |ai, input, event, cx| {
                 if matches!(event, InputEvent::Blur | InputEvent::PressEnter { .. }) {

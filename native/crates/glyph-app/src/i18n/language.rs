@@ -11,6 +11,8 @@ pub enum Language {
     Polish,
 }
 
+impl gpui::Global for Language {}
+
 impl Language {
     pub const ALL: [Self; 8] = [
         Self::English,

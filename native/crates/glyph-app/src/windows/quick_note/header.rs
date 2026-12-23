@@ -101,7 +101,9 @@ impl QuickNote {
         let trigger = Pressable::new(SharedString::from(format!("crumb-{}", crumb.path)))
             .selector(format!("crumb-{}", crumb.path))
             .h(px(24.))
+            .min_w_0()
             .max_w(px(190.))
+            .flex_shrink(1.)
             .px(px(6.))
             .gap(px(3.))
             .text_size(theme.scale.text.sm)
@@ -112,11 +114,21 @@ impl QuickNote {
             .hover_ink(colors.text_primary)
             .hint(t!("quickNoteTarget.browse", name = crumb.label.clone()))
             .when(is_nested, |button| {
-                button.child(div().mr(px(2.)).child(chevron(IconName::ArrowRight01Icon)))
+                button.child(
+                    div()
+                        .flex_none()
+                        .mr(px(2.))
+                        .child(chevron(IconName::ArrowRight01Icon)),
+                )
             })
             .child(div().min_w_0().truncate().child(crumb.label))
             .when(crumb.is_last, |button| {
-                button.child(div().ml(px(1.)).child(chevron(IconName::ArrowDown01Icon)))
+                button.child(
+                    div()
+                        .flex_none()
+                        .ml(px(1.))
+                        .child(chevron(IconName::ArrowDown01Icon)),
+                )
             });
         DropdownMenu::new(
             SharedString::from(format!("crumb-menu-{}", crumb.path)),
@@ -124,6 +136,8 @@ impl QuickNote {
             move |_, _| menu.clone(),
         )
         .menu_width(px(MENU_WIDTH))
+        .flex()
+        .min_w_0()
     }
 
     pub(super) fn render_header(

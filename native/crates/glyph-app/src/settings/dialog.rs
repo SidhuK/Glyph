@@ -14,7 +14,7 @@ use crate::{
     i18n::AppText,
     shell::shell_in,
     t,
-    ui::{InputEvent, InputState},
+    ui::{InputEvent, InputState, translated_input},
 };
 
 struct Shown {
@@ -48,8 +48,7 @@ impl Focusable for SettingsDialog {
 
 impl SettingsDialog {
     pub(super) fn new(tab: SettingsTab, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let placeholder = t!("settings.general:nav.searchPlaceholder");
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let search = translated_input(|| t!("settings.general:nav.searchPlaceholder"), window, cx);
         let typed = cx.subscribe(&search, |dialog, _, event, cx| {
             if matches!(event, InputEvent::Change) {
                 dialog.typed(cx);

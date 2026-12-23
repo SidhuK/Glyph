@@ -80,7 +80,7 @@ impl AttachmentsPane {
     fn rescan_button(&self, cx: &Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let icon = Icon::new(IconName::ArrowReloadHorizontalIcon)
-            .size(theme.scale.icon.md)
+            .size(theme.scale.icon.lg)
             .color(theme.colors.text_secondary);
         if self.scanning.is_some() {
             return div()
@@ -99,7 +99,7 @@ impl AttachmentsPane {
         }
         let button = IconButton::new("rescan", IconName::ArrowReloadHorizontalIcon)
             .size(px(28.))
-            .icon_size(theme.scale.icon.md)
+            .icon_size(theme.scale.icon.lg)
             .hint(text("rescan"))
             .on_click(cx.listener(|attachments, _, _, cx| {
                 attachments.outcome = None;

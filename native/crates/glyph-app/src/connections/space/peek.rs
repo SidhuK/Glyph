@@ -169,7 +169,9 @@ impl SpaceView {
                     .text_size(theme.scale.text.sm)
                     .font_weight(FontWeight::SEMIBOLD)
                     .line_height(relative(1.3))
-                    .when(is_hover, |title| title.line_clamp(HOVER_PREVIEW_LINES))
+                    .when(is_hover, |title| {
+                        title.line_clamp(HOVER_PREVIEW_LINES).text_ellipsis()
+                    })
                     .child(shown.label()),
             )
             .children(preview.map(|preview| {
@@ -178,6 +180,7 @@ impl SpaceView {
                     .line_height(relative(1.45))
                     .text_color(colors.text_secondary)
                     .line_clamp(lines)
+                    .text_ellipsis()
                     .child(preview)
             }))
             .child(
@@ -242,13 +245,13 @@ impl SpaceView {
                 .font_weight(FontWeight::MEDIUM)
                 .whitespace_nowrap()
                 .tab_index(0)
-                .focus_ring(cx)
         };
         let open_label = match is_note {
             true => t!("connections.inspector.openNote"),
             false => t!("connections.inspector.showNotes"),
         };
         let open = button("connections-open")
+            .focus_ring(cx)
             .bg(colors.text_primary)
             .text_color(colors.bg_primary)
             .hover(move |style| style.bg(mix(colors.text_primary, OPEN_HOVER, colors.bg_primary)))
@@ -256,6 +259,7 @@ impl SpaceView {
             .child(open_label)
             .on_click(cx.listener(|view, _, window, cx| view.open_selected(window, cx)));
         let start = button("connections-path-start")
+            .inner_focus_ring(cx)
             .named_button(t!("connections.inspector.pathFromHere"))
             .hover(move |style| style.bg(colors.bg_hover))
             .child(Icon::new(IconName::Route01Icon).size(theme.scale.icon.sm))

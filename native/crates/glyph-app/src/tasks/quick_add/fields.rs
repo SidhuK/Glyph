@@ -13,7 +13,7 @@ use crate::{
     t,
     tags::Tags,
     theme::ActiveTheme as _,
-    ui::{InputEvent, InputState, bare_input, input_keys},
+    ui::{InputEvent, InputState, bare_input, input_keys, translated_input},
 };
 
 pub(super) const INPUT_HEIGHT: f32 = 28.;
@@ -44,10 +44,8 @@ impl TaskFields {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let title =
-            cx.new(|cx| InputState::new(window, cx).placeholder(t!("tasks.quickAdd.placeholder")));
-        let description =
-            cx.new(|cx| InputState::new(window, cx).placeholder(t!("tasks.quickAdd.description")));
+        let title = translated_input(|| t!("tasks.quickAdd.placeholder"), window, cx);
+        let description = translated_input(|| t!("tasks.quickAdd.description"), window, cx);
         let mut changes = Vec::new();
         for input in [&title, &description] {
             changes.push(input_keys(input, window, cx, Self::pressed));

@@ -15,6 +15,23 @@ use crate::{
 };
 
 const LINK: &str = "discord";
+const FIRST_WIDE_LETTER: char = '\u{2e80}';
+const NEVER_STARTS_A_LINE: &str = "、。，．！？）」』ー";
+
+fn breakable(text: &str) -> Vec<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut may_break = true;
+    for letter in text.chars() {
+        let is_wide = letter >= FIRST_WIDE_LETTER;
+        let is_bound = NEVER_STARTS_A_LINE.contains(letter);
+        match parts.last_mut() {
+            Some(part) if is_bound || !(may_break || is_wide) => part.push(letter),
+            _ => parts.push(letter.into()),
+        }
+        may_break = is_wide || letter == ' ';
+    }
+    parts
+}
 
 fn language_notice(cx: &App) -> impl IntoElement + use<> {
     let notice = t!("settings.general:language.communityNotice");
@@ -24,8 +41,9 @@ fn language_notice(cx: &App) -> impl IntoElement + use<> {
     let (link, after) = rest.split_once(&format!("</{LINK}>")).unwrap_or(("", rest));
     let colors = cx.theme().colors;
     let words = |text: &str| -> Vec<_> {
-        text.split_inclusive(' ')
-            .map(|word| div().child(word.to_owned()))
+        breakable(text)
+            .into_iter()
+            .map(|part| div().child(part))
             .collect()
     };
     div()
@@ -123,4 +141,13 @@ fn sections(pane: &Pane, cx: &App) -> [Section; 3] {
             .help(t!("settings.general:dateTime.dateFormat.description")),
         );
     [startup, tree, region]
+}
+
+#[test]
+fn a_notice_breaks_between_words_and_wide_letters() {
+    assert_eq!(breakable("Join us now."), ["Join ", "us ", "now."]);
+    assert_eq!(
+        breakable("質問や。Glyph に"),
+        ["質", "問", "や。", "Glyph ", "に"]
+    );
 }

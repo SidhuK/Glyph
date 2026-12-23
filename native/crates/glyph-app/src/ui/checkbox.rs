@@ -108,7 +108,10 @@ impl RenderOnce for Checkbox {
                 checkbox
                     .tab_index(0)
                     .rounded(size * RADIUS_RATIO)
-                    .focus_ring(cx)
+                    .map(|checkbox| match checked {
+                        true => checkbox.focus_ring(cx),
+                        false => checkbox.inner_focus_ring(cx),
+                    })
                     .on_click(move |_, window, cx| handler(!checked, window, cx))
             })
     }

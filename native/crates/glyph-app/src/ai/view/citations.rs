@@ -32,7 +32,7 @@ impl AssistantView {
                 .relative()
                 .cursor_pointer()
                 .tab_index(0)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .hinted(hint)
                 .named_link(label.clone())
                 .child(label)
@@ -56,7 +56,7 @@ impl AssistantView {
             .gap(px(6.))
             .cursor_pointer()
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(t!("ai.thread.citedNotes"))
             .child(
                 Icon::new(IconName::ArrowDown)

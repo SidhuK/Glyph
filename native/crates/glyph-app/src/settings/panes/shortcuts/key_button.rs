@@ -123,7 +123,7 @@ impl RenderOnce for BindingControls {
         let is_recording = self.key.is_recording();
         let face = self.key.face(cx);
         let theme = cx.theme();
-        let (colors, icon_size) = (theme.colors, theme.scale.icon.md);
+        let (colors, icon_size) = (theme.colors, theme.scale.icon.lg);
         let action = |id: &'static str, icon, hint: &str, on_click: Handler| {
             IconButton::new(id, icon)
                 .size(px(ACTION_SIZE))

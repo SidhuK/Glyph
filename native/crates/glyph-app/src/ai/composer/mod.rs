@@ -16,9 +16,11 @@ use gpui_component::input::{InputContent, InputEvent, InputState, TextareaState}
 use self::chips::file_name;
 use super::{assistant::Assistant, beam::Beam};
 use crate::{
+    i18n::Language,
     shell::{NavigationEvent, ShellContext},
     t,
     theme::ActiveTheme as _,
+    ui::translated_input,
 };
 
 const PANEL_GAP: f32 = 6.;
@@ -42,7 +44,7 @@ pub struct Composer {
     is_searching: bool,
     is_dismissed: bool,
     active_note: Option<SharedString>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl EventEmitter<ComposerEvent> for Composer {}
@@ -59,8 +61,7 @@ impl Composer {
                 .auto_grow(LINES.0, LINES.1)
                 .submit_on_enter(true)
         });
-        let search =
-            cx.new(|cx| InputState::new(window, cx).placeholder(t!("ai.composer.searchContext")));
+        let search = translated_input(|| t!("ai.composer.searchContext"), window, cx);
         let subscriptions = [
             cx.subscribe_in(&input, window, Self::follow_input),
             cx.subscribe_in(&search, window, |composer, _, event, _, cx| {
@@ -70,6 +71,7 @@ impl Composer {
                 }
             }),
             cx.observe(assistant, |_, _, cx| cx.notify()),
+            cx.observe_global_in::<Language>(window, Self::follow_active_note),
             cx.subscribe_in(
                 &context.navigation,
                 window,

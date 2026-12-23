@@ -178,7 +178,7 @@ impl Reader {
                     .rounded_full()
                     .cursor_pointer()
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .border_2()
                     .border_color(gpui::transparent_black())
                     .when(is_chosen, |swatch| swatch.border_color(chosen))

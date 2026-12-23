@@ -10,7 +10,7 @@ use crate::{
     databases::state::Collections,
     t,
     theme::ActiveTheme as _,
-    ui::{Icon, IconButton, InputEvent, InputState, bare_input},
+    ui::{Icon, IconButton, InputEvent, InputState, bare_input, translated_input},
 };
 
 const SAVE_DELAY: Duration = Duration::from_millis(300);
@@ -31,8 +31,7 @@ impl Search {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input =
-            cx.new(|cx| InputState::new(window, cx).placeholder(t!("collections.searchView")));
+        let input = translated_input(|| t!("collections.searchView"), window, cx);
         let changes = [
             cx.observe_in(&collections, window, |search, _, window, cx| {
                 search.follow_view(window, cx);

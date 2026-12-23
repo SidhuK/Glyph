@@ -103,7 +103,7 @@ fn unknown_license(pane: &Pane, cx: &App) -> SettingsRow {
 }
 
 fn changelog(pane: &Pane, cx: &App) -> SettingsRow {
-    let icon = Icon::new(IconName::ListViewIcon).size(cx.theme().scale.icon.md);
+    let icon = Icon::new(IconName::ListViewIcon).size(cx.theme().scale.icon.lg);
     let view = SettingsButton::new("view-changelog", text("changelog.view"), |window, cx| {
         window.dispatch_action(Box::new(RunCommand(Command::OpenGlyphChangelog)), cx);
     });
