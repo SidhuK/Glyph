@@ -15,6 +15,7 @@ use super::{
     open_shells::{remember_shell, remember_space},
     open_space::OpenSpace,
     slots::ViewCache,
+    steady::kept,
 };
 use crate::{
     app::follow_geometry,
@@ -217,7 +218,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
         let sidebar = match &self.space {
-            Some(space) => space.sidebar.clone().into_any_element(),
+            Some(space) => kept(space.sidebar.clone(), window),
             None => sidebar_without_space(cx).into_any_element(),
         };
         let target = if columns.sidebar.is_none() { 0. } else { 1. };

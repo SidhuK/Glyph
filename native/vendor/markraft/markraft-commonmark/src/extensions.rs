@@ -688,6 +688,12 @@ fn follow_definitions(cx: &CorrectionContext<'_>) -> Vec<Change> {
     out
 }
 
+/// Whether `node` is or holds text, found without reading further than the
+/// first of it: a paste is asked once for every block it brings.
+fn holds_text(node: &Node) -> bool {
+    node.text().is_some_and(|text| !text.is_empty()) || node.children().any(holds_text)
+}
+
 /// Whether this transaction changed characters *in this block*.
 ///
 /// Only characters can change what the text says, so a transaction that
@@ -715,6 +721,9 @@ fn edits_characters(cx: &CorrectionContext<'_>) -> bool {
                 // A command may rewrite the nodes it covers without moving a
                 // character, so a replacement alone proves nothing. Compare
                 // the text.
+                if from_a == to_a && inserted.content().iter().any(holds_text) {
+                    return true;
+                }
                 match cx.start_state.doc().slice(*from_a, *to_a) {
                     Ok(replaced) => text_of(&replaced) != text_of(inserted),
                     Err(_) => true,

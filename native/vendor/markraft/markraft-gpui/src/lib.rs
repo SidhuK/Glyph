@@ -674,7 +674,9 @@ pub struct EditorView {
     exact_height: Option<Pixels>,
     /// Whether the last measuring pass left lines whose height is only an
     /// estimate, so the frame asks for another to measure more of them.
-    pub(crate) unmeasured: std::cell::Cell<bool>,
+    pub(crate) unmeasured: std::cell::Cell<surface::Unmeasured>,
+    /// The wait for a pause before the lines out of view are checked.
+    pub(crate) checking: Option<gpui::Task<()>>,
     /// The caret's own view state: break side, kept column, pending reveal.
     pub(crate) caret: caret::CaretView,
     selecting: bool,
@@ -799,7 +801,8 @@ impl EditorView {
             scroll: ScrollHandle::new(),
             text_system: RefCell::default(),
             exact_height: None,
-            unmeasured: std::cell::Cell::new(false),
+            unmeasured: std::cell::Cell::default(),
+            checking: None,
             caret: caret::CaretView::default(),
             selecting: false,
             pointer_word_gesture: None,
@@ -1312,7 +1315,9 @@ impl EditorView {
             + self.shaping.lines().top(index)
     }
 
-    fn sync_presenter(&self) {
+    /// Hand the presenter the document as it stands now, as laying the lines
+    /// out does, for a host that reads the presenter before the view is drawn.
+    pub fn sync_presenter(&self) {
         let Some(presenter) = self.shaping.presenter() else {
             return;
         };
@@ -1664,6 +1669,7 @@ impl EditorView {
         let projection = projection_of(&self.state);
         self.analysis
             .sync(projection, &self.types, self.analysis.options());
+        self.checking = None;
     }
 
     /// The style rows are shaped and drawn with.

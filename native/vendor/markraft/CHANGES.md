@@ -24,6 +24,8 @@ notes hold it.
   (`LineContent` in `projection/mod.rs`), and `Line::same_but_counted` says that
   only the number of blocks above it changed. A block added at the top of a long
   note no longer shapes every line below again.
+- **Fix, speed.** `mapped_matches` in `kind/reading.rs` counts characters on from
+  the hit before, not from the start of the text for every hit.
 
 ## markraft-commonmark
 
@@ -73,6 +75,9 @@ What an edit keeps:
 - **Fix, speed.** Definitions are read only where an edit changed something
   (`definitions_changed` in `textblock.rs`), and only blocks holding a `]` look
   them up.
+- **Fix, speed.** `extensions.rs`: a paste that replaces nothing and holds text is
+  known to change characters without reading all of it once for every block in it
+  (`edits_characters`).
 
 `tests/glyph.rs` holds the tests of these; the expected documents in the other
 test files name the two new attributes and leave out what was taken from the
@@ -102,7 +107,10 @@ preset.
 - **Fix.** `lib.rs`: a caret in view stays in view when a drawing above it loads.
 - **Fix, speed.** `surface/lines.rs`: after an edit, lines out of view are checked
   in later frames (`unchecked`), and a page is only read for pictures when it
-  names one (`may_picture`).
+  names one (`may_picture`). They wait until no key has been typed for a quarter
+  of a second (`Unmeasured`, `measure_later` in `layout.rs`).
+- **Glyph.** `lib.rs`: `sync_presenter` is public, so that the host reads the
+  headings of the newest text in the frame that draws the key.
 - **Fix, speed.** `surface/atoms.rs`, `surface/runs.rs`,
   `surface/layout_line.rs`: the spans, the widenings and the rows of a line are
   in order, and are walked or searched as such. Each was looked through from the

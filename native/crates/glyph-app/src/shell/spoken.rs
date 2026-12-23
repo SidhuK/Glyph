@@ -28,6 +28,7 @@ fn every_control_has_a_name_for_a_screen_reader(cx: &mut TestAppContext) {
     space.hear(&["Tab: All", "Button: Mark “Pack” as done"]);
     run(Command::OpenDatabases, space.cx);
     space.hear(&["Button: Create board"]);
+    space.hear(&["TreeItem: Work", "ListBoxOption: Third"]);
     run(Command::OpenCommandPalette, space.cx);
     space.hear(&["ListBoxOption: Third"]);
 }

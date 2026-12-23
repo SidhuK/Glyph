@@ -162,16 +162,20 @@ impl ShownText {
             return Vec::new();
         }
         let folded = fold(&self.text);
+        let length = folded_query.text.chars().count();
         let mut from = 0usize;
+        // The characters before `from`, counted once over all hits.
+        let mut before = 0usize;
         let mut hits = Vec::new();
         while let Some(at) = folded.text[from..].find(&folded_query.text) {
             let start_byte = from + at;
-            let end_byte = start_byte + folded_query.text.len();
-            let start = folded.origin[char_index(&folded.text, start_byte)];
-            // Convert the exclusive UTF-8 boundary before stepping back a character.
-            let end = folded.origin[char_index(&folded.text, end_byte) - 1] + 1;
+            let first = before + folded.text[from..start_byte].chars().count();
+            let start = folded.origin[first];
+            // The exclusive end is a boundary, so step back a character.
+            let end = folded.origin[first + length - 1] + 1;
             hits.extend(self.reading_match(start..end));
-            from = end_byte;
+            from = start_byte + folded_query.text.len();
+            before = first + length;
         }
         hits
     }
@@ -324,10 +328,6 @@ fn is_combining_mark(ch: char) -> bool {
             | '\u{20D0}'..='\u{20FF}'
             | '\u{FE20}'..='\u{FE2F}'
     )
-}
-
-fn char_index(text: &str, byte: usize) -> usize {
-    text[..byte].chars().count()
 }
 
 /// A range in document positions, including structural node boundaries.

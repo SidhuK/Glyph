@@ -108,24 +108,20 @@ impl NoteEditor {
     }
 
     pub fn headings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Arc<[Heading]> {
-        let Some(presenter) = self.presenter.clone() else {
+        let (Some(view), Some(presenter)) = (&self.view, &self.presenter) else {
             return Arc::default();
         };
+        let view = view.read(cx);
+        view.sync_presenter();
         let facts = presenter.facts();
-        let same = match (&self.contents.of, &facts.projection) {
-            (Some(held), Some(shown)) => Arc::ptr_eq(held, shown),
-            (held, shown) => held.is_none() && shown.is_none(),
-        };
-        if !same {
-            self.contents.of.clone_from(&facts.projection);
-            self.contents.headings = facts.headings();
+        let newest = view.projection();
+        let held = self.contents.of.replace(newest.clone());
+        if held.as_ref().is_some_and(|held| Arc::ptr_eq(held, &newest)) {
+            return self.contents.headings.clone();
         }
-        let newest = self.view.as_ref().map(|view| view.read(cx).projection());
-        let behind = match (newest, &facts.projection) {
-            (Some(newest), Some(shown)) => !Arc::ptr_eq(&newest, shown),
-            (newest, _) => newest.is_some(),
-        };
-        if behind {
+        self.contents.headings = facts.headings();
+        drop(facts);
+        if held.is_none_or(|held| held.line_count() != newest.line_count()) {
             let note = cx.weak_entity();
             window.on_next_frame(move |_, cx| {
                 note.update(cx, |_, cx| cx.notify()).ok();

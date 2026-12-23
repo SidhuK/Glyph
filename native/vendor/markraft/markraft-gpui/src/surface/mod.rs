@@ -47,7 +47,7 @@ mod tests;
 mod text_layout;
 
 pub(crate) use self::layout_line::{LayoutLine, selection_anchor_row};
-pub(crate) use self::lines::{Lines, kept_ends};
+pub(crate) use self::lines::{Lines, Unmeasured, kept_ends};
 pub(crate) use self::shape::ShapeInput;
 #[cfg(test)]
 pub(crate) use self::shape::shape;
@@ -324,6 +324,11 @@ impl Element for EditorSurface {
         window: &mut Window,
         cx: &mut App,
     ) -> SurfacePrepaint {
+        // Lines not yet shaped are only estimates; a few more are measured
+        // every frame until none is left, so the note's length settles without
+        // any one frame paying for all of it.
+        self.editor
+            .update(cx, |view, cx| view.measure_later(window, cx));
         let view = self.editor.read(cx);
         // The element spans the view; the text is laid out in the column
         // inside it, and every row is placed there. Hit testing, the caret,
@@ -338,12 +343,6 @@ impl Element for EditorSurface {
         });
         view.lay_out(bounds.size.width, visible, false, window);
         let mut rows = view.placed_lines(bounds);
-        // Lines not yet shaped are only estimates; a few more are measured
-        // every frame until none is left, so the note's length settles without
-        // any one frame paying for all of it.
-        if view.unmeasured.get() {
-            window.request_animation_frame();
-        }
         let head = view.head();
         let single_line_scroll_x = if view.single_line {
             rows.first()

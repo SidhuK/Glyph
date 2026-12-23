@@ -7,6 +7,7 @@ mod last_edits;
 mod load;
 mod merge;
 mod opening;
+mod outcome;
 mod rescue;
 mod save;
 mod settle;
@@ -22,7 +23,7 @@ use futures::future::Shared;
 use gpui::{Context, EventEmitter, Task};
 use markraft_core::{Node, Transaction};
 
-use self::{closing::Unwritten, draft::Draft};
+use self::{closing::Unwritten, draft::Draft, outcome::Outcome};
 use super::{
     EditorMode,
     host::{SharedHost, StoredText, Version},
@@ -44,6 +45,7 @@ pub struct NoteSession {
     raw_when_large: bool,
     saved: Arc<StoredText>,
     writing: Option<Arc<str>>,
+    outcome: Outcome,
     front: FrontMatter,
     buffer: Option<Buffer>,
     doc: Option<Node>,
@@ -79,6 +81,7 @@ impl NoteSession {
                 version: Version(0),
             }),
             writing: None,
+            outcome: Outcome::default(),
             front: FrontMatter::default(),
             buffer: None,
             doc: None,
@@ -183,6 +186,7 @@ impl NoteSession {
         self.revision += 1;
         self.is_given_up = false;
         self.changed_since_save = true;
+        self.notice_finished_save(cx);
         if !matches!(self.state, SaveState::Failed(_)) {
             self.set_state(SaveState::Unsaved, cx);
         }

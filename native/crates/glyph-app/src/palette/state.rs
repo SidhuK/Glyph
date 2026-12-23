@@ -96,7 +96,6 @@ impl Palette {
         palette.listen_for_keys(cx);
         palette.load_sources(cx);
         palette.set_query(query, window, cx);
-        palette.focus_input(window, cx);
         palette
     }
 

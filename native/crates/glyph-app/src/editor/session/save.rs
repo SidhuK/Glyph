@@ -5,7 +5,7 @@ use gpui::{AppContext as _, Context, Task};
 
 use super::{
     AUTOSAVE_DELAY, AUTOSAVE_LIMIT, NoteSession, RETRY_DELAY, RETRY_LIMIT, SaveState, SessionEvent,
-    last_edits::LastEdits, settle,
+    last_edits::LastEdits, outcome::Outcome, settle,
 };
 use crate::{
     careful::careful,
@@ -42,7 +42,26 @@ fn write_or_find(host: &SharedHost, text: String, expected: Version) -> HostResu
     }
 }
 
+fn write_out(
+    host: &SharedHost,
+    text: String,
+    expected: Version,
+    is_gone: bool,
+) -> HostResult<Written> {
+    if is_gone && let WriteOutcome::Saved(version) = host.write_again(&text)? {
+        return Ok(Written::Saved(StoredText { text, version }));
+    }
+    write(host, text, expected)
+}
+
 impl NoteSession {
+    pub(super) fn notice_finished_save(&mut self, cx: &mut Context<Self>) {
+        let is_saved = |result: &HostResult<Written>| matches!(result, Ok(Written::Saved(_)));
+        if let Some(Ok(Written::Saved(stored))) = self.outcome.take_if(is_saved) {
+            self.wrote(Ok(Settled::Saved(stored)), cx);
+        }
+    }
+
     pub(super) fn schedule_autosave(&mut self, cx: &mut Context<Self>) {
         let now = cx.background_executor().now();
         let save_by = *self.save_by.get_or_insert(now + AUTOSAVE_LIMIT);
@@ -95,17 +114,19 @@ impl NoteSession {
         let (expected, target) = (self.saved.version, host.clone());
         self.writing = Some(text.as_str().into());
         let is_gone = self.is_gone;
-        let work = cx.background_spawn(async move {
-            if is_gone && let WriteOutcome::Saved(version) = host.write_again(&text)? {
-                return Ok(Written::Saved(StoredText { text, version }));
-            }
-            write(&host, text, expected)
+        let outcome = Outcome::default();
+        self.outcome = outcome.clone();
+        let work = cx.background_spawn({
+            let outcome = outcome.clone();
+            async move { outcome.put(write_out(&host, text, expected, is_gone)) }
         });
         let saving = cx.spawn(async move |this, cx| {
-            let result = match work.await {
-                Ok(Written::Saved(stored)) => Ok(Settled::Saved(stored)),
-                Ok(Written::Conflict(found)) => settle::with_disk(&this, found, cx).await,
-                Err(error) => Err(error),
+            work.await;
+            let result = match outcome.take_if(|_| true) {
+                Some(Ok(Written::Saved(stored))) => Ok(Settled::Saved(stored)),
+                Some(Ok(Written::Conflict(found))) => settle::with_disk(&this, found, cx).await,
+                Some(Err(error)) => Err(error),
+                None => return,
             };
             this.update(cx, |session, cx| match result {
                 Err(_) if !Arc::ptr_eq(&session.host, &target) => {

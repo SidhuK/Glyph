@@ -5,6 +5,7 @@ use super::{
     columns::{Columns, open_panel},
     panes::{FRAME_GAP, PaneArea},
     registry,
+    steady::{Steady, kept},
 };
 use crate::{
     theme::{
@@ -113,9 +114,10 @@ impl Shell {
     ) -> Option<impl IntoElement + use<>> {
         let width = columns.list?;
         let list = registry::list(cx)?;
-        let view = self
-            .list
-            .get((), || Some((list.build)(context, window, cx)))?;
+        let view = self.list.get((), || {
+            let view = (list.build)(context, window, cx);
+            Some(Steady::new(view, context, cx).into())
+        })?;
         let theme = cx.theme();
         let layout = context.layout.clone();
         Some(
@@ -134,7 +136,7 @@ impl Shell {
                         .when(theme.is_framed(), |list| list.rounded_l(theme.radius.lg))
                         .border_r_1()
                         .border_color(theme.colors.border_default)
-                        .child(view),
+                        .child(kept(view, window)),
                 )
                 .child(
                     ResizeHandle::new(LIST_HANDLE, gpui::Axis::Horizontal).on_reset(

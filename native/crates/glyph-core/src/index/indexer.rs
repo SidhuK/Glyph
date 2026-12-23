@@ -20,6 +20,7 @@ use super::relationships::{
     parse_frontmatter_relationships, reindex_note_relationships, FrontmatterRelationship,
 };
 use super::relink::{insert_links, notes_naming, relink};
+use super::search_text::delete_search_text;
 use super::tags::{
     expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
 };
@@ -216,6 +217,13 @@ fn store_note(
     let rel_path = note_id.to_string();
     let (checklist_total, checklist_completed) =
         reindex_note_checklist_items(&tx, note_id, markdown)?;
+    let was_indexed: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM notes WHERE id = ?)",
+            [note_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
 
     tx.execute(
         "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -233,13 +241,14 @@ fn store_note(
     )
     .map_err(|e| e.to_string())?;
 
-    let waiting = match existing_etag {
-        Some(_) => Vec::new(),
-        None => notes_naming(&tx, note_id)?,
+    let waiting = match was_indexed {
+        true => Vec::new(),
+        false => notes_naming(&tx, note_id)?,
     };
 
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    if was_indexed {
+        delete_search_text(&tx, note_id).map_err(|e| e.to_string())?;
+    }
     let body = fts_body_with_frontmatter(markdown);
     tx.execute(
         "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
@@ -280,7 +289,7 @@ fn store_note(
 
     let (to_ids, to_titles) = parse_outgoing_links(note_id, markdown);
     insert_links(&tx, note_id, to_ids, to_titles)?;
-    if existing_etag.is_none() {
+    if !was_indexed {
         relink(&tx, &title, &waiting)?;
     }
 
@@ -335,10 +344,13 @@ pub(crate) fn remove_note_with_conn(
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     let waiting = notes_naming(&tx, note_id)?;
-    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    let was_indexed = tx
+        .execute("DELETE FROM notes WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?
+        > 0;
+    if was_indexed {
+        delete_search_text(&tx, note_id).map_err(|e| e.to_string())?;
+    }
     tx.execute("DELETE FROM links WHERE from_id = ?", [note_id])
         .map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
