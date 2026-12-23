@@ -14,7 +14,7 @@ use crate::{
     connections::graph::Hover,
     t,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Icon, Named as _, tabular},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, tabular},
 };
 
 const WIDTH: f32 = 250.;
@@ -241,6 +241,7 @@ impl SpaceView {
                 .gap(px(4.))
                 .px(px(10.))
                 .rounded(theme.radius.md)
+                .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
                 .text_size(theme.scale.text.sm)
                 .font_weight(FontWeight::MEDIUM)
                 .whitespace_nowrap()
@@ -254,14 +255,16 @@ impl SpaceView {
             .focus_ring(cx)
             .bg(colors.text_primary)
             .text_color(colors.bg_primary)
-            .hover(move |style| style.bg(mix(colors.text_primary, OPEN_HOVER, colors.bg_primary)))
+            .hover_fill(HoverFill::new(
+                mix(colors.text_primary, OPEN_HOVER, colors.bg_primary),
+                theme.radius.md,
+            ))
             .named_button(open_label.clone())
             .child(open_label)
             .on_click(cx.listener(|view, _, window, cx| view.open_selected(window, cx)));
         let start = button("connections-path-start")
             .inner_focus_ring(cx)
             .named_button(t!("connections.inspector.pathFromHere"))
-            .hover(move |style| style.bg(colors.bg_hover))
             .child(Icon::new(IconName::Route01Icon).size(theme.scale.icon.sm))
             .child(t!("connections.inspector.pathFromHere"))
             .on_click(cx.listener(|view, _, _, cx| {

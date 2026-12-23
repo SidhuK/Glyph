@@ -15,7 +15,10 @@ use crate::{
     },
     t,
     theme::color::fade,
-    ui::{Hinted as _, Icon, Menu, MenuItem, Toast, ToastKind, show_context_menu},
+    ui::{
+        Hinted as _, HoverFill, HoverFilled as _, Icon, Menu, MenuItem, Toast, ToastKind,
+        show_context_menu,
+    },
 };
 
 const REACH: Pixels = px(36.);
@@ -116,7 +119,8 @@ pub fn copy_control(frame: &Frame<'_>, grid: &Grid) -> Widget {
             .w(width)
             .h_full()
             .text_color(fade(colors.text_tertiary, 92.))
-            .hover(|style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_hover, px(0.)))
+            .hover(|style| style.text_color(colors.text_primary))
             .cursor_pointer()
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
                 window.prevent_default();

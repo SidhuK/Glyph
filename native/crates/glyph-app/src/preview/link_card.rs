@@ -21,10 +21,11 @@ use crate::{
         color::fade,
         motion::{Curve, SPRING_SMOOTH},
     },
-    ui::{animate, surface},
+    ui::{drift, presence, surface},
 };
 
 const OPEN_DELAY: Duration = Duration::from_millis(350);
+const LEAVE: Duration = Duration::from_millis(120);
 const CLOSE_DELAY: Duration = Duration::from_millis(300);
 const MAX_BYTES: u32 = 96 * 1024;
 const GAP: f32 = 10.;
@@ -47,6 +48,7 @@ pub struct LinkCard {
     context: ShellContext,
     hovered: Option<HoveredLink>,
     card: Option<Card>,
+    is_leaving: bool,
     loading: Option<Task<()>>,
     closing: Option<Task<()>>,
 }
@@ -57,6 +59,7 @@ impl LinkCard {
             context,
             hovered: None,
             card: None,
+            is_leaving: false,
             loading: None,
             closing: None,
         }
@@ -110,6 +113,7 @@ impl LinkCard {
                         cx,
                     )
                 });
+                card.is_leaving = false;
                 card.card = Some(Card {
                     beside: link.bounds,
                     note: note.map_err(SharedString::from),
@@ -160,7 +164,8 @@ impl LinkCard {
         self.hovered = None;
         self.loading = None;
         self.closing = None;
-        if self.card.take().is_some() {
+        if self.card.is_some() {
+            self.is_leaving = true;
             cx.notify();
         }
     }
@@ -233,13 +238,17 @@ impl LinkCard {
 
 impl Render for LinkCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let grown = animate(
-            "link-card-grows",
-            if self.card.is_some() { 1. } else { 0.96 },
-            (SPRING_SMOOTH, Curve::SpringSmooth),
-            window,
-            cx,
-        );
+        if self.card.is_none() {
+            return div().into_any_element();
+        }
+        let enter = (SPRING_SMOOTH, Curve::SpringSmooth);
+        let exit = (LEAVE, Curve::EaseOut);
+        let is_shown = !self.is_leaving;
+        let shown = presence("link-card-shown", is_shown, enter, exit, window, cx);
+        if self.is_leaving && shown <= 0. {
+            self.card = None;
+            self.is_leaving = false;
+        }
         let Some(card) = &self.card else {
             return div().into_any_element();
         };
@@ -260,7 +269,6 @@ impl Render for LinkCard {
             .w(width)
             .max_h(height)
             .overflow_hidden()
-            .opacity(((grown - 0.96) / 0.04_f32).clamp(0., 1.))
             .on_hover(cx.listener(Self::crossed));
         let panel = match &card.note {
             Ok(note) => {
@@ -282,7 +290,14 @@ impl Render for LinkCard {
                 .position(gpui::point(x, card.beside.center().y))
                 .anchor(anchor)
                 .snap_to_window_with_margin(px(MARGIN))
-                .child(panel.child(Self::bottom_fade(cx))),
+                .child(
+                    drift(
+                        panel.child(Self::bottom_fade(cx)),
+                        shown,
+                        Default::default(),
+                    )
+                    .leaving(self.is_leaving),
+                ),
         )
         .with_priority(1)
         .into_any_element()

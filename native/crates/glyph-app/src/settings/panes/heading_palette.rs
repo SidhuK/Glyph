@@ -13,7 +13,10 @@ use crate::{
     },
     t,
     theme::{ActiveTheme as _, HeadingPalette, color::fade},
-    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, SelectTrigger, popover},
+    ui::{
+        FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _,
+        SelectTrigger, popover,
+    },
 };
 
 const WIDTH: f32 = 360.;
@@ -80,7 +83,7 @@ fn choice_row(
         .rounded(theme.radius.md)
         .text_size(theme.scale.text.sm)
         .text_color(colors.text_primary)
-        .hover(move |style| style.bg(colors.bg_hover))
+        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
         .tab_index(0)
         .inner_focus_ring(cx)
         .child(div().flex_1().min_w_0().truncate().child(choice.label))

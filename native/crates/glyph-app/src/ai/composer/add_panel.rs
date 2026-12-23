@@ -9,7 +9,9 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton, Named as _, bare_input, surface},
+    ui::{
+        FocusRing as _, HoverFill, HoverFilled as _, IconButton, Named as _, bare_input, surface,
+    },
 };
 
 const LIST_HEIGHT: f32 = 160.;
@@ -85,7 +87,7 @@ impl Composer {
             .inner_focus_ring(cx)
             .font_weight(FontWeight::MEDIUM)
             .when(is_next, |row| row.bg(colors.bg_hover))
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .child(div().min_w_0().truncate().child(label))
             .on_click(cx.listener(move |composer, _, window, cx| {
                 composer.add_context(entry.kind, &entry.path, window, cx);

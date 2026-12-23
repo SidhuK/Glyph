@@ -16,7 +16,7 @@ use crate::{
     databases::state::ActiveView,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _},
 };
 
 const PINNED_OPACITY: f32 = 0.5;
@@ -79,6 +79,9 @@ fn render_chip<T: Clone + 'static>(
         .named(Role::CheckBox, chip.label.clone())
         .switched(enabled)
         .relative()
+        .when(!(chip.pinned && enabled), |row| {
+            row.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+        })
         .child(check)
         .child(div().min_w_0().truncate().child(chip.label.clone()))
         .map(|row| {
@@ -87,7 +90,6 @@ fn render_chip<T: Clone + 'static>(
             }
             row.tab_index(0)
                 .inner_focus_ring(cx)
-                .hover(move |style| style.bg(colors.bg_hover))
                 .on_click(move |_, window, cx| toggle(value.clone(), !enabled, window, cx))
         })
         .hinted(chip.label)

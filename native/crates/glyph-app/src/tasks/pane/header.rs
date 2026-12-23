@@ -10,7 +10,7 @@ use crate::{
     t,
     tasks::{state::slot, widgets::full_date},
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, Named as _, Pressable},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Pressable},
 };
 
 const VIEWS: [(TaskView, &str); 4] = [
@@ -84,9 +84,8 @@ impl TasksPane {
                 .text_color(ink)
                 .when(is_shown, |tab| tab.bg(colors.bg_active))
                 .when(!is_shown, |tab| {
-                    tab.hover(move |style| {
-                        style.bg(colors.bg_hover).text_color(colors.text_primary)
-                    })
+                    tab.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.sm))
+                        .hover(move |style| style.text_color(colors.text_primary))
                 })
                 .child(translate(&format!("tasks.views.{id}.tab"), None, &[]))
                 .on_click(cx.listener(move |pane, _, window, cx| pane.show_view(view, window, cx)))

@@ -9,7 +9,7 @@ use crate::{
     commands::{Command, RunCommand},
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const REVEAL: Duration = Duration::from_millis(360);
@@ -111,7 +111,7 @@ fn link(
         .bg(colors.bg_primary)
         .text_size(theme.scale.text.sm)
         .font_weight(FontWeight::MEDIUM)
-        .hover(move |style| style.bg(colors.bg_hover))
+        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
         .tab_index(0)
         .focus_ring(cx)
         .child(label)

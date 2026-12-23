@@ -66,7 +66,7 @@ impl Render for AppearanceHost {
         };
         let surface = div()
             .id("appearance-popover")
-            .child(FloatingSurface::new().child(open.picker.clone()))
+            .child(FloatingSurface::new().fades_in().child(open.picker.clone()))
             .occlude()
             .on_mouse_down_out(cx.listener(|host, _, window, cx| host.close(window, cx)))
             .on_key_down(cx.listener(|host, event: &gpui::KeyDownEvent, window, cx| {

@@ -6,7 +6,9 @@ mod extract;
 mod files;
 mod folds;
 mod format;
+mod fresh;
 mod front;
+mod ink;
 mod keys;
 mod link_hover;
 mod links;
@@ -33,6 +35,7 @@ use gpui::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString,
     Subscription, Task, Window,
 };
+use markraft_core::Node;
 use markraft_gpui::EditorView;
 
 use super::{
@@ -52,6 +55,7 @@ pub use actions::Paint;
 use contents::Contents;
 use dragging::TextDrag;
 pub use format::Format;
+pub use fresh::{Arrival, FreshBlock};
 use front::FrontPanel;
 pub use link_hover::HoveredLink;
 pub use links::EXAMPLE_ADDRESS;
@@ -126,6 +130,8 @@ pub struct NoteEditor {
     vim: VimBar,
     spelling: Spelling,
     pub(super) rollover: Rollover,
+    pub(super) fresh: Option<FreshBlock>,
+    seen: Option<Node>,
     view_events: Vec<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -197,6 +203,8 @@ impl NoteEditor {
             vim: VimBar::default(),
             spelling: Spelling::new(),
             rollover: Rollover::default(),
+            fresh: None,
+            seen: None,
             view_events: Vec::new(),
             _subscriptions: subscriptions,
         };

@@ -4,7 +4,7 @@ use crate::{
     commands::{Command, RunCommand, shortcut_for},
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const SHORTCUT_MARK: &str = "\u{0}";
@@ -59,7 +59,8 @@ impl RenderOnce for MainEmptyState {
                     .text_size(theme.scale.text.xs)
                     .font_weight(FontWeight::MEDIUM)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(colors.bg_active).text_color(colors.text_primary))
+                    .hover_fill(HoverFill::new(colors.bg_active, theme.radius.sm))
+                    .hover(move |style| style.text_color(colors.text_primary))
                     .children(parts)
                     .on_click(|_, window, cx| open_palette(window, cx));
                 div()

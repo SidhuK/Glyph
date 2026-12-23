@@ -6,6 +6,7 @@ mod focus;
 mod folds;
 mod grids;
 mod html;
+mod ink;
 mod inline;
 mod lines;
 mod look;

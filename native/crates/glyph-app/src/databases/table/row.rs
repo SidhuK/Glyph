@@ -9,7 +9,7 @@ use gpui::{
 use super::{ROW_HEIGHT, Table, drag::DraggedRow, layout::Placement, render::Surface};
 use crate::{
     theme::{ActiveTheme as _, color::mix, ring},
-    ui::{Named as _, followed_focus, keyboard_ring, shows_focus},
+    ui::{Homes as _, Named as _, carry, followed_focus, keyboard_ring, shows_focus},
 };
 
 pub(super) const ROW: &str = "table-row";
@@ -94,8 +94,9 @@ impl Table {
             table.show_row(index, cx);
         });
         let focus = focus.tab_stop(true);
+        let key = ElementId::from(SharedString::from(id));
         div()
-            .id(ElementId::from(SharedString::from(id)))
+            .id(key.clone())
             .group(ROW)
             .relative()
             .flex()
@@ -108,7 +109,7 @@ impl Table {
             .when(!is_selected, |row| {
                 row.hover(move |style| style.bg(hovered))
             })
-            .when(is_held, |row| row.opacity(HELD_OPACITY))
+            .homes(&key, is_held, HELD_OPACITY, cx)
             .named(Role::Row, row.title.clone())
             .aria_selected(is_selected)
             .track_focus(&focus)
@@ -146,11 +147,11 @@ impl Table {
                 };
                 let table = cx.entity().downgrade();
                 element
-                    .on_drag(dragged, move |dragged, _, _, cx| {
+                    .on_drag(dragged, move |dragged, grip, window, cx| {
                         if let Some(table) = table.upgrade() {
                             table.update(cx, |table, _| table.hold(dragged.clone()));
                         }
-                        cx.new(|_| dragged.ghost())
+                        carry(key.clone(), dragged.ghost(), grip, window, cx)
                     })
                     .drag_over::<DraggedRow>(move |mut style: StyleRefinement, _, _, _| {
                         style.box_shadow = Some(vec![ring(1., edge).inset()]);

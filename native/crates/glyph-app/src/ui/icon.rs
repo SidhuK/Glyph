@@ -2,7 +2,7 @@ use std::{fmt, sync::Arc};
 
 use gpui::{
     AnyElement, App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
-    Transformation, Window, div, percentage, prelude::*, svg,
+    Transformation, Window, div, percentage, prelude::*, size, svg,
 };
 
 use super::Picture;
@@ -17,6 +17,7 @@ pub struct Icon {
     color: Option<Hsla>,
     stroke: Option<f32>,
     turn: f32,
+    scale: f32,
 }
 
 impl Icon {
@@ -27,6 +28,7 @@ impl Icon {
             color: None,
             stroke: None,
             turn: 0.,
+            scale: 1.,
         }
     }
 
@@ -49,6 +51,11 @@ impl Icon {
         self.turn = turn;
         self
     }
+
+    pub fn scale(mut self, scale: f32) -> Self {
+        self.scale = scale;
+        self
+    }
 }
 
 impl RenderOnce for Icon {
@@ -62,10 +69,10 @@ impl RenderOnce for Icon {
             .flex_none()
             .size(self.size.unwrap_or(cx.theme().scale.icon.md))
             .text_color(self.color.unwrap_or_else(|| window.text_style().color))
-            .when(self.turn != 0., |icon| {
-                icon.with_transformation(Transformation::rotate(percentage(
-                    self.turn.rem_euclid(1.),
-                )))
+            .when(self.turn != 0. || self.scale != 1., |icon| {
+                let turn = percentage(self.turn.rem_euclid(1.));
+                let scale = Transformation::scale(size(self.scale, self.scale));
+                icon.with_transformation(scale.with_rotation(turn))
             })
     }
 }

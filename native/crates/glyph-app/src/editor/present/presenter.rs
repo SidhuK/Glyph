@@ -4,6 +4,7 @@ use std::{
     hash::{Hash as _, Hasher as _},
     rc::Rc,
     sync::Arc,
+    time::Instant,
 };
 
 use gpui::{App, Bounds, Entity, Hsla, PaintQuad, Pixels, Window, px};
@@ -22,8 +23,9 @@ use super::{
     folds::{Folded, Outline},
     grids::{embed_panel, tables},
     html::HtmlBlock,
+    ink::Ink,
     inline::{InlineRules, LineText},
-    lines::{LineRules, replaces},
+    lines::{LineRules, replaces, task_ink},
     look::code_color,
     metrics::Metrics,
 };
@@ -50,6 +52,8 @@ pub struct GlyphPresenter {
     facts: RefCell<Facts>,
     revision: Cell<u64>,
     widgets: RefCell<Option<Rc<dyn WidgetSource>>>,
+    inks: RefCell<Vec<Ink>>,
+    ink_step: Cell<u64>,
 }
 
 impl GlyphPresenter {
@@ -70,6 +74,8 @@ impl GlyphPresenter {
             }),
             revision: Cell::new(1),
             widgets: RefCell::new(None),
+            inks: RefCell::default(),
+            ink_step: Cell::new(0),
         }
     }
 
@@ -83,6 +89,31 @@ impl GlyphPresenter {
 
     pub fn touch(&self) {
         self.revision.set(self.revision.get() + 1);
+    }
+
+    pub fn begin_ink(&self, before: usize, closes: bool, now: Instant) -> bool {
+        let mut inks = self.inks.borrow_mut();
+        let was_dry = inks.is_empty();
+        inks.retain(|ink| ink.before != before);
+        inks.push(Ink::new(before, closes, now));
+        was_dry
+    }
+
+    pub fn step_inks(&self, now: Instant) -> bool {
+        let mut inks = self.inks.borrow_mut();
+        inks.iter_mut().for_each(|ink| ink.step(now));
+        inks.retain(|ink| !ink.is_dry());
+        self.ink_step.set(self.ink_step.get() + 1);
+        !inks.is_empty()
+    }
+
+    fn ink_of(&self, facts: &Facts, index: usize) -> Option<Ink> {
+        let inks = self.inks.borrow();
+        if inks.is_empty() {
+            return None;
+        }
+        let before = facts.item_before(index)?;
+        inks.iter().find(|ink| ink.before == before).copied()
     }
 
     pub fn set_look(&self, theme: Theme, metrics: Metrics) {
@@ -178,6 +209,7 @@ impl Presenter for GlyphPresenter {
     fn emphasis(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         self.facts.borrow().lit.hash(&mut hasher);
+        self.ink_step.get().hash(&mut hasher);
         hasher.finish()
     }
 
@@ -240,14 +272,18 @@ impl Presenter for GlyphPresenter {
         };
         let line = projection.line(index).filter(|_| !facts.lit.is_empty());
         let fades = line.map(|line| facts.fades(line, facts.line_text(index).chars().count()));
-        LineLook {
+        let mut look = LineLook {
             faded: fades
                 .into_iter()
                 .flatten()
                 .map(|range| (range, FADED))
                 .collect(),
             ..rules.look(index, flow, replaced)
+        };
+        if let Some(ink) = self.ink_of(&facts, index) {
+            ink.tint(&mut look, task_ink(&facts.theme));
         }
+        look
     }
 
     fn spans(&self, index: usize, line: &Line, text: &str) -> Vec<Span> {
@@ -279,7 +315,10 @@ impl Presenter for GlyphPresenter {
                 }
             }
         }
-        spans
+        match self.ink_of(&facts, index) {
+            Some(ink) => ink.draw(spans, text.chars().count(), task_ink(&facts.theme).strike),
+            None => spans,
+        }
     }
 
     fn atom(&self, node: &Node) -> Option<Chip> {

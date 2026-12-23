@@ -9,7 +9,7 @@ use crate::{
     editor::{EXAMPLE_ADDRESS, NoteEditor},
     t,
     theme::ActiveTheme as _,
-    ui::{FloatingSurface, Hinted as _, Icon, bare_input},
+    ui::{FloatingSurface, Hinted as _, HoverFill, HoverFilled as _, Icon, bare_input},
 };
 
 const WIDTH: f32 = 300.;
@@ -92,6 +92,9 @@ impl Render for LinkForm {
             .items_center()
             .justify_center()
             .rounded(theme.radius.md)
+            .when(enabled, |button| {
+                button.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            })
             .child(Icon::new(IconName::CornerDownLeftIcon).size(theme.scale.icon.sm))
             .map(|button| {
                 if !enabled {
@@ -99,7 +102,7 @@ impl Render for LinkForm {
                 }
                 button
                     .text_color(colors.text_secondary)
-                    .hover(|style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    .hover(|style| style.text_color(colors.text_primary))
                     .on_click(cx.listener(|form, _, window, cx| form.apply(window, cx)))
             })
             .hinted(t!("editor:ribbon.linkApply"));

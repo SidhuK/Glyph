@@ -1,30 +1,30 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Context, FontWeight, IntoElement, Pixels, Role,
-    Window, canvas, div, prelude::*, px,
+    AnyElement, Context, FontWeight, IntoElement, Pixels, Role, Window, canvas, div, point,
+    prelude::*, px,
 };
 
 use super::{
     Toast,
-    stack::{ShownToast, ToastStack},
+    stack::{PASSES, ShownToast, ToastStack},
     tab,
 };
 use crate::{
     assets::IconName,
     t,
-    theme::{
-        ActiveTheme as _,
-        color::fade,
-        motion::{self, Curve},
+    theme::{ActiveTheme as _, color::fade, motion::Curve},
+    ui::{
+        FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, animate, drift, glide,
+        presence, text_width,
     },
-    ui::{FocusRing as _, Icon, Named as _, animate, text_width},
 };
 
 pub(super) const RADIUS: f32 = 14.;
 const BESIDE_TITLE: f32 = 78.;
 const HEADER: f32 = 40.;
-const RISE: f32 = 12.;
+const RISE: f32 = 6.;
+const PASS: (Duration, Curve) = (PASSES, Curve::SpringSnappy);
 const UNFOLD: Duration = Duration::from_millis(600);
 
 impl ToastStack {
@@ -66,7 +66,8 @@ impl ToastStack {
             .justify_center()
             .rounded(px(9.))
             .text_color(colors.toast_muted)
-            .hover(move |style| style.bg(hover).text_color(text))
+            .hover_fill(HoverFill::new(hover, px(9.)))
+            .hover(move |style| style.text_color(text))
             .child(Icon::new(IconName::Cancel01Icon).stroke(2.).size(px(11.)))
             .on_click(cx.listener(move |stack, _, _, cx| stack.remove(id, cx)));
         div()
@@ -162,6 +163,8 @@ impl ToastStack {
             window,
             cx,
         );
+        let lane = ("toast-in", id);
+        let here = presence(lane, !shown.is_leaving(), PASS, PASS, window, cx);
         let theme = cx.theme();
         let (fill, title_size) = (theme.colors.toast_fill, theme.scale.text.sm);
         let title = text_width(&toast.title, title_size, FontWeight::SEMIBOLD, window, cx);
@@ -196,7 +199,8 @@ impl ToastStack {
                         .into_any_element(),
                 )
         });
-        div()
+        let is_leaving = shown.is_leaving();
+        let surface = div()
             .id(("toast", id))
             .named(Role::Status, toast.title.clone())
             .aria_description(toast.description.clone().unwrap_or_default())
@@ -209,17 +213,12 @@ impl ToastStack {
                 stack.hover(id, *is_over, cx);
             }))
             .child(header)
-            .children(body)
-            .with_animation(
-                ("toast-in", id),
-                Animation::new(motion::SPRING_SMOOTH)
-                    .with_easing(|progress| Curve::SpringSmooth.sample(progress)),
-                |surface, progress| {
-                    surface
-                        .opacity(progress.min(1.))
-                        .mt(px(-RISE * (1. - progress)))
-                },
-            )
+            .children(body);
+        let shift = point(px(0.), px(-RISE * (1. - here)));
+        let surface = drift(surface, here, shift).leaving(is_leaving);
+        let lane = div().flex().w(room).justify_center().child(surface);
+        glide(("toast-lane", id), &self.area, PASS, lane)
+            .only_when(self.is_making_room(cx))
             .into_any_element()
     }
 }

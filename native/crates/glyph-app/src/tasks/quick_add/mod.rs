@@ -101,7 +101,7 @@ impl Render for QuickAdd {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let is_focused = self.focus.contains_focused(window, cx);
         let texts = self.fields.update(cx, |fields, cx| fields.render_texts(cx));
-        let toolbar = self.render_toolbar(cx);
+        let toolbar = self.render_toolbar(window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let border = match is_focused {

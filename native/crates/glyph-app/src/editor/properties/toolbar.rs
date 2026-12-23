@@ -1,11 +1,11 @@
-use gpui::{Context, FontWeight, Window, div, hsla, point, prelude::*, px};
+use gpui::{BoxShadow, Context, FontWeight, Window, div, hsla, point, prelude::*, px};
 
 use super::panel::{PanelView, PropertiesPanel};
 use crate::{
     assets::IconName,
     t,
-    theme::{ActiveTheme as _, Appearance, color::mix},
-    ui::{Hinted as _, Icon},
+    theme::{ActiveTheme as _, Appearance, Theme, color::mix, motion::GENTLE, ring},
+    ui::{Hinted as _, Icon, Pill, PillTrack, hovering},
 };
 
 impl PropertiesPanel {
@@ -24,16 +24,15 @@ impl PropertiesPanel {
         &self,
         view: PanelView,
         icon: IconName,
+        track: &PillTrack,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let hover = hovering(("properties-view", view as usize), window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let active = self.view == view;
         let disabled = view == PanelView::List && !self.can_list();
-        let ground = match theme.appearance {
-            Appearance::Dark => mix(colors.text_primary, 16., colors.bg_primary),
-            Appearance::Light => colors.bg_primary,
-        };
         let label = match view {
             PanelView::List => t!("editor:properties.listView"),
             PanelView::Raw => t!("editor:properties.rawView"),
@@ -49,36 +48,36 @@ impl PropertiesPanel {
             .justify_center()
             .w(px(26.))
             .h(px(22.))
-            .rounded(theme.radius.md - px(2.))
-            .text_color(if active {
-                colors.text_primary
-            } else {
-                colors.text_tertiary
+            .relative()
+            .text_color(match active {
+                true => colors.text_primary,
+                false => hover.ink(colors.text_tertiary, colors.text_primary),
             })
-            .when(active, |pill| {
-                pill.bg(ground).shadow(vec![
-                    crate::theme::ring(0.5, colors.border_default),
-                    gpui::BoxShadow {
-                        color: hsla(0., 0., 0., 0.08),
-                        offset: point(px(0.), px(1.)),
-                        blur_radius: px(2.),
-                        spread_radius: px(0.),
-                        inset: false,
-                    },
-                ])
-            })
+            .when(active, |pill| pill.child(track.mark()))
             .when(disabled, |pill| pill.opacity(0.5))
             .when(!disabled, |pill| {
-                pill.cursor_pointer()
-                    .hover(|style| style.text_color(colors.text_primary))
+                pill.cursor_pointer().child(hover.marker())
             })
             .child(Icon::new(icon).size(theme.scale.icon.sm))
             .hinted(label)
             .on_click(cx.listener(move |panel, _, window, cx| panel.show(view, window, cx)))
     }
 
-    pub(super) fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn toolbar(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let theme = cx.theme().clone();
+        let track = PillTrack::default();
+        let list = self.pill(
+            PanelView::List,
+            IconName::LeftToRightListBulletIcon,
+            &track,
+            window,
+            cx,
+        );
+        let raw = self.pill(PanelView::Raw, IconName::SourceCodeIcon, &track, window, cx);
         div()
             .flex()
             .items_center()
@@ -94,13 +93,33 @@ impl PropertiesPanel {
             )
             .child(
                 div()
+                    .relative()
                     .flex()
                     .items_center()
                     .p(px(2.))
                     .rounded(theme.radius.md)
                     .bg(theme.colors.bg_hover)
-                    .child(self.pill(PanelView::List, IconName::LeftToRightListBulletIcon, cx))
-                    .child(self.pill(PanelView::Raw, IconName::SourceCodeIcon, cx)),
+                    .child(track.pill(active_pill(&theme)))
+                    .child(list)
+                    .child(raw),
             )
     }
+}
+
+fn active_pill(theme: &Theme) -> Pill {
+    let colors = theme.colors;
+    let ground = match theme.appearance {
+        Appearance::Dark => mix(colors.text_primary, 16., colors.bg_primary),
+        Appearance::Light => colors.bg_primary,
+    };
+    Pill::new(ground, theme.radius.md - px(2.), GENTLE).shadow(vec![
+        ring(0.5, colors.border_default),
+        BoxShadow {
+            color: hsla(0., 0., 0., 0.08),
+            offset: point(px(0.), px(1.)),
+            blur_radius: px(2.),
+            spread_radius: px(0.),
+            inset: false,
+        },
+    ])
 }

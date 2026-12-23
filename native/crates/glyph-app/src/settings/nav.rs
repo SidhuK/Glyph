@@ -17,8 +17,8 @@ use crate::{
     t,
     theme::{ActiveTheme as _, SidebarColors as _, SidebarPalette},
     ui::{
-        FocusRing as _, Icon, IconButton, KeyHint, Named as _, RevealsFocus as _, bare_input,
-        follows_focus,
+        FocusRing as _, HoverFill, HoverFilled as _, Icon, IconButton, KeyHint, Named as _,
+        RevealsFocus as _, bare_input, follows_focus,
     },
 };
 
@@ -131,7 +131,7 @@ impl SettingsDialog {
             .inner_focus_ring(cx)
             .when(is_active, |button| button.bg(colors.bg_active))
             .when(!is_active, |button| {
-                button.hover(move |style| style.bg(colors.bg_hover))
+                button.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             })
             .when(is_dimmed, |button| button.opacity(DIMMED))
             .child(

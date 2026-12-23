@@ -5,9 +5,9 @@ use gpui::{
     Anchor, App, AppContext as _, Context, ElementId, Entity, Focusable as _, IntoElement, Render,
     Subscription, Window, prelude::*, px,
 };
-use gpui_base::{Popover, PopoverState};
+use gpui_base::PopoverState;
 
-use crate::ui::{DatePicker, DatePickerEvent, FloatingSurface, Pressable, popover};
+use crate::ui::{DatePicker, DatePickerEvent, FloatingSurface, Popover, Pressable, popover};
 
 type Choose = Rc<dyn Fn(Option<NaiveDate>, &mut Window, &mut App)>;
 

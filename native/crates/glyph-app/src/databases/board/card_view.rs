@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use glyph_core::databases::board::EMPTY_LANE_ID;
 use gpui::{
-    AnyElement, ClickEvent, Context, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Role,
-    SharedString, Window, div, prelude::*, px,
+    AnyElement, ClickEvent, Context, ElementId, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, Role, SharedString, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -16,7 +16,10 @@ use super::{
 use crate::{
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{FocusRing as _, Hinted as _, Menu, MenuItem, Named as _, show_context_menu},
+    ui::{
+        FocusRing as _, Hinted as _, Homes as _, Menu, MenuItem, Named as _, carry,
+        show_context_menu,
+    },
 };
 
 const HELD_OPACITY: f32 = 0.34;
@@ -106,8 +109,9 @@ impl Board {
         self.focus_added(lane, &path, &focus, window, cx);
         let (menu_lane, menu_face) = (lane.clone(), face.clone());
         let for_test = format!("card-{}-{path}", lane.id);
+        let key = ElementId::from(SharedString::from(for_test.clone()));
         div()
-            .id(SharedString::from(for_test.clone()))
+            .id(key.clone())
             .debug_selector(move || for_test)
             .group(CARD)
             .absolute()
@@ -119,9 +123,9 @@ impl Board {
             .bg(fill)
             .when_some(selected_ring, |card, ring| card.shadow(ring))
             .when(is_held, |card| {
-                card.opacity(HELD_OPACITY)
-                    .shadow(vec![ring(1., colors.border_default)])
+                card.shadow(vec![ring(1., colors.border_default)])
             })
+            .homes(&key, is_held, HELD_OPACITY, cx)
             .track_focus(&focus.tab_index(0).tab_stop(true))
             .focus_ring(cx)
             .on_key_down(cx.listener(move |board, event: &KeyDownEvent, window, cx| {
@@ -153,11 +157,11 @@ impl Board {
                     show_context_menu(menu, event.position, window, cx);
                 }),
             )
-            .on_drag(dragged, move |dragged, _, _, cx| {
+            .on_drag(dragged, move |dragged, grip, window, cx| {
                 if let Some(board) = board.upgrade() {
                     board.update(cx, |board, _| board.hold(dragged));
                 }
-                cx.new(|_| dragged.ghost())
+                carry(key.clone(), dragged.ghost(), grip, window, cx)
             })
             .child(render_face(&face, look, picture, is_selected, cx))
             .child(outline)

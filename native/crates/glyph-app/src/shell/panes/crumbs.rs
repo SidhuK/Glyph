@@ -15,8 +15,9 @@ use crate::{
     t,
     theme::ActiveTheme as _,
     ui::{
-        Button, ButtonVariant, DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem,
-        Named as _, WindowDrag as _, appearance_glyph, show_context_menu,
+        Button, ButtonVariant, DropdownMenu, FocusRing as _, Hinted as _, HoverFill,
+        HoverFilled as _, Icon, Menu, MenuItem, Named as _, WindowDrag as _, appearance_glyph,
+        show_context_menu,
     },
 };
 
@@ -120,6 +121,9 @@ impl PaneArea {
             .gap(px(6.))
             .px(px(7.))
             .rounded(theme.radius.md)
+            .when(!part.is_file, |item| {
+                item.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            })
             .children(icon.map(|icon| icon.size(theme.scale.icon.sm)))
             .child(div().min_w_0().truncate().child(part.label.clone()))
             .map(|item| {
@@ -134,7 +138,7 @@ impl PaneArea {
                     .cursor_pointer()
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    .hover(move |style| style.text_color(colors.text_primary))
                     .on_click(move |_, _, cx| context.show_in_tree(&folder, cx))
             })
             .on_mouse_down(

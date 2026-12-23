@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use glyph_core::settings::SidebarItem;
 use gpui::{
-    AnyElement, App, Context, IntoElement, Render, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    AnyElement, App, Context, ElementId, IntoElement, Render, RenderOnce, SharedString, Window,
+    div, prelude::*, px,
 };
 
 use crate::{
@@ -11,7 +11,7 @@ use crate::{
     settings::parts::{Label, ROW_INSET, RowPlace},
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{Hint, Hinted as _, Icon, RevealsFocus as _, Switch},
+    ui::{Hint, Hinted as _, Homes as _, Icon, RevealsFocus as _, Switch, carry},
 };
 
 const HEIGHT: f32 = 37.;
@@ -132,6 +132,7 @@ impl ItemRow {
             item: self.item,
             label: self.label.clone(),
         };
+        let key = ElementId::from(self.label.clone());
         div()
             .id("drag-handle")
             .flex()
@@ -144,7 +145,11 @@ impl ItemRow {
             .text_color(colors.text_tertiary)
             .hover(move |style| style.text_color(colors.text_secondary))
             .child(Icon::new(IconName::DragDropVerticalIcon).size(theme.scale.icon.sm))
-            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+            .relative()
+            .homes(&key, false, 1., cx)
+            .on_drag(dragged, move |dragged, grip, window, cx| {
+                carry(key.clone(), dragged.clone(), grip, window, cx)
+            })
             .hinted(Hint::new(t!(
                 "settings.sidebar:reorder",
                 label = self.label.clone()

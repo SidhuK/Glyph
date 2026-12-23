@@ -17,7 +17,7 @@ use crate::{
     },
     t,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Menu, MenuItem, show_context_menu},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Menu, MenuItem, show_context_menu},
 };
 
 const CONTROL_HEIGHT: Pixels = px(18.);
@@ -50,7 +50,8 @@ fn language_button(
         .font_family(theme.fonts.ui.clone())
         .text_size(theme.scale.text.xs2)
         .text_color(colors.text_tertiary)
-        .hover(move |style| style.bg(hover).text_color(colors.text_primary))
+        .hover_fill(HoverFill::new(hover, theme.radius.sm))
+        .hover(move |style| style.text_color(colors.text_primary))
         .cursor_pointer()
         .block_mouse_except_scroll()
         .on_mouse_down(gpui::MouseButton::Left, |_, window, _| {

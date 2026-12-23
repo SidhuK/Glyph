@@ -13,7 +13,10 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, hex, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _, Icon, Named as _, RevealsFocus as _, Toast},
+    ui::{
+        FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _,
+        RevealsFocus as _, Toast,
+    },
 };
 
 const BRAND: u32 = 0x3d6df2;
@@ -125,7 +128,8 @@ fn footer_button(id: &'static str, theme: &Theme) -> Stateful<gpui::Div> {
         .text_size(theme.scale.text.sm)
         .font_weight(FontWeight::MEDIUM)
         .text_color(colors.text_secondary)
-        .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+        .hover(move |style| style.text_color(colors.text_primary))
         .tab_index(0)
 }
 

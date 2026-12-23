@@ -288,7 +288,10 @@ struct Framed(gpui::Entity<DatePicker>);
 
 impl Render for Framed {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui::IntoElement {
-        FloatingSurface::new().p(px(4.)).child(self.0.clone())
+        FloatingSurface::new()
+            .fades_in()
+            .p(px(4.))
+            .child(self.0.clone())
     }
 }
 

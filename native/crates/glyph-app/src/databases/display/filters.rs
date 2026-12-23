@@ -19,7 +19,7 @@ use crate::{
     databases::state::ActiveView,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Named as _},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const DISABLED_OPACITY: f32 = 0.55;
@@ -235,6 +235,7 @@ impl DisplayPanel {
             .items_center()
             .px(px(8.))
             .rounded(theme.radius.md)
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .border_1()
             .border_color(colors.border_light)
             .text_size(theme.scale.text.xs)
@@ -255,7 +256,7 @@ impl DisplayPanel {
             Some((column, filter)) => chip
                 .tab_index(0)
                 .focus_ring(cx)
-                .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                .hover(move |style| style.text_color(colors.text_primary))
                 .on_click(cx.listener(move |panel, _, _, cx| {
                     let mut filters = filters.clone();
                     filters.push(filter.clone());

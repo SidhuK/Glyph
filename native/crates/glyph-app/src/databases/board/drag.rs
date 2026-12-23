@@ -14,7 +14,7 @@ use super::{
 use crate::{
     databases::state::RowMove,
     theme::{ActiveTheme as _, color::mix, ring},
-    ui::{edge_step, scrolled_by},
+    ui::{edge_step, landed, scrolled_by},
 };
 
 #[derive(Clone)]
@@ -176,6 +176,11 @@ impl Board {
         let Some(aim) = self.drag.aim.take() else {
             return;
         };
+        let own = Some(&dragged.face.path);
+        if aim.lane == dragged.lane && aim.before.as_ref() == own {
+            return;
+        }
+        landed(cx);
         self.move_card(
             dragged.face.path.clone(),
             dragged.lane.clone(),
