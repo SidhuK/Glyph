@@ -9,18 +9,16 @@ use crate::{
     assets::IconName,
     shell::sidebar_menu,
     t,
-    theme::{
-        ActiveTheme as _,
-        motion::{Curve, SPRING_SMOOTH},
-    },
+    theme::{ActiveTheme as _, motion::GLIDE},
     ui::{
         DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, IconButton, Menu,
-        MenuItem, animate, appearance_glyph, show_context_menu,
+        MenuItem, appearance_glyph, hovering, show_context_menu, sprung,
     },
 };
 
 const TAB: f32 = 26.;
 const TAB_GAP: f32 = 2.;
+const SETTLED: f32 = 0.1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ViewTab {
@@ -41,25 +39,28 @@ impl Sidebar {
             Some(folder) => basename(folder).to_owned().into(),
             None => active.label(),
         };
-        let offset = animate(
+        let offset = sprung(
             "sidebar-view",
             offset,
-            (SPRING_SMOOTH, Curve::SpringSmooth),
+            GLIDE.with_epsilon(SETTLED),
             window,
             cx,
         );
         let folder_tabs = self.context.settings(cx).ui.sidebar_folder_tabs.iter();
-        let tabs: Vec<_> = SidebarView::ALL
+        let shown: Vec<_> = SidebarView::ALL
             .into_iter()
             .map(|view| ViewTab { view, folder: None })
             .chain(folder_tabs.map(|folder| ViewTab {
                 view: SidebarView::Files,
                 folder: Some(folder.clone().into()),
             }))
+            .collect();
+        let tabs: Vec<_> = shown
+            .into_iter()
             .enumerate()
             .map(|(index, shown)| {
                 let is_active = shown == tab;
-                self.render_tab(index, shown, is_active, cx)
+                self.render_tab(index, shown, is_active, window, cx)
             })
             .collect();
         let menu = sidebar_menu(active, cx).map(|build| {
@@ -120,8 +121,10 @@ impl Sidebar {
         index: usize,
         tab: ViewTab,
         active: bool,
-        cx: &Context<Self>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let hover = hovering(("sidebar-view-hover", index), window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let context = self.context.clone();
@@ -155,11 +158,11 @@ impl Sidebar {
             .text_color(if active {
                 colors.text_primary
             } else {
-                colors.text_secondary
+                hover.ink(colors.text_secondary, colors.text_primary)
             })
+            .child(hover.marker())
             .when(!active, |tab| {
-                tab.hover(move |style| style.text_color(colors.text_primary))
-                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                tab.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             })
             .role(Role::Tab)
             .aria_selected(active)

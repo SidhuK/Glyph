@@ -10,7 +10,7 @@ use crate::{
         widgets::{TaskGlyph, subtask_chip, toggle_label},
     },
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const ROW_HEIGHT: f32 = 26.;
@@ -49,7 +49,7 @@ fn render_subtask(
                 .tab_index(0)
                 .inner_focus_ring(cx)
                 .named(Role::Button, toggle_label(record))
-                .hover(move |style| style.bg(colors.bg_hover))
+                .hover_fill(HoverFill::new(colors.bg_hover, px(999.)))
                 .child(TaskGlyph::new(record.status_kind))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, window, cx| {

@@ -1,6 +1,6 @@
 mod reveal;
 
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc, time::Instant};
 
 use glyph_core::workspace::{TabId, WorkspaceTab};
 use gpui::{
@@ -8,22 +8,27 @@ use gpui::{
     ScrollHandle, SharedString, Task, Window, canvas, div, prelude::*, px,
 };
 
-use super::{PaneArea, PaneSnapshot, drops::DraggedTab, tab::Tab, tab_width};
+use super::{
+    PaneArea, PaneSnapshot,
+    drops::DraggedTab,
+    tab::{ENTER, LEAVE, PLAIN_LEAVE, Phase, Tab},
+    tab_width,
+};
 use crate::{
     commands::{Command, shortcut_for},
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Hinted as _, WindowDrag as _},
+    ui::{FocusRing as _, GlideArea, Hinted as _, WindowDrag as _},
 };
 
 pub(super) const TAB_GAP: f32 = 5.;
 pub(super) const TAB_HEIGHT: f32 = 28.;
-pub(super) const LEAVE: Duration = Duration::from_millis(270);
 
 #[derive(Clone)]
 pub(super) struct Leaving {
     pub tab: WorkspaceTab,
     index: usize,
+    since: Instant,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,8 +40,9 @@ pub(super) struct Reorder {
 #[derive(Default)]
 pub(super) struct Strip {
     tabs: Vec<WorkspaceTab>,
-    entering: Option<TabId>,
+    entering: Vec<(TabId, Instant)>,
     leaving: Vec<Leaving>,
+    area: GlideArea,
     pub drag: Option<Reorder>,
     scroll: ScrollHandle,
     bounds: Rc<Cell<Bounds<Pixels>>>,
@@ -45,12 +51,12 @@ pub(super) struct Strip {
     room: Pixels,
     active: Option<TabId>,
     is_revealed: bool,
-    _left: Option<Task<()>>,
+    _settled: Option<Task<()>>,
 }
 
 pub(super) struct Shown {
     pub tab: WorkspaceTab,
-    pub leaving: bool,
+    pub phase: Phase,
 }
 
 impl Strip {
@@ -58,17 +64,25 @@ impl Strip {
         self.bounds.get().contains(&position)
     }
 
-    fn follow(&mut self, tabs: Vec<WorkspaceTab>) -> bool {
+    fn settle(&mut self, now: Instant) {
+        let elapsed = |since| now.saturating_duration_since(since);
+        self.entering.retain(|(_, since)| elapsed(*since) < ENTER);
+        self.leaving.retain(|gone| elapsed(gone.since) < LEAVE);
+    }
+
+    fn follow(&mut self, tabs: Vec<WorkspaceTab>, now: Instant) -> bool {
+        self.settle(now);
         let known = |tabs: &[WorkspaceTab], id| tabs.iter().any(|tab| tab.id == id);
         let added: Vec<TabId> = tabs
             .iter()
             .map(|tab| tab.id)
             .filter(|id| !known(&self.tabs, *id))
             .collect();
-        self.entering = match added.as_slice() {
-            [id] if !self.tabs.is_empty() => Some(*id),
-            _ => None,
-        };
+        if let [id] = added.as_slice()
+            && !self.tabs.is_empty()
+        {
+            self.entering.push((*id, now));
+        }
         let gone: Vec<Leaving> = self
             .tabs
             .iter()
@@ -77,14 +91,27 @@ impl Strip {
             .map(|(index, tab)| Leaving {
                 tab: tab.clone(),
                 index,
+                since: now,
             })
             .collect();
+        let has_changed = !added.is_empty() || !gone.is_empty();
         self.tabs = tabs;
-        self.leaving = gone;
-        !self.leaving.is_empty()
+        self.leaving.extend(gone);
+        has_changed
     }
 
-    fn shown(&self) -> Vec<Shown> {
+    fn is_still(&self) -> bool {
+        self.entering.is_empty() && self.leaving.is_empty()
+    }
+
+    fn phase(&self, id: TabId, now: Instant) -> Phase {
+        let entering = self.entering.iter().find(|(tab, _)| *tab == id);
+        entering.map_or(Phase::Still, |(_, since)| {
+            Phase::Entering(now.saturating_duration_since(*since))
+        })
+    }
+
+    fn shown(&self, now: Instant) -> Vec<Shown> {
         let mut tabs: Vec<WorkspaceTab> = self.tabs.clone();
         if let Some(Reorder { moved, over }) = self.drag {
             let place = |id| tabs.iter().position(|tab| tab.id == id);
@@ -96,8 +123,8 @@ impl Strip {
         let mut shown: Vec<Shown> = tabs
             .into_iter()
             .map(|tab| Shown {
+                phase: self.phase(tab.id, now),
                 tab,
-                leaving: false,
             })
             .collect();
         for gone in &self.leaving {
@@ -106,7 +133,7 @@ impl Strip {
                 index,
                 Shown {
                     tab: gone.tab.clone(),
-                    leaving: true,
+                    phase: Phase::Leaving(now.saturating_duration_since(gone.since)),
                 },
             );
         }
@@ -135,13 +162,19 @@ impl PaneArea {
             .retain(|pane, _| panes.iter().any(|(id, _)| id == pane));
         for (pane, tabs) in panes {
             let strip = self.strips.entry(pane.clone()).or_default();
-            if !strip.follow(tabs) {
+            if !strip.follow(tabs, cx.background_executor().now()) {
                 continue;
             }
-            strip._left = Some(cx.spawn(async move |area, cx| {
-                cx.background_executor().timer(LEAVE).await;
+            let stay = if cx.reduce_motion() {
+                PLAIN_LEAVE
+            } else {
+                LEAVE
+            };
+            strip._settled = Some(cx.spawn(async move |area, cx| {
+                cx.background_executor().timer(stay).await;
                 let ended = area.update(cx, |area, cx| {
                     if let Some(strip) = area.strips.get_mut(&pane) {
+                        strip.entering.clear();
                         strip.leaving.clear();
                     }
                     cx.notify();
@@ -166,17 +199,22 @@ impl PaneArea {
         let strip = self.strips.entry(pane.id.clone()).or_default();
         strip.show_active(pane.active);
         let (scroll, bounds) = (strip.scroll.clone(), strip.bounds.clone());
-        let (entering, drag, overflows) = (strip.entering, strip.drag, strip.overflows);
-        let shown = strip.shown();
+        let (drag, overflows) = (strip.drag, strip.overflows);
+        let (glides, glide_area) = (strip.is_still(), strip.area.clone());
+        let shown = strip.shown(cx.background_executor().now());
+        if !glides {
+            window.request_animation_frame();
+        }
         let width = tab_width(window);
         let context = &self.context;
         let tabs: Vec<Tab> = shown
             .into_iter()
             .map(|shown| Tab {
                 is_active: Some(shown.tab.id) == pane.active,
-                is_entering: Some(shown.tab.id) == entering,
                 is_dragged: drag.is_some_and(|drag| drag.moved == shown.tab.id),
-                is_leaving: shown.leaving,
+                phase: shown.phase,
+                glides,
+                area: glide_area.clone(),
                 tab: shown.tab,
                 width,
                 context: context.clone(),
@@ -209,6 +247,7 @@ impl PaneArea {
             .gap(px(TAB_GAP))
             .overflow_x_scroll()
             .track_scroll(&scroll)
+            .child(glide_area.marker())
             .children(tabs);
         let add = self.render_add(&pane.id, cx).into_any_element();
         let has_more = overflows && pane.tabs.len() > 1;
@@ -325,17 +364,20 @@ impl PaneArea {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use glyph_core::workspace::WorkspaceTabs;
 
     use super::*;
 
     fn labels(strip: &Strip) -> Vec<(String, bool)> {
         strip
-            .shown()
+            .shown(Instant::now())
             .into_iter()
             .map(|shown| {
+                let leaving = matches!(shown.phase, Phase::Leaving(_));
                 let target = shown.tab.content.target().unwrap_or_default().to_owned();
-                (target, shown.leaving)
+                (target, leaving)
             })
             .collect()
     }
@@ -347,29 +389,35 @@ mod tests {
     }
 
     #[test]
-    fn one_new_tab_grows_and_closed_tabs_stay_until_they_have_left() {
+    fn new_tabs_grow_and_closed_tabs_stay_until_they_have_left() {
         let (mut tabs, mut strip) = (WorkspaceTabs::default(), Strip::default());
+        let start = Instant::now();
         let first = open(&mut tabs, "a.md");
-        assert!(!strip.follow(tabs.tabs().to_vec()));
-        assert_eq!(strip.entering, None);
+        strip.follow(tabs.tabs().to_vec(), start);
+        assert!(strip.is_still());
         let second = open(&mut tabs, "b.md");
-        strip.follow(tabs.tabs().to_vec());
-        assert_eq!(strip.entering, Some(second));
+        strip.follow(tabs.tabs().to_vec(), start);
+        assert_eq!(strip.phase(second, start), Phase::Entering(Duration::ZERO));
+        let later = start + ENTER / 2;
         tabs.close(first);
-        assert!(strip.follow(tabs.tabs().to_vec()));
+        strip.follow(tabs.tabs().to_vec(), later);
+        assert_eq!(strip.phase(second, later), Phase::Entering(ENTER / 2));
         assert_eq!(
             labels(&strip),
             [("a.md".to_owned(), true), ("b.md".to_owned(), false)]
         );
-        strip.leaving.clear();
-        assert_eq!(labels(&strip), [("b.md".to_owned(), false)]);
+        open(&mut tabs, "c.md");
+        strip.follow(tabs.tabs().to_vec(), later + LEAVE / 2);
+        assert_eq!(strip.leaving.len(), 1);
+        strip.settle(later + LEAVE);
+        assert!(strip.leaving.is_empty());
     }
 
     #[test]
     fn a_dragged_tab_takes_the_place_under_the_pointer() {
         let (mut tabs, mut strip) = (WorkspaceTabs::default(), Strip::default());
         let ids = ["a.md", "b.md", "c.md"].map(|path| open(&mut tabs, path));
-        strip.follow(tabs.tabs().to_vec());
+        strip.follow(tabs.tabs().to_vec(), Instant::now());
         strip.drag = Some(Reorder {
             moved: ids[0],
             over: ids[2],

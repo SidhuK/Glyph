@@ -6,7 +6,10 @@ use gpui_base::Selectable;
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FloatingSurface, FocusRing as _, Hint, Hinted as _, Icon, Named as _, popover},
+    ui::{
+        FloatingSurface, FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, Icon,
+        Named as _, popover,
+    },
 };
 
 const WIDTH: f32 = 360.;
@@ -44,7 +47,8 @@ impl gpui::RenderOnce for InfoButton {
             .when(self.open, |button| {
                 button.bg(colors.bg_hover).text_color(colors.text_primary)
             })
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_primary))
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(Icon::new(IconName::InformationCircleIcon).size(theme.scale.icon.sm))

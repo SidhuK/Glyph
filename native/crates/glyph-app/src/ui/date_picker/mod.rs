@@ -17,7 +17,7 @@ use crate::{
     i18n::{DateStyle, current_language, first_weekday, format_date},
     t,
     theme::ActiveTheme as _,
-    ui::Named as _,
+    ui::{HoverFill, HoverFilled as _, Named as _},
 };
 
 const WIDTH: f32 = 236.;
@@ -28,11 +28,18 @@ pub enum DatePickerEvent {
     Removed,
 }
 
+#[derive(Clone, Copy)]
+struct Turned {
+    month: NaiveDate,
+    forward: bool,
+}
+
 pub struct DatePicker {
     value: Option<NaiveDate>,
     today: NaiveDate,
     presets: Vec<Preset>,
     view: PickerView,
+    turned: Option<Turned>,
     removable: bool,
     focus: FocusHandle,
 }
@@ -56,6 +63,7 @@ impl DatePicker {
                 focus: PickerFocus::Preset(0),
                 month: value.unwrap_or(today),
             },
+            turned: None,
             removable: false,
             focus: cx.focus_handle(),
         }
@@ -93,6 +101,7 @@ impl DatePicker {
         let Some(view) = navigation.step(key, self.view) else {
             return false;
         };
+        self.look_at(view.month);
         self.view = view;
         cx.notify();
         true
@@ -100,9 +109,20 @@ impl DatePicker {
 
     fn select(&mut self, date: NaiveDate, cx: &mut Context<Self>) {
         self.value = Some(date);
-        self.view.month = date;
+        self.look_at(date);
         cx.emit(DatePickerEvent::Selected(date));
         cx.notify();
+    }
+
+    fn look_at(&mut self, month: NaiveDate) {
+        let (shown, wanted) = (month_start(self.view.month), month_start(month));
+        if shown != wanted {
+            self.turned = Some(Turned {
+                month: wanted,
+                forward: wanted > shown,
+            });
+        }
+        self.view.month = month;
     }
 
     fn focus_on(&mut self, focus: PickerFocus, cx: &mut Context<Self>) {
@@ -147,13 +167,13 @@ impl DatePicker {
 }
 
 impl Render for DatePicker {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let rows: Vec<_> = self.presets.clone().into_iter().enumerate().collect();
         let rows: Vec<_> = rows
             .into_iter()
             .map(|(index, preset)| self.render_preset(index, preset, cx).into_any_element())
             .collect();
-        let calendar = self.render_calendar(cx).into_any_element();
+        let calendar = self.render_calendar(window, cx).into_any_element();
         let theme = cx.theme();
         let (hover, error) = (theme.colors.bg_hover, theme.colors.text_error);
         div()
@@ -179,7 +199,8 @@ impl Render for DatePicker {
                     menu_row_frame(false, cx)
                         .id("remove-date")
                         .named(Role::Button, t!("editor:taskDatePicker.remove"))
-                        .hover(move |style| style.bg(hover).text_color(error))
+                        .hover_fill(HoverFill::new(hover, theme.radius.md))
+                        .hover(move |style| style.text_color(error))
                         .child(t!("editor:taskDatePicker.remove"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(DatePickerEvent::Removed))),
                 )

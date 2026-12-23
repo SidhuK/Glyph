@@ -18,8 +18,8 @@ use crate::{
         color::{fade, mix},
     },
     ui::{
-        Hinted as _, HoverFill, HoverFilled as _, IconButton, Named as _, keyboard_ring,
-        show_context_menu, shows_focus,
+        Hinted as _, Homes as _, HoverFill, HoverFilled as _, IconButton, Named as _, carry,
+        keyboard_ring, show_context_menu, shows_focus,
     },
 };
 
@@ -105,9 +105,12 @@ impl FolioPane {
             .rounded(radius)
             .text_color(colors.text_primary)
             .hover_fill(HoverFill::new(hover, radius).resting(selected))
-            .when(self.dragged.as_ref() == Some(&path), |row| {
-                row.opacity(DRAGGED_OPACITY)
-            })
+            .homes(
+                &path.clone().into(),
+                self.dragged.as_ref() == Some(&path),
+                DRAGGED_OPACITY,
+                cx,
+            )
             .when(
                 state.is_selected && shows_focus(&self.focus, window),
                 |row| row.shadow(vec![keyboard_ring(cx)]),
@@ -189,7 +192,7 @@ impl FolioPane {
                 pane.show_menu(&menu, event.position, window, cx);
             }),
         )
-        .on_drag(dragged, move |dragged, _, _, cx| {
+        .on_drag(dragged, move |dragged, grip, window, cx| {
             let path = dragged.path.clone();
             let marked = pane.update(cx, |pane, cx| {
                 pane.dragged = Some(path);
@@ -198,7 +201,13 @@ impl FolioPane {
             if let Err(error) = marked {
                 tracing::debug!(%error, "the note list closed during a drag");
             }
-            cx.new(|_| dragged.ghost())
+            carry(
+                dragged.path.clone().into(),
+                dragged.ghost(),
+                grip,
+                window,
+                cx,
+            )
         })
         .hinted(state.path.clone())
         .named(Role::ListBoxOption, label)

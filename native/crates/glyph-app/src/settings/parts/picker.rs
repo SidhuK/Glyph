@@ -2,12 +2,12 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, BoxShadow, ElementId, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, Role,
-    SharedString, Window, div, prelude::*, px,
+    SharedString, Window, div, prelude::*, px, transparent_black,
 };
 
 use crate::{
-    theme::{ActiveTheme as _, ring},
-    ui::{FocusRing as _, Hint, Hinted as _, Named as _},
+    theme::{ActiveTheme as _, motion::SNAPPY, ring},
+    ui::{FocusRing as _, Hint, Hinted as _, Named as _, Pill, PillTrack},
 };
 
 pub(in crate::settings) const TILE_WIDTH: f32 = 68.;
@@ -86,6 +86,18 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for TilePicker<T> {
         let (selected, hovered) = (selected_ring(cx), hovered_ring(cx));
         let theme = cx.theme();
         let colors = theme.colors;
+        let track = PillTrack::default();
+        let chosen = self
+            .tiles
+            .iter()
+            .find(|tile| self.value.as_ref() == Some(&tile.value));
+        let radius = chosen.and_then(|tile| tile.radius);
+        let pill = Pill::new(
+            transparent_black(),
+            radius.unwrap_or(theme.radius.md),
+            SNAPPY,
+        );
+        let ring = track.pill(pill.shadow(selected));
         let tiles = self.tiles.into_iter().enumerate();
         let tiles = tiles.map(|(index, tile)| {
             let is_selected = self.value.as_ref() == Some(&tile.value);
@@ -109,13 +121,14 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for TilePicker<T> {
                 .inner_focus_ring(cx)
                 .child(
                     div()
+                        .relative()
                         .flex()
                         .w(px(TILE_WIDTH))
                         .h(px(TILE_HEIGHT))
                         .rounded(tile.radius.unwrap_or(theme.radius.md))
                         .map(|frame| {
                             if is_selected {
-                                return frame.shadow(selected.clone());
+                                return frame.child(track.mark());
                             }
                             frame.group_hover(group, move |style| style.shadow(hovered))
                         })
@@ -144,10 +157,12 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for TilePicker<T> {
         div()
             .id(self.id)
             .role(Role::RadioGroup)
+            .relative()
             .flex()
             .flex_none()
             .gap(px(12.))
             .mr(px(-4.))
+            .child(ring)
             .children(tiles)
     }
 }

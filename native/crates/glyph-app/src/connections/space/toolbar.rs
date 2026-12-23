@@ -9,8 +9,8 @@ use crate::{
     t,
     theme::{ActiveTheme as _, color::fade},
     ui::{
-        FocusRing as _, Icon, InputState, Named as _, Selectable, WindowDrag as _, bare_input,
-        popover,
+        FocusRing as _, HoverFill, HoverFilled as _, Icon, InputState, Named as _, Selectable,
+        WindowDrag as _, bare_input, popover,
     },
 };
 
@@ -71,6 +71,13 @@ impl PlainButton {
             .text_size(theme.scale.text.sm)
             .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_secondary)
+            .when(
+                !self.is_disabled && !self.is_pressed && !self.is_open,
+                |button| {
+                    let hover = HoverFill::new(colors.bg_hover, theme.radius.md);
+                    button.hover_fill(hover.pressed(colors.bg_active))
+                },
+            )
             .child(Icon::new(self.icon).size(theme.scale.icon.lg))
             .child(self.label)
             .map(|button| {
@@ -85,9 +92,7 @@ impl PlainButton {
                 if self.is_open {
                     return button.bg(colors.bg_active).text_color(colors.text_primary);
                 }
-                button
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
-                    .active(move |style| style.bg(colors.bg_active))
+                button.hover(move |style| style.text_color(colors.text_primary))
             })
     }
 }

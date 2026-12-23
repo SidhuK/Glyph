@@ -10,7 +10,10 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, Selectable, popover},
+    ui::{
+        FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Selectable,
+        popover,
+    },
 };
 
 const WIDTH: f32 = 230.;
@@ -127,7 +130,7 @@ fn folder_row(
         .gap(px(8.))
         .px(px(8.))
         .rounded(theme.radius.md)
-        .hover(move |style| style.bg(colors.bg_hover))
+        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
         .child(
             Icon::new(IconName::Folder01Icon)
                 .size(theme.scale.icon.md)

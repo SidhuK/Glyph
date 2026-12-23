@@ -14,7 +14,7 @@ mod lane_menu;
 mod laying_out;
 mod render;
 
-use std::{rc::Rc, sync::Arc};
+use std::{rc::Rc, sync::Arc, time::Instant};
 
 use glyph_core::{
     api::DatabaseRow,
@@ -77,6 +77,7 @@ pub struct Board {
     drag: DragState,
     carry: Carry,
     glide: Option<Glide>,
+    opened: Option<Instant>,
     added: Option<Added>,
     toolbar: Entity<Toolbar>,
     _changes: Vec<Subscription>,
@@ -115,6 +116,7 @@ impl Board {
             drag: DragState::default(),
             carry: Carry::new(cx.focus_handle()),
             glide: None,
+            opened: None,
             added: None,
             toolbar,
             _changes: changes,

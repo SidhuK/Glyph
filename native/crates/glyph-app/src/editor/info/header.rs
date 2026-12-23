@@ -12,7 +12,7 @@ use crate::{
     },
     t,
     theme::{ActiveTheme as _, Theme},
-    ui::{FocusRing as _, IconButton, WindowDrag as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, IconButton, WindowDrag as _},
 };
 
 const HEADER_HEIGHT: f32 = 58.;
@@ -45,7 +45,8 @@ fn tab(
             true => tab.bg(colors.state_on).text_color(colors.text_primary),
             false => tab
                 .text_color(colors.text_secondary)
-                .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary)),
+                .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                .hover(move |style| style.text_color(colors.text_primary)),
         })
         .child(label)
 }

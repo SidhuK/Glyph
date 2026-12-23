@@ -1,13 +1,19 @@
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use gpui::{Context, IntoElement, Pixels, Render, Task, Window, div, prelude::*, px};
 
 use super::Toast;
+use crate::ui::GlideArea;
 
 pub(super) const WIDTH: f32 = 350.;
 const WINDOW_GAP: f32 = 32.;
 const TOP: f32 = 10.;
 const OPENS_AFTER: Duration = Duration::from_millis(180);
+pub(super) const PASSES: Duration = Duration::from_millis(396);
 const FOLDS_AFTER: Duration = Duration::from_millis(3600);
 
 pub(super) struct ShownToast {
@@ -15,6 +21,13 @@ pub(super) struct ShownToast {
     pub(super) toast: Toast,
     pub(super) body_height: Rc<Cell<Pixels>>,
     course: Option<Task<()>>,
+    leaving: Option<Task<()>>,
+}
+
+impl ShownToast {
+    pub(super) fn is_leaving(&self) -> bool {
+        self.leaving.is_some()
+    }
 }
 
 #[derive(Default)]
@@ -23,6 +36,8 @@ pub struct ToastStack {
     next_id: usize,
     open: Option<usize>,
     hovered: Option<usize>,
+    moved: Option<Instant>,
+    pub(super) area: GlideArea,
 }
 
 impl ToastStack {
@@ -50,7 +65,9 @@ impl ToastStack {
             toast,
             body_height: Rc::default(),
             course,
+            leaving: None,
         });
+        self.moved = Some(cx.background_executor().now());
         if self.hovered.is_none() {
             self.open = None;
         }
@@ -85,6 +102,13 @@ impl ToastStack {
     }
 
     pub(super) fn hover(&mut self, id: usize, is_over: bool, cx: &mut Context<Self>) {
+        if self
+            .toasts
+            .iter()
+            .any(|toast| toast.id == id && toast.is_leaving())
+        {
+            return;
+        }
         if is_over {
             self.hovered = Some(id);
             self.open = Some(id);
@@ -100,7 +124,7 @@ impl ToastStack {
     fn leave(&mut self, cx: &Context<Self>) {
         self.hovered = None;
         self.open = None;
-        for shown in &mut self.toasts {
+        for shown in self.toasts.iter_mut().filter(|shown| !shown.is_leaving()) {
             let (id, duration) = (shown.id, shown.toast.duration);
             shown.course = Some(cx.spawn(async move |stack, cx| {
                 cx.background_executor().timer(duration).await;
@@ -110,16 +134,41 @@ impl ToastStack {
     }
 
     fn forget_hidden(&mut self, cx: &Context<Self>) {
-        let is_gone = |id| self.toasts.iter().all(|shown| shown.id != id);
+        let is_gone = |id| {
+            let mut left = self.toasts.iter().filter(|shown| !shown.is_leaving());
+            left.all(|shown| shown.id != id)
+        };
         if self.hovered.is_some_and(is_gone) {
             self.leave(cx);
         }
     }
 
     pub(super) fn remove(&mut self, id: usize, cx: &mut Context<Self>) {
-        self.toasts.retain(|shown| shown.id != id);
+        if cx.reduce_motion() {
+            self.toasts.retain(|shown| shown.id != id);
+        } else if let Some(shown) = self.toasts.iter_mut().find(|shown| shown.id == id) {
+            shown.course = None;
+            shown.leaving.get_or_insert_with(|| {
+                cx.spawn(async move |stack, cx| {
+                    cx.background_executor().timer(PASSES).await;
+                    let _ = stack.update(cx, |stack, cx| stack.forget(id, cx));
+                })
+            });
+        }
         self.forget_hidden(cx);
         cx.notify();
+    }
+
+    fn forget(&mut self, id: usize, cx: &mut Context<Self>) {
+        self.toasts.retain(|shown| shown.id != id);
+        self.moved = Some(cx.background_executor().now());
+        cx.notify();
+    }
+
+    pub(super) fn is_making_room(&self, cx: &Context<Self>) -> bool {
+        let now = cx.background_executor().now();
+        let since = |moved| now.saturating_duration_since(moved);
+        self.moved.is_some_and(|moved| since(moved) < PASSES)
     }
 }
 
@@ -139,6 +188,7 @@ impl Render for ToastStack {
             .right_0()
             .flex()
             .justify_center()
+            .child(self.area.marker())
             .child(
                 div()
                     .flex()
@@ -148,5 +198,47 @@ impl Render for ToastStack {
                     .max_w(room)
                     .children(toasts),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use super::*;
+
+    fn stack_of_two(cx: &mut TestAppContext) -> gpui::Entity<ToastStack> {
+        let stack = cx.new(|_| ToastStack::default());
+        stack.update(cx, |stack, cx| {
+            stack.push(Toast::info("one"), cx);
+            stack.push(Toast::info("two"), cx);
+        });
+        stack
+    }
+
+    #[gpui::test]
+    fn a_dismissed_toast_leaves_after_it_has_faded(cx: &mut TestAppContext) {
+        let stack = stack_of_two(cx);
+        stack.update(cx, |stack, cx| {
+            stack.hover(1, true, cx);
+            stack.remove(1, cx);
+            assert_eq!(stack.toasts.len(), 2);
+            assert!(stack.hovered.is_none() && !stack.is_open(1));
+            stack.hover(1, true, cx);
+            assert!(stack.hovered.is_none());
+        });
+        cx.executor().advance_clock(PASSES);
+        cx.run_until_parked();
+        stack.read_with(cx, |stack, _| assert_eq!(stack.toasts.len(), 1));
+    }
+
+    #[gpui::test]
+    fn reduced_motion_takes_a_toast_away_at_once(cx: &mut TestAppContext) {
+        let stack = stack_of_two(cx);
+        cx.update(|cx| cx.set_reduce_motion(true));
+        stack.update(cx, |stack, cx| {
+            stack.remove(0, cx);
+            assert_eq!(stack.toasts.len(), 1);
+        });
     }
 }

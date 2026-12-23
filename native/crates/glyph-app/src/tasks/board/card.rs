@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use glyph_core::{api::TaskRecord, tasks::priority::PriorityLevel};
 use gpui::{
-    AnyElement, App, Context, IntoElement, Role, SharedString, Window, canvas, div, prelude::*, px,
+    AnyElement, App, Context, ElementId, IntoElement, Role, SharedString, Window, canvas, div,
+    prelude::*, px,
 };
 
 use super::CARD_GAP;
@@ -21,7 +22,7 @@ use crate::{
         color::{fade, mix},
         ring,
     },
-    ui::{FocusRing as _, HairlineTags, Hinted as _, Named as _},
+    ui::{FocusRing as _, HairlineTags, Hinted as _, Homes as _, Named as _},
 };
 
 const TAG_LIMIT: usize = 2;
@@ -158,17 +159,19 @@ impl TasksPane {
         let pane = cx.entity();
         let width = self.board().width;
         let dragged = DraggedTask::card(record, width);
+        let key = ElementId::from(id);
         div()
-            .id(id)
+            .id(key.clone())
             .track_focus(&within)
             .relative()
             .flex_none()
             .pb(px(CARD_GAP))
             .child(measure.absolute().inset_0())
-            .when(is_dragged, |slot| slot.opacity(DRAGGED_OPACITY))
+            .homes(&key, is_dragged, DRAGGED_OPACITY, cx)
             .when(!is_expanded, |slot| {
-                slot.on_drag(dragged, move |dragged, _, _, cx| {
-                    pane.update(cx, |pane, cx| pane.start_drag(dragged, cx))
+                slot.on_drag(dragged, move |dragged, grip, window, cx| {
+                    let from = (key.clone(), grip);
+                    pane.update(cx, |pane, cx| pane.start_drag(dragged, from, window, cx))
                 })
             })
             .child(card)

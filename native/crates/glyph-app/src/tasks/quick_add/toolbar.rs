@@ -1,4 +1,4 @@
-use gpui::{Context, IntoElement, div, prelude::*, px};
+use gpui::{Context, IntoElement, Window, div, prelude::*, px};
 
 use super::QuickAdd;
 use crate::{
@@ -56,13 +56,20 @@ impl QuickAdd {
             .child(submit)
     }
 
-    pub(super) fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn render_toolbar(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let can_add = self.can_add(cx);
-        let chips = self.fields.update(cx, |fields, cx| fields.render_chips(cx));
+        let chips = self
+            .fields
+            .update(cx, |fields, cx| fields.render_chips(window, cx));
         let target = self.render_target(cx);
         let actions = self.render_actions(can_add, cx);
         let separator = cx.theme().colors.border_light;
         div()
+            .relative()
             .flex()
             .flex_wrap()
             .items_center()

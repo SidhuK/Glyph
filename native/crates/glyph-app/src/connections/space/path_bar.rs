@@ -5,7 +5,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, IconButton, Named as _, text_width},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, IconButton, Named as _, text_width},
 };
 
 const LONGEST: usize = 5;
@@ -56,7 +56,8 @@ impl SpaceView {
             .rounded(theme.radius.md)
             .text_color(colors.text_secondary)
             .cursor_pointer()
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_primary))
             .tab_index(0)
             .inner_focus_ring(cx)
             .when(is_end, |step| {
@@ -90,7 +91,8 @@ impl SpaceView {
             .text_size(theme.scale.text.xs)
             .text_color(colors.text_tertiary)
             .cursor_pointer()
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_primary))
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(t!("connections.more", count = count))

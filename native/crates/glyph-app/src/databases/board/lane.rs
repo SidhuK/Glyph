@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use glyph_core::databases::board::LaneState;
 use gpui::{
@@ -17,13 +17,17 @@ use crate::{
     assets::IconName,
     databases::lane_icon::LaneKind,
     t,
-    theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
+    theme::{ActiveTheme as _, motion::SNAPPY},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _, arrival},
 };
 
 pub(super) const LANE: &str = "board-lane";
 const ARCHIVED_OPACITY: f32 = 0.82;
 const HEADER_FADE: f32 = 6.;
+const RISE: f32 = 12.;
+const ARRIVAL: Duration = Duration::from_millis(900);
+const STEP: Duration = Duration::from_millis(40);
+const LATEST: Duration = Duration::from_millis(180);
 
 fn lane_opacity(lane: &Lane) -> f32 {
     match lane.state {
@@ -117,7 +121,8 @@ impl Board {
             .rounded(theme.radius.r8)
             .text_size(theme.scale.text.sm)
             .text_color(colors.text_tertiary)
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_secondary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.r8))
+            .hover(move |style| style.text_color(colors.text_secondary))
             .cursor_pointer()
             .track_focus(&focus)
             .inner_focus_ring(cx)
@@ -158,6 +163,12 @@ impl Board {
             .into_any_element()
     }
 
+    fn is_arriving(&mut self, cx: &Context<Self>) -> bool {
+        let now = cx.background_executor().now();
+        let opened = *self.opened.get_or_insert(now);
+        now.saturating_duration_since(opened) < ARRIVAL
+    }
+
     pub(super) fn render_lane(
         &mut self,
         index: usize,
@@ -179,6 +190,12 @@ impl Board {
             .then(|| self.render_empty_lane(&lane, cx));
         let is_target = self.is_aimed_at_lane(&lane, cx);
         let within = self.lane_focus(&lane, window, cx);
+        let add = self.render_add(&lane, window, cx);
+        let delay = (STEP * index as u32).min(LATEST);
+        let shown = match self.is_arriving(cx) {
+            true => arrival(("lane", index), SNAPPY, delay, window, cx),
+            false => 1.,
+        };
         let theme = cx.theme();
         let (tint, radius) = (theme.colors.text_primary.opacity(0.03), theme.radius.r8);
         let for_test = format!("lane-{}", lane.id);
@@ -188,8 +205,9 @@ impl Board {
             .track_focus(&within)
             .group(LANE)
             .absolute()
-            .top(px(BOARD_TOP))
+            .top(px(BOARD_TOP + RISE * (1. - shown)))
             .left(lane_left(index))
+            .opacity(shown.clamp(0., 1.))
             .w(px(LANE_WIDTH))
             .h(height - px(BOARD_TOP))
             .rounded(radius)
@@ -201,7 +219,7 @@ impl Board {
                     .opacity(lane_opacity(&lane))
                     .children(cards)
                     .children(empty)
-                    .child(self.render_add(&lane, window, cx)),
+                    .child(add),
             )
             .child(self.render_lane_header(&lane, cx))
             .into_any_element()

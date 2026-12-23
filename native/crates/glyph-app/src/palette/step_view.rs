@@ -18,7 +18,10 @@ use crate::{
     i18n::AppText,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Button, ButtonSize, ButtonVariant, FocusRing as _, Named as _, TextField},
+    ui::{
+        Button, ButtonSize, ButtonVariant, FocusRing as _, HoverFill, HoverFilled as _, Named as _,
+        TextField,
+    },
 };
 
 const INDENT: f32 = 38.;
@@ -83,7 +86,9 @@ impl Palette {
                 .rounded(theme.radius.md)
                 .font_weight(FontWeight::MEDIUM)
                 .when(is_highlighted, |row| row.bg(hover).border_color(ring))
-                .when(!is_highlighted, |row| row.hover(move |row| row.bg(hover)))
+                .when(!is_highlighted, |row| {
+                    row.hover_fill(HoverFill::new(hover, theme.radius.md))
+                })
                 .when(is_busy, |row| row.opacity(0.52))
                 .child(div().min_w_0().truncate().child(option.label))
                 .children(option.is_selected.then_some("✓"))

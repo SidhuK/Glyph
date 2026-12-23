@@ -9,7 +9,7 @@ use super::{ROW_HEIGHT, Table};
 use crate::{
     databases::state::RowMove,
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{edge_step, scrolled_by},
+    ui::{edge_step, landed, scrolled_by},
 };
 
 const GHOST_WIDTH: f32 = 420.;
@@ -112,6 +112,10 @@ impl Table {
         let Some(shown) = &self.shown else {
             return;
         };
+        if group == dragged.group && before.as_ref() == Some(&dragged.path) {
+            return;
+        }
+        landed(cx);
         let request = RowMove {
             path: dragged.path.clone(),
             source: dragged.group.clone(),

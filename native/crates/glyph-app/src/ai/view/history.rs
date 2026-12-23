@@ -6,7 +6,7 @@ use crate::{
     ai::provider_logo,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Glyph, Named as _},
+    ui::{FocusRing as _, Glyph, HoverFill, HoverFilled as _, Named as _},
 };
 
 const LIST_HEIGHT: f32 = 160.;
@@ -105,7 +105,7 @@ impl AssistantView {
             .inner_focus_ring(cx)
             .map(|row| match is_selected {
                 true => row.bg(colors.bg_active),
-                false => row.hover(move |style| style.bg(colors.bg_hover)),
+                false => row.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md)),
             })
             .child(div().flex_1().min_w_0().truncate().child(title))
             .children(logo)

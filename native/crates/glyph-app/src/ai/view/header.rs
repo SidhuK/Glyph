@@ -9,7 +9,9 @@ use crate::{
     settings::open_settings,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hint, IconButton, Named as _, WindowDrag as _},
+    ui::{
+        FocusRing as _, Hint, HoverFill, HoverFilled as _, IconButton, Named as _, WindowDrag as _,
+    },
 };
 
 const HEADER_HEIGHT: f32 = 58.;
@@ -54,7 +56,8 @@ impl AssistantView {
                 true => tab.bg(colors.bg_active).text_color(colors.text_primary),
                 false => tab
                     .text_color(colors.text_secondary)
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary)),
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                    .hover(move |style| style.text_color(colors.text_primary)),
             })
             .child(t!("ai.panel.recentChats"))
             .on_click(cx.listener(|view, _, _, cx| view.toggle_history(cx)));

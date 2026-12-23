@@ -24,7 +24,7 @@ use crate::{
         color::{fade, mix},
         motion::Curve,
     },
-    ui::{Icon, Named as _, animate},
+    ui::{HoverFill, HoverFilled as _, Icon, Named as _, animate},
 };
 
 const DISABLED_OPACITY: f32 = 0.52;
@@ -285,7 +285,7 @@ impl Palette {
             .when(two_lines, |row| row.items_start().py(px(7.)))
             .when(!is_enabled, |row| row.opacity(DISABLED_OPACITY))
             .when(is_enabled && !selected, |row| {
-                row.hover(move |row| row.bg(hover))
+                row.hover_fill(HoverFill::new(hover, theme.radius.md))
             })
             .child(
                 div()

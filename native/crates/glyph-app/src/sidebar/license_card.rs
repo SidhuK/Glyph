@@ -1,7 +1,7 @@
 use glyph_core::api::LicenseMode;
 use gpui::{
-    AnyElement, App, BoxShadow, Div, FontWeight, IntoElement, Role, SharedString, Stateful, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, relative, white,
+    AnyElement, App, BoxShadow, Div, FontWeight, Hsla, IntoElement, Role, SharedString, Stateful,
+    div, linear_color_stop, linear_gradient, point, prelude::*, px, relative, white,
 };
 
 use crate::{
@@ -12,10 +12,10 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _, Named as _},
+    ui::{FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _},
 };
 
-fn action(label: SharedString, cx: &App) -> Stateful<Div> {
+fn action(label: SharedString, fill: (Hsla, Hsla), cx: &App) -> Stateful<Div> {
     let theme = cx.theme();
     div()
         .id("license-action")
@@ -30,6 +30,8 @@ fn action(label: SharedString, cx: &App) -> Stateful<Div> {
         .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
         .named(Role::Button, label.clone())
+        .bg(fill.0)
+        .hover_fill(HoverFill::new(fill.1, theme.radius.md).resting(Some(fill.0)))
         .child(label)
         .tab_index(0)
         .inner_focus_ring(cx)
@@ -115,11 +117,13 @@ fn community(cx: &App) -> impl IntoElement + use<> {
                 ),
         )
         .child(
-            action(t!("license.buyOfficial"), cx)
-                .w_full()
-                .bg(accent)
-                .text_color(colors.text_inverse)
-                .hover(move |style| style.bg(colors.interactive_accent_hover)),
+            action(
+                t!("license.buyOfficial"),
+                (accent, colors.interactive_accent_hover),
+                cx,
+            )
+            .w_full()
+            .text_color(colors.text_inverse),
         )
 }
 
@@ -176,11 +180,13 @@ fn trial(seconds: Option<u64>, cx: &App) -> impl IntoElement + use<> {
                 }),
         )
         .child(
-            action(t!("license.upgrade"), cx)
-                .border_1()
-                .border_color(colors.border_default)
-                .bg(colors.bg_primary)
-                .hover(move |style| style.bg(colors.bg_hover)),
+            action(
+                t!("license.upgrade"),
+                (colors.bg_primary, colors.bg_hover),
+                cx,
+            )
+            .border_1()
+            .border_color(colors.border_default),
         )
 }
 

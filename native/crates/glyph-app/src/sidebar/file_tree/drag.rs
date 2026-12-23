@@ -14,7 +14,7 @@ use crate::{
         color::{fade, mix},
         ring,
     },
-    ui::{Glyph, Icon},
+    ui::{Glyph, Icon, landed},
 };
 
 pub(super) const ARM_DELAY: Duration = Duration::from_millis(600);
@@ -185,6 +185,7 @@ impl FileTree {
             let Some(target) = tree.target.take() else {
                 return;
             };
+            landed(cx);
             cx.notify();
             tree.context.move_path(
                 &entry.path,

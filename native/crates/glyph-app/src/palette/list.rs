@@ -15,11 +15,8 @@ use super::{
 };
 use crate::{
     t,
-    theme::{
-        ActiveTheme as _, Theme,
-        motion::{Curve, SPRING_SMOOTH},
-    },
-    ui::animate,
+    theme::{ActiveTheme as _, Theme, motion::GLIDE},
+    ui::sprung,
 };
 
 const GUTTER: f32 = 6.;
@@ -143,9 +140,9 @@ impl Palette {
             .fold(px(0.), |top, height| top + *height);
         let height = heights[position];
         self.keep_selected_in_view(top, height, viewport);
-        let glide = (SPRING_SMOOTH, Curve::SpringSmooth);
-        let shown_top = animate("palette-highlight-top", f32::from(top), glide, window, cx);
-        let shown_height = animate(
+        let glide = GLIDE.with_epsilon(0.1);
+        let shown_top = sprung("palette-highlight-top", f32::from(top), glide, window, cx);
+        let shown_height = sprung(
             "palette-highlight-height",
             f32::from(height),
             glide,

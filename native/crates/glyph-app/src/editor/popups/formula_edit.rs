@@ -151,6 +151,7 @@ impl Render for FormulaEditor {
         };
         let room = window.viewport_size().width - px(24.);
         FloatingSurface::new()
+            .fades_in()
             .w(px(WIDTH).min(room))
             .p(px(16.))
             .bg(mix(colors.bg_primary, 98., colors.bg_secondary))

@@ -9,7 +9,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, IconButton},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton},
 };
 
 const MENTION_ICON: f32 = 16.;
@@ -55,6 +55,9 @@ impl Composer {
             .line_height(relative(1.))
             .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_secondary)
+            .when(!is_locked, |chip| {
+                chip.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            })
             .child(Icon::new(IconName::File).size(icon_size))
             .child(
                 div()
@@ -72,7 +75,7 @@ impl Composer {
                 chip.cursor_pointer()
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    .hover(move |style| style.text_color(colors.text_primary))
                     .on_click(cx.listener(move |composer, _, window, cx| {
                         composer.attach_files(std::slice::from_ref(&path), window, cx);
                         composer.focus(window, cx);
@@ -108,15 +111,15 @@ impl Composer {
             .rounded_full()
             .bg(fill)
             .text_color(ink)
+            .when(is_enabled, |button| {
+                let hover = HoverFill::new(colors.interactive_accent_hover, px(SEND_SIZE / 2.));
+                button.hover_fill(hover.resting(Some(fill)))
+            })
             .child(Icon::new(icon).size(theme.scale.icon.md))
             .hinted(label)
             .role(gpui::Role::Button)
             .when(is_enabled, |button| {
-                button
-                    .cursor_pointer()
-                    .tab_index(0)
-                    .focus_ring(cx)
-                    .hover(move |style| style.bg(colors.interactive_accent_hover))
+                button.cursor_pointer().tab_index(0).focus_ring(cx)
             })
     }
 

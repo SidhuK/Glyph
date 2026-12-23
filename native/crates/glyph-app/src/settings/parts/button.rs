@@ -7,7 +7,7 @@ use gpui::{
 use super::{CONTROL_HEIGHT, pill};
 use crate::{
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Glyph, Hint, Hinted as _, Named as _},
+    ui::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const DISABLED_OPACITY: f32 = 0.5;
@@ -117,6 +117,9 @@ impl RenderOnce for SettingsButton {
             .text_color(ink)
             .text_size(theme.scale.text.sm)
             .whitespace_nowrap()
+            .when(!self.disabled, |button| {
+                button.hover_fill(HoverFill::new(hovered, theme.radius.md).resting(Some(fill)))
+            })
             .children(self.icon)
             .child(self.label)
             .map(|button| {
@@ -129,7 +132,7 @@ impl RenderOnce for SettingsButton {
                         Tone::Soft | Tone::Primary => button.focus_ring(cx),
                         Tone::Destructive | Tone::Ghost | Tone::Text => button.inner_focus_ring(cx),
                     })
-                    .hover(move |style| style.bg(hovered).text_color(hovered_ink))
+                    .hover(move |style| style.text_color(hovered_ink))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();

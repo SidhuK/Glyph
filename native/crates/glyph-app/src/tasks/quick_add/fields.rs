@@ -13,7 +13,7 @@ use crate::{
     t,
     tags::Tags,
     theme::ActiveTheme as _,
-    ui::{InputEvent, InputState, bare_input, input_keys, translated_input},
+    ui::{GlideArea, InputEvent, InputState, bare_input, input_keys, translated_input},
 };
 
 pub(super) const INPUT_HEIGHT: f32 = 28.;
@@ -32,6 +32,7 @@ pub struct TaskFields {
     pub(super) picked_priority: Option<u8>,
     description: Entity<InputState>,
     default_due: Option<NaiveDate>,
+    pub(super) chip_area: GlideArea,
     _changes: Vec<Subscription>,
 }
 
@@ -62,6 +63,7 @@ impl TaskFields {
             picked_priority: None,
             description,
             default_due: due,
+            chip_area: GlideArea::default(),
             _changes: changes,
         }
     }

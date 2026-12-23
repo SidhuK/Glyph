@@ -12,8 +12,8 @@ use crate::{
     t,
     theme::ActiveTheme as _,
     ui::{
-        FloatingSurface, FocusRing as _, Icon, InputEvent, InputState, Named as _, Slider,
-        SliderRange, bare_input, tabular,
+        FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, InputEvent, InputState,
+        Named as _, Slider, SliderRange, bare_input, tabular,
     },
 };
 
@@ -232,7 +232,8 @@ impl Render for DisplayPanel {
             .px(px(8.))
             .rounded(theme.radius.md)
             .text_color(colors.text_secondary)
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_primary))
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(Icon::new(IconName::ReloadIcon).size(theme.scale.icon.sm))

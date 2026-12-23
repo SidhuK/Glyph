@@ -7,7 +7,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _},
 };
 
 impl AssistantView {
@@ -76,7 +76,8 @@ impl AssistantView {
                     .px(px(8.))
                     .rounded(theme.radius.md)
                     .truncate()
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                    .hover(move |style| style.text_color(colors.text_primary))
             });
             div()
                 .flex()

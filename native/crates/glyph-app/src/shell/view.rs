@@ -278,7 +278,9 @@ impl Render for Shell {
             Some((context, panes)) => self
                 .render_main_area(context, panes, columns, window, cx)
                 .into_any_element(),
-            None => self.render_welcome(self.opening, cx).into_any_element(),
+            None => self
+                .render_welcome(self.opening, window, cx)
+                .into_any_element(),
         };
         let actions = (!zen).then(|| {
             let _palette = (!collapsed).then(|| SidebarPalette::enter(cx));

@@ -10,7 +10,7 @@ use gpui::{
 
 use crate::{
     theme::{ActiveTheme as _, color::fade},
-    ui::ResizeHandle,
+    ui::{ResizeHandle, hovering},
 };
 
 const HIT_AREA: f32 = 11.;
@@ -59,7 +59,8 @@ impl PaneDivider {
 }
 
 impl RenderOnce for PaneDivider {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hovering = hovering(self.id.clone(), window, cx);
         let colors = cx.theme().colors;
         let handle = self.handle();
         let is_row = self.direction == SplitDirection::Horizontal;
@@ -69,17 +70,13 @@ impl RenderOnce for PaneDivider {
             Axis::Vertical
         };
         let quiet = fade(colors.border_light, 72.);
-        let group = SharedString::from(format!("{}-divider", self.id));
         let (reset, step) = (self.resize.clone(), self.resize);
         let (direction, ratio) = (self.direction, self.ratio);
         let grip = div()
             .flex_none()
             .rounded_full()
-            .bg(quiet)
-            .opacity(0.46)
-            .group_hover(group.clone(), move |style| {
-                style.bg(colors.interactive_accent).opacity(1.)
-            });
+            .bg(hovering.ink(quiet, colors.interactive_accent))
+            .opacity(0.46 + 0.54 * hovering.shown);
         let centred = |child: gpui::Div| {
             div()
                 .absolute()
@@ -102,7 +99,6 @@ impl RenderOnce for PaneDivider {
         };
         div()
             .id((handle.clone(), "area"))
-            .group(group)
             .relative()
             .flex()
             .flex_none()
@@ -122,6 +118,7 @@ impl RenderOnce for PaneDivider {
                     step(next, cx);
                 }
             })
+            .child(hovering.marker())
             .child(centred(line.bg(quiet)))
             .child(centred(grip))
             .child(
