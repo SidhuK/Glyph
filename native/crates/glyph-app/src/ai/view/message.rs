@@ -18,6 +18,7 @@ use crate::{
 };
 
 const RETRY_HEIGHT: f32 = 32.;
+const REPLY_ACTION_HEIGHT: f32 = 26.;
 
 pub(super) fn activity_text(activity: Activity) -> SharedString {
     match (activity.kind, activity.is_slow) {
@@ -147,10 +148,11 @@ impl AssistantView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let scale = &cx.theme().scale;
-        let (size, icon_size) = (scale.px(ACTION_SIZE), scale.px(ACTION_ICON));
+        let (width, icon_size) = (scale.px(ACTION_SIZE), scale.px(ACTION_ICON));
         let button = |id: &'static str, icon: IconName, label: SharedString| {
             IconButton::new((id, index), icon)
-                .size(size)
+                .size(px(REPLY_ACTION_HEIGHT))
+                .width(width)
                 .icon_size(icon_size)
                 .hint(label)
         };
@@ -159,6 +161,7 @@ impl AssistantView {
         div()
             .flex()
             .items_center()
+            .mt(px(4.))
             .ml(px(-8.))
             .gap(px(ACTION_GAP))
             .child(
