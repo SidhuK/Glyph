@@ -4,7 +4,8 @@ use gpui::{AnyElement, Context, IntoElement, Window, div, prelude::*, px};
 use super::{
     AssistantView,
     markdown::ReplyKey,
-    message::{MessageState, activity_row, inline_error},
+    message::{activity_row, inline_error},
+    state::MessageState,
 };
 use crate::t;
 

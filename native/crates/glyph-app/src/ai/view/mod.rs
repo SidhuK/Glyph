@@ -1,4 +1,5 @@
 mod actions;
+mod bubble;
 mod citations;
 mod empty;
 mod errors;
@@ -7,6 +8,7 @@ mod history;
 mod markdown;
 mod message;
 mod selection;
+mod state;
 mod thread;
 mod timeline;
 

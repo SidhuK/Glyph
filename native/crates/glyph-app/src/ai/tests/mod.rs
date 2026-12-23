@@ -1,7 +1,7 @@
 mod flows;
 mod server;
 
-use std::{path::PathBuf, time::Duration};
+use std::time::Duration;
 
 use glyph_core::{
     ai_chat::ChatStatus,
@@ -80,7 +80,7 @@ impl<'a> Chat<'a> {
     }
 
     fn history_files(&self) -> Vec<String> {
-        let folder = PathBuf::from(self.context.absolute(HISTORY));
+        let folder = self.context.absolute(HISTORY);
         let files = std::fs::read_dir(folder).unwrap();
         files
             .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())

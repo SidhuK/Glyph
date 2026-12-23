@@ -12,7 +12,7 @@ pub(super) type SelectHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Clone)]
 pub enum MenuEntry {
-    Item(MenuItem),
+    Item(Box<MenuItem>),
     Label(SharedString),
     Separator,
 }
@@ -160,12 +160,16 @@ impl Menu {
     }
 
     pub fn item(mut self, item: MenuItem) -> Self {
-        self.entries.push(MenuEntry::Item(item));
+        self.entries.push(MenuEntry::Item(Box::new(item)));
         self
     }
 
     pub fn items(mut self, items: impl IntoIterator<Item = MenuItem>) -> Self {
-        self.entries.extend(items.into_iter().map(MenuEntry::Item));
+        self.entries.extend(
+            items
+                .into_iter()
+                .map(|item| MenuEntry::Item(Box::new(item))),
+        );
         self
     }
 

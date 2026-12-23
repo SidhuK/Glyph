@@ -1,7 +1,8 @@
 use std::ops::Range;
 
 use markraft_core::{
-    Change, EditorState, Fit, Fragment, Slice, TransactionSpec, commands::changes_spec,
+    Change, EditorState, Fragment, Slice, TransactionSpec,
+    commands::{changes_spec, replace_selection_changes},
 };
 
 use crate::editor::text::markdown;
@@ -23,8 +24,14 @@ pub fn replace_passage(
         _ => Fragment::from_nodes(nodes),
     };
     let slice = Slice::from_fragment(content);
-    let change = Change::replace(passage.start, passage.end, slice).with_fit(Fit::Auto);
-    changes_spec(state, vec![change], "insert")
+    let changes = replace_selection_changes(
+        markdown::schema(),
+        state.doc(),
+        passage.start,
+        passage.end,
+        &slice,
+    );
+    changes_spec(state, changes, "insert")
 }
 
 pub fn insert_below(state: &EditorState, end: usize, text: &str) -> Option<TransactionSpec> {

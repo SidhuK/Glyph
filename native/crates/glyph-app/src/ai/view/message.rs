@@ -1,13 +1,13 @@
-use glyph_core::{
-    ai_chat::{Activity, ActivityKind, ChatStatus, Conversation, TimelineEntry},
-    api::{AiAssistantMode, AiMessage, AiMessageContextItem},
-};
+use glyph_core::ai_chat::{Activity, ActivityKind};
 use gpui::{
     AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
     relative,
 };
 
-use super::{ACTION_GAP, ACTION_ICON, ACTION_SIZE, AssistantView, markdown::ReplyKey};
+use super::{
+    ACTION_GAP, ACTION_ICON, ACTION_SIZE, AssistantView, bubble::user_message, markdown::ReplyKey,
+    state::message_state,
+};
 use crate::{
     ai::orb::{Orb, OrbState},
     app::settings,
@@ -18,46 +18,6 @@ use crate::{
 };
 
 const RETRY_HEIGHT: f32 = 32.;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct MessageState {
-    pub is_pending: bool,
-    pub is_failed: bool,
-    pub is_streaming: bool,
-    pub is_last: bool,
-    pub shows_timeline: bool,
-    pub is_in_timeline: bool,
-}
-
-pub(super) fn message_state(
-    conversation: &Conversation,
-    index: usize,
-    mode: AiAssistantMode,
-) -> MessageState {
-    let messages = conversation.messages();
-    let Some(message) = messages.get(index).filter(|one| one.role != "user") else {
-        return MessageState::default();
-    };
-    let has_text = !message.content.trim().is_empty();
-    let is_last = index + 1 == messages.len();
-    let is_last_reply = messages[index + 1..]
-        .iter()
-        .all(|later| later.role == "user");
-    let timeline = conversation.timeline().entries();
-    let has_text_entry = timeline
-        .iter()
-        .any(|entry| matches!(entry, TimelineEntry::Text { .. }));
-    let is_streaming = matches!(conversation.status(), ChatStatus::Streaming);
-    let shows_timeline = is_last_reply && mode != AiAssistantMode::Chat;
-    MessageState {
-        is_pending: is_last && !has_text && conversation.is_awaiting_reply(),
-        is_failed: is_last && matches!(conversation.status(), ChatStatus::Failed(_)),
-        is_streaming: is_streaming && is_last_reply && has_text,
-        is_last,
-        shows_timeline,
-        is_in_timeline: shows_timeline && has_text_entry,
-    }
-}
 
 pub(super) fn activity_text(activity: Activity) -> SharedString {
     match (activity.kind, activity.is_slow) {
@@ -87,55 +47,6 @@ pub(super) fn activity_row(activity: Activity, cx: &App) -> impl IntoElement + u
         .text_color(theme.colors.text_secondary)
         .child(Orb(orb_state(activity.kind)))
         .child(activity_text(activity))
-}
-
-fn context_pill(item: &AiMessageContextItem, cx: &App) -> impl IntoElement + use<> {
-    let theme = cx.theme();
-    let icon = match item.kind.as_str() {
-        "file" | "selection" => IconName::File,
-        _ => IconName::Archive04Icon,
-    };
-    div()
-        .flex()
-        .items_center()
-        .gap(px(3.))
-        .max_w_full()
-        .py(px(2.))
-        .px(px(6.))
-        .rounded(theme.radius.sm)
-        .bg(theme.colors.bg_hover)
-        .text_size(theme.scale.text.xs)
-        .line_height(relative(1.4))
-        .text_color(theme.colors.text_secondary)
-        .child(Icon::new(icon).size(theme.scale.icon.xs))
-        .child(div().min_w_0().truncate().child(item.label.clone()))
-}
-
-fn user_message(message: &AiMessage, cx: &App) -> impl IntoElement + use<> {
-    let theme = cx.theme();
-    let pills = message.context.as_deref().unwrap_or_default();
-    let pills: Vec<_> = pills.iter().map(|item| context_pill(item, cx)).collect();
-    let text = SharedString::from(message.content.trim().to_owned());
-    div().flex().justify_end().child(
-        div()
-            .max_w(relative(0.88))
-            .min_w_0()
-            .py(px(8.))
-            .px(px(12.))
-            .rounded(theme.radius.lg)
-            .bg(theme.colors.bg_active)
-            .when(!pills.is_empty(), |bubble| {
-                bubble.child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(4.))
-                        .mb(px(5.))
-                        .children(pills),
-                )
-            })
-            .child(AssistantView::chat_text(text, cx)),
-    )
 }
 
 impl AssistantView {

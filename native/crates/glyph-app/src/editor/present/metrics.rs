@@ -210,11 +210,11 @@ impl Metrics {
         let size = theme.scale.text.base;
         let ratio = size / self.size;
         for heading in &mut self.headings {
-            heading.size = heading.size * ratio;
+            heading.size *= ratio;
             heading.line_height = (heading.line_height * ratio).floor();
         }
-        self.toggle_rail = self.toggle_rail * ratio;
-        self.level_rail = self.level_rail * ratio;
+        self.toggle_rail *= ratio;
+        self.level_rail *= ratio;
         self.size = size;
         self.line_height = theme.scale.leading(size, CHAT_LEADING);
         self
