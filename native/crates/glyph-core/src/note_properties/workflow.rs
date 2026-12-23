@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use super::tone::{TextColor, Tone};
-use crate::text_order::compare_natural;
+use super::tone::TextColor;
+use crate::{text_order::compare_natural, utils::spaced_words};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct WorkflowOption {
@@ -157,22 +157,9 @@ pub const PRIORITY: WorkflowSet = WorkflowSet(&[
 pub const DEFAULT_STATUS_VALUE: &str = "Not started";
 pub const DEFAULT_PRIORITY_VALUE: &str = "No";
 
-fn normalized(value: &str) -> String {
-    value
-        .to_lowercase()
-        .replace(['_', '-'], " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 impl WorkflowSet {
-    pub const fn options(&self) -> &'static [WorkflowOption] {
-        self.0
-    }
-
     pub fn rank(&self, value: &str) -> Option<usize> {
-        let normalized = normalized(value);
+        let normalized = spaced_words(value);
         self.0
             .iter()
             .position(|option| option.aliases.contains(&normalized.as_str()))
@@ -191,7 +178,7 @@ impl WorkflowSet {
         if let Some(option) = self.option(value) {
             return Some(option.id.to_string());
         }
-        let key = normalized(value).replace(' ', "_");
+        let key = spaced_words(value).replace(' ', "_");
         (!key.is_empty()).then_some(key)
     }
 
@@ -220,13 +207,6 @@ impl WorkflowSet {
         custom.sort_by(|left, right| compare_natural(&left.label, &right.label));
         choices.extend(custom);
         choices
-    }
-
-    pub fn tone(&self, value: &str, picked: impl FnOnce(&str) -> Option<TextColor>) -> Tone {
-        self.key(value)
-            .and_then(|key| picked(&key))
-            .or_else(|| self.option(value).and_then(|option| option.color))
-            .map_or(Tone::Neutral, Tone::Color)
     }
 }
 
@@ -258,17 +238,5 @@ mod tests {
             labels,
             ["No", "Low", "Medium", "High", "Urgent", "p2", "P10"]
         );
-    }
-
-    #[test]
-    fn a_picked_color_wins_and_custom_values_stay_neutral() {
-        let picked = |key: &str| (key == "done").then_some(TextColor::Purple);
-        assert_eq!(
-            STATUS.tone("Finished", picked),
-            Tone::Color(TextColor::Purple)
-        );
-        assert_eq!(STATUS.tone("active", picked), Tone::Color(TextColor::Blue));
-        assert_eq!(STATUS.tone("mine", picked), Tone::Neutral);
-        assert_eq!(PRIORITY.tone("no", |_| None), Tone::Neutral);
     }
 }

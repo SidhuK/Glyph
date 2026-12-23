@@ -2,7 +2,7 @@ use crate::Core;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use crate::{paths, utils};
+use crate::{paths, space_fs::link_ops::is_skipped, utils};
 
 const DEFAULT_FILE_LIST_LIMIT: usize = 20_000;
 const DEFAULT_CHAR_BUDGET: usize = 12_000;
@@ -79,10 +79,6 @@ fn normalize_rel(raw: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-fn should_hide(name: &str) -> bool {
-    name.starts_with('.') || name.eq_ignore_ascii_case("node_modules")
-}
-
 fn estimate_tokens(chars: usize) -> usize {
     chars.div_ceil(4)
 }
@@ -137,7 +133,7 @@ fn list_files(root: &Path, dir: &str, limit: usize) -> Result<Vec<String>, Strin
         };
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
-            if should_hide(&name) {
+            if is_skipped(&name) {
                 continue;
             }
             let meta = match entry.metadata() {

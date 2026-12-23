@@ -48,8 +48,8 @@ fn normalize_path(path: &str) -> String {
     path.replace('\\', "/").trim_matches('/').to_string()
 }
 
-fn should_hide(name: &str) -> bool {
-    name.starts_with('.') || name.eq_ignore_ascii_case("node_modules")
+pub(crate) fn is_skipped(name: &str) -> bool {
+    utils::should_hide(name) || name.eq_ignore_ascii_case("node_modules")
 }
 
 fn basename(path: &str) -> String {
@@ -64,7 +64,7 @@ fn basename_without_extension(path: &str) -> String {
     }
 }
 
-fn title_from_rel(path: &str) -> String {
+pub(super) fn title_from_rel(path: &str) -> String {
     basename(path)
         .trim_end_matches(".md")
         .trim_end_matches(".MD")
@@ -121,7 +121,7 @@ fn list_files(root: &Path, markdown_only: bool, limit: usize) -> Result<Vec<File
         };
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
-            if should_hide(&name) {
+            if is_skipped(&name) {
                 continue;
             }
             let file_type = match entry.file_type() {

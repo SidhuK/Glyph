@@ -10,7 +10,6 @@ use crate::ai_codex::state::CodexState;
 use crate::ai_rig::AiState;
 use crate::deeplink::DeeplinkState;
 use crate::events::{CoreEvent, EventHub, EventReceiver, EventTarget};
-use crate::external_markdown::ExternalMarkdownState;
 use crate::git_sync::GitSyncState;
 use crate::interface_state::InterfaceStateStore;
 use crate::open_edits::{OpenEdits, SaveReply};
@@ -107,7 +106,6 @@ struct CoreInner {
     ai: AiState,
     codex: CodexState,
     git_sync: GitSyncState,
-    external_markdown: ExternalMarkdownState,
     deeplinks: DeeplinkState,
     settings: SettingsStore,
     interface_state: InterfaceStateStore,
@@ -139,7 +137,6 @@ impl Core {
             ai: AiState::default(),
             codex: CodexState::default(),
             git_sync: GitSyncState::default(),
-            external_markdown: ExternalMarkdownState::default(),
             deeplinks: DeeplinkState::default(),
             settings,
             interface_state,
@@ -154,10 +151,6 @@ impl Core {
 
     pub fn config_dir(&self) -> &Path {
         &self.0.config.config_dir
-    }
-
-    pub fn data_dir(&self) -> &Path {
-        &self.0.config.data_dir
     }
 
     pub fn log_dir(&self) -> &Path {
@@ -194,10 +187,6 @@ impl Core {
 
     pub(crate) fn git_sync(&self) -> &GitSyncState {
         &self.0.git_sync
-    }
-
-    pub(crate) fn external_markdown(&self) -> &ExternalMarkdownState {
-        &self.0.external_markdown
     }
 
     pub(crate) fn deeplinks(&self) -> &DeeplinkState {

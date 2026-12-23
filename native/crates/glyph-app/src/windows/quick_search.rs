@@ -5,7 +5,7 @@ use gpui::{
 
 use super::{
     WindowRole, follow_backdrop, hide, is_hidden,
-    open::{reveal, window_with},
+    open::{reveal, view_in, window_with},
     open_window,
 };
 use crate::{
@@ -59,7 +59,7 @@ pub fn show(cx: &mut App) {
                 return;
             };
             let shown = window.update(cx, |root, window, cx| {
-                if let Some(search) = search_in(&root, cx) {
+                if let Some(search) = view_in::<QuickSearch>(&root, cx) {
                     search.update(cx, |search, cx| search.start(context, window, cx));
                 }
                 reveal(window, cx);
@@ -70,11 +70,6 @@ pub fn show(cx: &mut App) {
         })
         .detach();
     });
-}
-
-fn search_in(root: &gpui::AnyView, cx: &App) -> Option<Entity<QuickSearch>> {
-    let root = root.clone().downcast::<gpui_base::Root>().ok()?;
-    root.read(cx).view().clone().downcast().ok()
 }
 
 fn open(cx: &mut App) -> super::OpeningWindow {

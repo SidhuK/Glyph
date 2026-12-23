@@ -261,12 +261,7 @@ fn parse_provider_models(value: &Value, connected_only: bool) -> Vec<AiModel> {
                 || connected.contains(model_provider_id);
             entries.push((
                 is_default,
-                AiModel {
-                    id: glyph_id,
-                    name: format!("{provider_name}: {model_name}"),
-                    reasoning_effort: None,
-                    default_reasoning_effort: None,
-                },
+                AiModel::named(&glyph_id, &format!("{provider_name}: {model_name}")),
             ));
         }
     }

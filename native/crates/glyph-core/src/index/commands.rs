@@ -5,6 +5,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::notes::archive::{ACTIVE_NOTES, ARCHIVED_NOTES};
+use crate::utils::escape_like;
 
 use super::checklists::{query_note_checklist_summaries, NoteTaskSummaryItem};
 use super::db::open_db;
@@ -22,7 +23,7 @@ use super::types::{
     SpaceConnectionsNode, SpaceConnectionsTagEdge, SpaceConnectionsTagNode, TagCount,
 };
 use super::unlinked_mentions::{find_unlinked_mentions, UnlinkedMentionsResult};
-use crate::index::{people_mentions_as_tags_enabled, set_people_mentions_as_tags_enabled};
+use crate::index::people_mentions_as_tags_enabled;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct AllDocsItem {
@@ -58,13 +59,6 @@ fn tokenize_search_query(raw: &str) -> Vec<String> {
         out.push(cur.trim().to_string());
     }
     out
-}
-
-fn escape_like(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
 }
 
 pub(crate) fn normalize_folder_prefix(value: Option<String>) -> Option<String> {
@@ -196,11 +190,6 @@ pub fn search_parse_and_run(
     req.include_archived = include_archived.unwrap_or(false);
     let conn = open_db(&root)?;
     run_search_with_matches(&conn, &root, req)
-}
-
-pub fn index_set_people_mentions_as_tags_enabled(enabled: bool) -> Result<(), String> {
-    set_people_mentions_as_tags_enabled(enabled);
-    Ok(())
 }
 
 fn normalize_note_paths(paths: Vec<String>) -> Vec<String> {

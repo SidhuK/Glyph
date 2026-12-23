@@ -1,5 +1,5 @@
 use super::types::{DatabaseColumn, DatabaseFilter, DatabasePropertyOption};
-use crate::string_enum::string_enum;
+use crate::{string_enum::string_enum, utils::spaced_words};
 
 string_enum! {
     pub enum FilterPresetId {
@@ -29,17 +29,8 @@ const BLOCKED_NAMES: &[&str] = &["blocked tasks", "blocked", "blockers"];
 const STATUS_KINDS: &[&str] = &["status", "text"];
 const DUE_KINDS: &[&str] = &["date", "datetime", "text"];
 
-fn preset_key(value: &str) -> String {
-    value
-        .to_lowercase()
-        .replace(['_', '-'], " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn is_named(value: &str, names: &[&str]) -> bool {
-    names.contains(&preset_key(value).as_str())
+    names.contains(&spaced_words(value).as_str())
 }
 
 struct Properties<'a> {

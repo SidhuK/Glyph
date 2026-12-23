@@ -43,7 +43,7 @@ fn open_space_note(context: &ShellContext, path: &str, cx: &mut App) {
         saved.await?;
         cx.update(|cx| {
             context.run(cx, move |core, window| {
-                NoteTarget::in_space(core, window, path)
+                NoteTarget::in_space(core, window, &path)
             })
         })
         .await

@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use futures::{FutureExt as _, future::Shared};
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Entity, Global, Render, SharedString, Task, Window,
-    WindowBounds, WindowId, WindowOptions,
+    AnyView, AnyWindowHandle, App, AppContext as _, Entity, Global, Render, SharedString, Task,
+    Window, WindowBounds, WindowId, WindowOptions,
 };
 use gpui_base::Root;
 
@@ -115,6 +115,11 @@ pub fn window_with(role: &WindowRole, cx: &App) -> Option<AnyWindowHandle> {
     let mut windows = cx.try_global::<OpenWindows>()?.shown.values();
     let open = windows.find(|open| open.role == *role)?;
     Some(open.handle)
+}
+
+pub(super) fn view_in<V: 'static>(root: &AnyView, cx: &App) -> Option<Entity<V>> {
+    let root = root.clone().downcast::<Root>().ok()?;
+    root.read(cx).view().clone().downcast().ok()
 }
 
 pub fn change_role(window: &Window, role: WindowRole, cx: &mut App) {

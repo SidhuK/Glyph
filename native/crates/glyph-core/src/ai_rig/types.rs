@@ -132,6 +132,17 @@ pub struct AiModel {
     pub default_reasoning_effort: Option<String>,
 }
 
+impl AiModel {
+    pub fn named(id: &str, name: &str) -> Self {
+        Self {
+            id: id.to_string(),
+            name: name.to_string(),
+            reasoning_effort: None,
+            default_reasoning_effort: None,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct AiChatRequest {
     pub profile_id: String,

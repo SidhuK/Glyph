@@ -232,15 +232,8 @@ fn dir_prefix(rel_path: &str) -> String {
     }
 }
 
-fn escape_like(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
-}
-
 fn like_descendants_pattern(rel_path: &str) -> String {
-    format!("{}%", escape_like(&dir_prefix(rel_path)))
+    format!("{}%", utils::escape_like(&dir_prefix(rel_path)))
 }
 
 fn mark_if_indexed(recent: &RecentLocalChanges, rel_path: &str, ok: bool) {
