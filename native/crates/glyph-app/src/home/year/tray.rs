@@ -8,7 +8,7 @@ use glyph_core::{
 };
 use gpui::{
     Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent, Pixels, Point, Render, Role,
-    SharedString, Size, Window, div, prelude::*, px,
+    SharedString, Window, div, prelude::*, px,
 };
 
 use super::{sizes::Sizes, year_data::Year};
@@ -18,7 +18,7 @@ use crate::{
     i18n::app_language,
     t,
     theme::{ActiveTheme as _, TextColor, color::fade, motion::Curve, ring},
-    ui::{Named as _, animate, measured},
+    ui::{Named as _, animate},
 };
 
 pub(super) const QUICK: std::time::Duration = std::time::Duration::from_millis(140);
@@ -54,7 +54,7 @@ pub(in crate::home) struct YearTray {
     pub(super) unfold_focus: FocusHandle,
     pub(super) grid_origin: Rc<Cell<Point<Pixels>>>,
     is_open: bool,
-    pub(super) size: Size<Pixels>,
+    pub(super) width: Pixels,
 }
 
 impl EventEmitter<YearEvent> for YearTray {}
@@ -80,12 +80,16 @@ impl YearTray {
             unfold_focus: cx.focus_handle(),
             grid_origin: Rc::default(),
             is_open: false,
-            size: Size::default(),
+            width: px(0.),
         }
     }
 
     pub fn is_open(&self) -> bool {
         self.is_open
+    }
+
+    pub fn fit(&mut self, width: f32) {
+        self.width = px(width);
     }
 
     pub fn show(
@@ -203,9 +207,9 @@ impl Render for YearTray {
                 cx,
             ),
         };
-        let year = self.year.clone().filter(|_| self.size.width > px(0.));
+        let year = self.year.clone().filter(|_| self.width > px(0.));
         let content = year.map(|year| {
-            let sizes = Sizes::fit(self.size.width.into(), year.heatmap.weeks.len());
+            let sizes = Sizes::fit(self.width.into(), year.heatmap.weeks.len());
             let colors = day_colors(
                 self.folder.as_ref().and_then(|folder| folder.color),
                 cx.theme(),
@@ -224,11 +228,6 @@ impl Render for YearTray {
             .pb(px(20.))
             .bg(cx.theme().colors.bg_primary)
             .on_key_down(cx.listener(Self::pressed))
-            .child(measured(
-                self.size,
-                |tray: &mut Self, size| tray.size = size,
-                cx,
-            ))
             .children(content)
             .when(!self.is_open, |tray| tray.child(self.render_unfold(cx)))
     }

@@ -186,6 +186,7 @@ impl HomePage {
 
     fn fit(&mut self, cx: &mut Context<Self>) {
         let width = column_width(self.size.width.into());
+        self.tray.update(cx, |tray, _| tray.fit(width));
         if width != self.layout.width
             && let Some(scene) = &self.scene
         {
