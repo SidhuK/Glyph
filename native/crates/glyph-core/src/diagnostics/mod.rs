@@ -41,9 +41,12 @@ impl Write for DiagnosticLogWriter {
     }
 }
 
+const HIDE_PROVIDER_REQUESTS: &str = "rig=off";
+
 pub fn init_tracing() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,rig=off"));
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"))
+        .add_directive(HIDE_PROVIDER_REQUESTS.parse().expect("a valid log filter"));
 
     let _ = tracing_subscriber::registry()
         .with(filter)
