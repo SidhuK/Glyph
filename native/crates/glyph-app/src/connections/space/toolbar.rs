@@ -154,6 +154,7 @@ impl Toolbar {
             .w(px(SEARCH_WIDTH))
             .flex_shrink(1.)
             .min_w_0()
+            .overflow_hidden()
             .h(px(HEIGHT))
             .items_center()
             .gap(px(4.))

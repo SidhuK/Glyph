@@ -160,6 +160,7 @@ impl Composer {
                 .text_size(size)
                 .line_height(theme.scale.leading(size, LEADING))
                 .text_color(theme.colors.text_tertiary)
+                .truncate()
                 .child(t!("ai.composer.placeholder"))
         });
         div()
