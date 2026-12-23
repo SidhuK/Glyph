@@ -1265,7 +1265,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "Não foi possível restaurar as abas abertas"
+		"restoreTabsFailed": "Não foi possível restaurar as abas abertas",
+		"unexpectedProblem": "O Glyph encontrou um problema inesperado"
 	},
 	"welcome": {
 		"tagline": "Escreva. Reflita. Descubra.",

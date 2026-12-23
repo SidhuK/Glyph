@@ -11,7 +11,7 @@ use super::enter;
 use crate::{
     app::testing::{TestApp, write},
     commands::Command,
-    editor::{NoteEditor, file::open_note},
+    editor::{NoteEditor, file::open_note, session::closing::Unwritten},
     shell::{
         Shell, ShellContext,
         tests::{open_shell, run},
@@ -105,7 +105,7 @@ fn opening_another_note_in_the_tab_writes_unsaved_edits(cx: &mut TestAppContext)
     drop(typing.note);
     run(Command::CloseActiveTab, cx);
     assert!(kept.upgrade().is_none());
-    crate::editor::session::closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     assert_eq!(on_disk(&typing.folder), edited());
 }
 
@@ -117,7 +117,7 @@ fn deleting_a_note_first_writes_unsaved_edits(cx: &mut TestAppContext) {
     drop(typing.note);
     cx.update(|window, cx| context.delete_now("a.md".into(), false, window, cx));
     cx.run_until_parked();
-    crate::editor::session::closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     assert_eq!(names(&typing.folder), ["b.md"]);
 }
 

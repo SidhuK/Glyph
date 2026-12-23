@@ -2,12 +2,13 @@ use std::sync::Arc;
 
 use gpui::{AppContext as _, TestAppContext};
 
-use super::{Fixture, conflicts_of, wait};
+use super::{Fixture, conflicts_of, finish, wait};
 use crate::editor::{
     EditorMode,
     host::{DocumentHost as _, memory::MemoryHost},
     session::{
-        AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, closing,
+        AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState,
+        closing::Unwritten,
     },
 };
 
@@ -69,7 +70,7 @@ fn text_taken_back_during_a_save_is_not_left_in_the_file(cx: &mut TestAppContext
         session.edited(before.doc().clone(), cx);
     });
     let host = close(note, cx);
-    closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "one");
 }
 
@@ -119,7 +120,8 @@ fn edits_of_two_panes_that_could_not_be_saved_are_both_kept(cx: &mut TestAppCont
     panes[1].type_text(" second", cx);
     for pane in panes {
         close(pane, cx);
-        assert!(closing::edits_left_by(&host.id()).is_some());
+        let left = cx.update(|cx| Unwritten::of(cx).left_by(&host.id()));
+        assert!(left.is_some());
     }
     host.fail_with(None);
     host.refuse_copies(false);
@@ -127,7 +129,7 @@ fn edits_of_two_panes_that_could_not_be_saved_are_both_kept(cx: &mut TestAppCont
     wait(AUTOSAVE_DELAY, cx);
     assert_eq!(host.text(), "one\n\ntwo second");
     close(note, cx);
-    closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.copies(), ["one\n\ntwo first"]);
 }
 
@@ -205,4 +207,79 @@ fn a_save_that_fails_because_the_note_moved_is_repeated(cx: &mut TestAppContext)
     wait(AUTOSAVE_LIMIT, cx);
     assert_eq!(moved.text(), "one two");
     assert!(note.host.is_missing());
+}
+
+fn rescue(cx: &mut TestAppContext) {
+    cx.update(|cx| Unwritten::of(cx).rescue());
+}
+
+#[gpui::test]
+fn a_panic_writes_the_text_and_the_note_goes_on(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let (conflicts, _subscription) = conflicts_of(&note.session, cx);
+    note.type_text("a", cx);
+    rescue(cx);
+    assert_eq!(note.host.text(), "onea");
+    rescue(cx);
+    assert_eq!(note.host.writes(), 1);
+    note.type_text("b", cx);
+    rescue(cx);
+    assert_eq!(note.host.text(), "oneab");
+    note.type_text("c", cx);
+    wait(AUTOSAVE_LIMIT, cx);
+    assert_eq!(note.host.text(), "oneabc");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+    assert!(conflicts.borrow().is_empty() && note.host.copies().is_empty());
+}
+
+#[gpui::test]
+fn a_panic_during_a_save_writes_the_newest_text(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text("a", cx);
+    note.session.update(cx, |session, cx| session.save(cx));
+    note.type_text("b", cx);
+    rescue(cx);
+    assert_eq!(note.host.text(), "oneab");
+    wait(AUTOSAVE_LIMIT, cx);
+    assert_eq!(note.host.text(), "oneab");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+    assert!(note.host.copies().is_empty());
+}
+
+#[gpui::test]
+fn a_panic_never_writes_over_someone_elses_change(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one\n\ntwo", cx);
+    note.type_text("a", cx);
+    note.host.change_unseen("zero one\n\ntwo");
+    rescue(cx);
+    assert_eq!(note.host.text(), "zero one\n\ntwoa");
+    wait(AUTOSAVE_LIMIT, cx);
+    let shown = note.session.read_with(cx, |session, _| session.text());
+    assert_eq!(shown.as_deref(), Ok("zero one\n\ntwoa"));
+}
+
+#[gpui::test]
+fn a_panic_during_a_conflict_keeps_one_copy(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text("a", cx);
+    note.host.change_unseen("theirs");
+    rescue(cx);
+    rescue(cx);
+    assert_eq!(note.host.text(), "theirs");
+    assert_eq!(note.host.copies(), ["onea"]);
+}
+
+#[gpui::test]
+fn a_panic_writes_the_edits_of_a_closed_note(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let host = note.host.clone();
+    host.fail_with(Some("disk full"));
+    host.refuse_copies(true);
+    note.type_text("a", cx);
+    drop(note);
+    finish(cx);
+    assert_eq!(host.text(), "one");
+    host.fail_with(None);
+    rescue(cx);
+    assert_eq!(host.text(), "onea");
 }
