@@ -46,7 +46,7 @@ impl FolioPane {
         let color = appearance.and_then(|appearance| appearance.color.as_deref());
         let color = color.and_then(TextColor::from_id);
         let covers = self.covers.read(cx);
-        let mut extra = self.extras.read(cx).of(&path).cloned().unwrap_or_default();
+        let mut extra = self.extras.read(cx).shown(&path, cx);
         extra.cover = extra.cover.filter(|cover| !covers.has_failed(cover));
         RowState {
             tone: color.map(|color| color.resolve(cx.theme())),

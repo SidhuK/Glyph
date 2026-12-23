@@ -528,7 +528,13 @@
 	"vim": {
 		"notFound": "Nie znaleziono wzorca: {{pattern}}",
 		"invalidPattern": "Nieprawidłowy wzorzec: {{pattern}}",
-		"unknownCommand": "To nie jest polecenie edytora: {{command}}"
+		"unknownCommand": "To nie jest polecenie edytora: {{command}}",
+		"invalidMapping": "Nieprawidłowe mapowanie: {{mapping}}",
+		"noMapping": "Brak takiego mapowania: {{mapping}}",
+		"unknownOption": "Nieznana opcja: {{option}}",
+		"invalidOption": "Nieprawidłowy argument: {{option}}",
+		"found": "Znalezione dopasowania: {{number}} ({{pattern}})",
+		"confirm": "Zamienić na {{text}}? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Wytnij",

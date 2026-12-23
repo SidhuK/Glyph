@@ -5,6 +5,11 @@ pub enum Message {
     NotFound(String),
     Unknown(String),
     Invalid(String),
+    InvalidMapping(String),
+    NoMapping(String),
+    UnknownOption(String),
+    InvalidOption(String),
+    Replaced(usize, String),
     Listing(String),
 }
 

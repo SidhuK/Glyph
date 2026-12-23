@@ -135,7 +135,7 @@ pub fn draw(source: &str, palette: &Palette) -> Result<Drawing, String> {
             );
             format!("{place}: {message}")
         })?;
-    Drawing::read(&drawn.svg, palette.text)
+    Drawing::lettered(&drawn.svg, palette.text, &palette.sans)
 }
 
 #[cfg(test)]

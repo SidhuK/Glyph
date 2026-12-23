@@ -1,4 +1,4 @@
-use gpui::{Canvas, Context, Pixels, Size, Styled as _, canvas};
+use gpui::{AnyElement, Canvas, Context, Pixels, Size, Styled as _, Window, canvas};
 
 pub fn measured<V: 'static>(
     known: Size<Pixels>,
@@ -24,4 +24,25 @@ pub fn measured<V: 'static>(
     )
     .absolute()
     .inset_0()
+}
+
+pub fn fitted<V: 'static>(
+    build: impl FnOnce(&mut V, Size<Pixels>, &mut Window, &mut Context<V>) -> AnyElement + 'static,
+    cx: &Context<V>,
+) -> Canvas<Option<AnyElement>> {
+    let view = cx.entity().downgrade();
+    canvas(
+        move |bounds, window, cx| {
+            let view = view.upgrade()?;
+            let mut content = view.update(cx, |view, cx| build(view, bounds.size, window, cx));
+            content.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+            Some(content)
+        },
+        |_, content, window, cx| {
+            if let Some(mut content) = content {
+                content.paint(window, cx);
+            }
+        },
+    )
+    .size_full()
 }

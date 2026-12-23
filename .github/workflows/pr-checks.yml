@@ -51,9 +51,13 @@ jobs:
               - 'src-tauri/**'
             native:
               - '.github/workflows/pr-checks.yml'
+              - '.github/workflows/native-build.yml'
               - 'native/**'
               - 'src/i18n/locales/**'
-              - 'src/shared/**'
+              - 'src/shared/appCommandManifest.json'
+              - 'src-tauri/icons/**'
+              - 'scripts/tauri.mjs'
+              - 'LICENSE'
 
   frontend:
     name: Frontend / ${{ matrix.name }}

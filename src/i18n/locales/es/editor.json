@@ -451,7 +451,13 @@
 	"vim": {
 		"notFound": "Patrón no encontrado: {{pattern}}",
 		"invalidPattern": "Patrón no válido: {{pattern}}",
-		"unknownCommand": "No es un comando del editor: {{command}}"
+		"unknownCommand": "No es un comando del editor: {{command}}",
+		"invalidMapping": "Asignación no válida: {{mapping}}",
+		"noMapping": "No existe esa asignación: {{mapping}}",
+		"unknownOption": "Opción desconocida: {{option}}",
+		"invalidOption": "Argumento no válido: {{option}}",
+		"found": "Coincidencias: {{number}} ({{pattern}})",
+		"confirm": "¿Reemplazar por {{text}}? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Cortar",

@@ -14,18 +14,45 @@ fn template(text: &str) -> String {
         .replace("\\t", "\t")
 }
 
-pub fn replace(
-    wanted: &Substitute,
-    lines: Range<usize>,
-    sheet: &mut Sheet,
-) -> Option<Option<usize>> {
+pub fn without_asking(line: &str) -> (String, bool) {
+    let mut letters = line.char_indices().skip(1);
+    let Some((_, delimiter)) = letters.next() else {
+        return (line.to_owned(), false);
+    };
+    let mut escaped = false;
+    let mut ends = letters.filter(|(_, letter)| {
+        let ends = *letter == delimiter && !escaped;
+        escaped = *letter == '\\' && !escaped;
+        ends
+    });
+    let Some((end, _)) = ends.nth(1) else {
+        return (line.to_owned(), false);
+    };
+    let (body, flags) = line.split_at(end);
+    (
+        [body, &flags.replace('c', "")].concat(),
+        flags.contains('c'),
+    )
+}
+
+pub fn prepared(wanted: &Substitute) -> Option<(Regex, String)> {
     let any_case = wanted
         .ignore_case
         .unwrap_or_else(|| is_any_case(&wanted.pattern));
     let regex = compile(&wanted.pattern, any_case)?;
-    let with = template(&wanted.replacement);
-    let limit = usize::from(!wanted.every);
+    Some((regex, template(&wanted.replacement)))
+}
+
+pub fn replace(
+    regex: &Regex,
+    with: &str,
+    every: bool,
+    lines: Range<usize>,
+    sheet: &mut Sheet,
+) -> Option<(usize, usize)> {
+    let limit = usize::from(!every);
     let mut changed = None;
+    let mut found = 0;
     let mut line = lines.start;
     let mut end = lines.end;
     while line < end {
@@ -34,8 +61,12 @@ pub fn replace(
             line += 1;
             continue;
         }
+        found += regex
+            .find_iter(text)
+            .take(if every { usize::MAX } else { 1 })
+            .count();
         let new: Vec<String> = regex
-            .replacen(text, limit, with.as_str())
+            .replacen(text, limit, with)
             .split('\n')
             .map(str::to_owned)
             .collect();
@@ -45,7 +76,7 @@ pub fn replace(
         end += count - 1;
         changed = Some(line - 1);
     }
-    Some(changed)
+    changed.map(|line| (line, found))
 }
 
 fn first_number(text: &str, number: &Regex) -> Option<i64> {

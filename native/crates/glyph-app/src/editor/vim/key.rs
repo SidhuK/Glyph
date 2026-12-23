@@ -3,12 +3,14 @@ use gpui::Keystroke;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Key {
     Char(char),
+    Arrow(char),
     Ctrl(char),
     Enter,
     Escape,
     Backspace,
     Delete,
     Tab,
+    Nothing,
 }
 
 impl Key {
@@ -32,10 +34,10 @@ impl Key {
             "delete" => Self::Delete,
             "tab" => Self::Tab,
             "space" => Self::Char(' '),
-            "left" => Self::Char('h'),
-            "right" => Self::Char('l'),
-            "up" => Self::Char('k'),
-            "down" => Self::Char('j'),
+            "left" => Self::Arrow('h'),
+            "right" => Self::Arrow('l'),
+            "up" => Self::Arrow('k'),
+            "down" => Self::Arrow('j'),
             "home" => Self::Char('0'),
             "end" => Self::Char('$'),
             "pageup" => Self::Ctrl('b'),
@@ -84,10 +86,11 @@ fn named(name: &str) -> Option<Key> {
         "tab" => Key::Tab,
         "space" => Key::Char(' '),
         "lt" => Key::Char('<'),
-        "left" => Key::Char('h'),
-        "right" => Key::Char('l'),
-        "up" => Key::Char('k'),
-        "down" => Key::Char('j'),
+        "left" => Key::Arrow('h'),
+        "right" => Key::Arrow('l'),
+        "up" => Key::Arrow('k'),
+        "down" => Key::Arrow('j'),
+        "nop" => Key::Nothing,
         _ => match one(name.strip_prefix("c-")?)? {
             '[' | 'c' => Key::Escape,
             letter => Key::Ctrl(letter),

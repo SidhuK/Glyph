@@ -4,6 +4,8 @@ use super::{
     engine::{Desk, Engine, Extent},
     motion::{Motion, Span},
     object, operate,
+    options::width_or_default,
+    reindent::reindent,
     sheet::{Sheet, Spot, indent_of, width},
     typing::Column,
     words::{Kind, kind},
@@ -149,16 +151,19 @@ impl Engine {
                 self.placed.push(('.', desk.sheet.cursor));
             }
             Operator::Change => self.change(&area, desk),
+            Operator::Reindent => reindent(area.lines(), desk.sheet),
+            Operator::Wrap { stay } => {
+                operate::wrap(&area, width_or_default(self.text_width), desk.sheet);
+                if stay {
+                    desk.sheet.cursor = cursor;
+                }
+            }
             operator => {
                 let times = if selected { command.times() } else { 1 };
                 operate::change_text(operator, &area, times, desk.sheet);
-                match (operator, target) {
-                    (Operator::Swap, Target::Motion(Motion::Right)) => {
-                        let moved = cursor.column + command.times();
-                        desk.sheet.cursor = Spot::new(cursor.line, moved);
-                    }
-                    (Operator::Wrap { stay: true }, _) => desk.sheet.cursor = cursor,
-                    _ => {}
+                if (operator, target) == (Operator::Swap, Target::Motion(Motion::Right)) {
+                    let moved = cursor.column + command.times();
+                    desk.sheet.cursor = Spot::new(cursor.line, moved);
                 }
             }
         }

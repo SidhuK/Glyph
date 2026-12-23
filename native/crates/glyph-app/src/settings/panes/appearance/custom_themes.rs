@@ -16,7 +16,7 @@ use gpui::{ClipboardItem, Context, IntoElement, Render, Task, Window, div, prelu
 use super::text;
 use crate::{
     app::core,
-    platform::{FilePicker, JSON},
+    platform::{FilePicker, JSON, Pick},
     settings::{
         pane::Pane,
         parts::{Section, SettingsButton, error_notice, info_hint},
@@ -108,8 +108,8 @@ impl CustomThemes {
 
     fn import(&mut self, cx: &mut Context<Self>) {
         let picked = FilePicker {
-            prompt: text("customThemes.importDialogTitle"),
-            extensions: JSON,
+            prompt: Some(text("customThemes.importDialogTitle")),
+            pick: Pick::Files(JSON),
             folder: None,
             multiple: false,
         }

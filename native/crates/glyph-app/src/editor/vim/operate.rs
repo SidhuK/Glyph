@@ -5,7 +5,6 @@ use super::{
 };
 
 pub const STEP: &str = "  ";
-const WRAP_AT: usize = 80;
 
 pub fn swap_case(text: &str) -> String {
     text.chars()
@@ -50,7 +49,7 @@ pub fn shifted(line: &str, deeper: bool, times: usize) -> String {
     rest.to_owned()
 }
 
-fn wrapped(lines: &[String]) -> Vec<String> {
+fn wrapped(lines: &[String], most: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut open = false;
     for line in lines {
@@ -63,12 +62,16 @@ fn wrapped(lines: &[String]) -> Vec<String> {
             out.push(indent_of(line).to_owned());
             open = true;
         }
-        for word in line.split_whitespace() {
+        let mut words = line.split_whitespace().peekable();
+        let mut is_seam = true;
+        while let Some(word) = words.next() {
+            let is_whole_line = std::mem::take(&mut is_seam) && words.peek().is_none();
+            let most = most.saturating_sub(is_whole_line.into());
             let Some(last) = out.last_mut() else {
                 continue;
             };
             let empty = last.trim().is_empty();
-            if !empty && width(last) + 1 + width(word) > WRAP_AT {
+            if !empty && width(last) + 1 + width(word) > most {
                 let lead = indent_of(last).to_owned();
                 out.push(lead + word);
             } else {
@@ -116,26 +119,28 @@ pub fn change_text(operator: Operator, area: &Area, times: usize, sheet: &mut Sh
             sheet.cursor = Spot::new(first, sheet.first_text(first));
             return;
         }
-        Operator::Wrap { stay } => {
-            let lines = area.lines();
-            let first = *lines.start();
-            let text: Vec<_> = lines
-                .clone()
-                .map(|line| sheet.line(line).to_owned())
-                .collect();
-            let text = wrapped(&text);
-            let last = first + text.len() - 1;
-            sheet.rewrite(first..*lines.end() + 1, text);
-            if !stay {
-                sheet.cursor = Spot::new(last, sheet.first_text(last));
-            }
-            return;
-        }
-        Operator::Delete | Operator::Change | Operator::Yank => return,
+        Operator::Delete
+        | Operator::Change
+        | Operator::Yank
+        | Operator::Reindent
+        | Operator::Wrap { .. } => return,
     }
     if !matches!(area, Area::Lines(..)) {
         sheet.cursor = area.start();
     }
+}
+
+pub fn wrap(area: &Area, most: usize, sheet: &mut Sheet) {
+    let lines = area.lines();
+    let first = *lines.start();
+    let text: Vec<_> = lines
+        .clone()
+        .map(|line| sheet.line(line).to_owned())
+        .collect();
+    let text = wrapped(&text, most);
+    let last = first + text.len() - 1;
+    sheet.rewrite(first..*lines.end() + 1, text);
+    sheet.cursor = Spot::new(last, sheet.first_text(last));
 }
 
 pub fn join(sheet: &mut Sheet, first: usize, last: usize, spaces: bool) -> bool {

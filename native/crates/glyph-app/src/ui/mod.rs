@@ -76,7 +76,7 @@ pub use icon_button::IconButton;
 pub use inline_rename::{InlineRename, InlineRenameEvent, underlined_rename};
 pub use input_keys::{input_keys, is_composing};
 pub use key_hint::KeyHint;
-pub use measured::measured;
+pub use measured::{fitted, measured};
 pub use menu::{
     DropdownMenu, Menu, MenuEntry, MenuItem, menu_row_frame, menu_separator, menu_trailing,
     show_context_menu,

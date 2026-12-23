@@ -36,11 +36,7 @@ fi
 
 COPYFILE_DISABLE=1 tar -czf "$ARCHIVE" -C "$OUT" Glyph.app
 
-STAGE="$(mktemp -d)"
-trap 'rm -r "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Glyph.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname Glyph -srcfolder "$STAGE" -format UDZO -ov "$DMG"
+"$PACKAGING/disk_image.sh" "$DMG"
 if [ "$IDENTITY" != - ]; then
 	codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 fi

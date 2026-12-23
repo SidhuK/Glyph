@@ -24,4 +24,6 @@ Without any settings the app is signed for this Mac only, which is enough to try
 
 `licenses.mjs` writes the notices of every package in the app and stops when a package has a licence that is not on its list.
 
+`disk_image.sh` makes the disk image with the picture and icon places of the Tauri release. Finder arranges it, so the script needs a logged-in desktop, which GitHub's Mac runners have. Without one it warns and still makes a plain image that installs.
+
 On GitHub, run the `Native Build` workflow by hand to get the same files as a download.

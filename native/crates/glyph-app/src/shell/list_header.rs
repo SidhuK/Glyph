@@ -43,7 +43,7 @@ impl ListHeader {
 impl RenderOnce for ListHeader {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let left = if self.layout.read(cx).sidebar_hidden(window, cx) {
-            collapsed_reserve(window, cx)
+            px(LEFT).max(collapsed_reserve(window, cx))
         } else {
             px(LEFT)
         };

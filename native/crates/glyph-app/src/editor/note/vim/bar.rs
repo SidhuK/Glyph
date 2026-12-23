@@ -9,6 +9,7 @@ use crate::{
         NoteEditor,
         vim::{Prompt, VimState},
     },
+    t,
     theme::ActiveTheme as _,
     ui::bare_input,
 };
@@ -67,8 +68,8 @@ impl NoteEditor {
             .font_weight(FontWeight::MEDIUM)
             .line_height(relative(1.3))
             .text_color(colors.text_tertiary);
-        let row = match (&self.vim.asking, &self.vim.refusal) {
-            (Some(asking), _) => row
+        let row = match (&self.vim.asking, &self.vim.refusal, self.vim.state.asks()) {
+            (Some(asking), ..) => row
                 .capture_key_down(cx.listener(|note, event: &KeyDownEvent, window, cx| {
                     if event.keystroke.key == "escape" {
                         cx.stop_propagation();
@@ -86,13 +87,16 @@ impl NoteEditor {
                         .text_color(colors.text_primary)
                         .child(bare_input(&asking.input).text_size(theme.scale.text.xs2)),
                 ),
-            (None, Some(refusal)) => row.child(
+            (None, _, Some(text)) => row.child(t!("editor:vim.confirm", text = text)),
+            (None, Some(refusal), None) => row.child(
                 div()
                     .text_color(colors.status_danger_fg)
                     .child(refusal.clone()),
             ),
-            (None, None) if self.vim.listing.is_some() => row.children(self.vim.listing.clone()),
-            (None, None) => {
+            (None, None, None) if self.vim.listing.is_some() => {
+                row.children(self.vim.listing.clone())
+            }
+            (None, None, None) => {
                 let state = &self.vim.state;
                 let recording = state.recording().map(|name| format!("@{name}"));
                 row.child(format!("--{}--", state.mode().label()))

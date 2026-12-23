@@ -45,14 +45,23 @@ impl NoteEditor {
             }))
             .capture_key_down(cx.listener(|note, event: &KeyDownEvent, window, cx| {
                 let listens = note.vim.asking.is_none() && note.text_is_focused(window, cx);
-                if !listens || note.vim.state.takes_typing() {
-                    return;
-                }
-                if let Some(key) = Key::pressed(&event.keystroke) {
+                if listens
+                    && let Some(key) = Key::pressed(&event.keystroke)
+                    && (!note.vim.state.takes_typing() || note.vim_completes(key, cx))
+                {
                     cx.stop_propagation();
                     note.vim_press(key, window, cx);
                 }
             }))
+    }
+
+    fn vim_completes(&self, key: Key, cx: &mut Context<Self>) -> bool {
+        let state = self.vim.state.clone();
+        self.view.as_ref().is_some_and(|view| {
+            view.update(cx, |view, cx| {
+                view.as_extension(VIM, |ecx| state.completes(key, ecx), cx)
+            })
+        })
     }
 
     fn vim_press(&mut self, key: Key, window: &mut Window, cx: &mut Context<Self>) {
@@ -91,6 +100,15 @@ impl NoteEditor {
             Message::NotFound(pattern) => t!("editor:vim.notFound", pattern = pattern),
             Message::Invalid(pattern) => t!("editor:vim.invalidPattern", pattern = pattern),
             Message::Unknown(command) => t!("editor:vim.unknownCommand", command = command),
+            Message::InvalidMapping(mapping) => t!("editor:vim.invalidMapping", mapping = mapping),
+            Message::NoMapping(mapping) => t!("editor:vim.noMapping", mapping = mapping),
+            Message::UnknownOption(option) => t!("editor:vim.unknownOption", option = option),
+            Message::InvalidOption(option) => t!("editor:vim.invalidOption", option = option),
+            Message::Replaced(count, pattern) => {
+                let found = t!("editor:vim.found", number = count, pattern = pattern);
+                self.vim.listing = Some(found);
+                return;
+            }
             Message::Listing(listing) => {
                 self.vim.listing = Some(listing.into());
                 return;

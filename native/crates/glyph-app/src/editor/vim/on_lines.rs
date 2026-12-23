@@ -2,12 +2,14 @@ use markraft_vim::ex::substitute;
 
 use super::{
     address::Lines,
+    confirm::Confirm,
     engine::{Desk, Engine},
     ex::go,
+    options::pattern_of,
     outcome::{Effect, Message},
     search::Search,
     sheet::Spot,
-    substitute::replace,
+    substitute::{prepared, replace, without_asking},
 };
 
 impl Engine {
@@ -30,15 +32,30 @@ impl Engine {
             let pattern = search.pattern.replace(delimiter, &format!("\\{delimiter}"));
             text_with_name.insert_str(1 + delimiter.len_utf8(), &pattern);
         }
-        let wanted = substitute(&text_with_name).ok_or_else(invalid)?;
-        let changed = replace(&wanted, lines.first..lines.last + 1, desk.sheet)
-            .ok_or_else(|| Message::Invalid(wanted.pattern.clone()))?;
-        self.last_substitute = Some(text);
-        match changed {
-            Some(line) => go(line, desk.sheet),
-            None => return Err(Message::NotFound(wanted.pattern)),
+        let (text_with_name, asks) = without_asking(&text_with_name);
+        let text_with_name = match self.options.is_pcre {
+            true => text_with_name,
+            false => text_with_name.replace('$', "$$"),
+        };
+        let mut wanted = substitute(&text_with_name).ok_or_else(invalid)?;
+        if !self.options.is_pcre {
+            wanted.pattern = pattern_of(&wanted.pattern.replace("$$", "$"));
         }
+        let (regex, with) =
+            prepared(&wanted).ok_or_else(|| Message::Invalid(wanted.pattern.clone()))?;
+        self.last_substitute = Some(text);
         self.search = Search::typed(&wanted.pattern, true);
+        let lines = lines.first..lines.last + 1;
+        if asks {
+            let new = || Confirm::new(regex, with, wanted.pattern, wanted.every);
+            self.confirm.get_or_insert_with(new).add(lines);
+            return Ok(());
+        }
+        let (line, count) = replace(&regex, &with, wanted.every, lines, desk.sheet)
+            .ok_or_else(|| Message::NotFound(wanted.pattern.clone()))?;
+        go(line, desk.sheet);
+        let found = Message::Replaced(count, wanted.pattern);
+        desk.out.effects.push(Effect::Say(found));
         Ok(())
     }
 
@@ -86,7 +103,7 @@ impl Engine {
         let (pattern, line) = body.split_once(delimiter).unwrap_or((body, "p"));
         let search = match (pattern, &self.search) {
             ("", Some(last)) => last.clone(),
-            (pattern, _) => Search::typed(pattern, true).ok_or_else(invalid)?,
+            (pattern, _) => self.searched(pattern, true).ok_or_else(invalid)?,
         };
         let hits: Vec<_> = (lines.first..=lines.last)
             .filter(|line| search.matches(desk.sheet.line(*line)) == wanted)
@@ -102,6 +119,7 @@ impl Engine {
                 .push(Effect::Say(Message::Listing(listing)));
             return Ok(());
         }
+        let said = desk.out.effects.len();
         self.on_each(&hits, desk, |engine, desk| {
             let read = engine.read_lines(line, desk.sheet);
             let read = read.ok_or_else(|| Message::Invalid(line.to_owned()))?;
@@ -109,6 +127,12 @@ impl Engine {
                 Err(Message::NotFound(_)) => Ok(()),
                 other => other,
             }
-        })
+        })?;
+        let mut at = 0;
+        desk.out.effects.retain(|effect| {
+            at += 1;
+            at <= said || !matches!(effect, Effect::Say(Message::Replaced(..)))
+        });
+        Ok(())
     }
 }

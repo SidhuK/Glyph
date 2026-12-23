@@ -94,7 +94,6 @@ impl ModeSwitch {
             .border_color(fade(theme.colors.border_default, 72.))
             .rounded(theme.radius.md)
             .bg(theme.colors.bg_primary)
-            .shadow(theme.floating_shadow())
             .children(buttons);
         div()
             .id("mode-bubble")
