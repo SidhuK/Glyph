@@ -1,18 +1,14 @@
-use std::io::Read;
 use std::path::{Component, Path};
-use std::process::{Command, Stdio};
 use std::sync::LazyLock;
-use std::thread;
-use std::time::{Duration, Instant};
 
 use regex::Regex;
 
+use super::process::{git, git_in, run, Output};
 use super::types::{AttachmentStorageMode, GitSyncContext, GitSyncInclusionSettings};
 use crate::io_atomic;
 
 const GLYPH_GITIGNORE_START: &str = "# >>> Glyph Git Sync >>>";
 const GLYPH_GITIGNORE_END: &str = "# <<< Glyph Git Sync <<<";
-const GIT_COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub const MAX_FILE_HISTORY_LIMIT: u32 = 100;
 
@@ -28,76 +24,15 @@ pub enum RepoInspection {
     },
 }
 
-fn run_command(command: Command) -> Result<(bool, String, String), String> {
-    let (success, stdout, stderr) = run_command_raw(command)?;
-    Ok((
-        success,
-        String::from_utf8_lossy(&stdout).trim().to_string(),
-        stderr,
-    ))
+fn trimmed(output: &[u8]) -> String {
+    String::from_utf8_lossy(output).trim().to_string()
 }
 
-fn run_command_raw(mut command: Command) -> Result<(bool, Vec<u8>, String), String> {
-    let mut child = command
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GCM_INTERACTIVE", "never")
-        .env_remove("GIT_ASKPASS")
-        .env_remove("SSH_ASKPASS")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| error.to_string())?;
-
-    let mut stdout_pipe = child
-        .stdout
-        .take()
-        .ok_or_else(|| "failed to capture git stdout".to_string())?;
-    let mut stderr_pipe = child
-        .stderr
-        .take()
-        .ok_or_else(|| "failed to capture git stderr".to_string())?;
-    let stdout_handle = thread::spawn(move || {
-        let mut buffer = Vec::new();
-        let _ = stdout_pipe.read_to_end(&mut buffer);
-        buffer
-    });
-    let stderr_handle = thread::spawn(move || {
-        let mut buffer = Vec::new();
-        let _ = stderr_pipe.read_to_end(&mut buffer);
-        buffer
-    });
-
-    let deadline = Instant::now() + GIT_COMMAND_TIMEOUT;
-    let mut poll_interval = Duration::from_millis(1);
-    let status = loop {
-        match child.try_wait().map_err(|error| error.to_string())? {
-            Some(status) => break status,
-            None if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = stdout_handle.join();
-                let _ = stderr_handle.join();
-                return Err("git command timed out".to_string());
-            }
-            None => {
-                thread::sleep(poll_interval);
-                poll_interval = (poll_interval * 2).min(Duration::from_millis(50));
-            }
-        }
-    };
-
-    let stdout = stdout_handle
-        .join()
-        .map_err(|_| "git stdout reader panicked".to_string())?;
-    let stderr = stderr_handle
-        .join()
-        .map_err(|_| "git stderr reader panicked".to_string())?;
-    Ok((
-        status.success(),
-        stdout,
-        without_credentials(String::from_utf8_lossy(&stderr).trim()),
-    ))
+fn failure(output: Output, action: &str) -> String {
+    match output.stderr.is_empty() {
+        true => format!("{action} failed"),
+        false => without_credentials(&output.stderr),
+    }
 }
 
 fn without_credentials(message: &str) -> String {
@@ -111,14 +46,9 @@ pub fn git_is_installed() -> bool {
     if INSTALLED.get().is_some() {
         return true;
     }
-    let installed = match run_command({
-        let mut command = Command::new("git");
-        command.arg("--version");
-        command
-    }) {
-        Ok((success, _, _)) => success,
-        Err(_) => false,
-    };
+    let mut command = git();
+    command.arg("--version");
+    let installed = run(command).is_ok_and(|output| output.success);
     if installed {
         let _ = INSTALLED.set(());
     }
@@ -126,46 +56,20 @@ pub fn git_is_installed() -> bool {
 }
 
 fn run_git(space_root: &Path, args: &[&str]) -> Result<String, String> {
-    let (success, stdout, stderr) = run_command({
-        let mut command = Command::new("git");
-        command.current_dir(space_root).args(args);
-        command
-    })?;
-    if success {
-        Ok(stdout)
-    } else if stderr.is_empty() {
-        Err(format!("git {} failed", args.join(" ")))
-    } else {
-        Err(stderr)
-    }
-}
-
-fn run_git_owned(space_root: &Path, args: Vec<String>) -> Result<String, String> {
-    let (success, stdout, stderr) = run_command({
-        let mut command = Command::new("git");
-        command.current_dir(space_root).args(args.iter());
-        command
-    })?;
-    if success {
-        Ok(stdout)
-    } else if stderr.is_empty() {
-        Err("git command failed".to_string())
-    } else {
-        Err(stderr)
+    let mut command = git_in(space_root);
+    command.args(args);
+    let output = run(command)?;
+    match output.success {
+        true => Ok(trimmed(&output.stdout)),
+        false => Err(failure(output, &format!("git {}", args.join(" ")))),
     }
 }
 
 fn run_git_maybe(space_root: &Path, args: &[&str]) -> Result<Option<String>, String> {
-    let (success, stdout, _) = run_command({
-        let mut command = Command::new("git");
-        command.current_dir(space_root).args(args);
-        command
-    })?;
-    if success {
-        Ok(Some(stdout))
-    } else {
-        Ok(None)
-    }
+    let mut command = git_in(space_root);
+    command.args(args);
+    let output = run(command)?;
+    Ok(output.success.then(|| trimmed(&output.stdout)))
 }
 
 fn canonical_string(path: &Path) -> Result<String, String> {
@@ -523,6 +427,12 @@ pub fn render_managed_gitignore(
     lines.join("\n")
 }
 
+fn managed_block(text: &str) -> Option<(usize, usize)> {
+    let start = text.find(GLYPH_GITIGNORE_START)?;
+    let length = text[start..].find(GLYPH_GITIGNORE_END)?;
+    Some((start, start + length))
+}
+
 pub fn upsert_managed_gitignore(
     space_root: &Path,
     inclusions: &GitSyncInclusionSettings,
@@ -535,10 +445,7 @@ pub fn upsert_managed_gitignore(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(error) => return Err(error.to_string()),
     };
-    let next = if let (Some(start), Some(end)) = (
-        existing.find(GLYPH_GITIGNORE_START),
-        existing.find(GLYPH_GITIGNORE_END),
-    ) {
+    let next = if let Some((start, end)) = managed_block(&existing) {
         let before = existing[..start].trim_end();
         let after = existing[end + GLYPH_GITIGNORE_END.len()..].trim_start();
         match (before.is_empty(), after.is_empty()) {
@@ -561,57 +468,49 @@ pub fn stage_for_sync(space_root: &Path) -> Result<(), String> {
 }
 
 pub fn file_history(space_root: &Path, rel_path: &str, limit: u32) -> Result<String, String> {
-    run_git_owned(
-        space_root,
-        vec![
-            "log".to_string(),
-            "-z".to_string(),
-            "--follow".to_string(),
-            "--date-order".to_string(),
-            format!("-n{}", limit.clamp(1, MAX_FILE_HISTORY_LIMIT)),
-            "--format=%x1e%H%x1f%at%x1f%s".to_string(),
-            "--numstat".to_string(),
-            "--".to_string(),
-            rel_path.to_string(),
-        ],
-    )
+    let limit = format!("-n{}", limit.clamp(1, MAX_FILE_HISTORY_LIMIT));
+    let args = [
+        "log",
+        "-z",
+        "--follow",
+        "--date-order",
+        &limit,
+        "--format=%x1e%H%x1f%at%x1f%s",
+        "--numstat",
+        "--",
+        rel_path,
+    ];
+    run_git(space_root, &args)
 }
 
 pub fn commit_file_diff(space_root: &Path, commit: &str, rel_path: &str) -> Result<String, String> {
-    run_git_owned(
-        space_root,
-        vec![
-            "show".to_string(),
-            "--format=".to_string(),
-            "--no-ext-diff".to_string(),
-            "--find-renames".to_string(),
-            "--patch".to_string(),
-            "--no-color".to_string(),
-            "--unified=1000000".to_string(),
-            commit.to_string(),
-            "--".to_string(),
-            rel_path.to_string(),
-        ],
-    )
+    let args = [
+        "show",
+        "--format=",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--find-renames",
+        "--patch",
+        "--no-color",
+        "--unified=1000000",
+        commit,
+        "--",
+        rel_path,
+    ];
+    run_git(space_root, &args)
 }
 
 pub fn file_at_commit(space_root: &Path, commit: &str, rel_path: &str) -> Result<String, String> {
-    let (success, stdout, stderr) = run_command_raw({
-        let mut command = Command::new("git");
-        command
-            .current_dir(space_root)
-            .args(["show", "--no-ext-diff", "--no-textconv"])
-            .arg(format!("{commit}:{rel_path}"));
-        command
-    })?;
-    if !success {
-        return Err(if stderr.is_empty() {
-            "git command failed".to_string()
-        } else {
-            stderr
-        });
+    let mut command = git_in(space_root);
+    command
+        .args(["show", "--no-ext-diff", "--no-textconv"])
+        .arg(format!("{commit}:{rel_path}"));
+    let output = run(command)?;
+    if !output.success {
+        return Err(failure(output, "git show"));
     }
-    String::from_utf8(stdout).map_err(|_| "this version of the note is not valid UTF-8".to_string())
+    String::from_utf8(output.stdout)
+        .map_err(|_| "this version of the note is not valid UTF-8".to_string())
 }
 
 #[cfg(test)]
@@ -758,6 +657,35 @@ mod tests {
             super::fetch_remote(&self.at("mine"), "origin", "main")?;
             super::merge_remote(&self.at("mine"), "origin", "main", true)
         }
+    }
+
+    #[test]
+    fn a_name_with_signs_has_only_its_own_history() {
+        let clones = Clones::new();
+        for name in [":colon.md", "n[1].md", "n1.md"] {
+            clones.commit("mine", name, name);
+        }
+        let mine = clones.at("mine");
+        for name in [":colon.md", "n[1].md", "n1.md"] {
+            let history = super::file_history(&mine, name, 10).unwrap();
+            assert_eq!(history.matches('\x1e').count(), 1, "{name}: {history}");
+            assert!(history.ends_with(&format!("{name}\0")), "{name}: {history}");
+        }
+    }
+
+    #[test]
+    fn a_broken_managed_block_does_not_grow() {
+        let space = crate::index::TempSpace::new();
+        let ignored = space.path().join(".gitignore");
+        let (start, end) = (super::GLYPH_GITIGNORE_START, super::GLYPH_GITIGNORE_END);
+        std::fs::write(&ignored, format!("{end}\nmine\n{start}\n{end}\n")).unwrap();
+        for _ in 0..3 {
+            let (inclusions, context) = Default::default();
+            super::upsert_managed_gitignore(space.path(), &inclusions, &context).unwrap();
+        }
+        let text = std::fs::read_to_string(ignored).unwrap();
+        assert_eq!(text.matches(start).count(), 1);
+        assert_eq!(text.matches("mine").count(), 1);
     }
 
     #[test]

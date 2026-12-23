@@ -2,6 +2,7 @@ use super::names::{note_file_stem, unique_sibling_file_name, validate_folder_nam
 use crate::file_tree_appearance::commands::{
     file_tree_appearance_delete_path, file_tree_appearance_rename_path,
 };
+use crate::open_edits::unsaved_copy_names;
 use crate::rel_path::{
     basename, is_markdown_path, is_same_or_inside, join_rel_path, normalize_rel_path, parent_dir,
 };
@@ -25,8 +26,6 @@ pub const EMPTY_CANVAS: &str = r##"{
   "files": {}
 }
 "##;
-
-const MOST_UNSAVED_COPIES: u32 = 1000;
 
 #[derive(Clone, Debug)]
 pub struct FileTreeMove {
@@ -72,13 +71,7 @@ pub fn unsaved_copy_create(
     path: &str,
     text: &str,
 ) -> Result<String, String> {
-    let name = basename(path);
-    let (stem, extension) = name.rsplit_once('.').unwrap_or((name, "md"));
-    for number in 1..MOST_UNSAVED_COPIES {
-        let name = match number {
-            1 => format!("{stem} (unsaved edits).{extension}"),
-            _ => format!("{stem} (unsaved edits {number}).{extension}"),
-        };
+    for name in unsaved_copy_names(basename(path)) {
         let copy = join_rel_path(&[parent_dir(path), &name]);
         let text = text.to_string();
         if space_open_or_create_text(core, window, copy.clone(), text, None)?.created {

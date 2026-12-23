@@ -1,11 +1,14 @@
 use std::{
-    fs::{File, Metadata},
+    fs::{File, Metadata, OpenOptions, Permissions},
     io::{self, Write},
+    os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
+pub(crate) const PRIVATE_MODE: u32 = 0o600;
+const SHARED_MODE: u32 = 0o666;
 const LONGEST_NAME_IN_TMP: usize = 100;
 
 static NEXT_TMP: AtomicU64 = AtomicU64::new(0);
@@ -70,8 +73,13 @@ fn discard_tmp(tmp: &Path) {
     }
 }
 
-fn write_tmp(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = File::create(tmp)?;
+fn write_tmp(tmp: &Path, bytes: &[u8], permissions: Option<Permissions>) -> io::Result<()> {
+    let mode = permissions.as_ref().map_or(SHARED_MODE, |_| PRIVATE_MODE);
+    let mut options = OpenOptions::new();
+    let mut file = options.write(true).create_new(true).mode(mode).open(tmp)?;
+    if let Some(Err(error)) = permissions.map(|permissions| file.set_permissions(permissions)) {
+        tracing::warn!(%error, "a file could not keep its permissions");
+    }
     file.write_all(bytes)
         .and_then(|()| sync_all_best_effort(&file))
         .inspect_err(|_| discard_tmp(tmp))
@@ -87,22 +95,33 @@ fn link_target(dest: &Path) -> io::Result<PathBuf> {
     }
 }
 
-fn copy_permissions(dest: &Path, tmp: &Path) {
-    let Ok(found) = std::fs::metadata(dest) else {
-        return;
-    };
-    if let Err(error) = std::fs::set_permissions(tmp, found.permissions()) {
-        tracing::warn!(%error, "a file could not keep its permissions");
-    }
+fn permissions_of(path: &Path) -> Option<Permissions> {
+    std::fs::metadata(path)
+        .ok()
+        .map(|found| found.permissions())
 }
 
 pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
     replace_atomic(dest, bytes, || true).map(|_| ())
 }
 
+pub fn write_private_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
+    let private = |_: &Path| Some(Permissions::from_mode(PRIVATE_MODE));
+    replace_with(dest, bytes, private, || true).map(|_| ())
+}
+
 pub fn replace_atomic(
     dest: &Path,
     bytes: &[u8],
+    may_replace: impl FnOnce() -> bool,
+) -> io::Result<Option<Metadata>> {
+    replace_with(dest, bytes, permissions_of, may_replace)
+}
+
+fn replace_with(
+    dest: &Path,
+    bytes: &[u8],
+    permissions: impl FnOnce(&Path) -> Option<Permissions>,
     may_replace: impl FnOnce() -> bool,
 ) -> io::Result<Option<Metadata>> {
     let dest = &link_target(dest)?;
@@ -113,8 +132,7 @@ pub fn replace_atomic(
 
     let tmp = unique_tmp_path(dest)?;
 
-    write_tmp(&tmp, bytes)?;
-    copy_permissions(dest, &tmp);
+    write_tmp(&tmp, bytes, permissions(dest))?;
     #[cfg(test)]
     interruption::happen();
 
@@ -137,7 +155,7 @@ pub fn write_atomic_create_new(dest: &Path, bytes: &[u8]) -> io::Result<bool> {
 
     let tmp = unique_tmp_path(dest)?;
 
-    write_tmp(&tmp, bytes)?;
+    write_tmp(&tmp, bytes, None)?;
 
     match std::fs::hard_link(&tmp, dest) {
         Ok(()) => {

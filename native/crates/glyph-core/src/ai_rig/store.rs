@@ -1,5 +1,5 @@
 use crate::Core;
-use crate::{glyph_paths, io_atomic};
+use crate::{glyph_paths, private_file};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::{path::Path, path::PathBuf};
@@ -37,14 +37,12 @@ pub fn store_path_for_space(core: &Core, space_root: Option<&Path>) -> Result<Pa
     }
 }
 
-pub fn read_store(path: &Path) -> AiStore {
-    let bytes = std::fs::read(path).unwrap_or_default();
-    serde_json::from_slice(&bytes).unwrap_or_default()
+pub fn read_store(path: &Path) -> Result<AiStore, String> {
+    private_file::read(path)
 }
 
 pub fn write_store(path: &Path, store: &AiStore) -> Result<(), String> {
-    let bytes = serde_json::to_vec_pretty(store).map_err(|e| e.to_string())?;
-    io_atomic::write_atomic(path, &bytes).map_err(|e| e.to_string())
+    private_file::write(path, store)
 }
 
 pub fn ensure_default_profiles(store: &mut AiStore) {

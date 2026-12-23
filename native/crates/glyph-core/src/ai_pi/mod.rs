@@ -1,3 +1,4 @@
+use crate::own_process::{self, ProcessGroup};
 use crate::Core;
 use std::{
     path::{Path, PathBuf},
@@ -131,7 +132,7 @@ async fn spawn_rpc(
     root: &Path,
     offline: bool,
     profile: Option<&AiProfile>,
-) -> Result<Child, String> {
+) -> Result<(Child, ProcessGroup), String> {
     let binary = find_pi_binary()?;
     let runtime_path = cli_runtime_path(&binary);
     let model = profile.map(|profile| profile.model.trim()).unwrap_or("");
@@ -176,18 +177,17 @@ async fn spawn_rpc(
         }
     }
 
-    command.kill_on_drop(true);
-    let child = command.spawn().map_err(|e| {
+    let (child, group) = own_process::spawn(&mut command).map_err(|e| {
         error!(error = %e, "failed to start PI subprocess");
         format!("failed to start PI: {e}")
     })?;
     info!(pid = ?child.id(), offline, model, "started PI RPC subprocess");
-    Ok(child)
+    Ok((child, group))
 }
 
 pub async fn list_models(root: &Path) -> Result<Vec<AiModel>, String> {
     let started = Instant::now();
-    let mut child = spawn_rpc(root, true, None).await?;
+    let (mut child, _group) = spawn_rpc(root, true, None).await?;
     let mut stdin = child
         .stdin
         .take()
@@ -488,7 +488,7 @@ pub async fn run_with_pi(
         "starting PI prompt"
     );
 
-    let mut child = spawn_rpc(root, false, Some(profile)).await?;
+    let (mut child, _group) = spawn_rpc(root, false, Some(profile)).await?;
     let mut stdin = child.stdin.take();
     let stdout = child
         .stdout

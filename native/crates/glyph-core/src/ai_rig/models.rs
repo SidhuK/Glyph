@@ -417,7 +417,7 @@ async fn load_models(
         .root_for_window(&window)
         .map_err(|_| "Open a space to manage AI settings".to_string())?;
     let path = store_path_for_space(&core, Some(&space_root))?;
-    let mut store = read_store(&path);
+    let mut store = read_store(&path)?;
     ensure_default_profiles(&mut store);
     let _ = write_store(&path, &store);
 
@@ -429,11 +429,8 @@ async fn load_models(
         .ok_or_else(|| "unknown profile".to_string())?;
     let effective_provider = provider.unwrap_or(profile.provider);
 
-    let client = http_client()?;
-    let api_key = local_secrets::secret_get(&space_root, &profile.id)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let client = http_client(&profile)?;
+    let api_key = local_secrets::secret_get(&space_root, &profile.id)?.unwrap_or_default();
     let api_key = api_key.trim().to_string();
 
     let needs_key = matches!(

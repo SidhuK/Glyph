@@ -1,6 +1,12 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
+use std::sync::Arc;
 
-use url::Url;
+use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+use reqwest::redirect::{Action, Attempt, Policy};
+use reqwest::{Client, ClientBuilder};
+use url::{Host, Url};
+
+const MAX_REDIRECTS: usize = 10;
 
 fn is_forbidden_v4(v4: Ipv4Addr) -> bool {
     let octets = v4.octets();
@@ -50,43 +56,87 @@ fn is_forbidden_ip(ip: IpAddr) -> bool {
     }
 }
 
-pub fn validate_url_host(url: &Url, allow_private_hosts: bool) -> Result<(), String> {
-    if !matches!(url.scheme(), "http" | "https") {
-        return Err("only http(s) urls are allowed".to_string());
-    }
-    if allow_private_hosts {
-        return Ok(());
-    }
-
-    let host = url
-        .host_str()
-        .ok_or_else(|| "invalid url host".to_string())?;
-    if host.eq_ignore_ascii_case("localhost") {
-        return Err("forbidden host".to_string());
-    }
-
-    let ip_candidate = host
-        .strip_prefix('[')
-        .and_then(|s| s.strip_suffix(']'))
-        .unwrap_or(host);
-    let port = url
-        .port_or_known_default()
-        .ok_or_else(|| "only http(s) urls are allowed".to_string())?;
-    let addrs = if let Ok(ip) = ip_candidate.parse::<IpAddr>() {
-        vec![SocketAddr::new(ip, port)]
-    } else {
-        (host, port)
-            .to_socket_addrs()
-            .map_err(|_| "dns lookup failed".to_string())?
-            .collect()
-    };
-    if addrs.is_empty() {
+fn refuse_private(addresses: &[SocketAddr]) -> Result<(), String> {
+    if addresses.is_empty() {
         return Err("dns lookup failed".to_string());
     }
-    if addrs.iter().any(|address| is_forbidden_ip(address.ip())) {
+    if addresses
+        .iter()
+        .any(|address| is_forbidden_ip(address.ip()))
+    {
         return Err("forbidden host".to_string());
     }
     Ok(())
+}
+
+fn addresses_of(host: &str, port: u16) -> Result<Vec<SocketAddr>, String> {
+    let found = (host, port).to_socket_addrs();
+    Ok(found
+        .map_err(|_| "dns lookup failed".to_string())?
+        .collect())
+}
+
+pub fn refuse_private_url(url: &Url) -> Result<(), String> {
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err("only http(s) urls are allowed".to_string());
+    }
+    match url.host() {
+        None => Err("invalid url host".to_string()),
+        Some(Host::Domain(name)) if name.trim_end_matches('.') == "localhost" => {
+            Err("forbidden host".to_string())
+        }
+        Some(Host::Domain(_)) => Ok(()),
+        Some(Host::Ipv4(ip)) => refuse_private(&[(ip, 0).into()]),
+        Some(Host::Ipv6(ip)) => refuse_private(&[(ip, 0).into()]),
+    }
+}
+
+pub fn validate_url_host(url: &Url, allow_private_hosts: bool) -> Result<(), String> {
+    if allow_private_hosts && matches!(url.scheme(), "http" | "https") {
+        return Ok(());
+    }
+    refuse_private_url(url)?;
+    let port = url.port_or_known_default().unwrap_or_default();
+    match url.host() {
+        Some(Host::Domain(name)) => refuse_private(&addresses_of(name, port)?),
+        _ => Ok(()),
+    }
+}
+
+struct PublicHosts;
+
+impl Resolve for PublicHosts {
+    fn resolve(&self, name: Name) -> Resolving {
+        Box::pin(async move {
+            let checked = tokio::task::spawn_blocking(move || {
+                let addresses = addresses_of(name.as_str(), 0)?;
+                refuse_private(&addresses)?;
+                Ok::<_, String>(addresses)
+            });
+            let addresses = checked.await??;
+            Ok(Box::new(addresses.into_iter()) as Addrs)
+        })
+    }
+}
+
+fn follow_public(attempt: Attempt) -> Action {
+    if attempt.previous().len() > MAX_REDIRECTS {
+        return attempt.error("too many redirects");
+    }
+    match refuse_private_url(attempt.url()) {
+        Ok(()) => attempt.follow(),
+        Err(error) => attempt.error(error),
+    }
+}
+
+pub fn client_builder(allow_private_hosts: bool) -> ClientBuilder {
+    let builder = Client::builder();
+    match allow_private_hosts {
+        true => builder,
+        false => builder
+            .dns_resolver(Arc::new(PublicHosts))
+            .redirect(Policy::custom(follow_public)),
+    }
 }
 
 #[cfg(test)]
@@ -182,6 +232,35 @@ mod tests {
     fn localhost_string_blocked() {
         assert!(check("http://localhost/").is_err());
         assert!(check("http://LOCALHOST/").is_err());
+    }
+
+    fn fetch(url: &str, allow_private_hosts: bool) -> Result<(), String> {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let client = client_builder(allow_private_hosts)
+            .no_proxy()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let sent = client.get(url).send().await;
+            sent.map(|_| ()).map_err(|error| error.to_string())
+        })
+    }
+
+    #[test]
+    fn a_name_that_leads_to_this_computer_is_never_connected_to() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://localhost:{}/", server.local_addr().unwrap().port());
+        let connections = std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            std::io::Read::read(&mut stream, &mut [0; 4096]).unwrap();
+            let answer = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            std::io::Write::write_all(&mut stream, answer).unwrap();
+            server.set_nonblocking(true).unwrap();
+            server.accept().is_ok()
+        });
+        assert!(fetch(&url, false).is_err());
+        assert_eq!(fetch(&url, true), Ok(()));
+        assert!(!connections.join().unwrap());
     }
 
     #[test]

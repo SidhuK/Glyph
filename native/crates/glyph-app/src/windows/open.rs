@@ -1,4 +1,4 @@
-use std::{collections::HashMap, rc::Rc};
+use std::collections::HashMap;
 
 use futures::{FutureExt as _, future::Shared};
 use gpui::{
@@ -20,15 +20,12 @@ pub enum WindowRole {
     Note(SharedString),
 }
 
-type OnRefused = Rc<dyn Fn(String, &mut Window, &mut App)>;
-
 pub type OpeningWindow = Shared<Task<Option<AnyWindowHandle>>>;
 
 struct OpenWindow {
     handle: AnyWindowHandle,
     role: WindowRole,
     is_hidden: bool,
-    on_refused: Option<OnRefused>,
 }
 
 #[derive(Default)]
@@ -54,7 +51,6 @@ fn remember_window(window: &Window, role: WindowRole, cx: &mut App) {
         handle,
         role,
         is_hidden: false,
-        on_refused: None,
     };
     let windows = &mut cx.global_mut::<OpenWindows>().shown;
     windows.insert(handle.window_id(), open);
@@ -126,22 +122,6 @@ pub fn change_role(window: &Window, role: WindowRole, cx: &mut App) {
     if let Some(open) = cx.global_mut::<OpenWindows>().shown.get_mut(&id) {
         open.role = role;
     }
-}
-
-pub fn on_close_refused(
-    window: &Window,
-    cx: &mut App,
-    refused: impl Fn(String, &mut Window, &mut App) + 'static,
-) {
-    let id = window.window_handle().window_id();
-    if let Some(open) = cx.global_mut::<OpenWindows>().shown.get_mut(&id) {
-        open.on_refused = Some(Rc::new(refused));
-    }
-}
-
-pub(super) fn close_refusal(window: WindowId, cx: &App) -> Option<OnRefused> {
-    let windows = &cx.global::<OpenWindows>().shown;
-    windows.get(&window)?.on_refused.clone()
 }
 
 fn set_hidden(window: WindowId, is_hidden: bool, cx: &mut App) {

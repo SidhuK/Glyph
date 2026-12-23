@@ -1234,6 +1234,11 @@
 		"openInGlyphHint": "이 노트를 저장하고 메인 윈도우에서 열기",
 		"closeFailed": "이 노트를 저장할 수 없습니다",
 		"discard": "변경 사항 버리기",
+		"unsavedTitle": "일부 변경 사항을 저장할 수 없습니다",
+		"unsavedFiles": "저장되지 않음: {{names}}. {{message}}",
+		"unsavedAgain": "다시 시도",
+		"unsavedCopy": "사본 저장…",
+		"unsavedCopied": "사본을 {{name}}(으)로 저장했습니다",
 		"shortcutTaken": "{{action}} 단축키를 다른 앱에서 사용하고 있습니다. 다른 단축키를 선택하세요.",
 		"shortcutOnlyOnMac": "이 단축키는 macOS에서만 다른 앱에서도 작동합니다.",
 		"quickNoteNeedsSpace": "이 노트를 저장하려면 Glyph에서 스페이스를 여세요.",
@@ -1245,9 +1250,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Glyph을 종료할 수 없습니다",
-		"closeFailed": "Glyph을 닫을 수 없습니다",
-		"saveFailed": "열려 있는 탭을 저장할 수 없습니다. 다시 시도하세요.",
 		"restoreTabsFailed": "열려 있던 탭을 복원할 수 없습니다"
 	},
 	"welcome": {

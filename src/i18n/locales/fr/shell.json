@@ -1248,6 +1248,11 @@
 		"openInGlyphHint": "Enregistrer et ouvrir cette note dans la fenêtre principale",
 		"closeFailed": "Impossible d’enregistrer cette note",
 		"discard": "Abandonner les modifications",
+		"unsavedTitle": "Certaines modifications n’ont pas pu être enregistrées",
+		"unsavedFiles": "Non enregistré : {{names}}. {{message}}",
+		"unsavedAgain": "Réessayer",
+		"unsavedCopy": "Enregistrer une copie…",
+		"unsavedCopied": "Copie enregistrée sous {{name}}",
 		"shortcutTaken": "Le raccourci de {{action}} est utilisé par une autre app. Choisissez-en un autre.",
 		"shortcutOnlyOnMac": "Ce raccourci ne fonctionne dans les autres apps que sur macOS.",
 		"quickNoteNeedsSpace": "Ouvrez un espace dans Glyph pour enregistrer cette note.",
@@ -1259,9 +1264,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Impossible de quitter Glyph",
-		"closeFailed": "Impossible de fermer Glyph",
-		"saveFailed": "Les onglets ouverts n’ont pas pu être enregistrés. Veuillez réessayer.",
 		"restoreTabsFailed": "Impossible de restaurer les onglets ouverts"
 	},
 	"welcome": {

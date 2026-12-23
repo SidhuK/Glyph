@@ -1233,6 +1233,11 @@
 		"openInGlyphHint": "Diese Notiz sichern und im Hauptfenster öffnen",
 		"closeFailed": "Diese Notiz konnte nicht gesichert werden",
 		"discard": "Änderungen verwerfen",
+		"unsavedTitle": "Einige Änderungen konnten nicht gesichert werden",
+		"unsavedFiles": "Nicht gesichert: {{names}}. {{message}}",
+		"unsavedAgain": "Erneut versuchen",
+		"unsavedCopy": "Kopie sichern …",
+		"unsavedCopied": "Kopie als {{name}} gesichert",
 		"shortcutTaken": "Das Tastenkürzel für {{action}} wird von einer anderen App verwendet. Wähle ein anderes.",
 		"shortcutOnlyOnMac": "Dieses Tastenkürzel funktioniert in anderen Apps nur unter macOS.",
 		"quickNoteNeedsSpace": "Öffne einen Space in Glyph, um diese Notiz zu sichern.",
@@ -1244,9 +1249,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Glyph konnte nicht beendet werden",
-		"closeFailed": "Glyph konnte nicht geschlossen werden",
-		"saveFailed": "Die offenen Tabs konnten nicht gespeichert werden. Bitte versuche es erneut.",
 		"restoreTabsFailed": "Die offenen Tabs konnten nicht wiederhergestellt werden"
 	},
 	"welcome": {

@@ -15,6 +15,7 @@ pub use crate::ai_rig::types::{
     AiAssistantMode, AiChatRequest, AiChatStartResult, AiHeader, AiMessage, AiMessageContextItem,
     AiModel, AiProfile, AiProviderKind, AiReasoningEffortOption, AiStoredToolEvent,
 };
+pub use crate::code_files::runs_code;
 pub use crate::community_invite::{
     community_action_record, community_invite_claim, community_invite_state, CommunityAction,
     CommunityInviteState,
@@ -138,6 +139,7 @@ pub use crate::notes::properties::{
     note_frontmatter_parse_properties, note_frontmatter_render_properties,
 };
 pub use crate::notes::types::NoteProperty;
+pub use crate::open_edits::{file_copy_write, unsaved_copy_beside, unsaved_copy_names, SaveReply};
 pub use crate::pdf_notes::{
     highlight_color, is_plain_text, quads_rect, text_size, NoteChange, NoteShape, PdfDocument,
     PdfLink, PdfLinkTarget, PdfLock, PdfNote, PdfRef, Quad, HIGHLIGHT_COLORS, STROKE_THICKNESS,

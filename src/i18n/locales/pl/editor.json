@@ -402,6 +402,7 @@
 		"addTag": "Dodaj tag",
 		"removeTag": "Usuń {{tag}}",
 		"failed": "Nie udało się zmienić właściwości",
+		"unclosed": "Właściwości na początku tej notatki nie są zamknięte. Najpierw dodaj po nich wiersz ---.",
 		"listView": "Widok właściwości",
 		"rawView": "Widok źródłowy",
 		"unnamed": "Właściwość",

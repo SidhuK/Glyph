@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::{
-    ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace,
+    ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSession, NoteSpace,
     history::{NoteHistory, VersionView},
 };
 use crate::{
@@ -135,12 +135,7 @@ impl NoteFile {
         let editor = cx.new(|cx| NoteEditor::new(host, options, window, cx));
         let session = editor.read(cx).session().clone();
         let history = cx.new(|cx| NoteHistory::new(context.clone(), path.clone(), cx));
-        let closing = session.downgrade();
-        let saves = context.saves.register(move |cx| {
-            closing
-                .update(cx, |session, cx| session.flush(cx))
-                .unwrap_or_else(|_| gpui::Task::ready(Ok(())))
-        });
+        let saves = NoteSession::register(session.downgrade(), &context.saves);
         let subscriptions = vec![
             cx.subscribe_in(&editor, window, |file, _, event, window, cx| {
                 file.follow(event, window, cx);

@@ -22,6 +22,7 @@ use crate::{
         panes::frame,
         parts::{ROW_INSET, Section, error_notice},
     },
+    shell::open_outside,
     t,
     theme::ActiveTheme as _,
     ui::{Icon, IconButton, virtual_rows},
@@ -139,7 +140,7 @@ impl AttachmentsPane {
             on_toggle: Rc::new(move |_, cx| {
                 toggler.update(cx, |attachments, cx| attachments.toggle(&toggled, cx));
             }),
-            on_open: Rc::new(move |_, cx| cx.open_with_system(&file)),
+            on_open: Rc::new(move |_, cx| open_outside(file.to_path_buf(), cx)),
             on_reveal: Rc::new(move |_, cx| cx.reveal_path(&revealed)),
         }
     }

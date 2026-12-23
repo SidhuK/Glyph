@@ -1,4 +1,4 @@
-use crate::{events::CoreEvent, settings::SettingsChange, Core};
+use crate::{events::CoreEvent, net::validate_url_host, settings::SettingsChange, Core};
 use tracing::warn;
 
 use crate::space::SpaceState;
@@ -36,7 +36,7 @@ fn normalized_store_for_space(
     space_root: Option<&std::path::Path>,
 ) -> Result<AiStore, String> {
     let path = store_path_for_space(core, space_root)?;
-    let mut store = read_store(&path);
+    let mut store = read_store(&path)?;
     ensure_default_profiles(&mut store);
     let _ = write_store(&path, &store);
     Ok(store)
@@ -94,7 +94,8 @@ pub fn ai_profile_upsert(
     next.id = next.provider.key().to_string();
     next.name = next.provider.display_name().to_string();
 
-    let _ = parse_base_url(&next)?;
+    let base_url = parse_base_url(&next)?;
+    validate_url_host(&base_url, next.allow_private_hosts)?;
 
     let mut replaced = false;
     for p in &mut store.profiles {
@@ -200,6 +201,7 @@ pub fn ai_chat_start(
         return Err("Model not set for this profile".to_string());
     }
 
+    let api_key = local_secrets::secret_get(&space_root, &profile.id)?;
     let task_core = core.clone();
     let job_id_for_task = job_id.clone();
     let window_label = window.to_string();
@@ -207,9 +209,6 @@ pub fn ai_chat_start(
     core.spawn(async move {
         let ai_state_for_task = task_core.ai();
 
-        let api_key = local_secrets::secret_get(&space_root, &profile.id)
-            .ok()
-            .flatten();
         let log = Arc::new(ChatLog {
             space_root: space_root.clone(),
             job_id: job_id_for_task.clone(),

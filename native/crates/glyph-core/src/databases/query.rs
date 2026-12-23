@@ -361,74 +361,42 @@ fn compare_rows(
     column: &DatabaseColumn,
     descending: bool,
 ) -> std::cmp::Ordering {
-    let left_cell = cell_value_from_row(left, column);
-    let right_cell = cell_value_from_row(right, column);
-    let sort_kind = match column.property_kind.as_deref() {
-        Some(kind @ ("status" | "priority")) if column.column_type == "property" => kind,
-        _ => left_cell.kind.as_str(),
+    let cells = [left, right].map(|row| cell_value_from_row(row, column));
+    let [left_cell, right_cell] = &cells;
+    let [left_text, right_text] = cells.each_ref().map(string_cell);
+    let of_column = column
+        .property_kind
+        .as_deref()
+        .filter(|_| column.column_type == "property");
+    let has_kind = |kind: &str| {
+        let is_ranked = matches!(kind, "status" | "priority");
+        is_ranked && of_column == Some(kind) || cells.iter().any(|cell| cell.kind == kind)
     };
-    match sort_kind {
-        "status" => compare_ranked_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            status_rank,
-            descending,
-        ),
-        "priority" => compare_ranked_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            priority_rank,
-            descending,
-        ),
-        "date" => {
-            let left_date = left_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok());
-            let right_date = right_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok());
-            order_for_direction(
-                match (left_date, right_date) {
-                    (Some(left_date), Some(right_date)) => left_date.cmp(&right_date),
-                    (Some(_), None) => std::cmp::Ordering::Greater,
-                    (None, Some(_)) => std::cmp::Ordering::Less,
-                    (None, None) => std::cmp::Ordering::Equal,
-                },
-                descending,
-            )
-        }
-        "datetime" => {
-            let left_date = left_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-                .map(|value| value.with_timezone(&chrono::Local));
-            let right_date = right_cell
-                .value_text
-                .as_deref()
-                .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-                .map(|value| value.with_timezone(&chrono::Local));
-            order_for_direction(
-                match (left_date, right_date) {
-                    (Some(left_date), Some(right_date)) => left_date.cmp(&right_date),
-                    (Some(_), None) => std::cmp::Ordering::Greater,
-                    (None, Some(_)) => std::cmp::Ordering::Less,
-                    (None, None) => std::cmp::Ordering::Equal,
-                },
-                descending,
-            )
-        }
-        "checkbox" => {
-            order_for_direction(left_cell.value_bool.cmp(&right_cell.value_bool), descending)
-        }
-        _ => compare_text_cells(
-            &string_cell(&left_cell),
-            &string_cell(&right_cell),
-            descending,
-        ),
+    if has_kind("status") {
+        return compare_ranked_cells(&left_text, &right_text, status_rank, descending);
     }
+    if has_kind("priority") {
+        return compare_ranked_cells(&left_text, &right_text, priority_rank, descending);
+    }
+    let by_value = date_of(left_cell)
+        .cmp(&date_of(right_cell))
+        .then_with(|| time_of(left_cell).cmp(&time_of(right_cell)))
+        .then_with(|| left_cell.value_bool.cmp(&right_cell.value_bool));
+    order_for_direction(by_value, descending)
+        .then_with(|| compare_text_cells(&left_text, &right_text, descending))
+}
+
+fn text_of_kind<'a>(cell: &'a DatabaseCellValue, kind: &str) -> Option<&'a str> {
+    cell.value_text.as_deref().filter(|_| cell.kind == kind)
+}
+
+fn date_of(cell: &DatabaseCellValue) -> Option<chrono::NaiveDate> {
+    let text = text_of_kind(cell, "date")?;
+    chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
+}
+
+fn time_of(cell: &DatabaseCellValue) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    chrono::DateTime::parse_from_rfc3339(text_of_kind(cell, "datetime")?).ok()
 }
 
 fn listed_values(value_json: &str) -> Vec<String> {
@@ -955,5 +923,42 @@ mod tests {
             sorted_values("priority", "priority", &values, true),
             ["Urgent", "High", "Medium", "Low", "No", "critical", ""]
         );
+    }
+
+    #[test]
+    fn sorting_a_property_with_mixed_values_keeps_one_order() {
+        let mut column = property_column("due", "date");
+        let read = |kind: &str, text: &str, json: &str| {
+            let mut row = sample_row(Vec::new());
+            let value = property_value_from_index(kind, text.to_string(), json.to_string());
+            row.properties.insert("due".to_string(), value);
+            row
+        };
+        let mut rows = vec![
+            sample_row(Vec::new()),
+            read("checkbox", "true", "true"),
+            read("checkbox", "false", "false"),
+        ];
+        for text in ["2026-01-03", "2026-02-01", "2025-12-31", "2026-13-40"] {
+            rows.push(read("date", text, "null"));
+        }
+        for text in ["7", "2026-01-31 or later", "tbd", "", "12", "asap"] {
+            rows.push(read("text", text, "null"));
+        }
+        for kind in [Some("date"), Some("checkbox"), Some("status"), None] {
+            column.property_kind = kind.map(str::to_string);
+            for (a, b) in rows.iter().flat_map(|a| rows.iter().map(move |b| (a, b))) {
+                let forward = compare_rows(a, b, &column, false);
+                assert_eq!(forward, compare_rows(b, a, &column, false).reverse());
+                for c in rows.iter().filter(|_| forward.is_le()) {
+                    if compare_rows(b, c, &column, false).is_le() {
+                        assert!(
+                            compare_rows(a, c, &column, false).is_le(),
+                            "{a:?} {b:?} {c:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

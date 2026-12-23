@@ -10,7 +10,7 @@ use gpui::{
 
 use super::{Shell, open_shells::focus_space, shell_in};
 use crate::{
-    app::{apply_settings, core, saves_in, show_recent_spaces},
+    app::{Leaving, apply_settings, core, saves_in, show_recent_spaces},
     t,
     ui::Toast,
     windows::in_main_window,
@@ -150,15 +150,12 @@ impl Shell {
         work: impl FnOnce(&mut App) -> Task<Result<T, String>> + 'static,
         done: impl FnOnce(&mut Self, T, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        let saved = saves_in(window, cx).flush(cx);
+        let leaving = Leaving::all(saves_in(window, cx));
         cx.spawn_in(window, async move |shell, cx| {
-            let result = match saved.await {
-                Ok(()) => cx.update(|_, cx| work(cx))?.await,
-                Err(error) => {
-                    tracing::error!(%error, "the space could not be saved before leaving it");
-                    Err(t!("workspace.switchSaveFailed").to_string())
-                }
-            };
+            if !leaving.is_allowed(cx).await? {
+                return shell.update(cx, |shell, cx| shell.set_opening(false, cx));
+            }
+            let result = cx.update(|_, cx| work(cx))?.await;
             shell.update_in(cx, |shell, window, cx| {
                 shell.set_opening(false, cx);
                 match result {

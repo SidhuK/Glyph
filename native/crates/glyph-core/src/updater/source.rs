@@ -4,6 +4,7 @@ use futures_util::StreamExt;
 use reqwest::header::ACCEPT;
 use reqwest::{Client, StatusCode};
 
+use super::archive::LARGEST_DOWNLOAD;
 use super::manifest::{platform_names, ReleaseManifest};
 use super::signature::verify;
 use super::{AvailableUpdate, ReadyUpdate};
@@ -65,6 +66,9 @@ impl UpdateSource {
         let mut chunks = response.bytes_stream();
         while let Some(chunk) = chunks.next().await {
             archive.extend_from_slice(&chunk.map_err(|error| error.to_string())?);
+            if archive.len() > LARGEST_DOWNLOAD {
+                return Err("the update is too large".to_string());
+            }
         }
         verify(&archive, &update.signature, &self.public_key)?;
         Ok(ReadyUpdate { update, archive })

@@ -1,12 +1,14 @@
-use gpui::{AnyWindowHandle, App, Global, SharedString, Task, Window};
+use glyph_core::own_process::stop_all;
+use gpui::{App, Global, Task};
 
-use super::{keep_geometry, saves::flush_window};
+use super::{
+    keep_geometry,
+    leaving::{may_leave_all, save_everything},
+};
 use crate::{
     commands::{CloseWindow, Quit},
     platform::finish_quitting,
-    t,
-    ui::Toast,
-    windows::{close_window, reveal},
+    windows::close_window,
 };
 
 #[derive(Default)]
@@ -29,53 +31,26 @@ pub(super) fn init(cx: &mut App) {
     });
     cx.on_app_quit(|cx| {
         keep_geometry(cx);
-        let saves: Vec<_> = cx
-            .windows()
-            .into_iter()
-            .map(|window| flush_window(window.window_id(), cx))
-            .collect();
-        async move {
-            for save in saves {
-                if let Err(error) = save.await {
-                    tracing::error!(%error, "changes were not saved before quitting");
-                }
-            }
-        }
+        stop_all();
+        async {}
     })
     .detach();
 }
 
-pub fn show_save_failure(window: AnyWindowHandle, title: SharedString, error: &str, cx: &mut App) {
-    tracing::error!(%error, %title, "open notes could not be saved");
-    let shown = window.update(cx, |_, window, cx| {
-        reveal(window, cx);
-        Toast::error(title)
-            .key("glyph-save-before-close")
-            .description(t!("app.saveFailed"))
-            .show(window, cx);
-    });
-    if let Err(error) = shown {
-        tracing::error!(%error, "could not show the save error");
-    }
-}
-
 pub fn quit(cx: &mut App) {
     keep_geometry(cx);
-    let title = t!("app.quitFailed");
     save_or(
-        title,
         cx,
         |cx| finish_quitting(true, cx),
         |cx| finish_quitting(false, cx),
     );
 }
 
-pub fn save_then(title: SharedString, cx: &mut App, act: impl FnOnce(&mut App) + 'static) {
-    save_or(title, cx, act, |_| {});
+pub fn save_then(cx: &mut App, act: impl FnOnce(&mut App) + 'static) {
+    save_or(cx, act, |_| {});
 }
 
 fn save_or(
-    title: SharedString,
     cx: &mut App,
     act: impl FnOnce(&mut App) + 'static,
     refuse: impl FnOnce(&mut App) + 'static,
@@ -83,32 +58,19 @@ fn save_or(
     if cx.global::<Quitting>().0.is_some() {
         return refuse(cx);
     }
-    let saves: Vec<_> = cx
-        .windows()
-        .into_iter()
-        .map(|window| (window, flush_window(window.window_id(), cx)))
-        .collect();
+    let saved = save_everything(cx);
     let task = cx.spawn(async move |cx| {
-        let mut failure = None;
-        for (window, save) in saves {
-            if let Err(error) = save.await {
-                failure = Some((window, error));
-            }
-        }
+        let refused = saved.await;
+        let is_allowed = refused.is_empty() || {
+            cx.update(refuse);
+            may_leave_all(refused, cx).await
+        };
         cx.update(|cx| {
             cx.global_mut::<Quitting>().0 = None;
-            match failure {
-                Some((window, error)) => {
-                    show_save_failure(window, title, &error, cx);
-                    refuse(cx);
-                }
-                None => act(cx),
+            if is_allowed {
+                act(cx);
             }
         });
     });
     cx.global_mut::<Quitting>().0 = Some(task);
-}
-
-pub fn save_window(window: &Window, cx: &mut App) -> Task<Result<(), String>> {
-    flush_window(window.window_handle().window_id(), cx)
 }

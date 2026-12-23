@@ -1278,6 +1278,11 @@
 		"openInGlyphHint": "Save and open this note in the main window",
 		"closeFailed": "This note could not be saved",
 		"discard": "Discard changes",
+		"unsavedTitle": "Some changes could not be saved",
+		"unsavedFiles": "Not saved: {{names}}. {{message}}",
+		"unsavedAgain": "Try Again",
+		"unsavedCopy": "Save a Copy…",
+		"unsavedCopied": "Saved a copy as {{name}}",
 		"shortcutTaken": "The shortcut for {{action}} is used by another app. Choose another one.",
 		"shortcutOnlyOnMac": "This shortcut only works in other apps on macOS.",
 		"quickNoteNeedsSpace": "Open a space in Glyph to save this note.",
@@ -1289,9 +1294,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Could not quit Glyph",
-		"closeFailed": "Could not close Glyph",
-		"saveFailed": "The open tabs could not be saved. Please try again.",
 		"restoreTabsFailed": "Could not restore the open tabs"
 	},
 	"welcome": {

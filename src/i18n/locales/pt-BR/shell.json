@@ -1250,6 +1250,11 @@
 		"openInGlyphHint": "Salvar e abrir esta nota na janela principal",
 		"closeFailed": "Não foi possível salvar esta nota",
 		"discard": "Descartar alterações",
+		"unsavedTitle": "Não foi possível salvar algumas alterações",
+		"unsavedFiles": "Não salvo: {{names}}. {{message}}",
+		"unsavedAgain": "Tentar novamente",
+		"unsavedCopy": "Salvar uma cópia…",
+		"unsavedCopied": "Cópia salva como {{name}}",
 		"shortcutTaken": "O atalho de {{action}} é usado por outro app. Escolha outro.",
 		"shortcutOnlyOnMac": "Este atalho só funciona em outros apps no macOS.",
 		"quickNoteNeedsSpace": "Abra um espaço no Glyph para salvar esta nota.",
@@ -1261,9 +1266,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Não foi possível encerrar o Glyph",
-		"closeFailed": "Não foi possível fechar o Glyph",
-		"saveFailed": "Não foi possível salvar as abas abertas. Tente novamente.",
 		"restoreTabsFailed": "Não foi possível restaurar as abas abertas"
 	},
 	"welcome": {

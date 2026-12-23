@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use glyph_core::{io_atomic::replace_atomic, utils::mtime_ms};
+use glyph_core::{api::unsaved_copy_beside, io_atomic::replace_atomic, utils::mtime_ms};
 use gpui::SharedString;
 
 use super::{DocumentHost, HostResult, StoredText, Version, WriteOutcome};
@@ -53,18 +53,6 @@ pub fn is_read_only(file: &fs::Metadata) -> bool {
     file.permissions().readonly()
 }
 
-fn copy_path(path: &Path) -> PathBuf {
-    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-    (1..)
-        .map(|number| match number {
-            1 => format!("{stem} (unsaved edits).md"),
-            _ => format!("{stem} (unsaved edits {number}).md"),
-        })
-        .map(|name| path.with_file_name(name))
-        .find(|candidate| !candidate.exists())
-        .expect("some number is free")
-}
-
 impl DocumentHost for DiskHost {
     fn id(&self) -> SharedString {
         self.path.to_string_lossy().into_owned().into()
@@ -84,8 +72,7 @@ impl DocumentHost for DiskHost {
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {
-        let path = copy_path(&self.path);
-        replace(&path, text, None).map_err(|error| described(&path, error))?;
+        let path = unsaved_copy_beside(&self.path, text.as_bytes())?;
         Ok(path.to_string_lossy().into_owned())
     }
 }
