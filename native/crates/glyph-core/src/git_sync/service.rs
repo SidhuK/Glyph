@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::diagnostics::guarded;
 use crate::space::state::{is_no_space_session_error, SpaceState};
 
 use super::git::{
@@ -38,6 +39,14 @@ impl Default for RuntimeStatus {
 #[derive(Clone, Default)]
 pub struct GitSyncState {
     runtime: Arc<Mutex<HashMap<String, RuntimeStatus>>>,
+}
+
+impl GitSyncState {
+    fn is_syncing(&self, space_root: &Path) -> bool {
+        let runtimes = self.runtime.lock().unwrap_or_else(|p| p.into_inner());
+        let runtime = runtimes.get(&runtime_key(space_root));
+        runtime.is_some_and(|runtime| runtime.is_syncing)
+    }
 }
 
 struct SyncResetGuard {
@@ -423,19 +432,59 @@ pub fn run_git_sync(
     let initial = read_status_for_root(git_state, Some(&space_root))?;
     emit_status(core, &space_root, window_label, &initial);
 
-    let git_state = git_state.clone();
-    let window_label = window_label.to_string();
-    let task_core = core.clone();
+    let run = SyncRun {
+        core: core.clone(),
+        git_state: git_state.clone(),
+        space_root,
+        window_label: window_label.to_string(),
+    };
     std::thread::spawn(move || {
-        if let Err(error) =
-            run_git_sync_background(&task_core, git_state, space_root, window_label, request)
-        {
-            tracing::error!("git sync background task failed: {error}");
-        }
+        run.finish(|run| {
+            run_git_sync_background(
+                &run.core,
+                run.git_state.clone(),
+                run.space_root.clone(),
+                run.window_label.clone(),
+                request,
+            )
+        });
         drop(sync_guard);
     });
 
     Ok(initial)
+}
+
+struct SyncRun {
+    core: Core,
+    git_state: GitSyncState,
+    space_root: PathBuf,
+    window_label: String,
+}
+
+impl SyncRun {
+    fn finish(&self, work: impl FnOnce(&Self) -> Result<(), String>) {
+        let Err(error) = guarded("git sync", || work(self)) else {
+            return;
+        };
+        tracing::error!("git sync background task failed: {error}");
+        if !self.git_state.is_syncing(&self.space_root) {
+            return;
+        }
+        let told = guarded("git sync status", || {
+            set_runtime(
+                &self.core,
+                &self.git_state,
+                &self.space_root,
+                &self.window_label,
+                GitSyncPhase::Error,
+                false,
+                Some(error),
+            )
+        });
+        if let Err(error) = told {
+            tracing::error!(%error, "a git sync that stopped could not be shown as stopped");
+        }
+    }
 }
 
 fn run_git_sync_background(
@@ -649,5 +698,30 @@ mod tests {
         });
         let patience = std::time::Duration::from_secs(20);
         assert_eq!(answered.recv_timeout(patience), Ok(Ok(true)));
+    }
+
+    #[test]
+    fn a_sync_that_panics_is_shown_as_failed() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let git_state = GitSyncState::default();
+        let guard = SyncResetGuard::claim(&git_state, &root).unwrap();
+        let mut events = core.subscribe();
+        let run = SyncRun {
+            core: core.clone(),
+            git_state: git_state.clone(),
+            space_root: root.clone(),
+            window_label: "main".to_string(),
+        };
+        run.finish(|_| panic!("while syncing"));
+        drop(guard);
+        let shown =
+            std::iter::from_fn(|| events.try_next()).find_map(|envelope| match envelope.event {
+                crate::events::CoreEvent::GitSyncStatus(status) => Some(status),
+                _ => None,
+            });
+        let shown = shown.expect("the window is told");
+        assert!(!shown.is_syncing && shown.phase == GitSyncPhase::Error);
+        assert!(!git_state.is_syncing(&root));
     }
 }

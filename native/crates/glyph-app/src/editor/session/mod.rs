@@ -1,6 +1,9 @@
 pub(super) mod closing;
+mod crash;
+mod draft;
 mod events;
 mod front;
+mod last_edits;
 mod load;
 mod merge;
 mod opening;
@@ -11,13 +14,16 @@ mod settle;
 #[cfg(test)]
 mod tests;
 
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use futures::future::Shared;
 use gpui::{Context, EventEmitter, Task};
 use markraft_core::{Node, Transaction};
 
-use self::outcome::Outcome;
+use self::{closing::Unwritten, draft::Draft, outcome::Outcome};
 use super::{
     EditorMode,
     host::{SharedHost, StoredText, Version},
@@ -37,8 +43,8 @@ pub struct NoteSession {
     host: SharedHost,
     mode: EditorMode,
     raw_when_large: bool,
-    saved: StoredText,
-    writing: Option<String>,
+    saved: Arc<StoredText>,
+    writing: Option<Arc<str>>,
     outcome: Outcome,
     front: FrontMatter,
     buffer: Option<Buffer>,
@@ -57,6 +63,8 @@ pub struct NoteSession {
     loading: Option<Task<()>>,
     reloading: Option<Task<()>>,
     listening: Option<Task<()>>,
+    draft: Arc<Draft>,
+    unwritten: Unwritten,
 }
 
 impl EventEmitter<SessionEvent> for NoteSession {}
@@ -64,13 +72,14 @@ impl EventEmitter<SessionEvent> for NoteSession {}
 impl NoteSession {
     pub fn new(host: SharedHost, open_as: impl Into<OpenAs>, cx: &mut Context<Self>) -> Self {
         let open_as = open_as.into();
+        let unwritten = Unwritten::of(cx);
         let mut session = Self {
             mode: open_as.mode,
             raw_when_large: open_as.raw_when_large,
-            saved: StoredText {
+            saved: Arc::new(StoredText {
                 text: String::new(),
                 version: Version(0),
-            },
+            }),
             writing: None,
             outcome: Outcome::default(),
             front: FrontMatter::default(),
@@ -91,6 +100,8 @@ impl NoteSession {
             reloading: None,
             listening: host.events().map(|events| Self::listen(events, cx)),
             host,
+            draft: unwritten.new_draft(),
+            unwritten,
         };
         session.load(cx);
         cx.on_release(|session, _| session.closed()).detach();
@@ -113,6 +124,7 @@ impl NoteSession {
         if self.changed_since_save {
             self.schedule_autosave(cx);
         }
+        self.keep_draft();
         cx.notify();
     }
 
@@ -179,6 +191,7 @@ impl NoteSession {
             self.set_state(SaveState::Unsaved, cx);
         }
         self.schedule_autosave(cx);
+        self.keep_draft();
     }
 
     fn set_state(&mut self, state: SaveState, cx: &mut Context<Self>) {

@@ -1341,7 +1341,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "Nie udało się przywrócić otwartych kart"
+		"restoreTabsFailed": "Nie udało się przywrócić otwartych kart",
+		"unexpectedProblem": "W Glyph wystąpił nieoczekiwany problem"
 	},
 	"welcome": {
 		"tagline": "Pisz. Rozważaj. Odkrywaj.",

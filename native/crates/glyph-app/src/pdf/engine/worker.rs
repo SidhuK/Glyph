@@ -1,9 +1,7 @@
-use std::{
-    panic::{AssertUnwindSafe, catch_unwind},
-    sync::{Arc, mpsc},
-};
+use std::sync::{Arc, mpsc};
 
 use glyph_core::api::{NoteChange, PdfDocument, PdfLink, PdfLock, PdfNote};
+use glyph_core::diagnostics::contained;
 use hayro::{
     RenderCache,
     hayro_interpret::{InterpreterSettings, TransformExt as _},
@@ -41,7 +39,7 @@ enum Next {
 }
 
 pub fn guarded<T>(what: &str, work: impl FnOnce() -> T) -> Result<T, String> {
-    catch_unwind(AssertUnwindSafe(work)).map_err(|_| {
+    contained(work).map_err(|_| {
         tracing::error!(what, "the PDF library panicked");
         super::STOPPED.to_owned()
     })

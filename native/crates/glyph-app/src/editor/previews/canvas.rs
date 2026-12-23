@@ -11,7 +11,10 @@ use super::{
     Drawing, PreviewKind,
     mermaid::{Palette, draw},
 };
-use crate::theme::{ActiveTheme as _, Theme, color::fade};
+use crate::{
+    careful::careful,
+    theme::{ActiveTheme as _, Theme, color::fade},
+};
 
 pub const MERMAID_HEIGHT: Pixels = px(480.);
 pub const CANVAS_CONTEXT: &str = "PreviewCanvas";
@@ -126,7 +129,7 @@ impl Canvas {
         let (kind, source, palette) = (self.kind, self.source.clone(), self.palette.clone());
         let work = cx.background_spawn(async move {
             match kind {
-                PreviewKind::Mermaid => draw(&source, &palette),
+                PreviewKind::Mermaid => careful(|| draw(&source, &palette)),
                 _ => Drawing::read(source.trim(), palette.ink()),
             }
         });

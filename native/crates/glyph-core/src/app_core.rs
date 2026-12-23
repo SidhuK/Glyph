@@ -5,10 +5,12 @@ use std::sync::Arc;
 use futures_channel::mpsc::UnboundedReceiver;
 use serde::Serialize;
 use tokio::runtime::Runtime;
+use tokio::task::JoinError;
 
 use crate::ai_codex::state::CodexState;
 use crate::ai_rig::AiState;
 use crate::deeplink::DeeplinkState;
+use crate::diagnostics::Panicked;
 use crate::events::{CoreEvent, EventHub, EventReceiver, EventTarget};
 use crate::git_sync::GitSyncState;
 use crate::interface_state::InterfaceStateStore;
@@ -77,6 +79,13 @@ fn default_log_dir(identifier: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| "could not resolve the data folder".to_string())?
         .join(identifier)
         .join("logs"))
+}
+
+pub(crate) fn stopped(error: JoinError) -> String {
+    match error.is_panic() {
+        true => Panicked.into(),
+        false => error.to_string(),
+    }
 }
 
 struct RuntimeHandle(Option<Runtime>);
@@ -228,9 +237,7 @@ impl Core {
         F: Future<Output = Result<T, String>> + Send + 'static,
         T: Send + 'static,
     {
-        self.spawn(future)
-            .await
-            .map_err(|error| error.to_string())?
+        self.spawn(future).await.map_err(stopped)?
     }
 
     pub async fn run_blocking<F, T>(&self, work: F) -> Result<T, String>
@@ -243,6 +250,6 @@ impl Core {
             .handle()
             .spawn_blocking(work)
             .await
-            .map_err(|error| error.to_string())?
+            .map_err(stopped)?
     }
 }
