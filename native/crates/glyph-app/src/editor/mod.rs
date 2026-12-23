@@ -27,6 +27,7 @@ mod suggest;
 #[cfg(test)]
 mod tests;
 mod text;
+mod vim;
 mod widgets;
 
 use gpui::App;
@@ -34,7 +35,7 @@ use gpui::App;
 use crate::shell::ShellSettings;
 
 pub use commands::target as note_in_use;
-pub use file::open_note;
+pub use file::{note_at, open_note};
 pub use host::{
     CoreHost, DiskHost, DocumentHost, HostEvent, HostEvents, SharedHost, StoredText, TextHost,
     Version, WriteOutcome, is_read_only,

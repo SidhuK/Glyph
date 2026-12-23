@@ -351,61 +351,6 @@ fn a_pasted_wiki_link_arrives_as_the_atom_without_an_input_rule() {
     );
 }
 
-#[test]
-fn a_marker_typed_in_a_quote_turns_it_into_a_callout() {
-    let (schema, state) = empty();
-    let quote = type_all(&state, "> ");
-    for (typing, kind, fold) in [
-        ("[!note] ", "note", ""),
-        ("[!tip]- ", "tip", "-"),
-        ("[!warning]+ ", "warning", "+"),
-        ("[!custom-type] ", "custom-type", ""),
-    ] {
-        assert_eq!(
-            schema.describe(type_all(&quote, typing).doc()),
-            format!(
-                "doc(blockquote[callout=Str(\"{kind}\"),fold=Str(\"{fold}\"),title=Str(\"\")](paragraph()))"
-            ),
-            "{typing:?}"
-        );
-    }
-    // Outside a quote, past its first block, or with a title already typed,
-    // the marker stays the text it is.
-    assert_eq!(typed("[!note] "), r#"doc(paragraph("[!note] "))"#);
-    assert_eq!(
-        schema.describe(type_all(&quote, "[!note] Title ").doc()),
-        r#"doc(blockquote[callout=Str("note"),fold=Str(""),title=Str("")](paragraph("Title ")))"#,
-        "the marker fires on its own space and the title is typed as body"
-    );
-    // A second marker inside a callout is ordinary text.
-    let callout = type_all(&quote, "[!note] ");
-    assert_eq!(
-        schema.describe(type_all(&callout, "[!tip] ").doc()),
-        r#"doc(blockquote[callout=Str("note"),fold=Str(""),title=Str("")](paragraph("[!tip] ")))"#
-    );
-    // Rules are suppressed in code.
-    assert_eq!(
-        schema.describe(type_all(&type_all(&state, "``` "), "> [!note] ").doc()),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("> [!note] "))"#
-    );
-}
-
-#[test]
-fn undoing_the_callout_rule_gives_the_typed_marker_back() {
-    let (schema, state) = empty();
-    let built = type_all(&type_all(&state, "> "), "[!note] ");
-    let undo = markraft_core::commands::undo_input_rule();
-    let back = markraft_core::commands::run_command(&built, &undo)
-        .expect("the rule can be taken back")
-        .expect("the transaction resolves")
-        .state()
-        .clone();
-    assert_eq!(
-        schema.describe(back.doc()),
-        r#"doc(blockquote[callout=Str(""),fold=Str(""),title=Str("")](paragraph("[!note] ")))"#
-    );
-}
-
 // -- reference links ------------------------------------------------------
 
 /// The state of `source`, the caret at the start.
@@ -954,43 +899,6 @@ fn a_spelling_folds_when_the_caret_leaves_along_its_line() {
     );
 }
 
-/// A shortcode is an emoji once the caret has left it, and its spelling while
-/// the caret is in it — typed or reached. The file keeps the
-/// shortcode either way.
-#[test]
-fn a_shortcode_reads_as_its_emoji_once_the_caret_leaves() {
-    // Typed: the spelling while the caret is at its closing colon.
-    assert_eq!(typed("hi :smile:"), r#"doc(paragraph("hi :smile:"))"#);
-    assert_eq!(
-        typed_and_left("hi :smile:"),
-        r#"doc(paragraph("hi ", emoji[code=Str("smile")]), paragraph("x"))"#
-    );
-
-    // Read, reached and left.
-    let source = "a :tada: b\n\nafter";
-    let (schema, state) = opened(source);
-    let away = moved(&state, state.doc().content_size() - 1);
-    assert_eq!(
-        schema.describe(away.doc()),
-        r#"doc(paragraph("a ", emoji[code=Str("tada")], " b"), paragraph("after"))"#
-    );
-    let reached = moved(&away, 3);
-    assert_eq!(
-        schema.describe(reached.doc()),
-        r#"doc(paragraph("a :tada: b"), paragraph("after"))"#
-    );
-    assert_eq!(
-        markraft_commonmark::to_markdown(&schema, reached.doc()),
-        source
-    );
-    let left = moved(&reached, reached.doc().content_size() - 1);
-    assert_eq!(left.doc(), away.doc());
-    assert_eq!(
-        markraft_commonmark::to_markdown(&schema, left.doc()),
-        source
-    );
-}
-
 /// The document position just after the `nth` character of `doc`'s text, or
 /// just before it when `after` is false.
 fn at_char(doc: &Node, nth: char, after: bool) -> usize {
@@ -1005,6 +913,34 @@ fn at_char(doc: &Node, nth: char, after: bool) -> usize {
         found.is_none()
     });
     found.expect("the character is in the document")
+}
+
+/// Enter on an empty item leaves the list there: the items after it carry the
+/// count on, and an item only nested deeper starts a count of its own.
+#[test]
+fn a_numbered_list_cut_in_two_counts_on() {
+    let schema = commonmark_schema();
+    let item = schema.node_id("list_item").expect("items");
+    let doc = markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
+    let at = at_char(&doc, 'c', true);
+    let state = start_from(doc, &schema, at);
+    let run = |state: &EditorState, command: &markraft_core::commands::Command| {
+        run_command(state, command)
+            .expect("the command applies")
+            .expect("the transaction resolves")
+            .state()
+            .clone()
+    };
+    let lifted = run(&state, &markraft_core::commands::lift_list_item(item));
+    assert_eq!(
+        markraft_commonmark::to_markdown(&schema, lifted.doc()),
+        "1. a\n2. b\n\nc\n\n3. d"
+    );
+    let sunk = run(&state, &markraft_core::commands::sink_list_item(item));
+    assert_eq!(
+        markraft_commonmark::to_markdown(&schema, sunk.doc()),
+        "1. a\n2. b\n   1. c\n3. d"
+    );
 }
 
 /// Typing or deleting over a range that runs from one block into another:

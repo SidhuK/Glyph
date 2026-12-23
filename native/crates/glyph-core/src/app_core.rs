@@ -2,6 +2,7 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use futures_channel::mpsc::UnboundedReceiver;
 use serde::Serialize;
 use tokio::runtime::Runtime;
 
@@ -12,6 +13,7 @@ use crate::events::{CoreEvent, EventHub, EventReceiver, EventTarget};
 use crate::external_markdown::ExternalMarkdownState;
 use crate::git_sync::GitSyncState;
 use crate::interface_state::InterfaceStateStore;
+use crate::open_edits::{OpenEdits, SaveReply};
 use crate::settings::SettingsStore;
 use crate::space::SpaceState;
 use crate::updater::service::UpdateState;
@@ -110,6 +112,7 @@ struct CoreInner {
     settings: SettingsStore,
     interface_state: InterfaceStateStore,
     updates: UpdateState,
+    open_edits: OpenEdits,
 }
 
 #[derive(Clone)]
@@ -141,6 +144,7 @@ impl Core {
             settings,
             interface_state,
             updates: UpdateState::default(),
+            open_edits: OpenEdits::default(),
         })))
     }
 
@@ -198,6 +202,14 @@ impl Core {
 
     pub(crate) fn deeplinks(&self) -> &DeeplinkState {
         &self.0.deeplinks
+    }
+
+    pub fn save_requests(&self) -> UnboundedReceiver<SaveReply> {
+        self.0.open_edits.requests()
+    }
+
+    pub async fn save_open_edits(&self) -> Result<(), String> {
+        self.0.open_edits.save().await
     }
 
     pub fn subscribe(&self) -> EventReceiver {

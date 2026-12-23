@@ -95,7 +95,7 @@ impl Render for Board {
             self.viewport.width,
         );
         let lanes: Vec<_> = shown
-            .map(|lane| self.render_lane(lane, height, &look, cx))
+            .map(|lane| self.render_lane(lane, height, &look, window, cx))
             .collect();
         div()
             .id("database-board")

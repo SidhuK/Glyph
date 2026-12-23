@@ -103,11 +103,12 @@ impl Table {
             return Vec::new();
         };
         let items = shown.items.clone();
-        items.items[range]
-            .iter()
-            .map(|item| match item {
+        range
+            .map(|index| match &items.items[index] {
                 TableItem::Group(group) => self.render_group(group, cx),
-                TableItem::Row { row, group } => self.render_row(row, group.as_ref(), window, cx),
+                TableItem::Row { row, group } => {
+                    self.render_row(index, row, group.as_ref(), window, cx)
+                }
             })
             .collect()
     }

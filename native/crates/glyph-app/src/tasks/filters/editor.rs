@@ -10,8 +10,8 @@ use glyph_core::{
     },
 };
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, Render, SharedString, Window, div, prelude::*,
-    px,
+    AnyElement, App, Context, Entity, IntoElement, Render, Role, SharedString, Window, div,
+    prelude::*, px,
 };
 use gpui_base::PopoverState;
 
@@ -24,7 +24,7 @@ use crate::{
         widgets::{TaskGlyph, date_panel, priority_glyph, status_label},
     },
     theme::ActiveTheme as _,
-    ui::{FloatingSurface, FocusRing as _, Icon, menu_row_frame},
+    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, menu_row_frame},
 };
 
 const LIST_WIDTH: f32 = 208.;
@@ -84,6 +84,8 @@ impl Render for CheckList {
             let (pane, toggle) = (self.pane.clone(), item.toggle);
             menu_row_frame(false, cx)
                 .id(index)
+                .named(Role::MenuItemCheckBox, item.label.clone())
+                .switched(item.is_checked)
                 .tab_index(0)
                 .inner_focus_ring(cx)
                 .hover(move |style| style.bg(hovered))

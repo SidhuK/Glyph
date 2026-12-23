@@ -15,12 +15,15 @@ mod main_area;
 mod navigation;
 mod open_shells;
 mod open_space;
+mod opening;
 mod panes;
 mod registry;
 mod session;
 mod settings;
 mod slots;
 mod spaces;
+#[cfg(test)]
+mod spoken;
 mod steady;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -45,6 +48,7 @@ pub use navigation::{
     DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, PageJump, SearchJump, Section,
 };
 pub use open_shells::{main_context, main_shell, open_space_paths, shell_in};
+pub use opening::open_outside;
 pub use panes::FolderPicker;
 pub use registry::{
     NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,

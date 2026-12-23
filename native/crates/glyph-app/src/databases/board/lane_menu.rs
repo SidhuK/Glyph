@@ -6,7 +6,7 @@ use gpui::{
 };
 use gpui_base::Selectable;
 
-use super::{Board, Lane};
+use super::{Board, Lane, lane::LANE};
 use crate::{
     assets::IconName,
     databases::lane_icon::{LaneIconSize, LaneKind},
@@ -104,7 +104,7 @@ impl Board {
             is_open: false,
         };
         let (board, id) = (cx.entity(), lane.id.clone());
-        popover("lane-color")
+        let colors = popover("lane-color")
             .trigger(trigger)
             .content(move |_, _, _| {
                 let (board, id) = (board.clone(), id.clone());
@@ -112,8 +112,8 @@ impl Board {
                     board.update(cx, |board, cx| board.set_lane_color(&id, color, cx));
                 });
                 FloatingSurface::new().p(px(4.)).child(ribbon)
-            })
-            .into_any_element()
+            });
+        div().min_w_0().child(colors).into_any_element()
     }
 
     fn lane_menu(&self, lane: &Rc<Lane>, cx: &Context<Self>) -> Menu {
@@ -177,6 +177,7 @@ impl Board {
             .size(px(24.))
             .icon_size(theme.scale.icon.md)
             .color(theme.colors.text_tertiary)
+            .revealed_by(LANE)
             .hint(t!(
                 "collections.laneMenu.options",
                 lane = lane.label.clone()

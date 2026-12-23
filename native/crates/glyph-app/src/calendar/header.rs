@@ -86,6 +86,7 @@ impl Calendar {
                 (format!("{range} "), number, String::new())
             }
         };
+        let spoken = format!("{before}{muted}{after}");
         let theme = cx.theme();
         let colors = theme.colors;
         let words = div()
@@ -133,6 +134,7 @@ impl Calendar {
             .on_click(cx.listener(move |calendar, event, window, cx| {
                 calendar.run_title_action(action, event, window, cx);
             }))
+            .label(spoken)
             .child(words)
             .into_any_element()
     }
@@ -181,7 +183,7 @@ impl Calendar {
             .hover_fill(theme.colors.bg_hover)
             .hover_ink(theme.colors.text_primary)
             .on_click(cx.listener(|calendar, _, window, cx| calendar.go_to_today(window, cx)))
-            .child(t!("calendar.today"))
+            .text(t!("calendar.today"))
     }
 
     fn render_fold(

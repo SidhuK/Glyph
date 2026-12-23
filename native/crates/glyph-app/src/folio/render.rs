@@ -1,6 +1,6 @@
 use glyph_core::{dates::localized::format_count, folio::FOLIO_FILE_LIMIT};
 use gpui::{
-    AnyElement, Context, FocusHandle, Focusable, IntoElement, Render, Window, div,
+    AnyElement, Context, FocusHandle, Focusable, IntoElement, Render, Role, Window, div,
     linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use gpui_base::v_virtual_list;
@@ -12,6 +12,7 @@ use crate::{
     i18n::{app_language, translate},
     t,
     theme::{ActiveTheme as _, color::fade},
+    ui::Named as _,
 };
 
 const LOAD_AHEAD: usize = 4;
@@ -122,6 +123,7 @@ impl Render for FolioPane {
         div()
             .id("folio-pane")
             .key_context("FolioList")
+            .named(Role::ListBox, t!("folio.listAria"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::pressed))
             .flex()

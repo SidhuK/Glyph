@@ -17,6 +17,7 @@ use super::{
     folder_art::FolderArt,
     ghosts::Ghost,
     layout::{Layout, column_width},
+    memory::{keep_art, take_art},
     scene::{Dated, NewestNotes, Request, Scene, Setup},
     year::{YearEvent, YearTray},
 };
@@ -82,6 +83,7 @@ impl HomePage {
         let tray = cx.new(YearTray::new);
         let (day, minute) = (day(cx).clone(), minute(cx).clone());
         let changes = vec![
+            keep_art(cx),
             cx.observe(&context.files, |page, _, cx| page.follow_files(cx)),
             cx.observe(&context.sidebar, |_, _, cx| cx.notify()),
             cx.observe(&day, |_, _, cx| cx.notify()),
@@ -113,7 +115,7 @@ impl HomePage {
             doors: Doors::default(),
             is_flying: false,
             clock: FrameClock::default(),
-            art: FolderArt::default(),
+            art: take_art(cx),
             newest,
             listed,
             newest_items: None,
@@ -176,6 +178,7 @@ impl HomePage {
         };
         if self.wanted.as_ref() != Some(&wanted) {
             self.wanted = Some(wanted);
+            self.recall_scene(cx);
             self.refresh(cx);
         }
         self.fit(cx);

@@ -1,6 +1,6 @@
 use glyph_core::rel_path::is_markdown_path;
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, Pixels,
+    AnyElement, App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, Pixels, Role,
     SharedString, Window, div, prelude::*, px,
 };
 
@@ -15,8 +15,8 @@ use crate::{
     t,
     theme::ActiveTheme as _,
     ui::{
-        Button, ButtonVariant, DropdownMenu, Hinted as _, Icon, Menu, MenuItem, WindowDrag as _,
-        appearance_glyph, show_context_menu,
+        Button, ButtonVariant, DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem,
+        Named as _, WindowDrag as _, appearance_glyph, show_context_menu,
     },
 };
 
@@ -106,6 +106,10 @@ impl PaneArea {
         let look = self.context.files.read(cx).appearance(&part.path);
         let icon = look.and_then(|look| appearance_glyph(look.icon.as_deref()?));
         let (context, folder, menu_part) = (self.context.clone(), part.path.clone(), part.clone());
+        let role = match part.is_file {
+            true => Role::Label,
+            false => Role::Button,
+        };
         div()
             .id(part.path.clone())
             .keeps_window_still()
@@ -128,6 +132,8 @@ impl PaneArea {
                 item.max_w(px(FOLDER_WIDTH))
                     .text_color(colors.text_tertiary)
                     .cursor_pointer()
+                    .tab_index(0)
+                    .inner_focus_ring(cx)
                     .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
                     .on_click(move |_, _, cx| context.show_in_tree(&folder, cx))
             })
@@ -136,6 +142,7 @@ impl PaneArea {
                 opens_crumb_menu(&self.context, menu_part),
             )
             .hinted(part.path.clone())
+            .named(role, part.label.clone())
     }
 
     fn render_hidden(&self, parts: Vec<Part>, _: &mut Context<Self>) -> impl IntoElement + use<> {

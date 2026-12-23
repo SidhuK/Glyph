@@ -4,7 +4,7 @@ use glyph_core::{
 };
 use gpui::{
     Context, FontWeight, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, Window, div, prelude::*, px,
+    MouseUpEvent, Pixels, Point, Role, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -17,7 +17,7 @@ use crate::{
     assets::IconName,
     i18n::app_language,
     theme::ActiveTheme as _,
-    ui::{Icon, text_width},
+    ui::{FocusRing as _, Icon, text_width},
 };
 
 const LABEL_WEEKS: usize = 2;
@@ -97,12 +97,15 @@ impl YearTray {
                 } else {
                     FontWeight::NORMAL
                 })
+                .aria_label(name.clone())
                 .child(name);
             Some(match self.is_open() {
                 true => label
                     .debug_selector(move || format!("year-month:{start}"))
                     .cursor_pointer()
+                    .role(Role::Button)
                     .tab_index(0)
+                    .inner_focus_ring(cx)
                     .hover(move |style| style.text_color(colors.text_primary))
                     .on_click(cx.listener(move |tray, _, _, cx| {
                         tray.choose(DaySpan::month_of(start), cx);

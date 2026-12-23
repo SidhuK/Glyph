@@ -1,7 +1,10 @@
 use glyph_core::workspace::TabId;
 use gpui::{Pixels, point, px};
 
-use super::{Strip, TAB_GAP};
+use super::{Strip, TAB_GAP, TAB_HEIGHT};
+
+const SLACK: f32 = 0.5;
+const MENU_ROOM: f32 = TAB_HEIGHT + TAB_GAP + SLACK;
 
 impl Strip {
     pub(super) fn show_active(&mut self, active: Option<TabId>) {
@@ -11,7 +14,27 @@ impl Strip {
         }
     }
 
-    pub(super) fn reveal_active(&mut self, width: Pixels) -> bool {
+    fn overflows_by(&mut self, excess: Pixels, room: Pixels) -> bool {
+        if !self.overflows {
+            self.crowded_at = None;
+            return excess > px(SLACK);
+        }
+        let is_settled = *self.crowded_at.get_or_insert(room) == room;
+        excess > px(if is_settled { SLACK } else { MENU_ROOM })
+    }
+
+    pub(super) fn measured(&mut self, excess: Pixels, room: Pixels, width: Pixels) -> bool {
+        let overflows = self.overflows_by(excess, room);
+        let changed = self.overflows != overflows;
+        if changed || self.room != room {
+            self.overflows = overflows;
+            self.room = room;
+            self.is_revealed = false;
+        }
+        self.reveal_active(width) || changed
+    }
+
+    fn reveal_active(&mut self, width: Pixels) -> bool {
         if self.is_revealed {
             return false;
         }
@@ -40,6 +63,23 @@ fn scroll_to_show(left: Pixels, width: Pixels, viewport: Pixels, scrolled: Pixel
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tab_menu_leaves_when_its_own_room_is_enough() {
+        let mut strip = Strip::default();
+        let mut shows_menu = |excess: f32, room: f32| {
+            strip.measured(px(excess), px(room), px(150.));
+            strip.overflows
+        };
+        assert!(shows_menu(20., 300.));
+        assert!(shows_menu(12., 310.));
+        assert!(shows_menu(12., 310.));
+        assert!(!shows_menu(12., 330.));
+        assert!(shows_menu(3., 330.));
+        assert!(shows_menu(15., 340.));
+        assert!(shows_menu(90., 280.));
+        assert!(!shows_menu(0., 280.));
+    }
 
     #[test]
     fn the_strip_moves_only_as_far_as_the_active_tab_needs() {

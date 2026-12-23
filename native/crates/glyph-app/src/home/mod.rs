@@ -11,6 +11,7 @@ mod heading;
 mod layout;
 mod lines;
 mod loading;
+mod memory;
 mod mini_folder;
 mod page;
 mod render;
@@ -26,6 +27,7 @@ use self::page::HomePage;
 use crate::shell::{Section, register_section};
 
 pub fn init(cx: &mut App) {
+    memory::init(cx);
     register_section(Section::AllNotes, cx, |context, window, cx| {
         let context = context.clone();
         cx.new(|cx| HomePage::new(context, window, cx))

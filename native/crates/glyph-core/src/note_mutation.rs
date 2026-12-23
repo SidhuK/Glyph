@@ -154,6 +154,8 @@ pub fn index_written_markdown(
     }
 }
 
+pub const CONFLICT: &str = "conflict: on-disk file changed since it was opened";
+
 pub fn replace_unchanged(
     abs: &Path,
     bytes: &[u8],
@@ -170,7 +172,7 @@ pub fn replace_unchanged(
     };
     written
         .map(|file| utils::mtime_ms(&file))
-        .ok_or_else(|| "conflict: on-disk file changed since it was opened".to_string())
+        .ok_or_else(|| CONFLICT.to_string())
 }
 
 pub fn commit_markdown(

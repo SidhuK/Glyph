@@ -67,9 +67,16 @@ impl<'a> Walk<'a> {
             // the text a reader sees there is all there is to go on.
             _ => (BlockKind::Paragraph, vec![self.cx.source(pos)]),
         };
-        let skip = match kind {
-            BlockKind::TableCell => 0,
-            _ => self.leading_definitions(&lines),
+        // Only a paragraph's lines can start with definitions, those of one that
+        // became a setext heading included: an ATX heading never was one.
+        let was_paragraph = match &*self.value(node) {
+            NodeValue::Heading(heading) => heading.setext,
+            _ => kind != BlockKind::TableCell,
+        };
+        let skip = if was_paragraph {
+            self.leading_definitions(&lines)
+        } else {
+            0
         };
         let definitions = (skip > 0).then(|| lines[..skip].join("\n"));
         let text = lines[skip..].join("\n");

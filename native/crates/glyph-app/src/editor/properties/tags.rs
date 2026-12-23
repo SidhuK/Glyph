@@ -6,7 +6,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Chip, Hinted as _, Icon, bare_input},
+    ui::{Chip, Hinted as _, Icon, bare_input, report_error},
 };
 
 const SUGGESTIONS: usize = 8;
@@ -20,12 +20,23 @@ impl PropertiesPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Err(error) = self.try_add_tag(id, text, cx) {
+            report_error(t!("editor:properties.failed"), &error, window, cx);
+        }
+    }
+
+    pub(super) fn try_add_tag(
+        &mut self,
+        id: usize,
+        text: &str,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
         let held = self.row(id).map(|row| &row.property.value_list);
         let new = normalize_tag_token(text);
         let Some(tag) = new.filter(|tag| held.is_some_and(|held| !held.contains(tag))) else {
-            return;
+            return Ok(());
         };
-        self.change(id, |property| property.value_list.push(tag), window, cx);
+        self.try_change(id, |property| property.value_list.push(tag), cx)
     }
 
     fn remove_tag(&mut self, id: usize, tag: &str, window: &mut Window, cx: &mut Context<Self>) {

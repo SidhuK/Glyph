@@ -6,7 +6,10 @@ use gpui::{
 };
 use gpui_base::{Selectable, StyledExt as _};
 
-use super::{item::Menu, view::MenuView};
+use super::{
+    item::Menu,
+    view::{MenuStart, MenuView},
+};
 use crate::ui::WindowDrag as _;
 use crate::ui::popover;
 
@@ -92,8 +95,15 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for DropdownMenu<T> {
                             } else {
                                 menu_width
                             };
+                            let start = match (window.last_input_was_keyboard(), match_trigger) {
+                                (true, _) => MenuStart::CheckedOrFirst,
+                                (false, true) => MenuStart::Checked,
+                                (false, false) => MenuStart::Unlit,
+                            };
                             let menu = build(window, cx);
-                            let view = MenuView::new(menu, dismiss, cx).min_width(width);
+                            let view = MenuView::new(menu, dismiss, cx)
+                                .min_width(width)
+                                .starting_at(start);
                             cx.on_next_frame(window, |view: &mut MenuView, window, cx| {
                                 gpui::Focusable::focus_handle(view, cx).focus(window, cx);
                             });

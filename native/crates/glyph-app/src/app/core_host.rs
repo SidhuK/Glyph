@@ -3,7 +3,7 @@ use std::path::Path;
 use glyph_core::{AppInfo, Core, CoreConfig, diagnostics};
 use gpui::{App, Global};
 
-use super::core_events;
+use super::{core_events, save_requests};
 use crate::commands::APP_NAME;
 
 const IDENTIFIER: &str = if cfg!(debug_assertions) {
@@ -55,6 +55,7 @@ pub(super) fn start(home: Option<&Path>) -> Result<Core, String> {
 
 pub(super) fn init(core: Core, cx: &mut App) {
     core_events::init(&core, cx);
+    save_requests::init(&core, cx);
     cx.set_global(Host(core));
 }
 

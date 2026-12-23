@@ -13,9 +13,10 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 
+use super::seen_files::SeenFiles;
 use crate::note_mutation::{
     commit_markdown, emit_changed, reindex_after_rename, replace_unchanged, unindex_path,
-    CommitCtx, PersistMode, SpaceChange,
+    CommitCtx, PersistMode, SpaceChange, CONFLICT,
 };
 use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
 use crate::space_fs::read_write::trash::move_path_to_trash;
@@ -26,14 +27,34 @@ const MAX_READ_CHARS: usize = 12_000;
 const MAX_LIST_LIMIT: usize = 5_000;
 const MAX_SEARCH_LIMIT: usize = 200;
 const CONFIRM_TOKEN: &str = "CONFIRM";
+const ALREADY_EXISTS: &str = "file already exists";
+const CHANGED_SINCE_READ: &str =
+    "nothing was written, because this file changed after you read it; read it again with read_file";
+
 #[derive(Clone)]
 struct SpaceWriteCtx {
     core: Core,
     window_label: String,
     recent: RecentLocalChanges,
+    seen: SeenFiles,
 }
 
 impl SpaceWriteCtx {
+    async fn save_before_reading(&self) {
+        if let Err(error) = self.core.save_open_edits().await {
+            tracing::warn!(%error, "the assistant reads files without the newest edits");
+        }
+    }
+
+    async fn save_before_writing(&self) -> Result<(), String> {
+        let saved = self.core.save_open_edits().await;
+        saved.map_err(|error| {
+            err_payload(&format!(
+                "nothing was changed, because the user has unsaved text that could not be saved: {error}"
+            ))
+        })
+    }
+
     fn while_no_note_is_written<T>(
         &self,
         work: impl FnOnce() -> Result<T, ToolError>,
@@ -58,6 +79,14 @@ impl SpaceWriteCtx {
     }
 }
 
+async fn in_background(
+    work: impl FnOnce() -> Result<String, ToolError> + Send + 'static,
+) -> Result<String, ToolError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| ToolError(error.to_string()))?
+}
+
 fn space_path(root: &Path) -> String {
     root.to_string_lossy().into_owned()
 }
@@ -68,7 +97,7 @@ fn commit_markdown_tool(
     rel: &str,
     text: &str,
     mode: PersistMode,
-) -> Result<SpaceChange, ToolError> {
+) -> Result<u64, ToolError> {
     let create_only = matches!(mode, PersistMode::CreateNew);
     let committed = commit_markdown(
         &CommitCtx {
@@ -81,10 +110,10 @@ fn commit_markdown_tool(
         mode,
     )?;
     if create_only && !committed.created {
-        return Err(ToolError("file already exists".to_string()));
+        return Err(ToolError(ALREADY_EXISTS.to_string()));
     }
     emit_changed(&ctx.core, &ctx.window_label, &committed.change);
-    Ok(committed.change)
+    Ok(committed.mtime_ms)
 }
 
 #[derive(Debug, Clone)]
@@ -242,6 +271,12 @@ impl Tool for ListDirTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl ListDirTool {
+    fn run(&self, args: ListDirArgs) -> Result<String, ToolError> {
         let dir = args.path.unwrap_or_default();
         let start = safe_join(&self.root, &dir)?;
         if !start.exists() {
@@ -312,6 +347,12 @@ impl Tool for SearchTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl SearchTool {
+    fn run(&self, args: SearchArgs) -> Result<String, ToolError> {
         let query = args.query.trim();
         if query.is_empty() {
             return Ok(err_payload("query is required"));
@@ -429,6 +470,12 @@ impl Tool for StatTool {
         tool_definition::<StatArgs>(Self::NAME, "Read metadata for a file or directory.")
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl StatTool {
+    fn run(&self, args: StatArgs) -> Result<String, ToolError> {
         let abs = safe_join(&self.root, &args.path)?;
         let meta = fs::metadata(&abs)?;
         Ok(ok(json!({
@@ -444,6 +491,7 @@ impl Tool for StatTool {
 #[derive(Clone)]
 pub struct ReadFileTool {
     pub root: PathBuf,
+    ctx: SpaceWriteCtx,
 }
 #[derive(Deserialize, JsonSchema)]
 pub struct ReadFileArgs {
@@ -464,29 +512,36 @@ impl Tool for ReadFileTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        self.ctx.save_before_reading().await;
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl ReadFileTool {
+    fn run(&self, args: ReadFileArgs) -> Result<String, ToolError> {
         let abs = safe_join(&self.root, &args.path)?;
         let meta = fs::metadata(&abs)?;
         if meta.len() > MAX_READ_BYTES || !is_utf8_text(&abs) {
             return Ok(err_payload("binary or oversized file blocked"));
         }
         let text = fs::read_to_string(&abs)?;
-        let start = args.offset.unwrap_or(0).min(text.len());
-        let mut end = text.len();
-        if let Some(len) = args.length {
-            end = start.saturating_add(len).min(text.len());
-        }
-        let window = text.get(start..end).unwrap_or("").to_string();
+        let start = text.floor_char_boundary(args.offset.unwrap_or(0));
+        let end = args.length.map_or(text.len(), |len| {
+            text.floor_char_boundary(start.saturating_add(len))
+        });
+        let window = &text[start..end];
         let cap = args.max_chars.unwrap_or(MAX_READ_CHARS).min(MAX_READ_CHARS);
-        let mut out = String::new();
-        let mut total = 0usize;
-        for ch in window.chars() {
-            total += 1;
-            if total <= cap {
-                out.push(ch);
-            }
-        }
+        let total = window.chars().count();
+        let shown = window
+            .char_indices()
+            .nth(cap)
+            .map_or(window, |(at, _)| &window[..at]);
+        let part = start..start + shown.len();
+        self.ctx
+            .seen
+            .read(&abs, mtime_ms(&meta), part.clone(), text.len());
         Ok(ok(
-            json!({"path": args.path, "text": out, "truncated": total > cap, "total_chars": total}),
+            json!({"path": args.path, "text": shown, "truncated": total > cap, "total_chars": total, "next_offset": (part.end < text.len()).then_some(part.end)}),
         ))
     }
 }
@@ -494,6 +549,7 @@ impl Tool for ReadFileTool {
 #[derive(Clone)]
 pub struct ReadFilesBatchTool {
     pub root: PathBuf,
+    ctx: SpaceWriteCtx,
 }
 #[derive(Deserialize, JsonSchema)]
 pub struct ReadFilesBatchArgs {
@@ -512,19 +568,26 @@ impl Tool for ReadFilesBatchTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        self.ctx.save_before_reading().await;
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl ReadFilesBatchTool {
+    fn run(&self, args: ReadFilesBatchArgs) -> Result<String, ToolError> {
         let max_chars = args.max_chars_each.unwrap_or(3000).min(MAX_READ_CHARS);
         let mut results = Vec::new();
         for path in args.paths.into_iter().take(40) {
             let res = ReadFileTool {
                 root: self.root.clone(),
+                ctx: self.ctx.clone(),
             }
-            .call(ReadFileArgs {
+            .run(ReadFileArgs {
                 path,
                 offset: None,
                 length: None,
                 max_chars: Some(max_chars),
             })
-            .await
             .unwrap_or_else(|e| err_payload(&e.to_string()));
             results.push(
                 serde_json::from_str::<serde_json::Value>(&res)
@@ -552,9 +615,18 @@ impl Tool for WriteFileTool {
     type Output = String;
     type Error = ToolError;
     async fn definition(&self, _prompt: String) -> ToolDefinition {
-        tool_definition::<WriteFileArgs>(Self::NAME, "Create or overwrite a file.")
+        tool_definition::<WriteFileArgs>(Self::NAME, "Create a file, or overwrite one that you have read completely with read_file since it last changed.")
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        if let Err(refusal) = self.ctx.save_before_writing().await {
+            return Ok(refusal);
+        }
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl WriteFileTool {
+    fn run(&self, args: WriteFileArgs) -> Result<String, ToolError> {
         let rel = normalize_rel_path(&args.path)?;
         let abs = safe_join(&self.root, &args.path)?;
         if let Some(parent) = abs.parent() {
@@ -563,35 +635,41 @@ impl Tool for WriteFileTool {
         let exists = abs.exists();
         let mode = args.mode.unwrap_or_else(|| "overwrite".to_string());
         if exists && mode == "create_only" {
-            return Ok(err_payload("file already exists"));
+            return Ok(err_payload(ALREADY_EXISTS));
         }
-        if utils::is_markdown_path(&abs) {
-            let persist = if mode == "create_only" {
-                PersistMode::CreateNew
-            } else {
-                PersistMode::Replace {
-                    expected_mtime_ms: None,
-                }
-            };
-            let committed = self.ctx.while_no_note_is_written(|| {
-                commit_markdown_tool(&self.root, &self.ctx, &rel, &args.content, persist)
-            });
-            match committed {
-                Ok(_) => {}
-                Err(error) if error.0.contains("already exists") => {
-                    return Ok(err_payload("file already exists"));
-                }
-                Err(error) => return Err(error),
+        let known = match exists.then(|| self.ctx.seen.version_to_replace(&abs)) {
+            Some(Err(refusal)) => return Ok(err_payload(refusal)),
+            Some(Ok(known)) => Some(known),
+            None => None,
+        };
+        let bytes = args.content.as_bytes();
+        let written = self.ctx.while_no_note_is_written(|| {
+            if utils::is_markdown_path(&abs) {
+                let mode = known.map_or(PersistMode::CreateNew, |known| PersistMode::Replace {
+                    expected_mtime_ms: Some(known),
+                });
+                return commit_markdown_tool(&self.root, &self.ctx, &rel, &args.content, mode);
             }
-        } else {
-            io_atomic::write_atomic(&abs, args.content.as_bytes())
-                .map_err(|e| ToolError(e.to_string()))?;
-            let change = if exists {
-                SpaceChange::content(space_path(&self.root), rel)
-            } else {
-                SpaceChange::create(space_path(&self.root), rel)
+            let space = space_path(&self.root);
+            let (mtime, change) = match known {
+                Some(known) => (
+                    replace_unchanged(&abs, bytes, Some(known))?,
+                    SpaceChange::content(space, rel.clone()),
+                ),
+                None if io_atomic::write_atomic_create_new(&abs, bytes)? => (
+                    mtime_ms(&fs::metadata(&abs)?),
+                    SpaceChange::create(space, rel.clone()),
+                ),
+                None => return Err(ToolError(ALREADY_EXISTS.to_string())),
             };
             emit_changed(&self.ctx.core, &self.ctx.window_label, &change);
+            Ok(mtime)
+        });
+        match written {
+            Ok(mtime) => self.ctx.seen.written(&abs, mtime, bytes.len()),
+            Err(error) if error.0 == ALREADY_EXISTS => return Ok(err_payload(ALREADY_EXISTS)),
+            Err(error) if error.0.contains(CONFLICT) => return Ok(err_payload(CHANGED_SINCE_READ)),
+            Err(error) => return Err(error),
         }
         Ok(ok(
             json!({"path": args.path, "bytes_written": args.content.len()}),
@@ -623,11 +701,20 @@ impl Tool for ApplyPatchTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        if let Err(refusal) = self.ctx.save_before_writing().await {
+            return Ok(refusal);
+        }
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl ApplyPatchTool {
+    fn run(&self, args: ApplyPatchArgs) -> Result<String, ToolError> {
         if args.find.is_empty() {
             return Ok(err_payload("find is required"));
         }
         let abs = safe_join(&self.root, &args.path)?;
-        let read_at = Some(mtime_ms(&fs::metadata(&abs)?));
+        let read_at = mtime_ms(&fs::metadata(&abs)?);
         let text = fs::read_to_string(&abs).map_err(|e| ToolError(e.to_string()))?;
         let updated = if args.all.unwrap_or(false) {
             text.replace(&args.find, &args.replace)
@@ -638,22 +725,24 @@ impl Tool for ApplyPatchTool {
             return Ok(err_payload("no matching text for patch"));
         }
         let rel = normalize_rel_path(&args.path)?;
-        self.ctx.while_no_note_is_written(|| {
+        let content = updated.as_bytes();
+        let patched = self.ctx.while_no_note_is_written(|| {
             if utils::is_markdown_path(&abs) {
                 let mode = PersistMode::Replace {
-                    expected_mtime_ms: read_at,
+                    expected_mtime_ms: Some(read_at),
                 };
-                commit_markdown_tool(&self.root, &self.ctx, &rel, &updated, mode)?;
-            } else {
-                replace_unchanged(&abs, updated.as_bytes(), read_at)?;
-                emit_changed(
-                    &self.ctx.core,
-                    &self.ctx.window_label,
-                    &SpaceChange::content(space_path(&self.root), rel),
-                );
+                return commit_markdown_tool(&self.root, &self.ctx, &rel, &updated, mode);
             }
-            Ok(())
-        })?;
+            let mtime = replace_unchanged(&abs, content, Some(read_at))?;
+            let change = SpaceChange::content(space_path(&self.root), rel.clone());
+            emit_changed(&self.ctx.core, &self.ctx.window_label, &change);
+            Ok(mtime)
+        });
+        match patched {
+            Ok(mtime) => self.ctx.seen.patched(&abs, read_at, mtime, content.len()),
+            Err(error) if error.0.contains(CONFLICT) => return Ok(err_payload(CHANGED_SINCE_READ)),
+            Err(error) => return Err(error),
+        }
         Ok(ok(json!({"path": args.path, "patched": true})))
     }
 }
@@ -681,6 +770,15 @@ impl Tool for MoveTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        if let Err(refusal) = self.ctx.save_before_writing().await {
+            return Ok(refusal);
+        }
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl MoveTool {
+    fn run(&self, args: MoveArgs) -> Result<String, ToolError> {
         let src = safe_join_below(&self.root, &args.src)?;
         let dest = safe_join_below(&self.root, &args.dest)?;
         let overwrites = dest.exists() && !is_same_file(&src, &dest);
@@ -738,6 +836,12 @@ impl Tool for MkdirTool {
         tool_definition::<MkdirArgs>(Self::NAME, "Create a directory path.")
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl MkdirTool {
+    fn run(&self, args: MkdirArgs) -> Result<String, ToolError> {
         let abs = safe_join(&self.root, &args.path)?;
         if args.parents.unwrap_or(true) {
             fs::create_dir_all(&abs)?;
@@ -771,6 +875,15 @@ impl Tool for DeleteTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        if let Err(refusal) = self.ctx.save_before_writing().await {
+            return Ok(refusal);
+        }
+        let tool = self.clone();
+        in_background(move || tool.run(args)).await
+    }
+}
+impl DeleteTool {
+    fn run(&self, args: DeleteArgs) -> Result<String, ToolError> {
         let abs = safe_join_below(&self.root, &args.path)?;
         let recursive = args.recursive.unwrap_or(false);
         if (recursive || abs.is_dir()) && args.confirm_token.as_deref() != Some(CONFIRM_TOKEN) {
@@ -842,7 +955,10 @@ impl Tool for CreateCanvasTool {
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
         let root = self.root.clone();
         let ctx = self.ctx.clone();
-        tokio::task::spawn_blocking(move || {
+        if let Err(refusal) = ctx.save_before_writing().await {
+            return Ok(refusal);
+        }
+        in_background(move || {
             let mut args = args;
             let rel = normalize_rel_path(&args.path)?;
             if !rel.to_ascii_lowercase().ends_with(".excalidraw") {
@@ -886,8 +1002,13 @@ impl Tool for CreateCanvasTool {
             let abs = safe_join(&root, &rel)?;
             let existed = abs.exists();
             if existed && !args.overwrite {
-                return Ok(err_payload("file already exists"));
+                return Ok(err_payload(ALREADY_EXISTS));
             }
+            let known = match existed.then(|| ctx.seen.version_to_replace(&abs)) {
+                Some(Err(refusal)) => return Ok(err_payload(refusal)),
+                Some(Ok(known)) => Some(known),
+                None => None,
+            };
             if let Some(parent) = abs.parent() {
                 fs::create_dir_all(parent)?;
             }
@@ -930,7 +1051,13 @@ impl Tool for CreateCanvasTool {
             });
             let bytes = serde_json::to_vec_pretty(&document)
                 .map_err(|error| ToolError(error.to_string()))?;
-            io_atomic::write_atomic(&abs, &bytes).map_err(|error| ToolError(error.to_string()))?;
+            match replace_unchanged(&abs, &bytes, known) {
+                Ok(mtime) => ctx.seen.written(&abs, mtime, bytes.len()),
+                Err(error) if error.contains(CONFLICT) => {
+                    return Ok(err_payload(CHANGED_SINCE_READ));
+                }
+                Err(error) => return Err(ToolError(error)),
+            }
             mark_recent_local_change(&ctx.recent, &rel);
             let change = if existed {
                 SpaceChange::content(space_path(&root), rel.clone())
@@ -945,7 +1072,6 @@ impl Tool for CreateCanvasTool {
             })))
         })
         .await
-        .map_err(|error| ToolError(error.to_string()))?
     }
 }
 
@@ -975,13 +1101,20 @@ impl ToolBundle {
             core,
             window_label,
             recent,
+            seen: SeenFiles::default(),
         };
         Self {
             list_dir: ListDirTool { root: root.clone() },
             search: SearchTool { root: root.clone() },
             stat: StatTool { root: root.clone() },
-            read_file: ReadFileTool { root: root.clone() },
-            read_files_batch: ReadFilesBatchTool { root: root.clone() },
+            read_file: ReadFileTool {
+                root: root.clone(),
+                ctx: ctx.clone(),
+            },
+            read_files_batch: ReadFilesBatchTool {
+                root: root.clone(),
+                ctx: ctx.clone(),
+            },
             write_file: WriteFileTool {
                 root: root.clone(),
                 ctx: ctx.clone(),
@@ -1082,6 +1215,108 @@ mod tests {
         let args = json!({"path": "a.md", "find": "", "replace": "-", "all": true});
         space.call(&space.tools.apply_patch, args).unwrap();
         assert_eq!(space.text("a.md").as_deref(), Some("one"));
+    }
+
+    #[test]
+    fn a_file_is_only_overwritten_as_the_assistant_last_read_it() {
+        let long = "word ".repeat(MAX_READ_CHARS / 4);
+        let space = Space::with(&[("a.md", "one"), ("b.txt", "one"), ("long.md", &long)]);
+        let write = |path: &str| {
+            let args = json!({"path": path, "content": "mine"});
+            space.call(&space.tools.write_file, args).unwrap()
+        };
+        let read = |path: &str, offset: usize| {
+            let args = json!({"path": path, "offset": offset});
+            space.call(&space.tools.read_file, args).unwrap();
+        };
+        for path in ["a.md", "b.txt"] {
+            assert!(write(path).contains("read_file"));
+            assert_eq!(space.text(path).as_deref(), Some("one"));
+            read(path, 0);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            fs::write(space.root.join(path), "theirs").unwrap();
+            assert!(write(path).contains("changed"));
+            assert_eq!(space.text(path).as_deref(), Some("theirs"));
+            read(path, 0);
+            for _ in 0..2 {
+                write(path);
+                assert_eq!(space.text(path).as_deref(), Some("mine"));
+            }
+        }
+        read("long.md", 0);
+        assert!(write("long.md").contains("part"));
+        read("long.md", MAX_READ_CHARS);
+        write("long.md");
+        assert_eq!(space.text("long.md").as_deref(), Some("mine"));
+    }
+
+    #[test]
+    fn a_canvas_is_only_overwritten_after_it_was_read() {
+        let space = Space::with(&[("a.excalidraw", "{}")]);
+        let draw = || {
+            let args = json!({"path": "a.excalidraw", "nodes": [], "edges": [], "overwrite": true});
+            space.call(&space.tools.create_canvas, args).unwrap();
+        };
+        draw();
+        assert_eq!(space.text("a.excalidraw").as_deref(), Some("{}"));
+        let args = json!({"path": "a.excalidraw"});
+        space.call(&space.tools.read_file, args).unwrap();
+        draw();
+        assert_ne!(space.text("a.excalidraw").as_deref(), Some("{}"));
+    }
+
+    #[test]
+    fn unsaved_text_is_saved_before_a_file_is_written() {
+        let space = Space::with(&[("a.md", "one")]);
+        let args = json!({"path": "a.md"});
+        space.call(&space.tools.read_file, args).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let mut requests = space.core.save_requests();
+        let file = space.root.join("a.md");
+        let editor = std::thread::spawn(move || {
+            use futures_util::StreamExt as _;
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            for saved in [Ok(()), Err("the disk is full".to_string())] {
+                let reply = runtime.block_on(requests.next()).unwrap();
+                fs::write(&file, "typed").unwrap();
+                reply.send(saved).unwrap();
+            }
+        });
+        let write = || {
+            let args = json!({"path": "a.md", "content": "mine"});
+            space.call(&space.tools.write_file, args).unwrap()
+        };
+        assert!(write().contains("changed"));
+        assert!(write().contains("the disk is full"));
+        assert_eq!(space.text("a.md").as_deref(), Some("typed"));
+        editor.join().unwrap();
+    }
+
+    #[test]
+    fn file_work_never_holds_up_the_async_threads() {
+        let space = Space::with(&[]);
+        let mutex = space.core.space().note_mutation_mutex();
+        let (locked, is_locked) = std::sync::mpsc::channel();
+        let writer = std::thread::spawn(move || {
+            let _guard = mutex.lock().unwrap();
+            locked.send(()).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        });
+        is_locked.recv().unwrap();
+        let begun = std::time::Instant::now();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let args = serde_json::from_value(json!({"path": "a.md", "content": "mine"}));
+        let args = args.unwrap_or_else(|_| panic!("valid arguments"));
+        let limit = std::time::Duration::from_millis(50);
+        let waited = runtime.block_on(async {
+            tokio::time::timeout(limit, space.tools.write_file.call(args)).await
+        });
+        assert!(waited.is_err());
+        assert!(begun.elapsed() < std::time::Duration::from_millis(300));
+        writer.join().unwrap();
     }
 
     #[test]

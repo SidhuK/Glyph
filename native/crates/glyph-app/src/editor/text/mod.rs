@@ -5,6 +5,7 @@ pub mod markdown;
 mod passage;
 pub mod raw_lines;
 mod table_text;
+mod web;
 
 pub use buffer::Buffer;
 pub use codecs::NoteCodecs;

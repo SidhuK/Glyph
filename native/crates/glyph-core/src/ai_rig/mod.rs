@@ -11,6 +11,7 @@ mod openai_chat;
 pub mod outcome;
 pub mod providers;
 pub mod runtime;
+mod seen_files;
 pub mod state;
 pub mod store;
 pub mod tools;

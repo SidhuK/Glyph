@@ -1,6 +1,8 @@
+use crate::own_process::ProcessGroup;
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -40,6 +42,7 @@ impl CodexError {
 }
 
 struct RuntimeProcess {
+    group: ProcessGroup,
     child: Mutex<Child>,
     stdin: Arc<Mutex<ChildStdin>>,
     pending: Arc<Mutex<HashMap<u64, mpsc::Sender<RpcReply>>>>,
@@ -180,6 +183,7 @@ impl CodexState {
             command.env("PATH", path);
         }
 
+        command.process_group(0);
         let mut child = command.spawn().map_err(|e| {
             format!(
                 "failed to start codex app-server using {}: {}",
@@ -226,6 +230,7 @@ impl CodexState {
         std::thread::spawn(move || read_stderr_loop(stderr));
 
         Ok(RuntimeProcess {
+            group: ProcessGroup::led_by(Some(child.id())),
             child: Mutex::new(child),
             stdin: Arc::new(Mutex::new(stdin)),
             pending,
@@ -272,6 +277,7 @@ impl CodexState {
         if let Ok(mut child) = process.child.lock() {
             Self::stop_child(&mut child);
         }
+        process.group.stop();
     }
 
     fn discard_process(guard: &mut Option<Arc<RuntimeProcess>>) {

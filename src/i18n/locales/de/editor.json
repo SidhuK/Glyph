@@ -3,6 +3,15 @@
 		"label": "Editormodus",
 		"preview": "Vorschau"
 	},
+	"largeNote": {
+		"title": "Große Notiz",
+		"description": "Diese Notiz braucht im Modus „{{mode}}“ möglicherweise länger zum Öffnen und reagiert langsamer. Am schnellsten bearbeitest du sie im Modus „Raw“.",
+		"open": "In „{{mode}}“ öffnen",
+		"stay": "In „Raw“ bleiben"
+	},
+	"htmlPreview": {
+		"unreadable": "Diese Seite konnte nicht gelesen werden."
+	},
 	"toolbar": {
 		"aiPanel": "KI-Bereich"
 	},
@@ -273,6 +282,7 @@
 		"addTag": "Tag hinzufügen",
 		"removeTag": "{{tag}} entfernen",
 		"failed": "Eigenschaft konnte nicht geändert werden",
+		"unclosed": "Die Eigenschaften am Anfang dieser Notiz sind nicht abgeschlossen. Füge zuerst danach eine Zeile mit --- ein.",
 		"listView": "Eigenschaftenansicht",
 		"rawView": "Rohansicht",
 		"unnamed": "Eigenschaft",

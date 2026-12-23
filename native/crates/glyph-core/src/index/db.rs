@@ -1,28 +1,26 @@
 use crate::glyph_paths;
 use crate::index::paths;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
+use super::health::{ask_for_refill, damage_reports, is_damaged, listen, Depth};
 use super::schema::ensure_schema;
 
 const INDEX_DB_VERSION: i32 = 13;
 const WAL_SIZE_LIMIT_BYTES: i64 = 1_048_576;
+const MOST_REPAIRS: u8 = 3;
 
-fn schema_cache() -> &'static Mutex<HashSet<PathBuf>> {
-    static CACHE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(HashSet::new()))
+#[derive(Clone, Copy)]
+struct Known {
+    damage_reports: u64,
+    repairs: u8,
 }
 
-fn remade() -> &'static Mutex<HashSet<PathBuf>> {
-    static REMADE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
-    REMADE.get_or_init(|| Mutex::new(HashSet::new()))
-}
-
-pub(crate) fn take_remade(space_root: &Path) -> bool {
-    let mut remade = remade().lock().unwrap_or_else(|p| p.into_inner());
-    db_path(space_root).is_ok_and(|path| remade.remove(&path))
+fn schema_cache() -> &'static Mutex<HashMap<PathBuf, Known>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, Known>>> = OnceLock::new();
+    CACHE.get_or_init(Mutex::default)
 }
 
 fn migrate_if_needed(conn: &rusqlite::Connection) -> Result<(), String> {
@@ -235,42 +233,54 @@ fn configure_wal(conn: &rusqlite::Connection) -> Result<(), String> {
     Ok(())
 }
 
-fn is_damaged(path: &Path) -> bool {
-    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
-
-    let checked = rusqlite::Connection::open(path)
-        .and_then(|conn| conn.query_row("PRAGMA schema_version", [], |row| row.get::<_, i64>(0)));
-    checked.is_err_and(|error| {
-        let code = error.sqlite_error_code();
-        matches!(code, Some(DatabaseCorrupt | NotADatabase))
-    })
-}
-
 fn connect(path: &Path) -> Result<rusqlite::Connection, String> {
     let conn = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
     configure_wal(&conn)?;
     Ok(conn)
 }
 
-pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
-    let path = db_path(space_root)?;
+fn open_or_make(path: &Path) -> Result<rusqlite::Connection, String> {
     let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
-    if cache.contains(&path) && path.exists() {
+    let known = cache.get(path).copied();
+    let is_sound = known.is_some_and(|known| {
+        known.damage_reports == damage_reports() || known.repairs == MOST_REPAIRS
+    });
+    if is_sound && path.exists() {
         drop(cache);
-        return connect(&path);
+        return connect(path);
     }
-    if is_damaged(&path) {
+    let depth = known.map_or(Depth::Header, |_| Depth::EveryPage);
+    let is_damaged = path.exists() && is_damaged(path, depth);
+    if is_damaged {
         tracing::warn!(path = %path.display(), "the note index is damaged, building a new one");
         path.parent().map(paths::remove_db_in);
     }
-    let conn = connect(&path)?;
+    let is_new = !path.exists();
+    let conn = connect(path)?;
     ensure_schema(&conn)?;
     migrate_if_needed(&conn)?;
-    if !cache.insert(path.clone()) {
-        let mut remade = remade().lock().unwrap_or_else(|p| p.into_inner());
-        remade.insert(path);
+    let repairs = known.map_or(0, |known| known.repairs) + u8::from(is_damaged);
+    let damage_reports = damage_reports();
+    let made = Known {
+        damage_reports,
+        repairs,
+    };
+    cache.insert(path.to_path_buf(), made);
+    drop(cache);
+    if known.is_some() && is_new {
+        ask_for_refill(path);
     }
     Ok(conn)
+}
+
+pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
+    listen();
+    let path = db_path(space_root)?;
+    let before = damage_reports();
+    open_or_make(&path).or_else(|error| match damage_reports() == before {
+        true => Err(error),
+        false => open_or_make(&path),
+    })
 }
 
 pub fn reset_schema_cache() {

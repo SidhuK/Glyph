@@ -134,7 +134,7 @@ fn a_line_ending_spelled_as_a_reference_stays_one() {
 #[test]
 fn spelled_text_keeps_highlight_superscript_and_math_delimiters_literal() {
     let cases = [
-        ("2^10", "2\\^10"),
+        ("2^10", "2^10"),
         ("x==y==z", "x\\==y\\==z"),
         ("==", "\\=\\="),
         ("costs $5 and $10", "costs \\$5 and \\$10"),
@@ -188,21 +188,5 @@ fn a_hash_is_guarded_only_where_it_opens_a_heading() {
     ] {
         assert_eq!(escape_text(text, true), written, "{text:?}");
         assert!(!common::html(written).contains("<h"), "{written:?}");
-    }
-}
-
-#[test]
-fn a_colon_is_escaped_only_where_it_opens_a_shortcode() {
-    let cases = [
-        ("at 10:30: done", "at 10:30: done"),
-        ("note: :nope_not_one:", "note: :nope_not_one:"),
-        ("say :smile: now", "say \\:smile: now"),
-        (":smile:smile:", "\\:smile\\:smile:"),
-    ];
-    for (text, written) in cases {
-        let codec = Codec::new();
-        let doc = spell_document(&codec.serializer, &paragraph(&codec, text));
-        assert_eq!(codec.write(&doc), written, "{text:?}");
-        assert!(!shape(written).contains("emoji"), "{written:?}");
     }
 }

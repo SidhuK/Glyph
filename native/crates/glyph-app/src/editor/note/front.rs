@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Pixels, Subscription, Window, canvas, div,
-    prelude::*, px, relative,
+    AnyElement, App, AppContext as _, Context, Entity, Pixels, SharedString, Subscription, Window,
+    canvas, div, prelude::*, px, relative,
 };
 
 use super::NoteEditor;
@@ -8,8 +8,11 @@ use crate::{
     editor::{
         EditorMode,
         properties::{PropertiesEvent, PropertiesPanel},
+        raw::Page,
     },
+    t,
     theme::{ActiveTheme as _, color::fade},
+    ui::report_error,
 };
 
 const BANNER_TOP: Pixels = px(12.);
@@ -48,7 +51,9 @@ impl NoteEditor {
             }
             None => {
                 let space = self.space(cx);
-                let panel = cx.new(|cx| PropertiesPanel::new(space, &block, cx));
+                let session = &self.session;
+                let panel = cx
+                    .new(|cx| PropertiesPanel::new(space, &block, cx).follow(session, window, cx));
                 FrontPanel {
                     _events: cx.subscribe_in(&panel, window, Self::properties_event),
                     panel,
@@ -57,6 +62,35 @@ impl NoteEditor {
             }
         };
         self.front = Some(front);
+    }
+
+    pub fn set_front_matter(
+        &mut self,
+        block: String,
+        cx: &mut Context<Self>,
+    ) -> Result<(), SharedString> {
+        let session = self.session.clone();
+        let Some(view) = self.view.clone().filter(|_| self.mode.is_raw()) else {
+            return session.update(cx, |session, cx| session.set_front_matter(block, cx));
+        };
+        let held = session.read(cx).front_block()?;
+        if held == block {
+            return Ok(());
+        }
+        session.read(cx).can_hold_front_matter()?;
+        let held = held.lines().count();
+        view.update(cx, |view, cx| {
+            let scroll = view.scroll_offset();
+            let page = Page::of(view.state(), view.projection());
+            let edit = page.replace_top(held, &block);
+            if let Some(spec) = edit.spec(view.state(), &page) {
+                view.dispatch([spec], cx);
+            }
+            view.set_scroll_offset(scroll, cx);
+        });
+        let doc = view.read(cx).committed_document().clone();
+        session.update(cx, |session, cx| session.edited(doc, cx));
+        Ok(())
     }
 
     fn properties_event(
@@ -68,9 +102,9 @@ impl NoteEditor {
     ) {
         match event {
             PropertiesEvent::Changed(block) => {
-                let block = block.clone();
-                self.session
-                    .update(cx, |session, cx| session.set_front_matter(block, cx));
+                if let Err(error) = self.set_front_matter(block.clone(), cx) {
+                    report_error(t!("editor:properties.failed"), &error, window, cx);
+                }
             }
             PropertiesEvent::Settled => self.session.update(cx, |session, cx| session.save(cx)),
             PropertiesEvent::OpenLink(target) => self.open_wiki_link(target.clone(), window, cx),

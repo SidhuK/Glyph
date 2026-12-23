@@ -143,6 +143,7 @@ impl DisplayPanel {
                 });
             },
         )
+        .name(t!("collections.filter.fieldAria", index = index + 1))
         .w_full()
     }
 
@@ -176,6 +177,7 @@ impl DisplayPanel {
                 });
             },
         )
+        .name(t!("collections.filter.operatorAria", index = index + 1))
         .w_full()
     }
 
@@ -208,7 +210,8 @@ impl DisplayPanel {
                     });
                 },
             );
-            return Some(select.w_full().into_any_element());
+            let name = t!("collections.filter.dateRangeAria", index = index + 1);
+            return Some(select.name(name).w_full().into_any_element());
         }
         match self.filters.0.get(index)? {
             FilterValue::None => None,

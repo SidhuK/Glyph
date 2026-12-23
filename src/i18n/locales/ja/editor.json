@@ -4,6 +4,15 @@
 		"rich": "リッチ",
 		"preview": "プレビュー"
 	},
+	"largeNote": {
+		"title": "大きなノート",
+		"description": "{{mode}}モードでは、このノートを開くのに時間がかかり、動作が遅くなることがあります。Rawモードが最も速く編集できます。",
+		"open": "{{mode}}で開く",
+		"stay": "Rawのまま"
+	},
+	"htmlPreview": {
+		"unreadable": "このページを読み取れませんでした。"
+	},
 	"toolbar": {
 		"aiPanel": "AIパネル",
 		"info": "情報"
@@ -286,6 +295,7 @@
 		"addTag": "タグを追加",
 		"removeTag": "{{tag}} を削除",
 		"failed": "このプロパティを変更できませんでした",
+		"unclosed": "このノートの先頭にあるプロパティが閉じられていません。先にその後へ --- の行を追加してください。",
 		"listView": "プロパティ表示",
 		"rawView": "ソース表示",
 		"unnamed": "プロパティ",

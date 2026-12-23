@@ -1,6 +1,6 @@
 use glyph_core::api::LicenseMode;
 use gpui::{
-    AnyElement, App, BoxShadow, Div, FontWeight, IntoElement, SharedString, Stateful, div,
+    AnyElement, App, BoxShadow, Div, FontWeight, IntoElement, Role, SharedString, Stateful, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, relative, white,
 };
 
@@ -12,7 +12,7 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _},
+    ui::{FocusRing as _, Hint, Hinted as _, Named as _},
 };
 
 fn action(label: SharedString, cx: &App) -> Stateful<Div> {
@@ -29,7 +29,9 @@ fn action(label: SharedString, cx: &App) -> Stateful<Div> {
         .text_size(theme.scale.text.sm)
         .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
+        .named(Role::Button, label.clone())
         .child(label)
+        .tab_index(0)
         .inner_focus_ring(cx)
         .on_click(|_, _, cx| License::buy(cx))
 }
@@ -165,6 +167,9 @@ fn trial(seconds: Option<u64>, cx: &App) -> impl IntoElement + use<> {
                         .text_color(ink)
                         .child(trial_remaining(seconds)),
                 )
+                .role(Role::Button)
+                .tab_index(0)
+                .inner_focus_ring(cx)
                 .hinted(Hint::new(t!("license.manage")))
                 .on_click(|_, window, cx| {
                     window.dispatch_action(Box::new(RunCommand(Command::OpenLicenseSettings)), cx)

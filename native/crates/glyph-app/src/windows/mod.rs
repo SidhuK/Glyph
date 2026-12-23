@@ -17,8 +17,8 @@ pub use backdrop::{follow_backdrop, window_backdrop};
 pub use closing::close_window;
 pub use main_window::{in_main_window, main_window, search_in_main, show_main_window};
 pub use open::{
-    OpeningWindow, WindowRole, accepts_every_command, change_role, hide, is_hidden,
-    on_close_refused, open_window, reveal, reveal_later,
+    OpeningWindow, WindowRole, accepts_every_command, change_role, hide, is_hidden, open_window,
+    reveal, reveal_later,
 };
 pub use opened::{follow_request, start};
 pub use shortcuts::{follow_shortcuts, refusal_text, shortcut_refusal};

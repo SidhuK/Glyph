@@ -12,8 +12,8 @@ use glyph_core::{
     note_properties::tags::{normalize_tag_token, tag_picker_options, tag_suggestions},
 };
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, Focusable as _, SharedString, Subscription,
-    Window,
+    App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, SharedString,
+    Subscription, Window,
 };
 
 use self::links::{LinkMenu, link_options, linked_note_target, typed_link};
@@ -86,6 +86,12 @@ pub struct CellEditor {
 impl EventEmitter<CellEditorEvent> for CellEditor {}
 
 impl CellEditor {
+    pub fn holds_focus(&self, window: &Window, cx: &App) -> bool {
+        let picker = self.picker.as_ref();
+        self.input.focus_handle(cx).contains_focused(window, cx)
+            || picker.is_some_and(|picker| picker.focus_handle(cx).contains_focused(window, cx))
+    }
+
     pub fn new(
         collections: Entity<Collections>,
         row: &DatabaseRow,

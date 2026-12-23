@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::{
-    ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace,
+    ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSession, NoteSpace,
     history::{NoteHistory, VersionView},
 };
 use crate::{
@@ -82,6 +82,19 @@ pub fn open_note(context: &ShellContext, cx: &App) -> Option<Entity<NoteEditor>>
         .find_map(|note| note.shown(cx))
 }
 
+pub fn note_at(
+    context: &ShellContext,
+    path: &SharedString,
+    cx: &App,
+) -> Option<Entity<NoteEditor>> {
+    open_notes(cx)
+        .iter()
+        .filter(|note| note.context.navigation == context.navigation)
+        .filter_map(|note| note.file.upgrade())
+        .find(|file| file.read(cx).path == *path)
+        .map(|file| file.read(cx).editor.clone())
+}
+
 pub fn note_history(context: &ShellContext, cx: &App) -> Option<Entity<NoteHistory>> {
     open_notes(cx)
         .iter()
@@ -130,17 +143,13 @@ impl NoteFile {
         let host = Arc::new(CoreHost::new(space_of(&context, &path)));
         let options = EditorOptions {
             mode: ActiveSettings::get(cx).mode,
+            raw_when_large: true,
             ..EditorOptions::default()
         };
         let editor = cx.new(|cx| NoteEditor::new(host, options, window, cx));
         let session = editor.read(cx).session().clone();
         let history = cx.new(|cx| NoteHistory::new(context.clone(), path.clone(), cx));
-        let closing = session.downgrade();
-        let saves = context.saves.register(move |cx| {
-            closing
-                .update(cx, |session, cx| session.flush(cx))
-                .unwrap_or_else(|_| gpui::Task::ready(Ok(())))
-        });
+        let saves = NoteSession::register(session.downgrade(), &context.saves);
         let subscriptions = vec![
             cx.subscribe_in(&editor, window, |file, _, event, window, cx| {
                 file.follow(event, window, cx);

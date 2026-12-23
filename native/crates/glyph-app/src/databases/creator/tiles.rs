@@ -1,11 +1,12 @@
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, Div, FontWeight, IntoElement, Role, SharedString, Window, div, prelude::*, px,
     relative,
 };
 
 use crate::{
     t,
     theme::{ActiveTheme as _, ring},
+    ui::Named as _,
 };
 
 const TILE_WIDTH: f32 = 180.;
@@ -93,6 +94,8 @@ pub fn layout_tile(
     let strong = colors.border_strong;
     div()
         .id(layout.id())
+        .named(Role::RadioButton, layout.label())
+        .switched(selected)
         .flex()
         .flex_col()
         .w(px(TILE_WIDTH))

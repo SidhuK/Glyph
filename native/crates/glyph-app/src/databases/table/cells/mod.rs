@@ -4,15 +4,18 @@ mod text;
 
 use std::{rc::Rc, sync::Arc};
 
-use glyph_core::api::{DatabaseCellValue, DatabaseRow};
-use gpui::{AnyElement, ClickEvent, Context, Div, IntoElement, Stateful, Window, div, prelude::*};
+use glyph_core::api::{DatabaseCellValue, DatabaseColumn, DatabaseRow};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, IntoElement, KeyDownEvent, Role, SharedString, Stateful,
+    Window, div, prelude::*,
+};
 
 use super::{
     Table,
     editing::CellPlace,
     layout::{Placement, TableColumn},
 };
-use crate::ui::{Switch, WorkflowKind};
+use crate::ui::{FocusRing as _, Named as _, Switch, WorkflowKind};
 
 pub(super) struct CellInput<'a> {
     pub row: &'a Arc<DatabaseRow>,
@@ -21,10 +24,20 @@ pub(super) struct CellInput<'a> {
     pub is_selected: bool,
 }
 
+fn spoken_value(column: &DatabaseColumn, value: &DatabaseCellValue) -> SharedString {
+    let text = match value.value_list.is_empty() {
+        true => value.value_text.clone().unwrap_or_default(),
+        false => value.value_list.join(", "),
+    };
+    format!("{}: {text}", column.display_label()).into()
+}
+
 impl Table {
     pub(super) fn cell_button(&self, input: &CellInput, cx: &mut Context<Self>) -> Stateful<Div> {
         let (row, column) = (input.row.clone(), Rc::clone(&input.column.column));
         let is_trailing = input.column.placement == Placement::Trailing;
+        let (keyed_row, keyed_column) = (row.clone(), Rc::clone(&column));
+        let spoken = spoken_value(&input.column.column, &input.value);
         div()
             .id("cell-value")
             .relative()
@@ -34,6 +47,16 @@ impl Table {
             .h_full()
             .items_center()
             .when(is_trailing, |cell| cell.justify_end())
+            .named(Role::Cell, spoken)
+            .tab_index(0)
+            .inner_focus_ring(cx)
+            .on_key_down(cx.listener(move |table, event: &KeyDownEvent, window, cx| {
+                let is_plain = !event.keystroke.modifiers.modified();
+                if is_plain && event.keystroke.key == "enter" && table.editing.is_none() {
+                    cx.stop_propagation();
+                    table.edit(&keyed_row, &keyed_column, window, cx);
+                }
+            }))
             .on_click(cx.listener(move |table, event: &ClickEvent, window, cx| {
                 cx.stop_propagation();
                 match event.click_count() > 1 {
@@ -47,6 +70,7 @@ impl Table {
         let (path, column) = (input.row.note_path.clone(), input.column.column.clone());
         let is_checked = input.value.value_bool.unwrap_or(false);
         let table = cx.entity();
+        let name = column.display_label();
         let switch = Switch::new("checkbox", is_checked, move |checked, _, cx| {
             let value = DatabaseCellValue::checkbox(Some(checked));
             table.update(cx, |table, cx| {
@@ -55,7 +79,7 @@ impl Table {
             });
         });
         self.cell_button(input, cx)
-            .child(switch.small())
+            .child(switch.small().name(name))
             .into_any_element()
     }
 

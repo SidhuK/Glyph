@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, KeyDownEvent, MouseButton, Render, Window,
+    AnyElement, Context, FontWeight, IntoElement, KeyDownEvent, MouseButton, Render, Role, Window,
     deferred, div, prelude::*, px,
 };
 
@@ -52,6 +52,7 @@ impl CellEditor {
                     .child(Icon::new(IconName::Cancel01Icon).size(px(10.))),
             )
             .hinted(hint)
+            .role(Role::Button)
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
                 window.prevent_default();
                 cx.stop_propagation();
@@ -105,7 +106,11 @@ impl CellEditor {
                     .right(px(FIELD_PADDING))
                     .flex()
                     .items_center()
-                    .child(bare_input(&self.input).text_size(theme.scale.text.sm)),
+                    .child(
+                        bare_input(&self.input)
+                            .aria_label(self.column.display_label())
+                            .text_size(theme.scale.text.sm),
+                    ),
             );
         div()
             .occlude()

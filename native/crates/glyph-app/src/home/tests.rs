@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use chrono::{Datelike as _, Local, NaiveDate};
 use glyph_core::{api::setting_write, folio::FolioScope, settings::app_settings::FOLIO_MODE};
-use gpui::{Bounds, Pixels, TestAppContext, point, px};
+use gpui::{Bounds, KeyUpEvent, Keystroke, Pixels, TestAppContext, point, px};
 
 use crate::{
     app::testing::TestApp,
@@ -170,4 +170,48 @@ fn the_grid_is_used_from_the_keyboard(cx: &mut TestAppContext) {
     space.cx.simulate_keystrokes("escape");
     space.wait();
     assert!(space.is_shown("unfold-year"));
+}
+
+fn enter_before_the_year(steps: usize, space: &mut OpenedSpace) {
+    space.click("unfold-year", 1);
+    space.wait();
+    for _ in 0..steps {
+        space.cx.update(|window, cx| window.focus_prev(cx));
+        space.cx.run_until_parked();
+    }
+    space.cx.simulate_keystrokes("enter");
+    let keystroke = Keystroke::parse("enter").unwrap();
+    space.cx.simulate_event(KeyUpEvent { keystroke });
+    space.wait();
+}
+
+#[gpui::test]
+fn cards_are_the_last_stops_before_the_year(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    enter_before_the_year(NOTES.len(), &mut space);
+    let context = space.context.clone();
+    assert!(space.cx.read(|cx| context.open_path(cx)).is_some());
+}
+
+#[gpui::test]
+fn folders_are_reached_before_cards(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    enter_before_the_year(NOTES.len() + 1, &mut space);
+    assert!(matches!(scope(&mut space), FolioScope::Folder(_)));
+}
+
+#[gpui::test]
+fn the_home_page_returns_with_its_last_cards(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    let context = space.context.clone();
+    let go = |space: &mut OpenedSpace, section| {
+        let context = context.clone();
+        space.cx.update(|_, cx| context.open_section(section, cx));
+    };
+    go(&mut space, Section::Inbox);
+    space.wait();
+    assert!(!space.is_shown(&card("Welcome.md")));
+    go(&mut space, Section::AllNotes);
+    space.cx.update(|window, _| window.refresh());
+    assert!(space.is_shown(&card("Welcome.md")));
 }

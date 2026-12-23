@@ -1,9 +1,9 @@
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px, rgb,
-    white,
+    AnyElement, App, Context, FontWeight, IntoElement, Pixels, Role, Window, div, prelude::*, px,
+    rgb, white,
 };
 
-use super::{Shell, ShellLayout};
+use super::{Shell, ShellLayout, ShellSettings};
 use crate::{
     assets::IconName,
     commands::{Command, RunCommand},
@@ -12,7 +12,10 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _, Icon, IconButton, WindowDrag as _, text_width},
+    ui::{
+        FocusRing as _, Hint, Hinted as _, Icon, IconButton, Named as _, WindowDrag as _,
+        text_width,
+    },
     updates::Updater,
 };
 
@@ -27,8 +30,13 @@ const UPDATE_LEFT: Pixels = px(5.);
 const UPDATE_RIGHT: Pixels = px(6.);
 
 pub(super) fn collapsed_reserve(window: &Window, cx: &App) -> Pixels {
-    let toggle = TOGGLE_LEFT + TOGGLE_SIZE + TOGGLE_RESERVE;
-    if Updater::ready_version(cx).is_none() {
+    let is_zen = ShellSettings::get(cx).zen;
+    let toggle = if is_zen || ShellLayout::is_too_narrow(window) {
+        TOGGLE_LEFT
+    } else {
+        TOGGLE_LEFT + TOGGLE_SIZE + TOGGLE_RESERVE
+    };
+    if is_zen || Updater::ready_version(cx).is_none() {
         return toggle;
     }
     let label = t!("updates.action");
@@ -67,6 +75,10 @@ fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
             Icon::new(IconName::Download04Icon)
                 .size(UPDATE_ICON)
                 .color(white()),
+        )
+        .named(
+            Role::Button,
+            t!("updates.installVersion", version = version),
         )
         .child(t!("updates.action"))
         .on_click(|_, window, cx| Updater::install(window, cx));

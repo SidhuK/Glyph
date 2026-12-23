@@ -151,9 +151,7 @@ fn fade_span(look: &mut SpanLook) {
 fn mode_quads(facts: &Facts, lines: &[PlacedLine], column: Bounds<Pixels>) -> Vec<PaintQuad> {
     let theme = &facts.theme;
     let mut quads = block_boxes(lines, column, facts);
-    let caret = (facts.is_editing() && facts.selection.start == facts.selection.end)
-        .then_some(facts.selection.start);
-    quads.extend(tables(lines, caret, theme));
+    quads.extend(tables(lines, theme));
     quads.extend(bullets(lines, column, &facts.flow, theme));
     quads.extend(rules(lines, column, &facts.flow, theme));
     for line in lines {

@@ -1326,6 +1326,11 @@
 		"openInGlyphHint": "Zapisz i otwórz tę notatkę w głównym oknie",
 		"closeFailed": "Nie udało się zapisać tej notatki",
 		"discard": "Odrzuć zmiany",
+		"unsavedTitle": "Nie udało się zapisać części zmian",
+		"unsavedFiles": "Niezapisane: {{names}}. {{message}}",
+		"unsavedAgain": "Spróbuj ponownie",
+		"unsavedCopy": "Zapisz kopię…",
+		"unsavedCopied": "Zapisano kopię jako {{name}}",
 		"shortcutTaken": "Skrótu dla {{action}} używa inna aplikacja. Wybierz inny.",
 		"shortcutOnlyOnMac": "Ten skrót działa w innych aplikacjach tylko w systemie macOS.",
 		"quickNoteNeedsSpace": "Otwórz przestrzeń w Glyph, aby zapisać tę notatkę.",
@@ -1337,9 +1342,6 @@
 		}
 	},
 	"app": {
-		"quitFailed": "Nie udało się zakończyć Glyph",
-		"closeFailed": "Nie udało się zamknąć Glyph",
-		"saveFailed": "Nie udało się zapisać otwartych kart. Spróbuj ponownie.",
 		"restoreTabsFailed": "Nie udało się przywrócić otwartych kart"
 	},
 	"welcome": {

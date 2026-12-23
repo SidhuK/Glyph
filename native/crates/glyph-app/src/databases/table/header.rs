@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, Context, Div, FontWeight, IntoElement, MouseButton, MouseDownEvent, Stateful, div,
-    prelude::*, px,
+    AnyElement, Context, Div, FontWeight, IntoElement, MouseButton, MouseDownEvent, Role, Stateful,
+    div, prelude::*, px,
 };
 
 use super::{
@@ -13,7 +13,7 @@ use crate::{
     databases::{column_icon::icon_of, lane_icon::status_glyph},
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Hinted as _, Icon, IconButton},
+    ui::{FocusRing as _, Hinted as _, Icon, IconButton, Named as _},
 };
 
 const HEADER: &str = "table-header";
@@ -47,6 +47,8 @@ impl Table {
         let ink = cx.theme().colors.text_tertiary;
         div()
             .id("sort")
+            .named(Role::ColumnHeader, column.column.display_label())
+            .inner_focus_ring(cx)
             .relative()
             .child(status_glyph(NEUTRAL_STATUS, ink, px(STATUS_ICON)))
             .children(self.render_sort_mark(column, cx).map(|mark| {
@@ -71,6 +73,8 @@ impl Table {
             .gap(px(6.))
             .when(is_trailing, |label| label.flex_row_reverse())
             .hover(move |style| style.text_color(primary))
+            .named(Role::ColumnHeader, column.column.display_label())
+            .inner_focus_ring(cx)
             .child(
                 div()
                     .min_w_0()
@@ -88,6 +92,8 @@ impl Table {
             .size(theme.scale.icon.md)
             .icon_size(theme.scale.icon.md)
             .color(theme.colors.text_tertiary)
+            .label(column.column.display_label())
+            .revealed_by(HEAD_CELL)
             .on_click(cx.listener(move |table, _, window, cx| {
                 table.pick_icon(id.clone(), window, cx);
             }));
@@ -98,8 +104,6 @@ impl Table {
                 false => slot.ml(px(4.)),
             })
             .debug_selector(move || format!("column-icon-{for_test}"))
-            .opacity(0.)
-            .group_hover(HEAD_CELL, |style| style.opacity(1.))
             .child(button)
     }
 

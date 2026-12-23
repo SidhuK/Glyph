@@ -199,11 +199,12 @@ impl Calendar {
                         .text_color(accent)
                         .child(Icon::new(IconName::Calendar03Icon).size(size)),
                 )
+                .label(title.clone())
                 .child(div().flex_1().min_w_0().truncate().child(title)),
             None => row
                 .text_color(colors.text_secondary)
                 .child(icon_box.child(Icon::new(IconName::PlusSignIcon).size(size)))
-                .child(t!("calendar.createDailyNote")),
+                .text(t!("calendar.createDailyNote")),
         };
         row.on_click(cx.listener(move |calendar, _, window, cx| {
             calendar.open_period(PeriodKind::Day, selected, window, cx);
@@ -226,6 +227,7 @@ impl Calendar {
         self.row(path.clone(), cx)
             .selector(format!("day-note-{path}"))
             .hint(path.clone())
+            .label(note.title.clone())
             .on_click(cx.listener(move |calendar, _, _, cx| {
                 calendar.open_note(path.clone(), cx);
             }))

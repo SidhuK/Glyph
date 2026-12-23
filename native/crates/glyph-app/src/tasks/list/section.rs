@@ -130,6 +130,7 @@ impl TasksPane {
             .text_color(theme.colors.text_secondary)
             .hover_fill(theme.colors.bg_hover)
             .hover_ink(theme.colors.text_primary)
+            .label(t!("tasks.rescheduleLabel", count = records.len() as i64))
             .child(t!("tasks.reschedule"));
         let (tasks, records) = (self.tasks().clone(), records.to_vec());
         date_popover(

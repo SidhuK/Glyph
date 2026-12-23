@@ -4,6 +4,15 @@
 		"rich": "리치",
 		"preview": "미리보기"
 	},
+	"largeNote": {
+		"title": "큰 노트",
+		"description": "{{mode}} 모드에서는 이 노트를 여는 데 시간이 걸리고 더 느리게 느껴질 수 있습니다. Raw 모드가 가장 빠르게 편집할 수 있습니다.",
+		"open": "{{mode}} 모드로 열기",
+		"stay": "Raw 모드 유지"
+	},
+	"htmlPreview": {
+		"unreadable": "이 페이지를 읽을 수 없습니다."
+	},
 	"toolbar": {
 		"aiPanel": "AI 패널",
 		"info": "정보"
@@ -286,6 +295,7 @@
 		"addTag": "태그 추가",
 		"removeTag": "{{tag}} 제거",
 		"failed": "이 속성을 변경할 수 없습니다",
+		"unclosed": "이 노트 맨 위의 속성이 닫히지 않았습니다. 먼저 속성 뒤에 --- 줄을 추가하세요.",
 		"listView": "속성 보기",
 		"rawView": "원본 보기",
 		"unnamed": "속성",

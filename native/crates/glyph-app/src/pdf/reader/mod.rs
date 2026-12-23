@@ -6,6 +6,7 @@ mod marks;
 mod pages;
 mod pointer;
 mod popup;
+mod rescue;
 mod saving;
 mod select;
 #[cfg(test)]
@@ -34,6 +35,7 @@ use super::{
 use crate::shell::ShellContext;
 
 pub use keys::init;
+pub use rescue::rescue;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tool {

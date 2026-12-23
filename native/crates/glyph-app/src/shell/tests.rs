@@ -25,6 +25,7 @@ pub(crate) fn open_shell(
     });
     cx.simulate_resize(size(px(1200.), px(800.)));
     cx.update(|window, _| window.activate_window());
+    cx.simulate_accessibility_activation();
     cx.run_until_parked();
     let shell = cx.update(|window, cx| shell_in(window, cx)).unwrap();
     (app, shell, cx)
@@ -378,6 +379,7 @@ fn a_space_stays_open_when_a_note_cannot_be_saved(cx: &mut TestAppContext) {
         |cx: &mut VisualTestContext| shell.read_with(cx, |shell, _| shell.context().is_some());
     run(Command::CloseSpace, cx);
     assert!(is_open(cx));
+    cx.simulate_keystrokes("escape");
     drop(failing);
     run(Command::CloseSpace, cx);
     assert!(!is_open(cx));

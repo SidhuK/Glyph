@@ -1,6 +1,7 @@
 use glyph_core::{home::folders_above, rel_path::basename};
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, Context, FontWeight, IntoElement, Role, SharedString, Window, div, prelude::*,
+    px,
 };
 
 use super::{
@@ -11,7 +12,7 @@ use crate::{
     i18n::app_language,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, tabular},
+    ui::{FocusRing as _, Named as _, tabular},
 };
 
 const TITLE: f32 = 15.;
@@ -39,6 +40,7 @@ fn heading_button(
         .hover(move |style| style.text_color(colors.text_primary))
         .tab_index(0)
         .inner_focus_ring(cx)
+        .named(Role::Button, label.clone())
         .child(label)
 }
 

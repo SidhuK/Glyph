@@ -83,12 +83,7 @@ impl Canvas {
         mut events: futures::channel::mpsc::UnboundedReceiver<SurfaceEvent>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let canvas = cx.entity().downgrade();
-        let saves = context.saves.register(move |cx| {
-            canvas
-                .update(cx, |canvas, cx| canvas.flush(cx))
-                .unwrap_or_else(|_| Task::ready(Ok(())))
-        });
+        let saves = Self::register(cx.weak_entity(), &context.saves);
         let subscriptions = [
             cx.subscribe(&context.navigation, |canvas, _, event, cx| match event {
                 NavigationEvent::Renamed { from, to } if *from == canvas.path => {

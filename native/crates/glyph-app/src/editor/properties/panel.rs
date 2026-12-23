@@ -5,10 +5,11 @@ use glyph_core::{
         NoteProperty, TagCount, databases_status_color_set, databases_status_colors_get, tags_list,
     },
     dates::DateDisplayFormat,
+    events::CoreEvent,
 };
 use gpui::{
-    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Task, Window, div,
-    prelude::*, px,
+    Context, EventEmitter, IntoElement, Pixels, Render, SharedString, Subscription, Task,
+    WeakEntity, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -17,8 +18,9 @@ use super::{
     yaml::{newline_of, read_properties, remove_property, rename_property, write_block},
 };
 use crate::{
+    app::{SaveRegistration, core_events},
     assets::IconName,
-    editor::NoteSpace,
+    editor::{NoteSession, NoteSpace},
     t,
     theme::{ActiveTheme as _, TextColor},
     ui::{Icon, report_error},
@@ -56,6 +58,9 @@ pub struct PropertiesPanel {
     pub(super) row_height: Pixels,
     next_id: usize,
     loading: Option<Task<()>>,
+    pub(super) session: Option<WeakEntity<NoteSession>>,
+    pub(super) _leaving: Option<SaveRegistration>,
+    recolored: Option<Subscription>,
 }
 
 impl EventEmitter<PropertiesEvent> for PropertiesPanel {}
@@ -75,6 +80,9 @@ impl PropertiesPanel {
             row_height: px(32.),
             next_id: 0,
             loading: None,
+            session: None,
+            _leaving: None,
+            recolored: None,
         };
         panel.set_space(space, cx);
         panel.set_block(block, cx);
@@ -91,6 +99,17 @@ impl PropertiesPanel {
         let Some(space) = &self.space else {
             return;
         };
+        let root = space.root().to_string_lossy().into_owned();
+        self.recolored = Some(
+            cx.subscribe(&core_events(cx), move |panel, _, envelope, cx| {
+                if let CoreEvent::StatusColorsChanged { space, colors } = &envelope.event
+                    && *space == root
+                {
+                    panel.status_colors = colors.clone();
+                    cx.notify();
+                }
+            }),
+        );
         let work = space.run(cx, |space| {
             let (core, window) = (space.core(), space.window());
             (
@@ -182,24 +201,32 @@ impl PropertiesPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Err(error) = self.try_change(id, change, cx) {
+            report_error(t!("editor:properties.failed"), &error, window, cx);
+        }
+    }
+
+    pub(super) fn try_change(
+        &mut self,
+        id: usize,
+        change: impl FnOnce(&mut NoteProperty),
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
         let Some(place) = self.rows.iter().position(|row| row.id == id) else {
-            return;
+            return Ok(());
         };
+        cx.notify();
         let mut property = self.rows[place].property.clone();
         change(&mut property);
         let property = property.normalized_for_kind();
         let named = !property.key.trim().is_empty();
         let written = named.then(|| super::yaml::write_property(&self.block, &property));
-        match written.transpose() {
-            Ok(block) => {
-                self.rows[place].property = property;
-                if let Some(block) = block {
-                    self.commit(block, cx);
-                }
-            }
-            Err(error) => report_error(t!("editor:properties.failed"), &error, window, cx),
+        let block = written.transpose()?;
+        self.rows[place].property = property;
+        if let Some(block) = block {
+            self.commit(block, cx);
         }
-        cx.notify();
+        Ok(())
     }
 
     pub(super) fn rename(
@@ -210,37 +237,43 @@ impl PropertiesPanel {
         cx: &mut Context<Self>,
     ) {
         let key = key.trim();
+        if key.is_empty() && self.row(id).is_some_and(|row| !row.property.key.is_empty()) {
+            return self.remove(id, window, cx);
+        }
+        if let Err(error) = self.try_rename(id, key, cx) {
+            report_error(t!("editor:properties.failed"), &error, window, cx);
+        }
+    }
+
+    pub(super) fn try_rename(
+        &mut self,
+        id: usize,
+        key: &str,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
         let Some(place) = self.rows.iter().position(|row| row.id == id) else {
-            return;
+            return Ok(());
         };
         let held = self.rows[place].property.key.clone();
-        if key == held {
-            return;
-        }
-        if key.is_empty() {
-            self.remove(id, window, cx);
-            return;
+        if key == held || key.is_empty() {
+            return Ok(());
         }
         let taken = self
             .rows
             .iter()
             .any(|row| row.id != id && row.property.key.to_lowercase() == key.to_lowercase());
-        let written = if taken {
-            Err(format!("duplicate property key '{key}'"))
+        let block = if taken {
+            return Err(format!("duplicate property key '{key}'"));
         } else if held.is_empty() {
             let mut property = self.rows[place].property.clone();
             key.clone_into(&mut property.key);
-            super::yaml::write_property(&self.block, &property)
+            super::yaml::write_property(&self.block, &property)?
         } else {
-            rename_property(&self.block, &held, key)
+            rename_property(&self.block, &held, key)?
         };
-        match written {
-            Ok(block) => {
-                key.clone_into(&mut self.rows[place].property.key);
-                self.commit(block, cx);
-            }
-            Err(error) => report_error(t!("editor:properties.failed"), &error, window, cx),
-        }
+        key.clone_into(&mut self.rows[place].property.key);
+        self.commit(block, cx);
+        Ok(())
     }
 
     pub(super) fn remove(&mut self, id: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -296,14 +329,12 @@ impl PropertiesPanel {
         });
         cx.spawn_in(window, async move |this, cx| {
             let colors = work.await;
-            this.update_in(cx, |panel, window, cx| match colors {
-                Ok(colors) => {
-                    panel.status_colors = colors;
-                    cx.notify();
-                }
-                Err(error) => report_error(t!("editor:properties.failed"), &error, window, cx),
-            })
-            .ok();
+            if let Err(error) = colors {
+                this.update_in(cx, |_, window, cx| {
+                    report_error(t!("editor:properties.failed"), &error, window, cx);
+                })
+                .ok();
+            }
         })
         .detach();
     }
@@ -317,6 +348,7 @@ impl PropertiesPanel {
             .collect();
         let add = div()
             .id("add-property")
+            .debug_selector(|| "add-property".into())
             .flex()
             .items_center()
             .gap(px(8.))

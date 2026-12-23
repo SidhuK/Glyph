@@ -14,6 +14,7 @@ pub enum NameFieldEvent {
 
 pub struct NameField {
     input: Entity<InputState>,
+    label: SharedString,
     is_finished: bool,
     _changes: Subscription,
 }
@@ -29,6 +30,7 @@ impl Focusable for NameField {
 impl NameField {
     pub fn new(
         value: impl Into<SharedString>,
+        label: impl Into<SharedString>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -45,6 +47,7 @@ impl NameField {
         });
         Self {
             input,
+            label: label.into(),
             is_finished: false,
             _changes: changes,
         }
@@ -55,7 +58,7 @@ impl NameField {
     }
 
     pub fn input(&self) -> Input {
-        bare_input(&self.input)
+        bare_input(&self.input).aria_label(self.label.clone())
     }
 
     fn commit(&mut self, cx: &mut Context<Self>) {

@@ -5,6 +5,15 @@
 		"rich": "WYSIWYG",
 		"preview": "Podgląd"
 	},
+	"largeNote": {
+		"title": "Duża notatka",
+		"description": "W trybie {{mode}} ta notatka może się dłużej otwierać i działać wolniej. Najszybciej edytuje się ją w trybie źródłowym.",
+		"open": "Otwórz w trybie {{mode}}",
+		"stay": "Zostań w trybie źródłowym"
+	},
+	"htmlPreview": {
+		"unreadable": "Nie udało się odczytać tej strony."
+	},
 	"toolbar": {
 		"aiPanel": "Panel AI",
 		"info": "Informacje"
@@ -402,6 +411,7 @@
 		"addTag": "Dodaj tag",
 		"removeTag": "Usuń {{tag}}",
 		"failed": "Nie udało się zmienić właściwości",
+		"unclosed": "Właściwości na początku tej notatki nie są zamknięte. Najpierw dodaj po nich wiersz ---.",
 		"listView": "Widok właściwości",
 		"rawView": "Widok źródłowy",
 		"unnamed": "Właściwość",

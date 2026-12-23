@@ -7,11 +7,10 @@ use gpui::{
 use super::{NoteTarget, header::header, status::status_bar};
 use crate::{
     app::{SaveRegistration, core, core_events, saves_in},
-    editor::{ActiveSettings, EditorOptions, ModeSwitch, NoteEditor, SaveState, Surface},
-    t,
+    editor::{
+        ActiveSettings, EditorOptions, ModeSwitch, NoteEditor, NoteSession, SaveState, Surface,
+    },
     theme::ActiveTheme as _,
-    ui::ConfirmDialog,
-    windows::on_close_refused,
 };
 
 pub struct NoteWindow {
@@ -40,12 +39,7 @@ impl NoteWindow {
         let editor = cx.new(|cx| NoteEditor::new(target.host(), options, window, cx));
         editor.update(cx, |editor, cx| editor.focus_text(window, cx));
         let session = editor.read(cx).session().clone();
-        let closing = session.downgrade();
-        let saves = saves_in(window, cx).register(move |cx| {
-            closing
-                .update(cx, |session, cx| session.flush(cx))
-                .unwrap_or_else(|_| Task::ready(Ok(())))
-        });
+        let saves = NoteSession::register(session.downgrade(), &saves_in(window, cx));
         let changes = vec![
             cx.subscribe_in(&editor, window, Self::follow_note),
             cx.subscribe(&session, Self::follow_session),
@@ -68,12 +62,6 @@ impl NoteWindow {
                 }
             }),
         ];
-        let note = cx.weak_entity();
-        on_close_refused(window, cx, move |error, window, cx| {
-            if let Some(note) = note.upgrade() {
-                offer_to_discard(&note, error, window, cx);
-            }
-        });
         cx.on_release(|note, cx| forget(note.target.label.clone(), cx))
             .detach();
         Self {
@@ -100,24 +88,6 @@ impl NoteWindow {
         let space = self.target.inside.as_ref();
         space.is_some_and(|space| space.is_open())
     }
-}
-
-fn offer_to_discard(note: &Entity<NoteWindow>, error: String, window: &mut Window, cx: &mut App) {
-    let session = note.read(cx).editor.read(cx).session().clone();
-    let description = match session.read(cx).state() {
-        SaveState::Conflict => t!("editor:conflict.pending"),
-        _ => error.into(),
-    };
-    let dialog = ConfirmDialog {
-        title: t!("windows.closeFailed"),
-        description,
-        confirm: t!("windows.discard"),
-        destructive: true,
-    };
-    dialog.open(window, cx, move |window, cx| {
-        session.update(cx, |session, cx| session.discard(cx));
-        window.remove_window();
-    });
 }
 
 pub(super) fn forget(label: SharedString, cx: &App) {

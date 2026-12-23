@@ -26,7 +26,7 @@ fn cell_start(table: &Node, before: usize, row: usize, column: usize) -> Option<
     Some(before + 1 + above + 1 + beside + 1)
 }
 
-fn caret_cell(state: &EditorState) -> Option<(CellPos, Node, usize)> {
+pub(super) fn caret_cell(state: &EditorState) -> Option<(CellPos, Node, usize)> {
     let place = cell_at(table_types()?, state)?;
     let table = state.doc().node_at(place.table)?.clone();
     let head = state.selection().head(state.doc());

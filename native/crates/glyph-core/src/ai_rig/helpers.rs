@@ -79,7 +79,9 @@ pub fn parse_base_url(profile: &AiProfile) -> Result<Url, String> {
         "http" => return Err("http base_url blocked (enable allow_private_hosts)".to_string()),
         _ => return Err("invalid base_url scheme".to_string()),
     }
-    net::validate_url_host(&url, profile.allow_private_hosts)?;
+    if !profile.allow_private_hosts {
+        net::refuse_private_url(&url)?;
+    }
     Ok(url)
 }
 
@@ -157,8 +159,8 @@ pub fn split_system_and_messages(
     (sys.trim().to_string(), rest)
 }
 
-pub fn http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+pub fn http_client(profile: &AiProfile) -> Result<reqwest::Client, String> {
+    net::client_builder(profile.allow_private_hosts)
         .timeout(Duration::from_secs(90))
         .user_agent("Glyph/0.1 (ai)")
         .build()

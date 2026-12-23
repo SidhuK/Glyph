@@ -1,13 +1,12 @@
-use gpui::{App, KeyBinding, KeyContext, actions};
+use gpui::{App, KeyBinding, KeyContext, NoAction, actions};
 use markraft_core::{Transaction, TransactionSpec, commands::insert_text, kind::chains};
 use markraft_gpui::{ActionHandler, EditorCx, Extension, Update};
 
 use crate::editor::text::raw_lines;
 
 use super::{
-    edits::{
-        closer, closes_after, continue_markup, delete_markup, indent, next_cell, set_task, wrap,
-    },
+    edits::{closer, closes_after, delete_markup, indent, next_cell, set_task, wrap},
+    lists::continue_markup,
     marks::RawLine,
     page::{Page, PageEdit, Spot, split_at},
     scan::Scan,
@@ -44,6 +43,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("cmd-shift-m", RawMath, ANY_MODE),
         KeyBinding::new("cmd-b", RawBold, ANY_MODE),
         KeyBinding::new("cmd-i", RawItalic, ANY_MODE),
+        KeyBinding::new("cmd-shift-b", NoAction {}, ANY_MODE),
         KeyBinding::new("cmd-shift-x", RawStrike, ANY_MODE),
     ]);
 }

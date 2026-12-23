@@ -55,7 +55,7 @@ impl Title {
             return;
         };
         let name = SharedString::from(active.name().to_owned());
-        let field = cx.new(|cx| NameField::new(name, window, cx));
+        let field = cx.new(|cx| NameField::new(name, t!("collections.nameLabel"), window, cx));
         let events = cx.subscribe(&field, |title, _, event, cx| {
             title.field = None;
             if let NameFieldEvent::Commit(name) = event {

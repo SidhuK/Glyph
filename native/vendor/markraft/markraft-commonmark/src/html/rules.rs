@@ -255,6 +255,14 @@ impl HtmlRules {
         self
     }
 
+    /// A rule tried before every rule already in the table, for a host that
+    /// reads some elements differently.
+    pub fn overriding(mut self, tag: &str, matches: HtmlMatchFn, rule: HtmlRule) -> HtmlRules {
+        self.rules
+            .insert(0, (tag.to_string(), Some(matches), rule));
+        self
+    }
+
     /// Append the same rule for several tags.
     pub fn with_all(mut self, tags: &[&str], rule: HtmlRule) -> HtmlRules {
         for tag in tags {

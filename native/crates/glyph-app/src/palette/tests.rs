@@ -37,6 +37,7 @@ fn start(cx: &mut TestAppContext) -> Opened<'_> {
     });
     cx.simulate_resize(size(px(1200.), px(800.)));
     cx.update(|window, _| window.activate_window());
+    cx.simulate_accessibility_activation();
     let folder = app.space(FILES);
     let shell = cx.update(|window, cx| shell_in(window, cx)).unwrap();
     cx.update(|window, cx| {

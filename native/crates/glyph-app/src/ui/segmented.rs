@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Toggled,
-    Window, div, prelude::*, px, relative,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, prelude::*, px, relative,
 };
 
-use super::{FocusRing as _, Hint, Hinted as _};
+use super::{FocusRing as _, Hint, Hinted as _, Named as _};
 use crate::theme::ActiveTheme as _;
 
 type ChangeHandler<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
@@ -89,11 +89,8 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
             .map(|(index, segment)| {
                 let selected = segment.value == self.value;
                 let (value, on_change) = (segment.value, self.on_change.clone());
-                let name = segment.label.clone();
                 div()
                     .id(index)
-                    .role(Role::RadioButton)
-                    .aria_toggled(Toggled::from(selected))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -111,8 +108,10 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .when(!selected, |item| {
                         item.hover(move |style| style.bg(colors.bg_hover))
                     })
+                    .role(Role::RadioButton)
+                    .switched(selected)
                     .children(segment.preview)
-                    .children(segment.label.map(|label| {
+                    .children(segment.label.clone().map(|label| {
                         div()
                             .text_size(theme.scale.text.xs)
                             .line_height(relative(1.5))
@@ -130,7 +129,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                         }
                     })
                     .when_some(segment.hint, |item, hint| item.hinted(hint))
-                    .when_some(name, |item, name| item.aria_label(name))
+                    .when_some(segment.label, |item, label| item.aria_label(label))
             });
         div()
             .id(self.id)

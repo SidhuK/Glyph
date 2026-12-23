@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use glyph_core::api::FileTreeAppearance;
 use gpui::{
-    AnyElement, App, Context, FontWeight, Hsla, IntoElement, MouseButton, Pixels, SharedString,
-    Window, div, prelude::*, px, relative, rems,
+    AnyElement, App, Context, FontWeight, Hsla, IntoElement, MouseButton, Pixels, Role,
+    SharedString, Window, div, prelude::*, px, relative, rems,
 };
 
 use super::{
@@ -21,8 +21,8 @@ use crate::{
         ring,
     },
     ui::{
-        FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, appearance_glyph,
-        show_context_menu, underlined_rename,
+        FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _,
+        appearance_glyph, show_context_menu, underlined_rename,
     },
 };
 
@@ -87,7 +87,7 @@ impl FileTree {
         &mut self,
         row: &TreeRow,
         look: &Rc<RowContext>,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let renaming = self
@@ -109,7 +109,7 @@ impl FileTree {
                     .child(underlined_rename(&input, cx))
                     .into_any_element()
             }
-            None => self.render_entry(row, look, cx),
+            None => self.render_entry(row, look, window, cx),
         };
         div()
             .relative()
@@ -160,10 +160,11 @@ impl FileTree {
         &mut self,
         row: &TreeRow,
         context: &Rc<RowContext>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let look = self.look(row, context, cx);
-        let handle = self.handle_for(row.path(), cx);
+        let handle = self.handle_for(row.path(), window, cx);
         let preview = self.preview(row);
         let path = SharedString::from(row.path().to_owned());
         let is_dir = row.is_dir();
@@ -205,6 +206,7 @@ impl FileTree {
             colors.bg_hover
         };
         let selected = look.is_active.then_some(colors.state_selected);
+        let is_open = self.context.files.read(cx).tree().is_expanded(&path);
         let has_tone = look.tone.is_some();
         let has_icon_color = look.icon_color.is_some();
         let dragged = DraggedEntry {
@@ -217,6 +219,10 @@ impl FileTree {
             .id(path.clone())
             .group("tree-row")
             .debug_selector(|| format!("tree-row:{path}"))
+            .named(Role::TreeItem, label.clone())
+            .aria_level(row.depth + 1)
+            .aria_selected(look.is_active)
+            .when(is_dir, |element| element.aria_expanded(is_open))
             .track_focus(&handle)
             .relative()
             .flex()

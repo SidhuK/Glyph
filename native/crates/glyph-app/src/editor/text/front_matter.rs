@@ -28,7 +28,13 @@ impl FrontMatter {
 
     pub fn join(&self, body: &str) -> String {
         let bom = if self.bom { BOM } else { "" };
-        [bom, &self.block, body].concat()
+        let is_open_line = !self.block.is_empty() && !self.block.ends_with('\n');
+        let newline = match is_open_line && !body.is_empty() {
+            true if self.block.contains("\r\n") => "\r\n",
+            true => "\n",
+            false => "",
+        };
+        [bom, &self.block, newline, body].concat()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -59,7 +65,7 @@ fn block_end(text: &str) -> Option<usize> {
     at += lines.next()?.len();
     for line in lines {
         at += line.len();
-        if matches!(line, "---\n" | "---\r\n") {
+        if matches!(line, "---\n" | "---\r\n" | "---") {
             return Some(at);
         }
     }
@@ -96,6 +102,9 @@ mod tests {
         let owned = |yaml: &str, body: &str| (yaml.to_owned(), body.to_owned());
         assert_eq!(split("---\na: 1\nb: 2\n---\nx"), owned("a: 1\nb: 2", "x"));
         assert_eq!(split("---\r\na: 1\r\n---\r\nx"), owned("a: 1", "x"));
+        assert_eq!(split("---\na: 1\n---"), owned("a: 1", ""));
+        let (front, _) = FrontMatter::split("---\r\na: 1\r\n---");
+        assert_eq!(front.join("typed"), "---\r\na: 1\r\n---\r\ntyped");
         assert_eq!(split("---\nx\n\nrule"), owned("", "---\nx\n\nrule"));
         assert_eq!(split("---\n---\nx"), owned("", "---\n---\nx"));
     }

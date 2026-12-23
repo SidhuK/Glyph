@@ -3,7 +3,7 @@ use std::sync::Arc;
 use glyph_core::{folio::FolioItem, rel_path::display_name_from_path};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, IntoElement, MouseButton, MouseDownEvent, Pixels,
-    Point, SharedString, Window, div, point, prelude::*, px,
+    Point, Role, SharedString, Window, div, point, prelude::*, px,
 };
 
 use super::{pane::FolioPane, row_details::cover_room, rows::ROW_MARGIN};
@@ -17,7 +17,10 @@ use crate::{
         ActiveTheme as _, TextColor,
         color::{fade, mix},
     },
-    ui::{Hinted as _, HoverFill, HoverFilled as _, IconButton, show_context_menu},
+    ui::{
+        Hinted as _, HoverFill, HoverFilled as _, IconButton, Named as _, keyboard_ring,
+        show_context_menu, shows_focus,
+    },
 };
 
 const SIDE: f32 = 6.;
@@ -62,7 +65,7 @@ impl FolioPane {
     pub(super) fn render_row(
         &mut self,
         index: usize,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let Some(item) = self.item(index).cloned() else {
@@ -102,6 +105,10 @@ impl FolioPane {
             .when(self.dragged.as_ref() == Some(&path), |row| {
                 row.opacity(DRAGGED_OPACITY)
             })
+            .when(
+                state.is_selected && shows_focus(&self.focus, window),
+                |row| row.shadow(vec![keyboard_ring(cx)]),
+            )
             .child(content);
         let frame = match is_renaming {
             true => frame.into_any_element(),
@@ -154,6 +161,7 @@ impl FolioPane {
             label: display_name_from_path(&item.note_path).to_owned().into(),
             is_dir: false,
         };
+        let label = dragged.label.clone();
         let (clicked, pressed, menu) = (state.path.clone(), state.path.clone(), item.clone());
         let pane = cx.weak_entity();
         row.on_click(cx.listener(move |pane, event: &ClickEvent, window, cx| {
@@ -190,6 +198,9 @@ impl FolioPane {
             cx.new(|_| dragged.ghost())
         })
         .hinted(state.path.clone())
+        .named(Role::ListBoxOption, label)
+        .aria_selected(state.is_selected)
+        .when(state.is_selected, |row| row.aria_active_descendant())
     }
 
     fn show_menu(

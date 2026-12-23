@@ -80,3 +80,20 @@ fn saved(opened: &OpenedSpace) -> DatabaseDefinition {
     let document: Value = serde_json::from_str(&opened.text(DATABASES)).unwrap();
     serde_json::from_value(document["databases"][0].clone()).unwrap()
 }
+
+#[gpui::test]
+fn every_part_of_a_collection_has_a_name(cx: &mut TestAppContext) {
+    let mut opened = open("table", cx);
+    opened.hear(&["Tab: View", "Switch: Done"]);
+    opened.click("cell-Work/First.md-property:teams", 2);
+    opened.hear(&[]);
+    opened.cx.simulate_keystrokes("escape");
+    opened.click("display-options", 1);
+    opened.hear(&["Button: Display"]);
+}
+
+#[gpui::test]
+fn every_card_and_lane_has_a_name(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    opened.hear(&["Button: First"]);
+}

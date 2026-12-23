@@ -5,6 +5,15 @@
 		"rich": "Rico",
 		"preview": "Pré-visualização"
 	},
+	"largeNote": {
+		"title": "Nota grande",
+		"description": "Esta nota pode demorar para abrir e ficar mais lenta no modo {{mode}}. Bruto é a forma mais rápida de editar.",
+		"open": "Abrir em {{mode}}",
+		"stay": "Ficar em Bruto"
+	},
+	"htmlPreview": {
+		"unreadable": "Não foi possível ler esta página."
+	},
 	"toolbar": {
 		"aiPanel": "Painel de IA",
 		"info": "Informações"
@@ -281,6 +290,7 @@
 		"addTag": "Adicionar tag",
 		"removeTag": "Remover {{tag}}",
 		"failed": "Não foi possível alterar esta propriedade",
+		"unclosed": "As propriedades no início desta nota não estão fechadas. Adicione primeiro uma linha com --- depois delas.",
 		"listView": "Visualização de propriedades",
 		"rawView": "Visualização bruta",
 		"unnamed": "Propriedade",

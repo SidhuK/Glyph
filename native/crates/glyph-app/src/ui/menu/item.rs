@@ -194,6 +194,12 @@ impl Menu {
         }
     }
 
+    pub(super) fn checked(&self) -> Option<usize> {
+        self.entries
+            .iter()
+            .position(|entry| matches!(entry, MenuEntry::Item(item) if item.checked))
+    }
+
     pub(super) fn step(&self, from: Option<usize>, forward: bool) -> Option<usize> {
         let count = self.entries.len();
         let start = match (from, forward) {
@@ -212,6 +218,14 @@ impl Menu {
             self.selectable(*index)
                 .is_some_and(|item| item.label.to_lowercase().starts_with(prefix))
         })
+    }
+
+    #[cfg(test)]
+    pub fn choose(&self, label: &str, window: &mut Window, cx: &mut App) {
+        let index = self.find_prefix(&label.to_lowercase());
+        let item = index.and_then(|index| self.selectable(index));
+        let select = item.and_then(|item| item.on_select.clone());
+        select.expect("the menu has this item")(window, cx);
     }
 }
 

@@ -1,4 +1,5 @@
 mod corpus;
+mod examples;
 
 use std::collections::BTreeSet;
 
@@ -92,13 +93,11 @@ type Place = (&'static str, usize);
 
 const REFUSED: &[Place] = &[("comments", 0), ("links", 1), ("html", 3)];
 const DIVIDERS: &[Place] = &[("dividers", 1), ("dividers", 2), ("dividers", 3)];
-const ROWS_WITHOUT_CELLS: &[Place] = &[("tables", 8), ("tables", 9)];
 
 #[test]
 fn typing_in_any_line_changes_only_that_line() {
     let mut refused = BTreeSet::new();
     let mut spread = BTreeSet::new();
-    let mut replaced = BTreeSet::new();
     for (name, text) in NOTES {
         for mode in MODES {
             for (index, (from, to)) in open(text, mode).lines().into_iter().enumerate() {
@@ -117,10 +116,8 @@ fn typing_in_any_line_changes_only_that_line() {
                     let after = note.text();
                     let (old, new) = changed(text, &after);
                     assert!(new.contains('Q'), "{name} in {mode:?} at line {index}");
-                    if !old.is_empty() {
-                        replaced.insert((*name, index));
-                    }
-                    if old.contains('\n') || new.contains('\n') {
+                    assert!(old.is_empty(), "{name} in {mode:?} at line {index}");
+                    if new.contains('\n') {
                         spread.insert((*name, index));
                     }
                 }
@@ -128,9 +125,7 @@ fn typing_in_any_line_changes_only_that_line() {
         }
     }
     assert_eq!(refused, REFUSED.iter().copied().collect());
-    assert_eq!(replaced, ROWS_WITHOUT_CELLS.iter().copied().collect());
-    let expected = [DIVIDERS, ROWS_WITHOUT_CELLS].concat();
-    assert_eq!(spread, expected.into_iter().collect());
+    assert_eq!(spread, DIVIDERS.iter().copied().collect());
 }
 
 #[test]

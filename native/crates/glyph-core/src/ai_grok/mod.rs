@@ -1,4 +1,4 @@
-use crate::Core;
+use crate::{own_process, Core};
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -178,11 +178,13 @@ async fn collect_models_from_runtime(
     seen: &mut HashSet<String>,
 ) {
     let mut command = Command::new(binary);
-    command.arg("models").kill_on_drop(true);
+    command.arg("models");
     if let Some(path) = cli_runtime_path(binary) {
         command.env("PATH", path);
     }
-    let Ok(Ok(output)) = tokio::time::timeout(LIST_MODELS_TIMEOUT, command.output()).await else {
+    let Ok(Ok(output)) =
+        tokio::time::timeout(LIST_MODELS_TIMEOUT, own_process::output(&mut command)).await
+    else {
         return;
     };
     collect_models_from_text(&String::from_utf8_lossy(&output.stdout), models, seen);
@@ -412,11 +414,9 @@ pub async fn run_with_grok(
     {
         command.arg("--effort").arg(effort);
     }
-    command.kill_on_drop(true);
 
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("failed to start Grok CLI: {e}"))?;
+    let (mut child, _group) =
+        own_process::spawn(&mut command).map_err(|e| format!("failed to start Grok CLI: {e}"))?;
     let stdout = child
         .stdout
         .take()

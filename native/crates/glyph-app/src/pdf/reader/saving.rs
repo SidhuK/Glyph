@@ -38,6 +38,10 @@ impl Saving {
         self.edited != self.saved
     }
 
+    pub fn forget_edits(&mut self) {
+        *self = Self::new(String::new());
+    }
+
     pub fn error(&self) -> Option<&SharedString> {
         self.error.as_ref()
     }

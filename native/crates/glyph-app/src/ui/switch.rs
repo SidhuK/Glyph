@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Toggled,
-    Window, div, point, prelude::*, px,
+    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, point, prelude::*, px,
 };
 
-use super::{FocusRing as _, animate};
+use super::{FocusRing as _, Named as _, animate};
 use crate::theme::{
     ActiveTheme as _, Theme,
     color::{fade, mix},
@@ -22,7 +22,7 @@ pub struct Switch {
     id: ElementId,
     checked: bool,
     label: Option<SharedString>,
-    name: SharedString,
+    name: Option<SharedString>,
     size: (f32, f32),
     disabled: bool,
     on_change: ToggleHandler,
@@ -38,7 +38,7 @@ impl Switch {
             id: id.into(),
             checked,
             label: None,
-            name: SharedString::default(),
+            name: None,
             size: (44., 24.),
             disabled: false,
             on_change: Rc::new(on_change),
@@ -55,13 +55,13 @@ impl Switch {
         self
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
-    pub fn named(mut self, name: SharedString) -> Self {
-        self.name = name;
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 
@@ -113,9 +113,6 @@ impl RenderOnce for Switch {
         let handler = self.on_change;
         div()
             .id(self.id)
-            .role(Role::Switch)
-            .aria_label(self.label.clone().unwrap_or(self.name))
-            .aria_toggled(Toggled::from(checked))
             .flex()
             .flex_none()
             .items_center()
@@ -153,6 +150,11 @@ impl RenderOnce for Switch {
                             .shadow(thumb_shadow(theme)),
                     ),
             )
+            .role(Role::Switch)
+            .switched(checked)
+            .when_some(self.name.or(self.label.clone()), |switch, name| {
+                switch.aria_label(name)
+            })
             .children(self.label.map(|label| {
                 div()
                     .text_size(theme.scale.text.base)

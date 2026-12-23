@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use gpui::{
-    Context, FontWeight, IntoElement, KeyDownEvent, Render, Window, div, linear_color_stop,
-    linear_gradient, prelude::*, px,
+    App, Axis, Context, FontWeight, IntoElement, KeyDownEvent, Render, Role, Window, div,
+    linear_color_stop, linear_gradient, prelude::*, px,
 };
 
 use super::{
@@ -13,7 +13,7 @@ use super::{
 use crate::{
     t,
     theme::{ActiveTheme as _, motion::Curve},
-    ui::{animate, measured},
+    ui::{FocusRing as _, Named as _, animate, measured, show_span},
 };
 
 const TOP_FADE: f32 = 22.;
@@ -22,16 +22,35 @@ const FADE_INTO_TRAY: f32 = 22.;
 const CLOSED_TRAY: f32 = 92.;
 const OPEN_TRAY: f32 = 252.;
 const OPEN_TRAY_NARROW: f32 = 180.;
+const CARD_MARGIN: f32 = 60.;
 const NARROW: f32 = 680.;
 pub(super) const UNFOLD: std::time::Duration = std::time::Duration::from_millis(320);
 
 impl HomePage {
-    fn tray_height(&self, window: &mut Window, cx: &mut Context<Self>) -> f32 {
-        let target = match self.tray.read(cx).is_open() {
+    fn tray_room(&self, cx: &App) -> f32 {
+        match self.tray.read(cx).is_open() {
             false => CLOSED_TRAY,
             true if self.size.width <= px(NARROW) => OPEN_TRAY_NARROW,
             true => OPEN_TRAY,
+        }
+    }
+
+    pub(super) fn show_card(&self, path: &str, cx: &mut Context<Self>) {
+        let notes = self.scene.iter().flat_map(|scene| &scene.cards.notes);
+        let Some(index) = notes.into_iter().position(|note| note.note_path == path) else {
+            return;
         };
+        let Some(spot) = self.layout.cards.spots.get(index) else {
+            return;
+        };
+        let bottom = spot.y + spot.height + CARD_MARGIN + self.tray_room(cx);
+        let span = px(spot.y - CARD_MARGIN)..px(bottom);
+        show_span(&self.scroll, Axis::Vertical, span);
+        cx.notify();
+    }
+
+    fn tray_height(&self, window: &mut Window, cx: &mut Context<Self>) -> f32 {
+        let target = self.tray_room(cx);
         let id = format!("home-tray-{}", cx.entity_id());
         animate(id, target, (UNFOLD, Curve::OutQuint), window, cx)
     }
@@ -63,7 +82,9 @@ impl HomePage {
                     div()
                         .id("home-retry")
                         .cursor_pointer()
+                        .named(Role::Button, t!("home.retry"))
                         .tab_index(0)
+                        .inner_focus_ring(cx)
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(colors.text_primary)
                         .child(t!("home.retry"))
@@ -88,7 +109,7 @@ impl HomePage {
         let Some(scene) = self.scene.clone() else {
             return column.children(notice).into_any_element();
         };
-        let cards = self.render_cards(&scene, &layout, now, cx);
+        let cards = self.render_cards(&scene, &layout, now, window, cx);
         let shelf = self.render_shelf(&scene, &layout, now, window, cx);
         let leaving_folders = self.render_leaving_folders(now, window, cx);
         let moves = [&self.card_moves, &self.folder_moves, &self.lifts];
@@ -153,6 +174,7 @@ impl Render for HomePage {
             .child(
                 div()
                     .id("home-pane")
+                    .tab_group()
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)

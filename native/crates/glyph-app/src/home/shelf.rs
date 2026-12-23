@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use gpui::{Context, IntoElement, Window, div, prelude::*};
+use gpui::{Context, IntoElement, Role, Window, div, prelude::*};
 
 use super::{
     dates::HomeDates,
@@ -10,6 +10,7 @@ use super::{
     page::HomePage,
     scene::Scene,
 };
+use crate::{t, ui::Named as _};
 
 const FADED: f32 = 0.32;
 const FADE: f32 = 0.18;
@@ -65,6 +66,14 @@ impl HomePage {
                 .render_folder(folder, &sheets, count, (scale, lift, pose), window, cx)
                 .debug_selector(move || format!("home-folder:{selector}"))
                 .cursor_pointer()
+                .named(
+                    Role::Button,
+                    t!(
+                        "home.folderLabel",
+                        count = count,
+                        name = folder.name.clone()
+                    ),
+                )
                 .track_focus(&focus)
                 .on_hover(cx.listener(move |page, is_over: &bool, _, cx| {
                     page.hover_folder(&hovered, *is_over, cx);

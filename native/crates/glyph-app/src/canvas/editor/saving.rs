@@ -35,6 +35,15 @@ impl Saving {
         self.error.as_ref()
     }
 
+    pub fn refused(&self) -> Option<&Arc<str>> {
+        self.refused.as_ref()
+    }
+
+    pub fn give_up(&mut self) {
+        self.error = None;
+        self.refused = None;
+    }
+
     pub fn allows_reload(&self) -> bool {
         self.running.is_none() && (!self.is_dirty() || self.error.is_some())
     }

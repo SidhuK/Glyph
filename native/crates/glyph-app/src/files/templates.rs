@@ -9,10 +9,11 @@ use glyph_core::{
         TemplateContext, TemplateEntry, render_template, template_from_picked_file, templates_list,
     },
 };
-use gpui::{App, PathPromptOptions, Window};
+use gpui::{App, Window};
 
 use crate::{
     commands::{Command, RunCommand},
+    platform::{FilePicker, MARKDOWN},
     shell::{ShellContext, show_space_error},
     t,
 };
@@ -21,10 +22,6 @@ type Chosen = oneshot::Receiver<gpui::Result<Option<PathBuf>>>;
 
 fn open_template_settings(window: &mut Window, cx: &mut App) {
     window.dispatch_action(Box::new(RunCommand(Command::OpenSpaceSettings)), cx);
-}
-
-fn first(paths: Option<Vec<PathBuf>>) -> Option<PathBuf> {
-    paths.and_then(|paths| paths.into_iter().next())
 }
 
 impl ShellContext {
@@ -71,18 +68,17 @@ impl ShellContext {
     }
 
     fn pick_template(&self, folder: String, dir: String, window: &mut Window, cx: &mut App) {
-        let chosen = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
+        let chosen = FilePicker {
+            prompt: t!("commandPalette.createFromTemplate"),
+            extensions: MARKDOWN,
+            folder: Some(self.absolute(&folder)),
             multiple: false,
-            prompt: Some(t!("commandPalette.createFromTemplate")),
-        });
-        let task = cx.spawn(async move |_| chosen.await);
-        self.finish(task, window, cx, move |context, chosen, window, cx| {
+        }
+        .open(cx);
+        self.finish(chosen, window, cx, move |context, chosen, window, cx| {
             let picked = match chosen {
-                Ok(Ok(paths)) => first(paths),
-                Ok(Err(error)) => return show_space_error(error.to_string(), window, cx),
-                Err(error) => return show_space_error(error.to_string(), window, cx),
+                Ok(paths) => paths.into_iter().next(),
+                Err(error) => return show_space_error(error, window, cx),
             };
             let Some(picked) = picked else {
                 return;

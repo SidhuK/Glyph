@@ -2,14 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, IntoElement, Keystroke, MouseButton,
-    Render, ScrollHandle, SharedString, Subscription, Window, div, prelude::*, px,
+    Render, Role, ScrollHandle, SharedString, Subscription, Window, div, prelude::*, px,
 };
 
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
     ui::{
-        FloatingSurface, Glyph, Icon, InputEvent, InputState, bare_input, input_keys,
+        FloatingSurface, Glyph, Icon, InputEvent, InputState, Named as _, bare_input, input_keys,
         menu_row_frame, menu_separator, menu_trailing,
     },
 };
@@ -123,6 +123,8 @@ impl SearchList {
         let id = item.id;
         menu_row_frame(is_active, cx)
             .id(index)
+            .named(Role::ListBoxOption, item.label.clone())
+            .when(is_active, |row| row.aria_active_descendant())
             .children(
                 item.icon
                     .map(|icon| Glyph::from(Icon::new(icon).color(ink)).size(icon_size)),

@@ -307,6 +307,14 @@ pub trait Codecs: Send + Sync {
     /// Read the kind's own markup. `None` when nothing came of it.
     fn from_markup(&self, markup: &str) -> Option<Slice>;
 
+    /// Whether a clipboard with both flavours, `html` and its plain `text`, is
+    /// markup shown by another application, such as a code editor's coloured
+    /// source, and so is read from the text. The HTML wins unless a kind says so.
+    fn is_markup_source(&self, text: &str, html: &Slice) -> bool {
+        let _ = (text, html);
+        false
+    }
+
     /// Read plain text as structure: line endings become block breaks rather
     /// than characters, and every other character stays the character it is —
     /// a kind whose text is markup escapes what would read as markup. A caller

@@ -9,11 +9,11 @@ use base64::Engine;
 use futures_util::{FutureExt, StreamExt};
 use serde_json::json;
 
-use super::archive::extract_app;
 use super::install::install_into;
 use super::service::download_ready;
 use super::signature::verify;
 use super::source::UpdateSource;
+use super::{AvailableUpdate, ReadyUpdate};
 use crate::events::CoreEvent;
 use crate::settings::last_update_check;
 use crate::settings::options::ReleaseChannel;
@@ -120,31 +120,54 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap()
 }
 
+fn plist(version: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleName</key>\n<string>Glyph</string>\n<key>CFBundleShortVersionString</key>\n<string>{version}</string>\n</dict></plist>\n"
+    )
+}
+
+fn update_with(archive: Vec<u8>) -> ReadyUpdate {
+    ReadyUpdate {
+        update: AvailableUpdate {
+            current_version: "1.0.0".into(),
+            version: "1.1.0-alpha.2".into(),
+            notes: None,
+            published_at: None,
+            url: String::new(),
+            signature: String::new(),
+        },
+        archive,
+    }
+}
+
 #[test]
 fn replaces_the_app_and_leaves_nothing_behind() {
     let dir = std::env::temp_dir().join(format!("glyph-update-{}", uuid::Uuid::new_v4()));
     let app = dir.join("Glyph.app");
     std::fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
+    std::fs::create_dir_all(dir.join(".glyph-update-killed/new.app")).unwrap();
     std::fs::write(app.join("Contents/MacOS/glyph"), "old").unwrap();
     std::fs::write(app.join("Contents/stale"), "old").unwrap();
-    assert!(install_into(b"not an archive", &app).is_err());
-    assert_eq!(read(&app.join("Contents/MacOS/glyph")), "old");
-
-    let archive = app_archive(&[
-        ("Glyph.app/Contents/MacOS/glyph", "new"),
-        ("Glyph.app/Contents/Info.plist", "plist"),
-    ]);
-    install_into(&archive, &app).unwrap();
+    let archive = |version| {
+        app_archive(&[
+            ("Glyph.app/Contents/MacOS/glyph", "new"),
+            ("Glyph.app/Contents/Info.plist", &plist(version)),
+        ])
+    };
+    let refused = [
+        b"not an archive".to_vec(),
+        app_archive(&[("Glyph.app/Contents/MacOS/glyph", "new")]),
+        archive("0.9.0"),
+        archive("1.0.0"),
+        archive("1.2.0"),
+    ];
+    for archive in refused {
+        assert!(install_into(&update_with(archive), &app).is_err());
+        assert_eq!(read(&app.join("Contents/MacOS/glyph")), "old");
+    }
+    install_into(&update_with(archive("1.1.0-alpha.2")), &app).unwrap();
     assert_eq!(read(&app.join("Contents/MacOS/glyph")), "new");
     assert!(!app.join("Contents/stale").exists());
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn unpacks_only_inside_the_new_app() {
-    let dir = std::env::temp_dir().join(format!("glyph-update-{}", uuid::Uuid::new_v4()));
-    extract_app(&app_archive(&[("Glyph.app/a/b", "x")]), &dir).unwrap();
-    assert_eq!(read(&dir.join("a/b")), "x");
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -33,7 +33,7 @@ pub fn note_preview(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<NoteEditor> {
-    fixed_note(context, note, Surface::Inline, window, cx)
+    fixed_note(context, note, Surface::Excerpt, window, cx)
 }
 
 pub fn init(cx: &mut App) {

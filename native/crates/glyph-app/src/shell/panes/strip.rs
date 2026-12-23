@@ -4,7 +4,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 
 use glyph_core::workspace::{TabId, WorkspaceTab};
 use gpui::{
-    AnyElement, Bounds, Context, DragMoveEvent, FontWeight, IntoElement, Pixels, Point,
+    AnyElement, Bounds, Context, DragMoveEvent, FontWeight, IntoElement, Pixels, Point, Role,
     ScrollHandle, SharedString, Task, Window, canvas, div, prelude::*, px,
 };
 
@@ -13,7 +13,7 @@ use crate::{
     commands::{Command, shortcut_for},
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Hinted as _, WindowDrag as _},
+    ui::{FocusRing as _, Hinted as _, WindowDrag as _},
 };
 
 pub(super) const TAB_GAP: f32 = 5.;
@@ -41,6 +41,8 @@ pub(super) struct Strip {
     scroll: ScrollHandle,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     overflows: bool,
+    crowded_at: Option<Pixels>,
+    room: Pixels,
     active: Option<TabId>,
     is_revealed: bool,
     _left: Option<Task<()>>,
@@ -181,26 +183,21 @@ impl PaneArea {
             })
             .collect();
         let (area, id) = (cx.weak_entity(), pane.id.clone());
-        let measured = scroll.clone();
+        let (measured, area_bounds) = (scroll.clone(), bounds.clone());
         let watch = canvas(
-            move |_, _, cx| {
-                let overflows = measured.max_offset().x > px(0.5);
-                let changed = area.update(cx, |area, cx| {
-                    let Some(strip) = area.strips.get_mut(&id) else {
-                        return;
-                    };
-                    if strip.overflows != overflows {
-                        strip.overflows = overflows;
-                        strip.is_revealed = false;
-                        cx.notify();
-                    }
-                    if strip.reveal_active(width) {
-                        cx.notify();
+            move |_, window, cx| {
+                let (excess, room) = (measured.max_offset().x, area_bounds.get().size.width);
+                window.defer(cx, move |_, cx| {
+                    let changed = area.update(cx, |area, cx| {
+                        let strip = area.strips.get_mut(&id);
+                        if strip.is_some_and(|strip| strip.measured(excess, room, width)) {
+                            cx.notify();
+                        }
+                    });
+                    if let Err(error) = changed {
+                        tracing::debug!(%error, "the tabs closed while they were measured");
                     }
                 });
-                if let Err(error) = changed {
-                    tracing::debug!(%error, "the tabs closed while they were measured");
-                }
             },
             |_, _, _, _| {},
         );
@@ -214,7 +211,8 @@ impl PaneArea {
             .track_scroll(&scroll)
             .children(tabs);
         let add = self.render_add(&pane.id, cx).into_any_element();
-        let menu = overflows.then(|| self.render_tab_menu(pane, cx).into_any_element());
+        let has_more = overflows && pane.tabs.len() > 1;
+        let menu = has_more.then(|| self.render_tab_menu(pane, cx).into_any_element());
         let theme = cx.theme();
         let (over, dropped) = (pane.id.clone(), pane.id.clone());
         Some(
@@ -280,12 +278,12 @@ impl PaneArea {
                 .child(row)
                 .child(add)
                 .children(menu)
-                .child(watch.absolute().size_0())
                 .child(
                     canvas(move |area, _, _| bounds.set(area), |_, _, _, _| {})
                         .absolute()
                         .inset_0(),
                 )
+                .child(watch.absolute().size_0())
                 .into_any_element(),
         )
     }
@@ -312,6 +310,9 @@ impl PaneArea {
             .text_color(colors.text_tertiary)
             .hover(move |style| style.text_color(colors.text_primary))
             .active(|style| style.opacity(0.85))
+            .role(Role::Button)
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .child("+")
             .on_click(cx.listener(move |area, _, _, cx| {
                 area.context.navigation.update(cx, |navigation, cx| {
