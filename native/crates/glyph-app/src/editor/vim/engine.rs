@@ -12,7 +12,6 @@ use super::{
     typing::Typing,
 };
 
-const JUMPS: usize = 100;
 const DEEPEST: usize = 50;
 
 #[derive(Clone, Copy, Debug)]
