@@ -14,6 +14,7 @@ use resvg::{
 use crate::assets::bundled_fonts;
 
 const LARGEST_SIDE: f32 = 4096.;
+const BROWSER_FONT_SIZE: f32 = 16.;
 const FALLBACK_FAMILY: &str = "Geist";
 
 static FONTS: LazyLock<Arc<Database>> = LazyLock::new(|| {
@@ -74,11 +75,16 @@ fn fills_width(document: &Document<'_>) -> bool {
 
 impl Drawing {
     pub fn read(svg: &str, ink: Hsla) -> Result<Self, String> {
+        Self::lettered(svg, ink, FALLBACK_FAMILY)
+    }
+
+    pub fn lettered(svg: &str, ink: Hsla, family: &str) -> Result<Self, String> {
         let ink = Rgba::from(ink);
         let [red, green, blue] = [ink.r, ink.g, ink.b].map(|part| (part * 255.).round() as u8);
         let options = Options {
             fontdb: FONTS.clone(),
-            font_family: FALLBACK_FAMILY.to_owned(),
+            font_family: family.to_owned(),
+            font_size: BROWSER_FONT_SIZE,
             style_sheet: Some(format!("svg {{ color: rgb({red}, {green}, {blue}) }}")),
             image_href_resolver: ImageHrefResolver {
                 resolve_string: Box::new(|_, _| None),
@@ -164,6 +170,17 @@ mod tests {
         assert_eq!(image.size(0), size(40.into(), 20.into()));
         assert_eq!(&image.as_bytes(0).unwrap()[..4], &[0, 0, 255, 255]);
         assert!(Drawing::read("<svg", gpui::black()).is_err());
+    }
+
+    #[test]
+    fn letters_without_a_size_are_as_large_as_in_a_browser() {
+        let written = |attributes: &str| {
+            let svg = format!(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='90' height='30' {attributes}><text y='20'>Plan</text></svg>"
+            );
+            Drawing::read(&svg, gpui::black()).unwrap().outlined()
+        };
+        assert_eq!(written(""), written("font-size='16'"));
     }
 
     #[test]
