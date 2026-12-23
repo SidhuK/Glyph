@@ -13,6 +13,7 @@ pub mod testing;
 mod typed;
 
 pub use attrs::{set_attrs, set_task_status};
+pub use callouts::kept_titles;
 pub use images::resize_image;
 pub use insert::{Blocks, Caret, insert_blocks};
 pub use keys::{enter, holds_item};

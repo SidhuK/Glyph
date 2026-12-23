@@ -13,7 +13,7 @@ use markraft_core::{
     },
 };
 
-use crate::editor::edits::shortcuts;
+use crate::editor::edits::{kept_titles, shortcuts};
 
 use super::codecs::{NoteCodecs, house_style};
 
@@ -35,7 +35,7 @@ pub fn types() -> &'static DocTypes {
 }
 
 pub fn extensions() -> Extension {
-    Extension::all([shortcuts(), commonmark_extensions(schema())])
+    Extension::all([shortcuts(), kept_titles(), commonmark_extensions(schema())])
 }
 
 pub fn formatter() -> Formatter {
