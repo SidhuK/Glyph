@@ -1,6 +1,6 @@
 use gpui::{
-    AnyView, App, AppContext as _, Context, Entity, IntoElement, Render, StyleRefinement,
-    Subscription, Window, div, prelude::*,
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, Render,
+    StyleRefinement, Subscription, Window, div, prelude::*,
 };
 
 use super::ShellContext;
@@ -35,8 +35,13 @@ fn redraws<T: 'static>(model: &Entity<T>, cx: &mut Context<Steady>) -> Subscript
     cx.observe(model, |_, _, cx| cx.notify())
 }
 
-pub(super) fn filling() -> StyleRefinement {
-    StyleRefinement::default().size_full()
+pub(super) fn kept(view: impl Into<AnyView>, window: &Window) -> AnyElement {
+    let view = view.into();
+    if window.is_a11y_active() {
+        return view.into_any_element();
+    }
+    view.cached(StyleRefinement::default().size_full())
+        .into_any_element()
 }
 
 impl Render for Steady {

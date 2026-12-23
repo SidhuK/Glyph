@@ -5,7 +5,7 @@ use super::{
     columns::{Columns, open_panel},
     panes::{FRAME_GAP, PaneArea},
     registry,
-    steady::{Steady, filling},
+    steady::{Steady, kept},
 };
 use crate::{
     theme::{
@@ -136,7 +136,7 @@ impl Shell {
                         .when(theme.is_framed(), |list| list.rounded_l(theme.radius.lg))
                         .border_r_1()
                         .border_color(theme.colors.border_default)
-                        .child(view.cached(filling())),
+                        .child(kept(view, window)),
                 )
                 .child(
                     ResizeHandle::new(LIST_HANDLE, gpui::Axis::Horizontal).on_reset(
