@@ -254,15 +254,15 @@ impl Palette {
             .collect();
         let picks_tag = matches!(self.launch, PaletteLaunch::PickTag(_));
         let context = self.context.as_ref();
-        let active = context.and_then(|context| context.open_path(cx));
         let is_quick = self.is_quick();
+        let shown = context.filter(|_| !is_quick);
+        let active = shown.and_then(|context| context.open_path(cx));
         let quick_tags = match is_quick {
             true => self.quick_tags(&query, cx),
             false => Vec::new(),
         };
         let tags = context.map(|context| context.tags.read(cx));
         let tags = tags.filter(|_| !is_quick);
-        let shown = context.filter(|_| !is_quick);
         let input = PaletteInput {
             query: &query,
             mode: match self.launch {
