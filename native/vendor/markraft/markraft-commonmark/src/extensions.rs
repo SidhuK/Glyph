@@ -7,9 +7,8 @@
 //!   `[ ] `/`[x] ` at the start of a bullet item, and a fence. The fence waits
 //!   for the space that ends its info string — ```` ``` ```` opens a code block
 //!   with no language and ```` ```rust ```` opens one with `rust` — because the
-//!   two cannot be told apart before it. `[!note] ` at the start of a block
-//!   quote turns it into a callout on the same space a check box waits for,
-//!   and `[^label]: ` at the start of a block makes a footnote definition.
+//!   two cannot be told apart before it. `[^label]: ` at the start of a block
+//!   makes a footnote definition.
 //! * **Corrections** — a list merge, the repair that puts a required child
 //!   back into an emptied container, and the canonicalising correction that
 //!   keeps every textblock's marks what its source says. Two lists of the same
@@ -339,7 +338,6 @@ pub fn commonmark_input_rules() -> Vec<InputRule> {
         code_rule(),
         divider_rule(),
         task_rule(),
-        callout_rule(),
         footnote_rule(),
     ]
 }
@@ -536,79 +534,6 @@ fn task_rule() -> InputRule {
             let markup = markup_of(m.schema, task_type, &attrs! {"checked" => checked});
             let before = resolved.before(depth - 1);
             let after = before + item.node_size() - 1;
-            Some(spec(vec![
-                Change::replace(
-                    before,
-                    before + 1,
-                    Slice::from_tokens(&[Token::Open(markup.clone())]),
-                ),
-                Change::delete(m.from, m.to),
-                Change::replace(
-                    after,
-                    after + 1,
-                    Slice::from_tokens(&[Token::Close(markup)]),
-                ),
-            ]))
-        },
-    )
-}
-
-/// `[!note] ` at the start of a block quote turns it into a callout.
-///
-/// The space is what completes the marker, the way it completes a check box:
-/// before it, `[!note]-` may still be growing a fold marker. Only an ordinary
-/// quote converts, and only from its own first block, which is where a reader
-/// looks for the marker too. A title is not typed here — it is not text once
-/// the quote is a callout, and nothing edits one.
-fn callout_rule() -> InputRule {
-    InputRule::new(
-        |before| {
-            let marker = before.strip_suffix(' ')?;
-            crate::callout::read_callout(marker)
-                .filter(|callout| callout.title.is_empty())
-                .map(|_| before.chars().count())
-        },
-        |m| {
-            let quote_type = m.schema.node_id(md::BLOCKQUOTE)?;
-            let callout = crate::callout::read_callout(m.text.trim_end_matches(' '))?;
-            let resolved = m.doc.resolve(m.block_start).ok()?;
-            let depth = resolved.depth();
-            // The marker opens the quote, so it sits in its first block.
-            if depth < 1 || resolved.index(depth - 1) != 0 {
-                return None;
-            }
-            let quote = resolved.node(depth - 1);
-            if quote.type_id() != quote_type {
-                return None;
-            }
-            // A quote that is already a callout has its marker in hand.
-            let named = quote
-                .attrs()
-                .get("callout")
-                .and_then(|value| value.as_str())
-                .is_some_and(|kind| !kind.is_empty());
-            if named {
-                return None;
-            }
-            let in_code = m.schema.mark_id(md::CODE).is_some_and(|code| {
-                m.doc
-                    .resolve(m.from)
-                    .is_ok_and(|resolved| resolved.marks(m.schema).contains_type(code))
-            });
-            if in_code {
-                return None;
-            }
-            let markup = markup_of(
-                m.schema,
-                quote_type,
-                &attrs! {
-                    "callout" => callout.kind,
-                    "fold" => callout.fold,
-                    "title" => "",
-                },
-            );
-            let before = resolved.before(depth - 1);
-            let after = before + quote.node_size() - 1;
             Some(spec(vec![
                 Change::replace(
                     before,

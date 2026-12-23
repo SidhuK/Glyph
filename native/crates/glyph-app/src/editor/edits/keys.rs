@@ -6,7 +6,7 @@ use markraft_core::{
 };
 use regex::Regex;
 
-use super::tables::caret_cell;
+use super::{callouts::name_callout, tables::caret_cell};
 use crate::editor::text::markdown;
 
 const BLANK_LINES: &str = "\n\n";
@@ -65,7 +65,9 @@ fn drop_delimiter_row(state: &EditorState) -> Option<TransactionSpec> {
 }
 
 pub fn enter(state: &EditorState) -> Option<TransactionSpec> {
-    leave_code(state).or_else(|| drop_delimiter_row(state))
+    leave_code(state)
+        .or_else(|| drop_delimiter_row(state))
+        .or_else(|| name_callout(state))
 }
 
 pub fn holds_item(state: &EditorState) -> bool {
