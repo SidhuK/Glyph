@@ -6,8 +6,8 @@ use glyph_core::{
     workspace::{TabContent, WorkspaceTab},
 };
 use gpui::{
-    App, Context, FontWeight, IntoElement, Pixels, Render, RenderOnce, Role, SharedString, Window,
-    div, prelude::*, px, relative,
+    App, Context, ElementId, FontWeight, IntoElement, Pixels, Render, RenderOnce, Role,
+    SharedString, Window, div, prelude::*, px, relative,
 };
 
 use super::{
@@ -23,7 +23,10 @@ use crate::{
         motion::{Curve, SPRING_SMOOTH, TAB_LIT},
         ring,
     },
-    ui::{FocusRing as _, GlideArea, Hinted as _, MorphText, Named as _, animate, glide, hovering},
+    ui::{
+        FocusRing as _, GlideArea, Hinted as _, Homes as _, MorphText, Named as _, animate, carry,
+        glide, hovering,
+    },
 };
 pub(super) use phase::{ENTER, LEAVE, PLAIN_LEAVE, Phase};
 
@@ -101,6 +104,8 @@ impl RenderOnce for Tab {
         };
         let id = self.tab.id;
         let key = SharedString::from(format!("{id:?}"));
+        let place = ElementId::from(key.clone());
+        let home = place.clone();
         let lit = animate(
             SharedString::from(format!("tab-lit-{id:?}")),
             if self.is_active { 1. } else { 0. },
@@ -158,9 +163,9 @@ impl RenderOnce for Tab {
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(text)
-            .on_drag(dragged, move |tab, _, _, cx| {
+            .on_drag(dragged, move |tab, grip, window, cx| {
                 let label = tab.label.clone();
-                cx.new(|_| TabGhost { label, width })
+                carry(home.clone(), TabGhost { label, width }, grip, window, cx)
             })
             .on_click(move |event, _, cx| {
                 if event.click_count() == 2 {
@@ -182,7 +187,7 @@ impl RenderOnce for Tab {
             .mr(px(-TAB_GAP * (1. - look.width)))
             .h(px(TAB_HEIGHT))
             .when(self.phase != Phase::Still, |tab| tab.overflow_hidden())
-            .when(self.is_dragged, |tab| tab.opacity(PLACEHOLDER))
+            .homes(&place, self.is_dragged, PLACEHOLDER, cx)
             .child(hover.marker())
             .child(pill)
             .child(div().opacity(look.label).child(button));

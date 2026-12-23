@@ -163,7 +163,7 @@ mod tests {
         cx.update(|cx| cx.set_reduce_motion(false));
         let (view, cx) = cx.add_window_view(|_, _| Folding { is_open: true });
         cx.run_until_parked();
-        let mut below =
+        let below =
             |cx: &mut gpui::VisualTestContext| cx.debug_bounds("below").map(|bounds| bounds.top());
         assert_eq!(below(cx), Some(px(200.)));
         view.update(cx, |view, cx| {

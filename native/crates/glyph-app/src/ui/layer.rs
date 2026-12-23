@@ -4,7 +4,7 @@ use gpui::{
 };
 use gpui_base::{Root, RootPlugin};
 
-use super::{toast::ToastStack, tooltips::Tooltips};
+use super::{homing::homing_layer, toast::ToastStack, tooltips::Tooltips};
 
 #[cfg(not(target_os = "macos"))]
 use super::menu::ContextMenuHost;
@@ -83,6 +83,7 @@ impl Render for UiLayer {
         #[cfg(not(target_os = "macos"))]
         let layer = layer.child(self.context_menu.clone());
         layer
+            .child(homing_layer())
             .child(self.toasts.clone())
             .child(self.tooltips.clone())
             .child(self.dismiss_hints())

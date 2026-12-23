@@ -21,8 +21,8 @@ use crate::{
         ring,
     },
     ui::{
-        FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _,
-        appearance_glyph, show_context_menu, underlined_rename,
+        FocusRing as _, Glyph, Hinted as _, Homes as _, HoverFill, HoverFilled as _, Icon,
+        Named as _, appearance_glyph, carry, show_context_menu, underlined_rename,
     },
 };
 
@@ -307,7 +307,7 @@ impl FileTree {
             )
             .on_drag(dragged, {
                 let tree = cx.weak_entity();
-                move |dragged, _, _, cx| {
+                move |dragged, grip, window, cx| {
                     let path = dragged.path.clone();
                     let marked = tree.update(cx, |tree, cx| {
                         tree.dragging = Some(path);
@@ -316,12 +316,21 @@ impl FileTree {
                     if let Err(error) = marked {
                         tracing::debug!(%error, "the file tree closed during a drag");
                     }
-                    cx.new(|_| dragged.ghost())
+                    carry(
+                        dragged.path.clone().into(),
+                        dragged.ghost(),
+                        grip,
+                        window,
+                        cx,
+                    )
                 }
             })
-            .when(context.dragged.as_ref() == Some(&path), |row| {
-                row.opacity(DRAGGED_OPACITY)
-            })
+            .homes(
+                &path.clone().into(),
+                context.dragged.as_ref() == Some(&path),
+                DRAGGED_OPACITY,
+                cx,
+            )
             .hinted(title)
             .into_any_element()
     }

@@ -20,7 +20,9 @@ use crate::{
         widgets::full_date,
     },
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Pressable, tabular},
+    ui::{
+        FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Pressable, landed, tabular,
+    },
 };
 
 const STRIP_HEIGHT: f32 = 103.;
@@ -64,6 +66,7 @@ impl TasksPane {
         if dragged.record.due == due {
             return;
         }
+        landed(cx);
         let fields = TaskFieldEdits {
             due: Some(due),
             ..Default::default()
