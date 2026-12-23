@@ -2446,7 +2446,7 @@ fn table_rows(schema: &Schema, old: &Node, new: &Node, raw: &str, newline: &str)
     // Row `index`'s line: the header's is the first, the delimiter row sits
     // between it and the body.
     let line_of = |index: usize| lines[if index == 0 { 0 } else { index + 1 }];
-    let header = RowLine::parse(line_of(0))?;
+    let header = RowLine::parse(line_of(0)).filter(|header| header.cells.len() == columns)?;
     let (o, n) = (old.child_count(), new.child_count());
     let head = old
         .children()
@@ -2586,7 +2586,8 @@ impl RowLine {
         } else {
             None
         };
-        let trail = if trimmed.ends_with('|') && trimmed.len() > 1 {
+        let closed = parts.last().is_some_and(|last| last.trim().is_empty());
+        let trail = if closed && trimmed.ends_with('|') && trimmed.len() > 1 {
             parts.pop()
         } else {
             None
@@ -2638,8 +2639,7 @@ impl RowLine {
         while self.cells.len() <= column {
             self.cells.push(Default::default());
         }
-        for index in 0..column {
-            let (before, text, after) = &mut self.cells[index];
+        for (before, text, after) in &mut self.cells[..column] {
             if before.is_empty() && text.is_empty() && after.is_empty() {
                 *before = " ".to_owned();
             }

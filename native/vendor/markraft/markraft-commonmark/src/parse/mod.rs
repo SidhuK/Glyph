@@ -757,7 +757,18 @@ impl<'a> Walk<'a> {
     /// another list follows before the definitions its last item ends in.
     fn last_line(&self, node: &'a AstNode<'a>) -> usize {
         std::iter::successors(Some(node), |node| node.last_child())
-            .map(|node| self.target(node).sourcepos().end.line)
+            .map(|node| {
+                let position = self.target(node).sourcepos();
+                // comrak ends an indented code block of a list item at its first
+                // line.
+                let own = match &*self.value(node) {
+                    NodeValue::CodeBlock(code) if !code.fenced => {
+                        position.start.line + code.literal.trim_end().matches('\n').count()
+                    }
+                    _ => 0,
+                };
+                position.end.line.max(own)
+            })
             .fold(0, usize::max)
     }
 

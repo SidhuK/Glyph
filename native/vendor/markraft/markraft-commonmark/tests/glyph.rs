@@ -188,9 +188,21 @@ fn a_table_right_under_a_paragraph_is_found_in_the_file() {
 }
 
 #[test]
-fn a_definition_ending_a_list_is_read_once() {
+fn a_definition_at_the_end_of_an_item_is_read_once() {
     let schema = commonmark_schema();
-    let source = "- a\n\n  [1]: /u\n\n* b";
-    let doc = from_markdown(&schema, source).expect("valid Markdown");
-    assert_eq!(to_markdown(&schema, &doc).matches("[1]").count(), 1);
+    for source in ["- a\n\n  [1]: /u\n\n* b", "- a\n\n      b\n      [1]: /u\n\n- c"] {
+        let doc = from_markdown(&schema, source).expect("valid Markdown");
+        assert_eq!(to_markdown(&schema, &doc).matches("[1]").count(), 1);
+    }
+}
+
+/// A pipe a cell ends in is text, not the edge of the row.
+#[test]
+fn a_row_ending_in_an_escaped_pipe_can_be_edited() {
+    let schema = commonmark_schema();
+    let table = |source: &str| SourceDocument::parse(&schema, source).expect("valid");
+    let old = table("a|b\\|\n-|-");
+    let new = table("a|c\\|\n-|-\n1|2").document().clone();
+    let written = old.render(&schema, &new).expect("a table");
+    assert_eq!(written, "a|c\\|\n-|-\n1|2");
 }
