@@ -9,10 +9,12 @@ const STIFFNESS: f32 = 330.;
 const DAMPING: f32 = 34.;
 const SETTLED_SECONDS: f32 = 0.6;
 const LONGEST_FRAME: Duration = Duration::from_millis(40);
+const LONGEST_SLOW_FRAME: Duration = Duration::from_millis(100);
 
 pub(super) struct FrameClock {
     shown: Instant,
     ticked: Instant,
+    is_slow: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,6 +55,7 @@ impl Default for FrameClock {
         Self {
             shown: now,
             ticked: now,
+            is_slow: false,
         }
     }
 }
@@ -63,9 +66,13 @@ impl FrameClock {
     }
 
     pub fn tick(&mut self, now: Instant) -> Instant {
-        self.shown += now
-            .saturating_duration_since(self.ticked)
-            .min(LONGEST_FRAME);
+        let elapsed = now.saturating_duration_since(self.ticked);
+        let longest = match self.is_slow {
+            true => LONGEST_SLOW_FRAME,
+            false => LONGEST_FRAME,
+        };
+        self.shown += elapsed.min(longest);
+        self.is_slow = elapsed > LONGEST_FRAME;
         self.ticked = now;
         self.shown
     }
@@ -231,6 +238,16 @@ mod tests {
         assert_eq!(clock.now(), start + LONGEST_FRAME);
         clock.tick(start + Duration::from_millis(3016));
         assert_eq!(clock.now(), start + Duration::from_millis(56));
+    }
+
+    #[test]
+    fn a_slow_machine_shows_fewer_frames_but_not_a_slower_flight() {
+        let mut clock = FrameClock::default();
+        let start = clock.now();
+        for frame in 1..=4 {
+            clock.tick(start + Duration::from_millis(80) * frame);
+        }
+        assert_eq!(clock.now(), start + Duration::from_millis(280));
     }
 
     #[test]
