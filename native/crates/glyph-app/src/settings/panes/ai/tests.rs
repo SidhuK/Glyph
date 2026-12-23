@@ -108,6 +108,15 @@ fn providers_keys_and_models_are_saved(cx: &mut TestAppContext) {
     assert_eq!(models[0].id, "local-model");
 
     ai.update(cx, |ai, cx| {
+        ai.change(|draft| draft.allow_private_hosts = false, cx);
+        assert!(matches!(ai.models, Models::Unread));
+        ai.list_models(cx);
+        assert!(matches!(ai.models, Models::Unread));
+        ai.change(|draft| draft.allow_private_hosts = true, cx);
+    });
+    cx.run_until_parked();
+
+    ai.update(cx, |ai, cx| {
         ai.change(
             |draft| *draft = with_model(draft, "local-model", &models),
             cx,
