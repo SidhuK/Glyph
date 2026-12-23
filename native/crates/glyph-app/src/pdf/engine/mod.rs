@@ -13,7 +13,7 @@ use futures::channel::oneshot;
 use glyph_core::api::{NoteChange, PdfLink, PdfLock, PdfNote};
 use gpui::RenderImage;
 
-pub use letters::PageText;
+pub use letters::{Letter, PageText};
 use worker::Worker;
 
 const STACK: usize = 32 << 20;

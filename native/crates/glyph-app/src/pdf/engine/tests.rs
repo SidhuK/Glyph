@@ -51,7 +51,7 @@ fn broken_files_say_why_they_do_not_open() {
     for bytes in [&b""[..], b"%PDF-1.7\nnothing\n%%EOF"] {
         assert_eq!(
             block_on(open(bytes.to_vec())).err().unwrap(),
-            "it is not a valid PDF"
+            "the file is not a valid PDF"
         );
     }
 }

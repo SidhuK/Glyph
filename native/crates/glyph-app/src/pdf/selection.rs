@@ -1,4 +1,4 @@
-use super::engine::PageText;
+use super::engine::{Letter, PageText};
 
 const LINE_WEIGHT: f32 = 1000.;
 const COLUMN_GAP: f32 = 2.;
@@ -22,17 +22,26 @@ fn outside(value: f32, low: f32, high: f32) -> f32 {
 
 impl PageText {
     pub fn mark_at(&self, [x, y]: [f32; 2]) -> usize {
-        let away = |[left, top, right, bottom]: [f32; 4]| {
-            outside(y, top, bottom) * LINE_WEIGHT + outside(x, left, right)
+        let away = |letter: &Letter| {
+            let [left, top, right, bottom] = letter.rect;
+            let (beside, above) = (outside(x, left, right), outside(y, top, bottom));
+            if letter.forward[1].abs() > letter.forward[0].abs() {
+                beside * LINE_WEIGHT + above
+            } else {
+                above * LINE_WEIGHT + beside
+            }
         };
         let nearest = self
             .letters
             .iter()
             .enumerate()
-            .min_by(|(_, one), (_, other)| away(one.rect).total_cmp(&away(other.rect)));
+            .min_by(|(_, one), (_, other)| away(one).total_cmp(&away(other)));
         nearest.map_or(0, |(index, letter)| {
-            let [left, _, right, _] = letter.rect;
-            index + usize::from(x > (left + right) / 2.)
+            let [left, top, right, bottom] = letter.rect;
+            let from_middle = [x - (left + right) / 2., y - (top + bottom) / 2.];
+            let forward = letter.forward;
+            let along = from_middle[0] * forward[0] + from_middle[1] * forward[1];
+            index + usize::from(along > 0.)
         })
     }
 

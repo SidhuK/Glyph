@@ -24,6 +24,7 @@ pub struct Letter {
     pub text: Range<usize>,
     pub rect: [f32; 4],
     pub line: usize,
+    pub forward: [f32; 2],
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -71,6 +72,7 @@ impl Reader {
             text: from..self.text.text.len(),
             rect,
             line: self.line,
+            forward: [end[0] - start[0], end[1] - start[1]],
         });
         self.baseline = Some((end, size));
     }

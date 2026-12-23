@@ -19,6 +19,8 @@ use super::{
     picture::draw,
 };
 
+use crate::t;
+
 pub struct Contents {
     pub pages: Vec<PageShape>,
     pub notes: Vec<PdfNote>,
@@ -48,8 +50,8 @@ pub fn guarded<T>(what: &str, work: impl FnOnce() -> T) -> Result<T, String> {
 fn load(bytes: &Arc<Vec<u8>>) -> Result<Pdf, String> {
     let read = guarded("opening", || Pdf::new(bytes.clone()))?;
     read.map_err(|error| match error {
-        LoadPdfError::Decryption(_) => "it needs a password".to_owned(),
-        LoadPdfError::Invalid => "it is not a valid PDF".to_owned(),
+        LoadPdfError::Decryption(_) => t!("pdf.needsPassword").to_string(),
+        LoadPdfError::Invalid => t!("pdf.notValid").to_string(),
     })
 }
 
@@ -85,7 +87,7 @@ impl Worker {
         };
         let pages: Vec<PageShape> = pdf.pages().iter().map(shape).collect();
         if pages.is_empty() {
-            reply.send(Err("it has no pages".to_owned())).ok();
+            reply.send(Err(t!("pdf.noPages").to_string())).ok();
             return;
         }
         let document = guarded("reading notes", || PdfDocument::open(&bytes))

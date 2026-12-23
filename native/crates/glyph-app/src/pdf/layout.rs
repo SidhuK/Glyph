@@ -85,7 +85,7 @@ impl Layout {
         let shape = &self.shapes[page];
         let (width, height) = (shape.width * self.unit(), shape.height * self.unit());
         PageBox {
-            left: ((self.width(viewport) - width) / 2.).round(),
+            left: ((viewport - width) / 2.).round().max(SIDE),
             top: self.tops[page],
             width,
             height,
