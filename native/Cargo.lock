@@ -2600,7 +2600,6 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "similar 3.3.0",
- "sys-locale",
  "tempfile",
  "tracing",
  "ttf-parser",

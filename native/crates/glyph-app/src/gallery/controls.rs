@@ -6,15 +6,14 @@ use crate::{
     commands::Command,
     ui::{
         Button, ButtonSize, ButtonVariant, Checkbox, Hint, IconButton, InputState, KeyHint,
-        SearchField, Segment, SegmentedControl, Select, SelectOption, Selectable as _, Slider,
-        SliderRange, Switch, TextField,
+        Segment, SegmentedControl, Select, SelectOption, Selectable as _, Slider, SliderRange,
+        Switch, TextField,
     },
 };
 
 pub(super) struct Controls {
     text: Entity<InputState>,
     invalid: Entity<InputState>,
-    search: Entity<InputState>,
     enabled: bool,
     amount: f32,
     choice: usize,
@@ -25,7 +24,6 @@ impl Controls {
         Self {
             text: cx.new(|cx| InputState::new(window, cx).placeholder("Placeholder")),
             invalid: cx.new(|cx| InputState::new(window, cx).default_value("Invalid value")),
-            search: cx.new(|cx| InputState::new(window, cx).placeholder("Search")),
             enabled: true,
             amount: 40.,
             choice: 0,
@@ -123,7 +121,6 @@ impl Render for Controls {
                 TextField::new(&self.invalid).invalid(true),
                 cx,
             ))
-            .child(section("Search field", SearchField::new(&self.search), cx))
             .child(section(
                 "Select",
                 Select::new("select", self.choice, options.collect(), choose.clone()).w_full(),

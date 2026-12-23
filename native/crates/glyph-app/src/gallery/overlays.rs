@@ -5,8 +5,8 @@ use crate::{
     assets::IconName,
     theme::TextColor,
     ui::{
-        AppearancePicker, Button, ButtonVariant, ConfirmDialog, DropdownMenu, EmptyState,
-        FloatingSurface, Menu, MenuItem, Split, Toast, popover, show_context_menu, virtual_rows,
+        AppearancePicker, Button, ButtonVariant, ConfirmDialog, DropdownMenu, FloatingSurface,
+        Menu, MenuItem, Toast, popover, show_context_menu, virtual_rows,
     },
 };
 
@@ -14,7 +14,6 @@ const ROWS: usize = 10_000;
 
 pub(super) struct Overlays {
     picker: Entity<AppearancePicker>,
-    ratio: f32,
     scroll: gpui::UniformListScrollHandle,
 }
 
@@ -58,7 +57,6 @@ impl Overlays {
                     .with_emoji()
                     .with_colors(Some(TextColor::Purple))
             }),
-            ratio: 0.5,
             scroll: gpui::UniformListScrollHandle::new(),
         }
     }
@@ -122,34 +120,18 @@ impl Overlays {
 
 impl Render for Overlays {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = cx.entity();
-        let resize = move |ratio, _: &mut Window, cx: &mut gpui::App| {
-            view.update(cx, |overlays, cx| {
-                overlays.ratio = ratio;
-                cx.notify();
-            })
-        };
         let rows = virtual_rows("rows", ROWS, &self.scroll, |range, _, _| {
             range
                 .map(|index| div().px(px(8.)).child(format!("Row {index}")))
                 .collect()
         });
-        let empty = EmptyState::new("Nothing here")
-            .icon(IconName::Folder01Icon)
-            .description("Add a note to get started.");
         div()
             .flex()
             .flex_col()
             .gap(px(22.))
             .child(section("Menus and popovers", Self::menus(), cx))
             .child(section("Dialogs and toasts", Self::messages(), cx))
-            .child(section(
-                "Resizable split, empty state and virtual rows",
-                div()
-                    .h(px(180.))
-                    .child(Split::new("split", self.ratio, empty, rows, resize)),
-                cx,
-            ))
+            .child(section("Virtual rows", div().h(px(180.)).child(rows), cx))
             .child(section(
                 "Appearance picker",
                 row().child(FloatingSurface::new().child(self.picker.clone())),

@@ -1,5 +1,5 @@
 use glyph_core::{
-    palette::PaletteCommand, rel_path::is_markdown_path, shortcuts::CommandCategory as Category,
+    palette::PaletteCommand, shortcuts::CommandCategory as Category,
     tag_refactor::presentation::TagRefactorAction,
 };
 use gpui::{App, SharedString, Window};
@@ -94,25 +94,18 @@ struct Place<'a> {
 }
 
 impl Place<'_> {
-    fn open_note(&self) -> Option<String> {
-        let path = self.context?.open_path(self.cx)?;
-        is_markdown_path(&path).then_some(path)
-    }
-
     fn offers(&self, command: Command) -> bool {
         if !self.suits_settings(command) {
             return false;
         }
-        if command.is_enabled(self.window, self.cx) {
-            return match (command, self.context) {
+        command.is_enabled(self.window, self.cx)
+            && match (command, self.context) {
                 (Command::CloseActiveTab, Some(context)) => {
                     let navigation = context.navigation.read(self.cx);
                     !navigation.tabs().tabs().is_empty()
                 }
                 _ => true,
-            };
-        }
-        command.runs_in_view(self.cx) && self.open_note().is_some()
+            }
     }
 
     fn suits_settings(&self, command: Command) -> bool {

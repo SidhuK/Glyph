@@ -8,12 +8,14 @@ macro_rules! color_tokens {
         }
 
         impl Colors {
+            #[cfg(test)]
             pub const TOKENS: &'static [&'static str] = &[$($token),*];
 
             pub fn from_tokens(mut value: impl FnMut(&str) -> Hsla) -> Self {
                 Self { $($field: value($token)),* }
             }
 
+            #[cfg(test)]
             pub fn token(&self, token: &str) -> Option<Hsla> {
                 match token {
                     $($token => Some(self.$field),)*
@@ -44,13 +46,7 @@ color_tokens! {
     callout_info = "callout-info",
     callout_tip = "callout-tip",
     callout_warning = "callout-warning",
-    color_blue_300 = "color-blue-300",
     color_blue_500 = "color-blue-500",
-    color_blue_600 = "color-blue-600",
-    color_gray_100 = "color-gray-100",
-    color_gray_50 = "color-gray-50",
-    color_gray_800 = "color-gray-800",
-    color_gray_900 = "color-gray-900",
     color_green_500 = "color-green-500",
     color_orange_dark_400 = "color-orange-dark-400",
     color_red_500 = "color-red-500",
@@ -93,7 +89,6 @@ color_tokens! {
     scrollbar_thumb_hover = "scrollbar-thumb-hover",
     search_field_bg = "search-field-bg",
     selection_bg_muted = "selection-bg-muted",
-    toast_action = "sileo-state-action",
     toast_error = "sileo-state-error",
     toast_info = "sileo-state-info",
     toast_success = "sileo-state-success",

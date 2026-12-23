@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
-    div, point, prelude::*, px,
+    App, BoxShadow, ElementId, IntoElement, RenderOnce, Role, SharedString, Window, div, point,
+    prelude::*, px,
 };
 
 use super::{FocusRing as _, Named as _, animate};
@@ -21,7 +21,6 @@ type ToggleHandler = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 pub struct Switch {
     id: ElementId,
     checked: bool,
-    label: Option<SharedString>,
     name: Option<SharedString>,
     size: (f32, f32),
     disabled: bool,
@@ -37,7 +36,6 @@ impl Switch {
         Self {
             id: id.into(),
             checked,
-            label: None,
             name: None,
             size: (44., 24.),
             disabled: false,
@@ -57,11 +55,6 @@ impl Switch {
 
     pub fn name(mut self, name: impl Into<SharedString>) -> Self {
         self.name = Some(name.into());
-        self
-    }
-
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
         self
     }
 
@@ -152,15 +145,7 @@ impl RenderOnce for Switch {
             )
             .role(Role::Switch)
             .switched(checked)
-            .when_some(self.name.or(self.label.clone()), |switch, name| {
-                switch.aria_label(name)
-            })
-            .children(self.label.map(|label| {
-                div()
-                    .text_size(theme.scale.text.base)
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(label)
-            }))
+            .when_some(self.name, |switch, name| switch.aria_label(name))
             .map(|switch| {
                 if self.disabled {
                     return switch.opacity(DISABLED_OPACITY);

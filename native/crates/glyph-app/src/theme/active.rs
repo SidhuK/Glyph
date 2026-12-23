@@ -26,7 +26,6 @@ pub struct Fonts {
 #[derive(Clone, Debug)]
 pub struct Theme {
     pub id: SharedString,
-    pub label: SharedString,
     pub appearance: Appearance,
     pub colors: Colors,
     pub sidebar_label: Hsla,
@@ -156,7 +155,6 @@ impl Theme {
         });
         Self {
             id: definition.id,
-            label: definition.label,
             appearance,
             colors,
             sidebar_label: colors.text_primary.opacity(definition.sidebar_label_ink),

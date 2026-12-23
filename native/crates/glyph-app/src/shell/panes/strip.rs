@@ -348,7 +348,7 @@ mod tests {
 
     #[test]
     fn one_new_tab_grows_and_closed_tabs_stay_until_they_have_left() {
-        let (mut tabs, mut strip) = (WorkspaceTabs::new(), Strip::default());
+        let (mut tabs, mut strip) = (WorkspaceTabs::default(), Strip::default());
         let first = open(&mut tabs, "a.md");
         assert!(!strip.follow(tabs.tabs().to_vec()));
         assert_eq!(strip.entering, None);
@@ -367,7 +367,7 @@ mod tests {
 
     #[test]
     fn a_dragged_tab_takes_the_place_under_the_pointer() {
-        let (mut tabs, mut strip) = (WorkspaceTabs::new(), Strip::default());
+        let (mut tabs, mut strip) = (WorkspaceTabs::default(), Strip::default());
         let ids = ["a.md", "b.md", "c.md"].map(|path| open(&mut tabs, path));
         strip.follow(tabs.tabs().to_vec());
         strip.drag = Some(Reorder {

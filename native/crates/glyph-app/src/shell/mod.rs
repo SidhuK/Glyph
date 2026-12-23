@@ -50,15 +50,15 @@ pub use open_shells::{main_context, main_shell, open_space_paths, shell_in};
 pub use opening::open_outside;
 pub use panes::FolderPicker;
 pub use registry::{
-    NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
+    NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai,
     register_calendar_palette, register_file_view, register_header_item, register_list,
     register_note_preview, register_note_window, register_panel, register_section,
     register_section_header, register_side_peek, register_sidebar_calendar, register_sidebar_menu,
     register_sidebar_view,
 };
 pub(crate) use registry::{
-    ask_ai, badge, calendar_palette, note_preview, note_window_opener, sidebar_calendar,
-    sidebar_menu, sidebar_view,
+    ask_ai, calendar_palette, note_preview, note_window_opener, sidebar_calendar, sidebar_menu,
+    sidebar_view,
 };
 pub use settings::{EnabledPeriods, ShellSettings};
 pub use spaces::{choose_space, open_space, show_space_error};

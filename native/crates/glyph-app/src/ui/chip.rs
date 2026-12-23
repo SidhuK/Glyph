@@ -5,7 +5,7 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use super::{Glyph, IconButton, Named as _, button::ClickHandler};
+use super::{IconButton, Named as _, button::ClickHandler};
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, ChipColors, TagTone},
@@ -20,7 +20,6 @@ pub struct Chip {
     label: SharedString,
     parent: Option<SharedString>,
     name: Option<SharedString>,
-    icon: Option<Glyph>,
     colors: ChipColors,
     on_click: Option<ClickHandler>,
     on_remove: Option<ClickHandler>,
@@ -37,7 +36,6 @@ impl Chip {
             label: label.into(),
             parent: None,
             name: None,
-            icon: None,
             colors,
             on_click: None,
             on_remove: None,
@@ -54,11 +52,6 @@ impl Chip {
             },
             None => Self::new(id, tag.to_owned(), colors),
         }
-    }
-
-    pub fn icon(mut self, icon: impl Into<Glyph>) -> Self {
-        self.icon = Some(icon.into());
-        self
     }
 
     pub fn on_click(
@@ -105,10 +98,6 @@ impl RenderOnce for Chip {
             .text_size(theme.scale.text.xs2)
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
-            .children(
-                self.icon
-                    .map(|icon| div().mr(px(4.)).child(icon.size(theme.scale.icon.xs))),
-            )
             .child(
                 div()
                     .flex()

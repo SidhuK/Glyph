@@ -57,10 +57,6 @@ impl AppearanceHost {
             cx.notify();
         }
     }
-
-    pub fn is_open(&self) -> bool {
-        self.open.is_some()
-    }
 }
 
 impl Render for AppearanceHost {
