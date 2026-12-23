@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, Context, Entity, FontWeight, IntoElement, SharedString, Window, div,
     prelude::*, px, relative,
 };
-use gpui_base::input::{Escape, IndentInline, OutdentInline};
+use gpui_base::input::{Enter, Escape, IndentInline, OutdentInline};
 use gpui_component::{
     Sizable as _, Size,
     input::{InputEvent, Textarea, TextareaState},
@@ -175,8 +175,13 @@ impl Composer {
                 cx.stop_propagation();
                 if composer.offers_canvas(cx) {
                     composer.choose_canvas(window, cx);
-                } else {
+                } else if !composer.add_first_suggestion(window, cx) {
                     window.focus_next(cx);
+                }
+            }))
+            .capture_action(cx.listener(|composer, enter: &Enter, window, cx| {
+                if !enter.shift && !enter.secondary && composer.add_first_suggestion(window, cx) {
+                    cx.stop_propagation();
                 }
             }))
             .capture_action(cx.listener(|_, _: &OutdentInline, window, cx| {

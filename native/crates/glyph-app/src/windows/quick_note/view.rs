@@ -7,7 +7,10 @@ use super::{
     Kind, QuickNote,
     tuck::{Tuck, TuckFrame},
 };
-use crate::theme::{ActiveTheme as _, color::fade};
+use crate::{
+    theme::{ActiveTheme as _, color::fade},
+    ui::FollowsDraggedFiles as _,
+};
 
 const RADIUS: f32 = 20.;
 const CHECK: f32 = 36.;
@@ -95,6 +98,7 @@ impl QuickNote {
         if self.kind == Kind::Note {
             return div()
                 .size_full()
+                .follows_dragged_files()
                 .px(px(TEXT_INSET))
                 .child(self.editor.clone())
                 .into_any_element();

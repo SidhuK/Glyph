@@ -107,7 +107,8 @@ impl Toolbar {
 
     fn create_note(&mut self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>) {
         self.collections
-            .update(cx, |collections, cx| collections.create_row(None, cx));
+            .update(cx, |collections, cx| collections.create_row(None, cx))
+            .detach();
     }
 }
 

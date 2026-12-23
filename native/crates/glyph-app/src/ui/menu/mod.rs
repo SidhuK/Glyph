@@ -5,6 +5,7 @@ mod item;
 #[cfg(target_os = "macos")]
 mod native;
 pub(crate) mod row;
+mod typed;
 mod view;
 
 use gpui::{App, Pixels, Point, Window};

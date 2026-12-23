@@ -7,6 +7,7 @@ mod color_ribbon;
 mod date_picker;
 mod dialog;
 mod edge_scroll;
+mod file_drag;
 mod focus;
 mod focus_reveal;
 mod hairline_tags;
@@ -62,6 +63,7 @@ pub use date_picker::{
 };
 pub use dialog::{ConfirmDialog, DialogSpec};
 pub use edge_scroll::{edge_step, scrolled_by};
+pub use file_drag::FollowsDraggedFiles;
 pub use focus::{FocusRing, followed_focus, keyboard_ring, show_item, show_span, shows_focus};
 pub use focus_reveal::{RevealsFocus, follows_focus};
 pub use gpui_base::{Placement, Selectable};

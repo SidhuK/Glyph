@@ -4,6 +4,8 @@ use regex::Regex;
 
 use super::preview::inline_markdown_text;
 
+const MAX_LINE_CHARS: usize = 1000;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewLineKind {
     Heading,
@@ -100,6 +102,7 @@ pub fn preview_lines(preview: &str) -> Vec<PreviewLine> {
         };
         if let Some((kind, markdown)) = entry {
             let text = inline_markdown_text(&MARKDOWN_ESCAPE.replace_all(&markdown, "$1"));
+            let text: String = text.chars().take(MAX_LINE_CHARS).collect();
             if !text.is_empty() {
                 parsed.push(PreviewLine { kind, text });
             }
@@ -135,6 +138,12 @@ mod tests {
             ]
             .map(|(kind, text)| (kind, if text == "text" { "Body text" } else { text }))
         );
+    }
+
+    #[test]
+    fn a_line_without_an_end_is_cut() {
+        let lines = preview_lines(&"word ".repeat(300_000));
+        assert_eq!(lines[0].text.len(), MAX_LINE_CHARS);
     }
 
     #[test]
