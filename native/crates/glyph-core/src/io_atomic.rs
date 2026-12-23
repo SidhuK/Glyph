@@ -191,17 +191,19 @@ pub fn copy_atomic(src: &Path, dest: &Path) -> io::Result<()> {
 
     let tmp = unique_tmp_path(dest)?;
 
-    {
-        let mut source = File::open(src)?;
-        let mut target = File::create(&tmp)?;
-        io::copy(&mut source, &mut target)?;
-        sync_all_best_effort(&target)?;
-    }
-
-    std::fs::rename(&tmp, dest).inspect_err(|_| discard_tmp(&tmp))?;
+    let mut source = File::open(src)?;
+    copy_to_tmp(&mut source, &tmp)
+        .and_then(|()| std::fs::rename(&tmp, dest))
+        .inspect_err(|_| discard_tmp(&tmp))?;
     fsync_dir(parent)?;
 
     Ok(())
+}
+
+fn copy_to_tmp(source: &mut File, tmp: &Path) -> io::Result<()> {
+    let mut target = File::create(tmp)?;
+    io::copy(source, &mut target)?;
+    sync_all_best_effort(&target)
 }
 
 #[cfg(test)]
@@ -215,6 +217,18 @@ mod tests {
         std::fs::create_dir_all(&dest).unwrap();
 
         assert!(write_atomic(&dest, b"text").is_err());
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_failed_copy_leaves_no_temporary_file() {
+        let folder = folder();
+        let source = folder.join("source");
+        std::fs::create_dir(&source).unwrap();
+
+        assert!(copy_atomic(&source, &folder.join("copy")).is_err());
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 
         std::fs::remove_dir_all(&folder).unwrap();
