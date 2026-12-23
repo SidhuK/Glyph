@@ -31,6 +31,7 @@ impl PropertiesPanel {
         text: &str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
+        self.catch_up(cx);
         let held = self.row(id).map(|row| &row.property.value_list);
         let new = normalize_tag_token(text);
         let Some(tag) = new.filter(|tag| held.is_some_and(|held| !held.contains(tag))) else {
