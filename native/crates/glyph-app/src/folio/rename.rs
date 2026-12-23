@@ -1,8 +1,12 @@
+use std::rc::Rc;
+
 use glyph_core::rel_path::{basename, split_editable_file_name};
 use gpui::{Context, Entity, Focusable as _, SharedString, Subscription, Window, prelude::*};
 
 use super::pane::FolioPane;
 use crate::{
+    files::Renaming,
+    notes::NoteItems,
     t,
     ui::{InlineRename, InlineRenameEvent},
 };
@@ -13,14 +17,21 @@ pub(super) struct ActiveRename {
     _events: Subscription,
 }
 
+pub(super) struct SoughtRow {
+    path: SharedString,
+    missing_from: Rc<NoteItems>,
+}
+
 impl FolioPane {
     pub(super) fn sync_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let files = self.context.files.read(cx);
         let Some(renaming) = files.renaming() else {
             self.rename = None;
+            self.sought = None;
             return;
         };
-        let (path, is_file) = (renaming.path.clone(), renaming.opens);
+        let renaming = renaming.clone();
+        let path = renaming.path.clone();
         if self
             .rename
             .as_ref()
@@ -30,11 +41,12 @@ impl FolioPane {
         }
         self.finish_rename(window, cx);
         let Some(index) = self.rows.index_of(&path) else {
-            if is_file && !self.source.names_new_notes() && self.list.read(cx).is_settled() {
-                self.leave_unnamed(path, cx);
+            if renaming.opens && self.is_unlisted(&path, cx) {
+                self.leave_unnamed(renaming, window, cx);
             }
             return;
         };
+        self.sought = None;
         self.show_row(index, cx);
         let stem = split_editable_file_name(basename(&path)).0.to_owned();
         let input = cx.new(|cx| InlineRename::new(stem, t!("folio.untitled"), window, cx));
@@ -62,12 +74,28 @@ impl FolioPane {
         });
     }
 
-    fn leave_unnamed(&self, path: SharedString, cx: &mut Context<Self>) {
-        let files = self.context.files.clone();
-        cx.defer(move |cx| {
-            files.update(cx, |files, cx| {
-                files.end_rename(&path, cx);
-            });
+    fn is_unlisted(&mut self, path: &SharedString, cx: &mut Context<Self>) -> bool {
+        let items = &self.rows.items;
+        let sought = self.sought.take().filter(|sought| sought.path == *path);
+        let sought = sought.unwrap_or_else(|| SoughtRow {
+            path: path.clone(),
+            missing_from: items.clone(),
+        });
+        let was_read_again = !Rc::ptr_eq(&sought.missing_from, items);
+        self.sought = Some(sought);
+        was_read_again && self.list.read(cx).is_settled()
+    }
+
+    fn leave_unnamed(&self, renaming: Renaming, window: &mut Window, cx: &mut Context<Self>) {
+        let context = self.context.clone();
+        window.defer(cx, move |window, cx| {
+            let path = renaming.path;
+            let ended = context
+                .files
+                .update(cx, |files, cx| files.end_rename(&path, cx));
+            if ended.is_some_and(|ended| ended.is_new) {
+                context.write_in(path, window, cx);
+            }
         });
     }
 

@@ -13,7 +13,7 @@ use gpui_component::input::{InputEvent, InputState};
 use super::{
     filter::filter_keys,
     preview::preview_text,
-    rename::ActiveRename,
+    rename::{ActiveRename, SoughtRow},
     rows::{RowHeights, Rows},
     source::Source,
 };
@@ -51,6 +51,7 @@ pub struct FolioPane {
     pub(super) hovered: Option<SharedString>,
     pub(super) dragged: Option<SharedString>,
     pub(super) rename: Option<ActiveRename>,
+    pub(super) sought: Option<SoughtRow>,
     pub(super) next: Option<NextNote>,
     previews: HashMap<String, (Arc<FolioItem>, SharedString)>,
     _changes: Vec<Subscription>,
@@ -99,6 +100,7 @@ impl FolioPane {
             hovered: None,
             dragged: None,
             rename: None,
+            sought: None,
             next: None,
             previews: HashMap::new(),
             _changes: changes,

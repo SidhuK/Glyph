@@ -181,6 +181,26 @@ fn a_note_created_from_a_tag_opens_without_a_rename(cx: &mut TestAppContext) {
         .cx
         .read(|cx| context.files.read(cx).renaming().is_some());
     assert!(!renaming);
+    space.cx.simulate_input("Typed");
+    space.wait();
+    run(Command::SaveNote, space.cx);
+    space.wait();
+    assert_eq!(space.text("Untitled.md"), "Typed");
+}
+
+#[gpui::test]
+fn a_new_note_the_list_does_not_show_is_ready_for_writing(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    space.browse(FolioScope::Folder("Work".into()));
+    let context = space.context.clone();
+    space.cx.update(|window, cx| {
+        context.create_note("", None, true, window, cx);
+    });
+    space.wait();
+    space.cx.simulate_input("Typed");
+    run(Command::SaveNote, space.cx);
+    space.wait();
+    assert_eq!(space.text("Untitled.md"), "Typed");
 }
 
 #[gpui::test]
