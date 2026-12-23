@@ -18,7 +18,7 @@ use crate::{
 
 use button::RibbonButton;
 use link_popover::LinkForm;
-use menus::NoteMenu;
+pub(super) use menus::NoteMenu;
 pub use menus::highlight_label;
 
 const OFFSET: f32 = 12.;
@@ -46,10 +46,8 @@ fn command_button(
         .active(active)
         .on_click(move |_, window, cx| {
             note.update(cx, |note, cx| {
+                note.focus_text(window, cx);
                 note.run(command, window, cx);
-                if command != Command::InsertImage {
-                    note.focus_text(window, cx);
-                }
             })
             .ok();
         })

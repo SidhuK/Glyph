@@ -31,8 +31,8 @@ impl NoteMenu<'_> {
         let note = self.note.downgrade();
         MenuItem::new(label, move |window, cx| {
             note.update(cx, |note, cx| {
-                run(note, window, cx);
                 note.focus_text(window, cx);
+                run(note, window, cx);
             })
             .ok();
         })
