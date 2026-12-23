@@ -1,7 +1,7 @@
 use glyph_core::databases::source::SEARCH_SOURCE_LIMIT;
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div,
-    prelude::*, px,
+    AnyElement, Context, Entity, IntoElement, Pixels, Render, SharedString, Size, Subscription,
+    Window, div, prelude::*, px,
 };
 
 use super::{
@@ -15,7 +15,10 @@ use crate::{
     shell::ShellContext,
     t,
     theme::{ActiveTheme as _, color::mix},
+    ui::measured,
 };
+
+const ONE_ROW_TO_BASE: f32 = 37.;
 
 pub struct DatabasesView {
     collections: Entity<Collections>,
@@ -26,6 +29,7 @@ pub struct DatabasesView {
     table: Entity<Table>,
     board: Entity<Board>,
     creator: Option<Entity<Creator>>,
+    bar: Size<Pixels>,
     _changes: Subscription,
 }
 
@@ -53,6 +57,7 @@ impl DatabasesView {
             toolbar,
             table: cx.new(|cx| Table::new(collections.clone(), cx)),
             creator: None,
+            bar: Size::default(),
             _changes: cx.observe(&collections, |_, _, cx| cx.notify()),
             collections,
         }
@@ -130,6 +135,8 @@ impl DatabasesView {
             .into_iter()
             .map(|error| self.render_notice(error, true, cx));
         let errors: Vec<_> = errors.collect();
+        let is_narrow = self.bar.width > px(0.)
+            && self.bar.width < cx.theme().scale.text.base * ONE_ROW_TO_BASE;
         div()
             .flex()
             .flex_1()
@@ -138,6 +145,7 @@ impl DatabasesView {
             .child(self.title.clone())
             .child(
                 div()
+                    .relative()
                     .flex()
                     .flex_none()
                     .min_h(px(44.))
@@ -146,6 +154,12 @@ impl DatabasesView {
                     .gap(px(12.))
                     .py(px(6.))
                     .px(px(16.))
+                    .when(is_narrow, |bar| bar.flex_col().items_stretch().gap(px(6.)))
+                    .child(measured(
+                        self.bar,
+                        |view: &mut Self, size| view.bar = size,
+                        cx,
+                    ))
                     .child(self.tabs.clone())
                     .child(self.toolbar.clone()),
             )
