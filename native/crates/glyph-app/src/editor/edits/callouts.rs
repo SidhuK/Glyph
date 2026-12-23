@@ -77,7 +77,12 @@ mod tests {
 
     #[test]
     fn only_the_first_line_of_a_plain_quote_names_a_callout() {
-        for note in ["[!note]@", "> a\n>\n> [!note]@", "> a@", "> [!note] a\n>\n> [!tip]@"] {
+        for note in [
+            "[!note]@",
+            "> a\n>\n> [!note]@",
+            "> a@",
+            "> [!note] a\n>\n> [!tip]@",
+        ] {
             assert_eq!(entered(note), None, "{note}");
         }
     }

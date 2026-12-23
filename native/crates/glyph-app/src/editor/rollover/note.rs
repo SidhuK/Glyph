@@ -190,7 +190,7 @@ impl NoteEditor {
         let trigger = popover("rollover")
             .anchor(gpui::Anchor::TopRight)
             .offset(px(6.))
-            .trigger(OutlineButton)
+            .trigger(ReviewTrigger)
             .content(move |_, _, cx| {
                 let popover = cx.entity().downgrade();
                 let editor = editor.clone();
@@ -211,7 +211,7 @@ impl NoteEditor {
                     .child(
                         Button::new("review-rollover", t!("editor:rollover.review"))
                             .icon(IconName::Audit02Icon)
-                            .variant(ButtonVariant::Secondary)
+                            .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::ExtraSmall)
                             .disabled(moving)
                             .on_click(move |_, window, cx| {
@@ -229,9 +229,9 @@ impl NoteEditor {
 }
 
 #[derive(IntoElement)]
-struct OutlineButton;
+struct ReviewTrigger;
 
-impl Selectable for OutlineButton {
+impl Selectable for ReviewTrigger {
     fn selected(self, _: bool) -> Self {
         self
     }
@@ -241,21 +241,13 @@ impl Selectable for OutlineButton {
     }
 }
 
-impl RenderOnce for OutlineButton {
+impl RenderOnce for ReviewTrigger {
     fn render(self, _: &mut Window, cx: &mut gpui::App) -> impl IntoElement {
         let theme = cx.theme();
-        div()
-            .rounded(theme.radius.md)
-            .border_1()
-            .border_color(theme.colors.border_default)
-            .bg(theme.colors.bg_primary)
-            .child(
-                IconButton::new("rollover-trigger", IconName::Audit02Icon)
-                    .size(TRIGGER - px(2.))
-                    .icon_size(theme.scale.icon.md)
-                    .color(theme.colors.text_primary)
-                    .hint(t!("editor:rollover.bannerLabel")),
-            )
+        IconButton::new("rollover-trigger", IconName::Audit02Icon)
+            .size(TRIGGER)
+            .icon_size(theme.scale.icon.md)
+            .hint(t!("editor:rollover.bannerLabel"))
     }
 }
 
