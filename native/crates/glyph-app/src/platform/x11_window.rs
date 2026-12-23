@@ -4,8 +4,8 @@ use x11rb::{
     connection::Connection as _,
     properties::{WmSizeHints, WmSizeHintsSpecification},
     protocol::xproto::{
-        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, Gravity,
-        UNMAP_NOTIFY_EVENT, UnmapNotifyEvent,
+        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, UNMAP_NOTIFY_EVENT,
+        UnmapNotifyEvent,
     },
     rust_connection::RustConnection,
 };
@@ -72,7 +72,6 @@ impl Target {
         let mut hints = hints.unwrap_or_default();
         let corner = (i32::from(place.dst_x), i32::from(place.dst_y));
         hints.position = Some((WmSizeHintsSpecification::UserSpecified, corner.0, corner.1));
-        hints.win_gravity = Some(Gravity::STATIC);
         let kept = hints.set_normal_hints(&self.connection, self.id);
         kept.map(|_| ()).map_err(described)
     }

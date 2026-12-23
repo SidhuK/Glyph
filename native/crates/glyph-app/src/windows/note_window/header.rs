@@ -11,7 +11,8 @@ use crate::{
     ui::{Icon, Pressable, WindowDrag as _},
 };
 
-const HEIGHT: f32 = 56.;
+const HEIGHT: f32 = 48.;
+const BUTTON: f32 = 32.;
 const TRAFFIC_LIGHTS: f32 = 82.;
 
 fn badge(text: gpui::SharedString, cx: &gpui::App) -> impl IntoElement + use<> {
@@ -47,7 +48,7 @@ pub(super) fn header(note: &NoteWindow, cx: &mut Context<NoteWindow>) -> impl In
             .min_w_0()
             .pl(px(2.))
             .pr(px(4.))
-            .py(px(1.))
+            .h(theme.scale.px(BUTTON))
             .rounded(theme.radius.sm)
             .text_color(colors.text_tertiary)
             .text_size(text.xs)
@@ -67,7 +68,7 @@ pub(super) fn header(note: &NoteWindow, cx: &mut Context<NoteWindow>) -> impl In
     let open = is_inside.then(|| {
         Pressable::new("open-in-glyph")
             .selector("open-in-glyph")
-            .h(px(28.))
+            .h(theme.scale.px(BUTTON))
             .px(px(10.))
             .justify_center()
             .rounded_full()
@@ -91,7 +92,9 @@ pub(super) fn header(note: &NoteWindow, cx: &mut Context<NoteWindow>) -> impl In
         .drags_window()
         .flex()
         .flex_none()
-        .h(px(HEIGHT))
+        .min_h(px(HEIGHT))
+        .pt(px(10.))
+        .pb(px(2.))
         .items_center()
         .gap(px(12.))
         .pl(px(TRAFFIC_LIGHTS))
