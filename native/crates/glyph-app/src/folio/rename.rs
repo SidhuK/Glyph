@@ -85,11 +85,16 @@ impl FolioPane {
             window,
             cx,
             move |context, renamed, window, cx| match renamed {
-                Some(_) => {
-                    if input.focus_handle(cx).is_focused(window) {
+                Some(renamed) => {
+                    let ended = context.files.update(cx, |files, cx| files.end_rename(cx));
+                    if !input.focus_handle(cx).is_focused(window) {
+                        return;
+                    }
+                    if ended.is_some_and(|renaming| renaming.is_new) {
+                        context.write_in(renamed.into(), window, cx);
+                    } else {
                         focus.focus(window, cx);
                     }
-                    context.files.update(cx, |files, cx| files.end_rename(cx));
                 }
                 None => input.update(cx, |input, cx| input.reopen(cx)),
             },

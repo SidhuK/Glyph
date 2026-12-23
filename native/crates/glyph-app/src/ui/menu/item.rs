@@ -213,17 +213,15 @@ impl Menu {
             .find(|index| self.selectable(*index).is_some())
     }
 
-    pub(super) fn find_prefix(&self, prefix: &str) -> Option<usize> {
-        (0..self.entries.len()).find(|index| {
-            self.selectable(*index)
-                .is_some_and(|item| item.label.to_lowercase().starts_with(prefix))
-        })
+    pub(super) fn labels(&self) -> impl Iterator<Item = (usize, &str)> {
+        (0..self.entries.len())
+            .filter_map(|index| Some((index, self.selectable(index)?.label.as_ref())))
     }
 
     #[cfg(test)]
     pub fn choose(&self, label: &str, window: &mut Window, cx: &mut App) {
-        let index = self.find_prefix(&label.to_lowercase());
-        let item = index.and_then(|index| self.selectable(index));
+        let found = self.labels().find(|(_, held)| *held == label);
+        let item = found.and_then(|(index, _)| self.selectable(index));
         let select = item.and_then(|item| item.on_select.clone());
         select.expect("the menu has this item")(window, cx);
     }
@@ -250,7 +248,7 @@ mod tests {
         assert_eq!(menu.step(Some(4), true), Some(1));
         assert_eq!(menu.step(Some(1), false), Some(4));
         assert_eq!(menu.step(None, false), Some(4));
-        assert_eq!(menu.find_prefix("da"), Some(4));
+        assert!(menu.labels().eq([(1, "Name"), (4, "Date")]));
         assert_eq!(Menu::new().step(None, true), None);
     }
 }

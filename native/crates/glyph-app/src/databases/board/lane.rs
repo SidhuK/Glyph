@@ -96,9 +96,11 @@ impl Board {
             "collections.laneMenu.addNote",
             lane = self.kind().label(&lane.label)
         );
-        let id = lane.id.to_string();
+        let id = lane.id.clone();
+        let for_test = format!("add-card-{id}");
         div()
             .id("add-card")
+            .debug_selector(move || for_test)
             .named(
                 Role::Button,
                 t!("collections.laneMenu.addNote", lane = lane.label.clone()),
@@ -123,10 +125,7 @@ impl Board {
             .child(t!("collections.board.newNote"))
             .on_click(cx.listener(move |board, _, _, cx| {
                 let group = board.active().and_then(|active| active.group.clone());
-                let place = group.map(|group| (group, id.clone()));
-                board
-                    .collections
-                    .update(cx, |collections, cx| collections.create_row(place, cx));
+                board.add_card(group, id.clone(), cx);
             }))
             .hinted(hint)
             .into_any_element()

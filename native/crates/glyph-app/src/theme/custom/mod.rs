@@ -167,6 +167,7 @@ impl CustomTheme {
             label: self.name.clone(),
             appearance,
             colors: resolve(source, appearance, base.colors),
+            sidebar_colors: None,
             sidebar_label_ink: base.sidebar_label_ink,
             window_frame_surface: base.window_frame_surface,
         }

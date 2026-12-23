@@ -63,6 +63,8 @@ impl PropertiesPanel {
         let colors = theme.colors;
         if let Some(editing) = self.editing(id, Part::Key) {
             let field = div()
+                .flex()
+                .items_center()
                 .flex_1()
                 .min_w_0()
                 .h(px(22.))

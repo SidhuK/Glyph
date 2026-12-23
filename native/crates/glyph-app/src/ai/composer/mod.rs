@@ -63,12 +63,20 @@ impl Composer {
         let search = translated_input(|| t!("ai.composer.searchContext"), window, cx);
         let subscriptions = [
             cx.subscribe_in(&input, window, Self::follow_input),
-            cx.subscribe_in(&search, window, |composer, _, event, _, cx| {
-                if matches!(event, InputEvent::Change) {
-                    composer.is_searching = true;
-                    cx.notify();
-                }
-            }),
+            cx.subscribe_in(
+                &search,
+                window,
+                |composer, _, event, window, cx| match event {
+                    InputEvent::Change => {
+                        composer.is_searching = true;
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => {
+                        composer.add_first_suggestion(window, cx);
+                    }
+                    InputEvent::Focus | InputEvent::Blur => {}
+                },
+            ),
             cx.observe(assistant, |_, _, cx| cx.notify()),
             cx.subscribe_in(
                 &context.navigation,

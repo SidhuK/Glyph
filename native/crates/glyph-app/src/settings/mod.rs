@@ -20,6 +20,7 @@ pub use writes::setting_error_text;
 
 use crate::{
     commands::{Command, register},
+    palette::palette_in,
     ui::open_sheet,
 };
 
@@ -69,6 +70,9 @@ pub fn open_settings(tab: Option<SettingsTab>, window: &mut Window, cx: &mut App
             open.update(cx, |dialog, cx| dialog.show(tab, cx));
         }
         return;
+    }
+    if let Some(palette) = palette_in(window, cx) {
+        palette.update(cx, |palette, cx| palette.close(window, cx));
     }
     let id = window.window_handle().window_id();
     let last = cx.global::<OpenSettings>().tabs.get(&id).copied();

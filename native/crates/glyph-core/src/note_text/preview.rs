@@ -3,6 +3,8 @@ use regex::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
+use super::backrefs::replace_each;
+
 const NOTE_PREVIEW_LINE_LIMIT: usize = 20;
 
 type Replacements = Vec<(Regex, &'static str)>;
@@ -173,9 +175,6 @@ pub fn inline_markdown_text(text: &str) -> String {
                 .map(|label| label.as_str().trim().to_string())
                 .unwrap_or_default()
         });
-    let plain = EMPHASIS.iter().fold(
-        without_wiki_links.into_owned(),
-        |text, (pattern, replacement)| pattern.replace_all(&text, *replacement).into_owned(),
-    );
+    let plain = replace_each(without_wiki_links.into_owned(), &EMPHASIS);
     put_code_back(&plain, &code).trim().to_string()
 }
