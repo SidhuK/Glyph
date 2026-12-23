@@ -77,7 +77,7 @@ impl LockScreen {
                     version = version
                 ),
             )
-            .variant(ButtonVariant::Outline)
+            .variant(ButtonVariant::Quiet)
             .size(ButtonSize::Large)
             .on_click(|_, window, cx| Updater::install(window, cx))
         });
@@ -97,7 +97,7 @@ impl LockScreen {
             )
             .child(
                 Button::new("buy-license", t!("license.lock.buy"))
-                    .variant(ButtonVariant::Outline)
+                    .variant(ButtonVariant::Quiet)
                     .size(ButtonSize::Large)
                     .on_click(|_, _, cx| License::buy(cx)),
             )

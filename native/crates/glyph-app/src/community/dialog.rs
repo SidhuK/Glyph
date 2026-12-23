@@ -169,7 +169,7 @@ impl InviteDialog {
             )
             .child(
                 Button::new("close-invite", later)
-                    .variant(ButtonVariant::Outline)
+                    .variant(ButtonVariant::Quiet)
                     .size(ButtonSize::Small)
                     .on_click(cx.listener(|invite, _, window, cx| invite.dismiss(window, cx))),
             )
