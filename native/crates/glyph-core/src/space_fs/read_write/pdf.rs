@@ -1,9 +1,9 @@
 use crate::Core;
 use std::path::{Path, PathBuf};
 
-use crate::note_mutation::{emit_changed, SpaceChange};
+use crate::note_mutation::{emit_changed, replace_unchanged, SpaceChange};
+use crate::paths;
 use crate::space::state::mark_recent_local_change;
-use crate::{io_atomic, paths};
 
 use super::super::helpers::{deny_hidden_rel_path, etag_for, file_mtime_ms};
 use super::super::types::TextFileWriteResult;
@@ -28,6 +28,7 @@ fn write_pdf_under_root(
     base_etag: &str,
 ) -> Result<TextFileWriteResult, String> {
     let abs = paths::join_under(root, rel)?;
+    let mtime_ms = file_mtime_ms(&abs);
     let current = std::fs::read(&abs).map_err(|e| e.to_string())?;
     if etag_for(&current) != base_etag {
         return Err("conflict: on-disk file changed since it was opened".to_string());
@@ -35,10 +36,9 @@ fn write_pdf_under_root(
     if !bytes.starts_with(b"%PDF-") {
         return Err("refusing to write data that is not a PDF".to_string());
     }
-    io_atomic::write_atomic(&abs, bytes).map_err(|e| e.to_string())?;
     Ok(TextFileWriteResult {
         etag: etag_for(bytes),
-        mtime_ms: file_mtime_ms(&abs),
+        mtime_ms: replace_unchanged(&abs, bytes, Some(mtime_ms))?,
     })
 }
 

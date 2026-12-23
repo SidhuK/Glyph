@@ -12,7 +12,7 @@ use crate::notes::frontmatter::{
     existing_frontmatter_key, render_frontmatter_mapping_yaml, set_frontmatter_key,
 };
 use crate::paths;
-use crate::space_fs::helpers::deny_hidden_rel_path;
+use crate::space_fs::helpers::{deny_hidden_rel_path, file_mtime_ms};
 
 use super::change::{database_index, replace_database};
 use super::query::{load_database_document, query_database_rows, read_note_markdown, row_by_path};
@@ -295,6 +295,7 @@ fn write_markdown_note(
     space_path: &str,
     rel_path: &str,
     markdown: &str,
+    expected_mtime_ms: u64,
 ) -> Result<crate::note_mutation::SpaceChange, String> {
     let committed = commit_markdown(
         &CommitCtx {
@@ -305,7 +306,7 @@ fn write_markdown_note(
         rel_path,
         markdown,
         PersistMode::Replace {
-            expected_mtime_ms: None,
+            expected_mtime_ms: Some(expected_mtime_ms),
         },
     )?;
     Ok(committed.change)
@@ -692,6 +693,7 @@ pub fn databases_update_cell(
         let rel = PathBuf::from(&note_path);
         deny_hidden_rel_path(&rel)?;
         let abs = paths::join_under(&root, &rel)?;
+        let mtime_ms = file_mtime_ms(&abs);
         let markdown = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
         let next = apply_cell_update_to_markdown(
             &markdown,
@@ -699,8 +701,14 @@ pub fn databases_update_cell(
             &value,
             ignore_key_case.unwrap_or(false),
         )?;
-        let change =
-            write_markdown_note(&root, &recent_local_changes, &space_path, &note_path, &next)?;
+        let change = write_markdown_note(
+            &root,
+            &recent_local_changes,
+            &space_path,
+            &note_path,
+            &next,
+            mtime_ms,
+        )?;
         let row = row_by_path(&root, &note_path)
             .unwrap_or_else(|_| apply_cell_to_row(existing_row, &column, &value));
         (row, change)

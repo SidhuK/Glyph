@@ -196,7 +196,7 @@ impl NoteSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::TestCore;
+    use crate::test_support::{wait_for_temporary_file, TestCore};
 
     fn opened(core: &TestCore, path: &str) -> NoteSession {
         NoteSession::open(space_read_text(core, "main", path.to_string()).unwrap())
@@ -298,5 +298,100 @@ mod tests {
         session.edit("three");
         assert_eq!(session.disk_read(document), None);
         assert_eq!(&**session.text(), "three");
+    }
+
+    const LARGE: usize = 6_000_000;
+
+    #[test]
+    fn a_change_made_while_a_save_runs_is_not_overwritten() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let note = root.join("a.md");
+        std::fs::write(&note, "one").unwrap();
+        let mut session = opened(&core, "a.md");
+        std::thread::sleep(Duration::from_millis(5));
+        session.edit("m".repeat(LARGE));
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                wait_for_temporary_file(&root);
+                std::fs::write(&note, "theirs").unwrap();
+            });
+            assert_eq!(save(&core, &mut session), AfterSave::Conflict);
+        });
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "theirs");
+    }
+
+    #[test]
+    fn a_change_made_right_after_a_save_is_noticed_by_the_next_one() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let note = root.join("a.md");
+        std::fs::write(&note, "one").unwrap();
+        let mut session = opened(&core, "a.md");
+        let mine = "- [ ] mine #tag\n".repeat(20_000);
+        session.edit(mine.as_str());
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let length = mine.len() as u64;
+                while std::fs::metadata(&note).unwrap().len() != length {
+                    std::hint::spin_loop();
+                }
+                std::thread::sleep(Duration::from_millis(5));
+                std::fs::write(&note, "theirs").unwrap();
+            });
+            save(&core, &mut session);
+        });
+        session.edit("mine again");
+        assert_eq!(save(&core, &mut session), AfterSave::Conflict);
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "theirs");
+    }
+
+    #[test]
+    fn a_note_is_never_read_with_a_newer_version_than_its_text() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let put = |number: u64| {
+            let next = root.join("next.txt");
+            std::fs::write(&next, format!("{number}\n{}", "x".repeat(400_000))).unwrap();
+            let changed = std::time::UNIX_EPOCH + Duration::from_secs(number);
+            let file = std::fs::File::options().write(true).open(&next).unwrap();
+            file.set_modified(changed).unwrap();
+            std::fs::rename(&next, root.join("a.md")).unwrap();
+        };
+        put(1);
+        let is_done = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                (2..600).for_each(&put);
+                is_done.store(true, std::sync::atomic::Ordering::SeqCst);
+            });
+            while !is_done.load(std::sync::atomic::Ordering::SeqCst) {
+                let read = space_read_text(&core, "main", "a.md".to_string()).unwrap();
+                let number: u64 = read.text.lines().next().unwrap().parse().unwrap();
+                assert!(read.mtime_ms <= number * 1_000);
+            }
+        });
+    }
+
+    #[test]
+    fn a_note_renamed_during_a_save_does_not_come_back() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        std::fs::write(root.join("a.md"), "one").unwrap();
+        let mut session = opened(&core, "a.md");
+        session.edit("m".repeat(LARGE));
+        let request = session.begin_save().unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                wait_for_temporary_file(&root);
+                crate::api::file_tree_rename(&core, "main", "a.md", "b.md").unwrap();
+            });
+            note_save(&core, "main", &request).unwrap();
+        });
+        assert!(!root.join("a.md").exists());
+        assert_eq!(
+            std::fs::metadata(root.join("b.md")).unwrap().len(),
+            LARGE as u64
+        );
     }
 }
