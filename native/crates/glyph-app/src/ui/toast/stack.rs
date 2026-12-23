@@ -1,33 +1,28 @@
-use gpui::{
-    Animation, AnimationExt as _, Context, FontWeight, IntoElement, Render, Role, Task, Window,
-    div, prelude::*, px,
-};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
-use super::{Toast, tab};
-use crate::{
-    assets::IconName,
-    t,
-    theme::{ActiveTheme as _, color::fade, motion},
-    ui::{FocusRing as _, Icon, Named as _, text_width},
-};
+use gpui::{Context, IntoElement, Pixels, Render, Task, Window, div, prelude::*, px};
+
+use super::Toast;
 
 pub(super) const WIDTH: f32 = 350.;
-pub(super) const RADIUS: f32 = 14.;
-const BESIDE_TITLE: f32 = 78.;
 const WINDOW_GAP: f32 = 32.;
 const TOP: f32 = 10.;
-const RISE: f32 = 12.;
+const OPENS_AFTER: Duration = Duration::from_millis(180);
+const FOLDS_AFTER: Duration = Duration::from_millis(3600);
 
-struct ShownToast {
-    id: usize,
-    toast: Toast,
-    _expiry: Option<Task<()>>,
+pub(super) struct ShownToast {
+    pub(super) id: usize,
+    pub(super) toast: Toast,
+    pub(super) body_height: Rc<Cell<Pixels>>,
+    course: Option<Task<()>>,
 }
 
 #[derive(Default)]
 pub struct ToastStack {
     toasts: Vec<ShownToast>,
     next_id: usize,
+    open: Option<usize>,
+    hovered: Option<usize>,
 }
 
 impl ToastStack {
@@ -35,176 +30,107 @@ impl ToastStack {
         self.toasts.is_empty()
     }
 
+    pub(super) fn is_open(&self, id: usize) -> bool {
+        self.open == Some(id)
+    }
+
     pub(super) fn push(&mut self, toast: Toast, cx: &mut Context<Self>) {
         let id = self.next_id;
         self.next_id += 1;
         if toast.key.is_some() {
             self.toasts.retain(|shown| shown.toast.key != toast.key);
+            self.forget_hidden(cx);
         }
-        let expiry = toast.duration.map(|duration| {
-            cx.spawn(async move |stack, cx| {
-                cx.background_executor().timer(duration).await;
-                let _ = stack.update(cx, |stack, cx| stack.remove(id, cx));
-            })
-        });
+        let course = self
+            .hovered
+            .is_none()
+            .then(|| Self::run_course(id, toast.duration, cx));
         self.toasts.push(ShownToast {
             id,
             toast,
-            _expiry: expiry,
+            body_height: Rc::default(),
+            course,
         });
+        if self.hovered.is_none() {
+            self.open = None;
+        }
         cx.notify();
     }
 
-    fn remove(&mut self, id: usize, cx: &mut Context<Self>) {
+    fn run_course(id: usize, duration: Duration, cx: &Context<Self>) -> Task<()> {
+        let opens = OPENS_AFTER.min(duration);
+        let folds = FOLDS_AFTER.min(duration);
+        cx.spawn(async move |stack, cx| {
+            cx.background_executor().timer(opens).await;
+            let _ = stack.update(cx, |stack, cx| stack.unfold(id, cx));
+            cx.background_executor().timer(folds - opens).await;
+            let _ = stack.update(cx, |stack, cx| stack.fold(id, cx));
+            cx.background_executor().timer(duration - folds).await;
+            let _ = stack.update(cx, |stack, cx| stack.remove(id, cx));
+        })
+    }
+
+    fn unfold(&mut self, id: usize, cx: &mut Context<Self>) {
+        if self.toasts.last().is_some_and(|newest| newest.id == id) {
+            self.open = Some(id);
+            cx.notify();
+        }
+    }
+
+    fn fold(&mut self, id: usize, cx: &mut Context<Self>) {
+        if self.is_open(id) {
+            self.open = None;
+            cx.notify();
+        }
+    }
+
+    pub(super) fn hover(&mut self, id: usize, is_over: bool, cx: &mut Context<Self>) {
+        if is_over {
+            self.hovered = Some(id);
+            self.open = Some(id);
+            for shown in &mut self.toasts {
+                shown.course = None;
+            }
+        } else if self.hovered == Some(id) {
+            self.leave(cx);
+        }
+        cx.notify();
+    }
+
+    fn leave(&mut self, cx: &Context<Self>) {
+        self.hovered = None;
+        self.open = None;
+        for shown in &mut self.toasts {
+            let (id, duration) = (shown.id, shown.toast.duration);
+            shown.course = Some(cx.spawn(async move |stack, cx| {
+                cx.background_executor().timer(duration).await;
+                let _ = stack.update(cx, |stack, cx| stack.remove(id, cx));
+            }));
+        }
+    }
+
+    fn forget_hidden(&mut self, cx: &Context<Self>) {
+        let is_gone = |id| self.toasts.iter().all(|shown| shown.id != id);
+        if self.hovered.is_some_and(is_gone) {
+            self.leave(cx);
+        }
+    }
+
+    pub(super) fn remove(&mut self, id: usize, cx: &mut Context<Self>) {
         self.toasts.retain(|shown| shown.id != id);
+        self.forget_hidden(cx);
         cx.notify();
-    }
-
-    fn render_toast(
-        &self,
-        shown: &ShownToast,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let theme = cx.theme();
-        let colors = &theme.colors;
-        let toast = &shown.toast;
-        let (id, tone) = (shown.id, toast.kind.color(theme));
-        let muted = colors.toast_muted;
-        let (text, hover) = (colors.toast_text, fade(colors.toast_text, 10.));
-        let detailed = toast.description.is_some() || toast.action.is_some();
-        let title_size = theme.scale.text.sm;
-        let title = text_width(&toast.title, title_size, FontWeight::SEMIBOLD, window, cx);
-        let is_tab = detailed && tab::fits(title + px(BESIDE_TITLE));
-        div()
-            .id(("toast", id))
-            .named(Role::Status, toast.title.clone())
-            .aria_description(toast.description.clone().unwrap_or_default())
-            .occlude()
-            .flex()
-            .flex_col()
-            .max_w(px(WIDTH))
-            .when(detailed, |surface| surface.w(px(WIDTH)))
-            .items_center()
-            .when(!is_tab, |surface| {
-                surface.rounded(px(RADIUS)).bg(colors.toast_fill)
-            })
-            .child(
-                div()
-                    .flex()
-                    .h(px(40.))
-                    .items_center()
-                    .justify_center()
-                    .gap(px(8.))
-                    .px(px(10.))
-                    .max_w_full()
-                    .when(is_tab, |header| {
-                        header
-                            .relative()
-                            .rounded_t(px(RADIUS))
-                            .bg(colors.toast_fill)
-                            .child(tab::fillets(colors.toast_fill))
-                    })
-                    .child(
-                        div()
-                            .flex()
-                            .flex_none()
-                            .size(px(24.))
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(12.))
-                            .bg(fade(tone, 16.))
-                            .child(
-                                Icon::new(toast.kind.icon())
-                                    .stroke(2.)
-                                    .size(px(16.))
-                                    .color(tone),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(title_size)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(text)
-                            .child(toast.title.clone()),
-                    )
-                    .child(
-                        div()
-                            .id("dismiss")
-                            .named_button(t!("commandPalette.footer.dismiss"))
-                            .tab_index(0)
-                            .inner_focus_ring(cx)
-                            .flex()
-                            .flex_none()
-                            .size(px(18.))
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(9.))
-                            .text_color(muted)
-                            .hover(move |style| style.bg(hover).text_color(text))
-                            .child(Icon::new(IconName::Cancel01Icon).stroke(2.).size(px(11.)))
-                            .on_click(cx.listener(move |stack, _, _, cx| stack.remove(id, cx))),
-                    ),
-            )
-            .when(detailed, |surface| {
-                surface.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w_full()
-                        .gap(px(12.))
-                        .p(px(16.))
-                        .when(is_tab, |body| {
-                            body.rounded(px(RADIUS)).bg(colors.toast_fill)
-                        })
-                        .when(!is_tab, |body| body.pt_0())
-                        .text_size(theme.scale.text.sm)
-                        .line_height(theme.scale.text.sm * 1.35)
-                        .text_color(muted)
-                        .children(toast.description.clone())
-                        .children(toast.action.clone().map(|(label, run)| {
-                            div()
-                                .id("toast-action")
-                                .named_button(label.clone())
-                                .tab_index(0)
-                                .inner_focus_ring(cx)
-                                .flex()
-                                .self_center()
-                                .items_center()
-                                .h(px(28.))
-                                .text_color(text)
-                                .underline()
-                                .child(label)
-                                .on_click(cx.listener(move |stack, _, window, cx| {
-                                    stack.remove(id, cx);
-                                    run(window, cx);
-                                }))
-                        })),
-                )
-            })
-            .with_animation(
-                ("toast-in", id),
-                Animation::new(motion::SPRING_SMOOTH)
-                    .with_easing(|progress| motion::Curve::SpringSmooth.sample(progress)),
-                |surface, progress| {
-                    surface
-                        .opacity(progress.min(1.))
-                        .mt(px(-RISE * (1. - progress)))
-                },
-            )
     }
 }
 
 impl Render for ToastStack {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let width = (window.viewport_size().width - px(WINDOW_GAP)).min(px(WIDTH));
+        let room = (window.viewport_size().width - px(WINDOW_GAP)).min(px(WIDTH));
         let toasts: Vec<_> = self
             .toasts
             .iter()
             .rev()
-            .map(|shown| self.render_toast(shown, window, cx).into_any_element())
+            .map(|shown| self.render_toast(shown, room, window, cx))
             .collect();
         div()
             .absolute()
@@ -219,7 +145,7 @@ impl Render for ToastStack {
                     .flex_col()
                     .items_center()
                     .gap(px(8.))
-                    .max_w(width)
+                    .max_w(room)
                     .children(toasts),
             )
     }

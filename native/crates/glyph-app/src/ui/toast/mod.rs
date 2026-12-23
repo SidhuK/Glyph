@@ -3,6 +3,7 @@ use std::{rc::Rc, time::Duration};
 use gpui::{App, Hsla, SharedString, Window};
 
 mod stack;
+mod surface;
 mod tab;
 
 pub use stack::ToastStack;
@@ -49,7 +50,7 @@ pub struct Toast {
     title: SharedString,
     description: Option<SharedString>,
     action: Option<(SharedString, ActionHandler)>,
-    duration: Option<Duration>,
+    duration: Duration,
     key: Option<SharedString>,
 }
 
@@ -60,7 +61,7 @@ impl Toast {
             title: title.into(),
             description: None,
             action: None,
-            duration: Some(DEFAULT_DURATION),
+            duration: DEFAULT_DURATION,
             key: None,
         }
     }
@@ -96,7 +97,7 @@ impl Toast {
     }
 
     pub fn duration(mut self, duration: Duration) -> Self {
-        self.duration = Some(duration);
+        self.duration = duration;
         self
     }
 
