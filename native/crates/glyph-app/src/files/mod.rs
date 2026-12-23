@@ -204,9 +204,9 @@ impl Files {
         self.show(path, cx);
     }
 
-    pub fn end_rename(&mut self, cx: &mut Context<Self>) -> Option<Renaming> {
+    pub fn end_rename(&mut self, path: &str, cx: &mut Context<Self>) -> Option<Renaming> {
         cx.notify();
-        self.renaming.take()
+        self.renaming.take_if(|renaming| *renaming.path == *path)
     }
 
     pub fn show(&mut self, path: &str, cx: &mut Context<Self>) {

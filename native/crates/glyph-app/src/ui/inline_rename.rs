@@ -80,6 +80,11 @@ impl InlineRename {
         cx.notify();
     }
 
+    pub fn unsent(&self, cx: &App) -> Option<SharedString> {
+        let value = self.input.read(cx).value();
+        (!self.submitted && !value.contains(FORBIDDEN)).then_some(value)
+    }
+
     fn commit(&mut self, cx: &mut Context<Self>) {
         if self.submitted {
             return;

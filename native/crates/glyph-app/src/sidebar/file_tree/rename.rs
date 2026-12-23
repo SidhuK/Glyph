@@ -9,6 +9,7 @@ use crate::{
 
 pub(super) struct ActiveRename {
     pub path: SharedString,
+    is_dir: bool,
     pub input: Entity<InlineRename>,
     _events: Subscription,
 }
@@ -27,6 +28,7 @@ impl FileTree {
         {
             return;
         }
+        self.finish_rename(window, cx);
         let Some(row) = self.rows.iter().find(|row| *row.path() == *renaming.path) else {
             return;
         };
@@ -41,34 +43,49 @@ impl FileTree {
             )
         };
         let input = cx.new(|cx| InlineRename::new(value, placeholder, window, cx));
+        let path = renaming.path.clone();
         let events = cx.subscribe_in(
             &input,
             window,
             move |tree, _, event, window, cx| match event {
                 InlineRenameEvent::Cancel => {
                     let files = tree.context.files.clone();
-                    files.update(cx, |files, cx| files.end_rename(cx));
+                    files.update(cx, |files, cx| files.end_rename(&path, cx));
                 }
-                InlineRenameEvent::Commit(value) => tree.commit_rename(value, is_dir, window, cx),
+                InlineRenameEvent::Commit(value) => {
+                    if let Some(rename) = &tree.rename {
+                        tree.commit_rename(rename, value, window, cx);
+                    }
+                }
             },
         );
         self.rename = Some(ActiveRename {
             path: renaming.path,
+            is_dir,
             input,
             _events: events,
         });
     }
 
+    fn finish_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(rename) = self.rename.take() else {
+            return;
+        };
+        if let Some(value) = rename.input.read(cx).unsent(cx) {
+            cx.defer_in(window, move |tree, window, cx| {
+                tree.commit_rename(&rename, &value, window, cx);
+            });
+        }
+    }
+
     fn commit_rename(
-        &mut self,
+        &self,
+        rename: &ActiveRename,
         value: &str,
-        is_dir: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(rename) = &self.rename else {
-            return;
-        };
+        let is_dir = rename.is_dir;
         let name = basename(&rename.path);
         let value = value.trim();
         let new_name = if is_dir {
@@ -85,6 +102,7 @@ impl FileTree {
         };
         let input = rename.input.clone();
         let path = rename.path.clone();
+        let old_path = path.clone();
         self.context.rename_path(
             &path,
             &new_name,
@@ -94,7 +112,9 @@ impl FileTree {
                 let Some(renamed) = renamed else {
                     return input.update(cx, |input, cx| input.reopen(cx));
                 };
-                let ended = context.files.update(cx, |files, cx| files.end_rename(cx));
+                let ended = context
+                    .files
+                    .update(cx, |files, cx| files.end_rename(&old_path, cx));
                 let Some(ended) = ended.filter(|ended| ended.opens && !is_dir) else {
                     return;
                 };

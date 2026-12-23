@@ -28,8 +28,8 @@ impl FolioPane {
         {
             return;
         }
+        self.finish_rename(window, cx);
         let Some(index) = self.rows.index_of(&path) else {
-            self.rename = None;
             if is_file && !self.source.names_new_notes() && self.list.read(cx).is_settled() {
                 self.leave_unnamed(path, cx);
             }
@@ -38,14 +38,23 @@ impl FolioPane {
         self.show_row(index, cx);
         let stem = split_editable_file_name(basename(&path)).0.to_owned();
         let input = cx.new(|cx| InlineRename::new(stem, t!("folio.untitled"), window, cx));
-        let events = cx.subscribe_in(&input, window, |pane, _, event, window, cx| match event {
-            InlineRenameEvent::Cancel => {
-                let files = pane.context.files.clone();
-                files.update(cx, |files, cx| files.end_rename(cx));
-                pane.focus_later(window, cx);
-            }
-            InlineRenameEvent::Commit(value) => pane.commit_rename(value, window, cx),
-        });
+        let renamed = path.clone();
+        let events = cx.subscribe_in(
+            &input,
+            window,
+            move |pane, _, event, window, cx| match event {
+                InlineRenameEvent::Cancel => {
+                    let files = pane.context.files.clone();
+                    files.update(cx, |files, cx| files.end_rename(&renamed, cx));
+                    pane.focus_later(window, cx);
+                }
+                InlineRenameEvent::Commit(value) => {
+                    if let Some(rename) = &pane.rename {
+                        pane.commit_rename(rename, value, window, cx);
+                    }
+                }
+            },
+        );
         self.rename = Some(ActiveRename {
             path,
             input,
@@ -57,20 +66,29 @@ impl FolioPane {
         let files = self.context.files.clone();
         cx.defer(move |cx| {
             files.update(cx, |files, cx| {
-                if files
-                    .renaming()
-                    .is_some_and(|renaming| renaming.path == path)
-                {
-                    files.end_rename(cx);
-                }
+                files.end_rename(&path, cx);
             });
         });
     }
 
-    fn commit_rename(&mut self, value: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(rename) = &self.rename else {
+    fn finish_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(rename) = self.rename.take() else {
             return;
         };
+        if let Some(value) = rename.input.read(cx).unsent(cx) {
+            cx.defer_in(window, move |pane, window, cx| {
+                pane.commit_rename(&rename, &value, window, cx);
+            });
+        }
+    }
+
+    fn commit_rename(
+        &self,
+        rename: &ActiveRename,
+        value: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (stem, extension) = split_editable_file_name(basename(&rename.path));
         let stem = match value.trim() {
             "" => stem,
@@ -79,6 +97,7 @@ impl FolioPane {
         let new_name = format!("{stem}{extension}");
         let (path, input) = (rename.path.clone(), rename.input.clone());
         let focus = self.focus.clone();
+        let old_path = path.clone();
         self.context.rename_path(
             &path,
             &new_name,
@@ -86,7 +105,9 @@ impl FolioPane {
             cx,
             move |context, renamed, window, cx| match renamed {
                 Some(renamed) => {
-                    let ended = context.files.update(cx, |files, cx| files.end_rename(cx));
+                    let ended = context
+                        .files
+                        .update(cx, |files, cx| files.end_rename(&old_path, cx));
                     if !input.focus_handle(cx).is_focused(window) {
                         return;
                     }
