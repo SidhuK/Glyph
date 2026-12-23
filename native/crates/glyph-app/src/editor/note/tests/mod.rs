@@ -4,12 +4,15 @@ mod spacing;
 mod spelling;
 mod suggestions;
 mod typing;
+mod undoing;
+mod vim;
 
 use std::{sync::Arc, time::Duration};
 
 use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 use gpui_base::Root;
-use markraft_core::{Selection, TransactionSpec};
+use markraft_core::{Selection, Transaction, TransactionSpec};
+use markraft_gpui::EditorCx;
 
 use super::{EditorOptions, NoteEditor, events::position_of};
 use crate::{
@@ -70,6 +73,24 @@ impl<'a> Opened<'a> {
     fn run(&mut self, command: Command) {
         self.note
             .update_in(self.cx, |note, window, cx| note.run(command, window, cx));
+        self.cx.run_until_parked();
+    }
+
+    fn step_back(&mut self, times: usize) {
+        self.history(times, |cx| cx.undo());
+    }
+
+    fn step_forward(&mut self, times: usize) {
+        self.history(times, |cx| cx.redo());
+    }
+
+    fn history(&mut self, times: usize, step: fn(&mut EditorCx<'_>) -> Option<Transaction>) {
+        for _ in 0..times {
+            self.note.update(self.cx, |note, cx| {
+                let view = note.view.clone().expect("the note is open");
+                view.update(cx, |view, cx| view.as_extension("test", step, cx));
+            });
+        }
         self.cx.run_until_parked();
     }
 
