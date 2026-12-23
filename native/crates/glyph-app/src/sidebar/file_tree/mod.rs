@@ -60,7 +60,7 @@ pub struct FileTree {
     shown_tab: Option<SharedString>,
     rows: Rc<Vec<TreeRow>>,
     scroll: VirtualListScrollHandle,
-    handles: HashMap<SharedString, FocusHandle>,
+    handles: HashMap<SharedString, (FocusHandle, Subscription)>,
     previews: Previews,
     rename: Option<ActiveRename>,
     target: Option<DropTarget>,

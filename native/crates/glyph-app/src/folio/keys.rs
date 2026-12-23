@@ -43,7 +43,10 @@ impl FolioPane {
     fn open_adjacent(&mut self, step: isize, window: &mut Window, cx: &mut Context<Self>) {
         let count = self.rows.items.items.len();
         let Some(selected) = self.selected() else {
-            return;
+            return match count {
+                0 => {}
+                _ => self.open_row(0, window, cx),
+            };
         };
         if step > 0 && selected + 1 == count && self.rows.items.has_more() {
             let text = self.filter_text(cx);

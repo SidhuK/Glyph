@@ -1,4 +1,4 @@
-use gpui::{App, FontWeight, IntoElement, div, prelude::*, px, relative};
+use gpui::{App, FontWeight, IntoElement, Role, div, prelude::*, px, relative};
 
 use super::Sidebar;
 use crate::{
@@ -6,7 +6,7 @@ use crate::{
     commands::{Command, RunCommand, shortcut_for},
     t,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Icon},
+    ui::{FocusRing as _, Icon, Named as _},
 };
 
 impl Sidebar {
@@ -36,6 +36,8 @@ impl Sidebar {
             .cursor_pointer()
             .hover(move |style| style.border_color(colors.border_default))
             .active(move |style| style.bg(pressed))
+            .named(Role::Button, t!("sidebar.search"))
+            .tab_index(0)
             .inner_focus_ring(cx)
             .child(Icon::new(IconName::SearchIcon).size(theme.scale.icon.sm))
             .child(

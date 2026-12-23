@@ -84,7 +84,7 @@ impl FolioPane {
             extras,
             covers,
             filter,
-            focus: cx.focus_handle(),
+            focus: cx.focus_handle().tab_stop(true),
             scroll: VirtualListScrollHandle::new(),
             rows: Rows::default(),
             open: None,

@@ -1,7 +1,7 @@
 use glyph_core::rel_path::{is_excalidraw_path, split_editable_file_name};
 use gpui::{
     AnimationExt as _, AnyElement, App, Context, FontWeight, Hsla, IntoElement, MouseButton,
-    Pixels, SharedString, div, prelude::*, px, relative,
+    Pixels, Role, SharedString, div, prelude::*, px, relative,
 };
 
 use super::{
@@ -16,7 +16,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{Hinted as _, Icon, TaskProgress},
+    ui::{FocusRing as _, Hinted as _, Icon, TaskProgress},
 };
 
 impl FileTree {
@@ -40,6 +40,11 @@ impl FileTree {
                 .justify_center()
                 .rounded(radius)
                 .text_color(colors.text_tertiary)
+                .opacity(0.)
+                .group_hover("tree-row", |style| style.opacity(1.))
+                .role(Role::Button)
+                .tab_index(0)
+                .revealing_focus_ring(cx)
                 .hover(move |style| style.text_color(colors.text_primary))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(Icon::new(name).size(icon))
@@ -49,8 +54,6 @@ impl FileTree {
             .flex()
             .flex_none()
             .gap(px(2.))
-            .invisible()
-            .group_hover("tree-row", |style| style.visible())
             .child(
                 action("add", IconName::Add)
                     .hinted(format!("Add file to {label}"))
@@ -111,7 +114,7 @@ impl FileTree {
             marks.push(extension_badge(&extension[1..], tone, cx));
         }
         if files.is_pinned(row.path()) {
-            let icon = Icon::new(IconName::PinIcon).size(small).color(accent);
+            let icon = Icon::new(IconName::PinFilledIcon).size(small).color(accent);
             marks.push(icon.into_any_element());
         }
         marks
