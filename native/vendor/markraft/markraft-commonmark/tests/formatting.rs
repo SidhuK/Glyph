@@ -158,7 +158,7 @@ fn every_delimited_style_toggles() {
         (md::STRIKETHROUGH, "a ~~b~~ c"),
         (md::CODE, "a `b` c"),
         (md::HIGHLIGHT, "a ==b== c"),
-        (md::SUPERSCRIPT, "a ^b^ c"),
+        (md::SUPERSCRIPT, "a <sup>b</sup> c"),
     ] {
         let state = selecting(&codec, "a b c", 2, 3);
         let on = formatted(&state, &toggle(&codec, mark));

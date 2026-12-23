@@ -54,11 +54,10 @@ fn visible(kind: BlockKind, text: &str) -> String {
 
 #[test]
 fn a_style_covers_its_delimiters_and_conceals_them_as_one_span() {
-    // A single tilde is subscript and a double one strikethrough.
     assert_eq!(para("**ab**"), "strong(0..6) 0..2@0 4..6@0");
     assert_eq!(
-        para("~~s~~ ~t~"),
-        "strikethrough(0..5) subscript(6..9) 0..2@0 3..5@0 6..7@1 8..9@1"
+        para("~~s~~ ==t=="),
+        "strikethrough(0..5) highlight(6..11) 0..2@0 3..5@0 6..8@1 9..11@1"
     );
     assert_eq!(visible(BlockKind::Paragraph, "a **b** c"), "a b c");
 }
@@ -78,23 +77,22 @@ fn nested_spans_each_keep_their_own_delimiters() {
 }
 
 #[test]
-fn highlight_and_superscript_conceal_their_delimiters() {
+fn a_highlight_conceals_its_delimiters_and_a_caret_is_text() {
     assert_eq!(para("a ==b== c"), "highlight(2..7) 2..4@0 5..7@0");
-    assert_eq!(para("x^2^"), "superscript(1..4) 1..2@0 3..4@0");
-    assert_eq!(visible(BlockKind::Paragraph, "==b== x^2^"), "b x2");
-    // Highlight takes exactly two `=`, and superscript no space-free run.
+    assert_eq!(para("x^2^"), "");
+    assert_eq!(visible(BlockKind::Paragraph, "==b== x^2^"), "b x^2^");
+    // Highlight takes exactly two `=`.
     assert_eq!(para("a == b == c"), "");
     assert_eq!(para("a ===b=== c"), "");
     assert_eq!(para("2^10"), "");
 }
 
 #[test]
-fn a_single_tilde_is_subscript_and_a_double_one_strikethrough() {
-    assert_eq!(para("H~2~O"), "subscript(1..4) 1..2@0 3..4@0");
-    assert_eq!(visible(BlockKind::Paragraph, "H~2~O ~~x~~"), "H2O x");
+fn one_tilde_and_two_are_both_strikethrough() {
+    assert_eq!(para("H~2~O"), "strikethrough(1..4) 1..2@0 3..4@0");
+    assert_eq!(visible(BlockKind::Paragraph, "a ~b c~ ~~x~~"), "a b c x");
     assert_eq!(para("~~x~~"), "strikethrough(0..5) 0..2@0 3..5@0");
-    // A run with a space in it is plain text: `~` there means "about".
-    assert_eq!(para("a ~b c~ d"), "");
+    // A tilde before a number means "about".
     assert_eq!(para("about ~5 to ~10 min"), "");
 }
 
@@ -732,24 +730,9 @@ fn a_cell_guards_its_own_pipes() {
 }
 
 #[test]
-fn a_shortcode_the_table_knows_is_an_emoji() {
-    assert_eq!(
-        atoms("a :smile: b :+1:"),
-        [
-            r#"emoji(2..9 code=Str("smile"))"#,
-            r#"emoji(12..16 code=Str("+1"))"#,
-        ]
-    );
-    // Inside emphasis and a link's label too.
-    assert_eq!(atoms("*:tada:*"), [r#"emoji(1..7 code=Str("tada"))"#]);
-    assert_eq!(atoms("[:tada:](u)"), [r#"emoji(1..7 code=Str("tada"))"#]);
-    // A colon that opens nothing leaves the next one free to.
-    assert_eq!(atoms(":xyz:smile:"), [r#"emoji(4..11 code=Str("smile"))"#]);
-}
-
-#[test]
 fn anything_else_between_colons_stays_text() {
     for text in [
+        ":smile:",
         ":nope_not_one:",
         "10:30:45",
         "\\:smile:",
