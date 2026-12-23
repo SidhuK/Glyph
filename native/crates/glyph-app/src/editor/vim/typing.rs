@@ -21,6 +21,7 @@ pub struct Typing {
     pub times: usize,
     pub line: Option<InsertAt>,
     pub block: Option<Column>,
+    pub is_recorded: bool,
 }
 
 impl Engine {
@@ -43,7 +44,9 @@ impl Engine {
             times,
             line,
             block,
+            is_recorded: self.depth == 0 && self.replay.is_none(),
         });
+        self.forget_heard();
         desk.out.begin();
         if let Some(text) = self.replay.clone() {
             self.put_typed(&text, desk);
@@ -92,7 +95,9 @@ impl Engine {
                 done.typed.clone_from(&typed);
             }
         }
-        if let Some((_, keys)) = &mut self.recording {
+        if typing.is_recorded
+            && let Some((_, keys)) = &mut self.recording
+        {
             keys.extend(typed.chars().map(typed_key));
             keys.push(Key::Escape);
         }
@@ -125,6 +130,9 @@ impl Engine {
             if let Some(held) = self.registers.get(Some(name), desk.clipboard) {
                 self.put_typed(&held.text, desk);
             }
+            return;
+        }
+        if self.finish_heard(key, desk) {
             return;
         }
         let cursor = desk.sheet.cursor;
@@ -168,11 +176,11 @@ impl Engine {
             Key::Tab => self.put_typed(STEP, desk),
             Key::Enter => self.put_typed("\n", desk),
             Key::Char(letter) => self.put_typed(&letter.to_string(), desk),
-            Key::Ctrl(_) => {}
+            Key::Ctrl(_) | Key::Arrow(_) | Key::Nothing => {}
         }
     }
 
-    fn erase(&mut self, start: Spot, desk: &mut Desk) {
+    pub(super) fn erase(&mut self, start: Spot, desk: &mut Desk) {
         desk.sheet.cut(start, desk.sheet.cursor);
         desk.sheet.cursor = start;
         if let Some(typing) = &mut self.typing {

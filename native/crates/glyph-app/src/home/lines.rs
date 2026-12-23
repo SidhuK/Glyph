@@ -15,6 +15,7 @@ use crate::{
 };
 
 const TEXT: f32 = 12.5;
+const SPACE: f32 = TEXT * 0.25;
 const LEADING: f32 = 19.;
 const GAP: f32 = 7.;
 const DOT: f32 = 3.5;
@@ -81,6 +82,7 @@ fn line(line: PreviewLine, cx: &App) -> impl IntoElement + use<> {
             div()
                 .flex_1()
                 .min_w_0()
+                .mr(px(-SPACE))
                 .child(SharedString::from(line.text)),
         )
 }

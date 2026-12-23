@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::Path, sync::Arc};
 
 use gpui::{App, AppContext as _, Context, ImageSource, RenderImage, Task};
 
-use crate::notes::{is_drawing, thumbnail};
+use crate::notes::thumbnail;
 
 pub(super) const SIZE: f32 = 36.;
 const KEPT: usize = 400;
@@ -26,9 +26,6 @@ impl Thumbs {
     }
 
     pub fn picture(&mut self, path: Arc<Path>, cx: &mut Context<Self>) -> Option<ImageSource> {
-        if is_drawing(&path) {
-            return Some(path.into());
-        }
         match self.0.get(&path) {
             Some(Thumb::Ready(image)) => return Some(image.clone().into()),
             Some(_) => return None,
@@ -40,7 +37,7 @@ impl Thumbs {
         let read_path = path.clone();
         let task = cx.spawn(async move |thumbs, cx| {
             let thumb = match read.await {
-                Ok(image) => Thumb::Ready(Arc::new(image)),
+                Ok(image) => Thumb::Ready(image),
                 Err(error) => {
                     tracing::debug!(%error, "an attachment has no preview");
                     Thumb::Unreadable

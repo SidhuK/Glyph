@@ -28,10 +28,14 @@ impl NoteSession {
         }
     }
 
-    fn give_up(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn give_up(&mut self, cx: &mut Context<Self>) {
         self.changed_since_save = false;
         self.autosave = None;
-        self.load(cx);
+        self.failures = 0;
+        match self.saving {
+            Some(_) => self.is_given_up = true,
+            None => self.load(cx),
+        }
     }
 }
 

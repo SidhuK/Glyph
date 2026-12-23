@@ -7,7 +7,10 @@ use glyph_core::{
 use gpui::{App, Bounds, DisplayId, Global, Pixels, Window, WindowBounds, point, px, size};
 
 use super::core;
-use crate::platform::{Screen, global_bounds, screens};
+use crate::{
+    platform::{Screen, global_bounds, screens},
+    windows::is_hidden,
+};
 
 #[derive(Default)]
 struct MainWindowGeometry {
@@ -61,6 +64,9 @@ pub fn saved_bounds(cx: &mut App) -> Option<(WindowBounds, Option<DisplayId>)> {
 }
 
 pub fn follow_geometry(window: &Window, cx: &mut App) {
+    if is_hidden(window.window_handle().window_id(), cx) {
+        return;
+    }
     let shown = window.window_bounds();
     let moved_by = global_bounds(window, cx).origin - window.bounds().origin;
     let rect = |bounds: Bounds<Pixels>| rect(Bounds::new(bounds.origin + moved_by, bounds.size));

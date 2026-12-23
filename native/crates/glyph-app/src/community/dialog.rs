@@ -33,6 +33,7 @@ type Close = Box<dyn Fn(&mut Window, &mut App)>;
 
 pub(super) struct InviteDialog {
     focus: FocusHandle,
+    later_focus: FocusHandle,
     community: Entity<Community>,
     hero: Entity<Hero>,
     how_to: Entity<HowTo>,
@@ -74,6 +75,7 @@ impl InviteDialog {
         let next = Self::next_step(&community, cx);
         Self {
             focus: cx.focus_handle(),
+            later_focus: cx.focus_handle(),
             hero: cx.new(|cx| Hero::new(&community, cx)),
             how_to: cx.new(|cx| HowTo::new(&community, next, cx)),
             community,
@@ -93,7 +95,7 @@ impl InviteDialog {
         cx: &mut Context<Self>,
     ) {
         self.close = Some(Box::new(close));
-        self.focus.focus(window, cx);
+        self.later_focus.focus(window, cx);
     }
 
     fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -169,8 +171,9 @@ impl InviteDialog {
             )
             .child(
                 Button::new("close-invite", later)
-                    .variant(ButtonVariant::Outline)
+                    .variant(ButtonVariant::Quiet)
                     .size(ButtonSize::Small)
+                    .focused_by(&self.later_focus)
                     .on_click(cx.listener(|invite, _, window, cx| invite.dismiss(window, cx))),
             )
     }

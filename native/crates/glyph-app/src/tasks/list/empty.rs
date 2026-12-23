@@ -28,7 +28,7 @@ impl TasksPane {
     fn empty_action(&self, empty: EmptyTasks, cx: &Context<Self>) -> Option<Button> {
         let button = |label| {
             Button::new("empty-action", label)
-                .variant(ButtonVariant::Outline)
+                .variant(ButtonVariant::Quiet)
                 .size(ButtonSize::Small)
         };
         match empty {

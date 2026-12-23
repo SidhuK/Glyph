@@ -1,3 +1,5 @@
+mod boxes;
+mod covering;
 mod edits;
 mod extras;
 mod lists;

@@ -8,10 +8,13 @@ use glyph_core::{
     api::{NoteThumbnail, note_thumbnails, space_resolve_abs_path, task_summaries_for_paths},
     space_changes::SpaceRefresh,
 };
-use gpui::{Context, Entity, Subscription, Task};
+use gpui::{App, Context, Entity, Subscription, Task};
 
 use super::Cover;
-use crate::shell::{SpaceAccess, SpaceChanges, SpaceEvent};
+use crate::{
+    app::settings,
+    shell::{SpaceAccess, SpaceChanges, SpaceEvent},
+};
 
 const LARGEST_COVER: u64 = 4 * 1024 * 1024;
 const BATCH: usize = 50;
@@ -94,6 +97,14 @@ impl Extras {
 
     pub fn of(&self, path: &str) -> Option<&Extra> {
         Some(&self.known.get(path)?.extra)
+    }
+
+    pub fn shown(&self, path: &str, cx: &App) -> Extra {
+        let mut extra = self.of(path).cloned().unwrap_or_default();
+        if !settings(cx).ui.show_task_progress_rings {
+            extra.tasks = None;
+        }
+        extra
     }
 
     pub fn has_changed(&self, path: &str) -> bool {

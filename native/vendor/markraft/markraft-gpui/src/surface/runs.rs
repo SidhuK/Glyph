@@ -146,8 +146,11 @@ pub(super) fn text_runs(
         // monospaced markup it is wherever it sits.
         let widening = text
             .widenings
-            .iter()
-            .find(|widening| widening.source == run.char_from);
+            .get(
+                text.widenings
+                    .partition_point(|widening| widening.source < run.char_from),
+            )
+            .filter(|widening| widening.source == run.char_from);
         let placeholder = widening.and_then(|widening| widening.shape);
         let source_atom = placeholder == Some(AtomShape::Source);
         if source_atom {
@@ -155,12 +158,12 @@ pub(super) fn text_runs(
         }
         let widened = placeholder == Some(AtomShape::Pill);
         if widened && is_math {
-            face = font(UI_FONT);
+            face = font(style.chrome_font.clone());
         }
         // A pill's placeholder is shaped in the chrome face, whatever the
         // note's face is.
         if widened && !is_code {
-            face.family = UI_FONT.into();
+            face.family = style.chrome_font.clone();
         }
         // An emoji is a character of the sentence, not something to follow, and
         // source shown as text is the sentence's own text.

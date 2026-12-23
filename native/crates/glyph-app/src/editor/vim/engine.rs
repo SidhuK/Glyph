@@ -2,8 +2,12 @@ use std::collections::BTreeMap;
 
 use super::{
     command::{Act, Command, Mode, Prompt, Target, What},
+    confirm::Confirm,
+    expand::{Expanding, Heard, Mapped},
     key::Key,
+    maps::Maps,
     motion::{Motion, Sought},
+    options::Options,
     outcome::{Effect, Outcome},
     parse::{Stop, parse},
     registers::{Clipboard, Registers},
@@ -35,6 +39,12 @@ pub struct Engine {
     pub anchor: Spot,
     pub registers: Registers,
     pub search: Option<Search>,
+    pub maps: Maps,
+    pub options: Options,
+    pub(super) text_width: Option<usize>,
+    pub(super) confirm: Option<Confirm>,
+    pub(super) heard: Heard,
+    pub(super) expanding: Expanding,
     pub(super) keys: Vec<Key>,
     pub(super) column: Option<usize>,
     pub(super) marks: BTreeMap<char, Spot>,
@@ -78,6 +88,7 @@ impl Engine {
     pub fn forget_keys(&mut self) {
         self.keys.clear();
         self.waiting = None;
+        self.confirm = None;
     }
 
     pub fn to_line_end(&self) -> bool {
@@ -133,14 +144,34 @@ impl Engine {
         {
             keys.push(key);
         }
+        if let Some(confirm) = self.confirm.take() {
+            return self.confirm_key(confirm, key, desk);
+        }
+        if key == Key::Nothing {
+            return;
+        }
         if key == Key::Escape && !self.keys.is_empty() {
             self.keys.clear();
             return desk.out.fail();
         }
+        let key = self.langmapped(key);
         self.keys.push(key);
+        let waits = match self.mapped() {
+            Mapped::Whole { start, mapping } => {
+                self.keys.truncate(start);
+                return self.expand(&mapping, desk);
+            }
+            Mapped::Start => true,
+            Mapped::Nothing => false,
+        };
+        if let (false, Some(Key::Arrow(letter))) = (waits, self.keys.last().copied()) {
+            self.keys.pop();
+            self.keys.push(Key::Char(letter));
+        }
         let read = parse(&self.keys, self.mode.is_visual(), self.recording.is_some());
         match read {
             Err(Stop::More) => {}
+            Err(Stop::Unknown) if waits => {}
             Err(Stop::Unknown) => {
                 self.keys.clear();
                 desk.out.fail();
@@ -207,13 +238,22 @@ impl Engine {
                 }
                 if let Some(Effect::Ask(prompt, lead)) = desk.out.effects.last().cloned() {
                     desk.out.effects.pop();
-                    let typed = keys.by_ref().take_while(|key| *key != Key::Enter);
-                    let letters = typed.filter_map(|key| match key {
-                        Key::Char(letter) => Some(letter),
-                        _ => None,
-                    });
-                    let text: String = lead.chars().chain(letters).collect();
-                    self.reply(prompt, &text, desk);
+                    let mut text = lead;
+                    let mut is_sent = false;
+                    for key in keys.by_ref() {
+                        match key {
+                            Key::Char(letter) => text.push(letter),
+                            Key::Enter => {
+                                is_sent = true;
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                    match is_sent {
+                        true => self.reply(prompt, &text, desk),
+                        false => desk.out.effects.push(Effect::Ask(prompt, text)),
+                    }
                 }
                 desk.sheet.cursor = match self.mode {
                     Mode::Normal => desk.sheet.resting(desk.sheet.cursor),

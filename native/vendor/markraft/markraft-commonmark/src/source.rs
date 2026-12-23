@@ -45,6 +45,9 @@ pub struct SourceDocument {
     document: Node,
     /// The file's own reading, block for block with `blocks`.
     read: Node,
+    /// The document the file was written for, which `document` leaves out what
+    /// has no block in the file from.
+    written: Node,
     body_start: usize,
     blocks: Vec<Range<usize>>,
     mapped: bool,
@@ -132,6 +135,7 @@ impl SourceDocument {
         Ok(Self {
             source: source.to_owned(),
             read: document.clone(),
+            written: document.clone(),
             document,
             body_start,
             blocks,
@@ -189,6 +193,9 @@ impl SourceDocument {
         schema: &Schema,
         document: &'a Node,
     ) -> Result<(Cow<'a, Node>, String), SourceError> {
+        if *document == self.written {
+            return Ok((Cow::Borrowed(document), self.source.clone()));
+        }
         let error = match self.render_patched(schema, document) {
             Ok(rendered) => return Ok((Cow::Borrowed(document), rendered)),
             Err(error) => error,
@@ -395,6 +402,7 @@ impl SourceDocument {
         } else {
             self.read.clone()
         };
+        self.written = document.clone();
         self
     }
 
@@ -507,6 +515,7 @@ impl SourceDocument {
         Some(Self {
             source: rendered.to_owned(),
             document: read.clone(),
+            written: read.clone(),
             read,
             body_start: self.body_start,
             blocks,
@@ -816,13 +825,7 @@ impl SourceDocument {
                         .filter(|patched| reads(patched))
                         .or_else(|| {
                             let was = block_markdown(schema, &self.document, &old[i..i + 1]);
-                            crate::aligned::carry_edit(
-                                &was,
-                                &canonical,
-                                raw,
-                                self.newline,
-                                reads,
-                            )
+                            crate::aligned::carry_edit(&was, &canonical, raw, self.newline, reads)
                         })
                 })
                 .unwrap_or_else(|| {
@@ -1198,10 +1201,9 @@ impl SourceDocument {
             if end - first != changed.new.len() {
                 let was = block_markdown(schema, &self.document, &old[first..end]);
                 let raw = &self.source[region.clone()];
-                let carried =
-                    crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
-                        reads(&(region.clone(), text.to_owned()))
-                    });
+                let carried = crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
+                    reads(&(region.clone(), text.to_owned()))
+                });
                 if let Some(text) = carried {
                     return Some((region, text));
                 }
@@ -2437,7 +2439,7 @@ fn table_rows(schema: &Schema, old: &Node, new: &Node, raw: &str, newline: &str)
     // Row `index`'s line: the header's is the first, the delimiter row sits
     // between it and the body.
     let line_of = |index: usize| lines[if index == 0 { 0 } else { index + 1 }];
-    let header = RowLine::parse(line_of(0))?;
+    let header = RowLine::parse(line_of(0)).filter(|header| header.cells.len() == columns)?;
     let (o, n) = (old.child_count(), new.child_count());
     let head = old
         .children()
@@ -2577,7 +2579,8 @@ impl RowLine {
         } else {
             None
         };
-        let trail = if trimmed.ends_with('|') && trimmed.len() > 1 {
+        let closed = parts.last().is_some_and(|last| last.trim().is_empty());
+        let trail = if closed && trimmed.ends_with('|') && trimmed.len() > 1 {
             parts.pop()
         } else {
             None
@@ -2629,8 +2632,7 @@ impl RowLine {
         while self.cells.len() <= column {
             self.cells.push(Default::default());
         }
-        for index in 0..column {
-            let (before, text, after) = &mut self.cells[index];
+        for (before, text, after) in &mut self.cells[..column] {
             if before.is_empty() && text.is_empty() && after.is_empty() {
                 *before = " ".to_owned();
             }
@@ -2726,7 +2728,9 @@ fn block_lines<'a>(
         // comrak ends an indented code block after the blank lines that follow
         // it, which belong to the gap before the next block: a block respelled
         // over them would lose that gap and run into its neighbour.
-        let mut end = pos.end.line;
+        //
+        // It also ends a table that broke off a paragraph above its own start.
+        let mut end = pos.end.line.max(start);
         while end > start
             && lines
                 .get(end - 1)

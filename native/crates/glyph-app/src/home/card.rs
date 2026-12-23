@@ -114,8 +114,7 @@ impl HomePage {
                         .child(SharedString::from(basename(parent).to_owned())),
                 )
         });
-        let tasks = self.extras.read(cx).of(&note.note_path);
-        let tasks = tasks.and_then(|extra| extra.tasks);
+        let tasks = self.extras.read(cx).shown(&note.note_path, cx).tasks;
         div()
             .flex()
             .flex_none()

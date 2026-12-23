@@ -53,7 +53,9 @@ const UNPAINTED_LIMIT: Duration = Duration::from_millis(500);
 
 /// A decoded image as the editor draws it.
 pub(crate) struct Picture {
-    poster: Arc<RenderImage>,
+    pub(crate) poster: Arc<RenderImage>,
+    /// The size the file gives it, which `poster` may be drawn smaller than.
+    natural: gpui::Size<gpui::DevicePixels>,
     animation: Option<Animation>,
 }
 
@@ -138,8 +140,18 @@ impl AnimatedFormat {
 impl Picture {
     /// A picture with a single frame.
     pub(crate) fn still(image: Arc<RenderImage>) -> Self {
+        let natural = image.size(0);
+        Self::reduced(image, natural)
+    }
+
+    /// A picture with a single frame, kept at another size than its own.
+    pub(crate) fn reduced(
+        image: Arc<RenderImage>,
+        natural: gpui::Size<gpui::DevicePixels>,
+    ) -> Self {
         Self {
             poster: image,
+            natural,
             animation: None,
         }
     }
@@ -159,11 +171,15 @@ impl Picture {
             first_delay,
             plays,
         });
-        Some(Self { poster, animation })
+        Some(Self {
+            natural: poster.size(0),
+            poster,
+            animation,
+        })
     }
 
     pub(crate) fn size(&self) -> gpui::Size<gpui::DevicePixels> {
-        self.poster.size(0)
+        self.natural
     }
 
     pub(crate) fn is_animated(&self) -> bool {

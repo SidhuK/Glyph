@@ -1,7 +1,7 @@
 use glyph_core::notes::frontmatter::has_unclosed_frontmatter;
 use gpui::{Context, SharedString};
 
-use super::{NoteSession, SessionEvent, load::open};
+use super::{NoteSession, SaveState, SessionEvent, load::open};
 use crate::{editor::text::FrontMatter, t};
 
 impl NoteSession {
@@ -31,6 +31,11 @@ impl NoteSession {
     ) -> Result<(), SharedString> {
         if self.front_block()? == block {
             return Ok(());
+        }
+        match &self.state {
+            SaveState::Unreadable(error) if !self.is_loaded() => return Err(error.clone().into()),
+            _ if !self.is_loaded() => return Err(t!("editor:note.unreadable")),
+            _ => {}
         }
         self.can_hold_front_matter()?;
         if self.mode.is_raw() {

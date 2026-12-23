@@ -70,7 +70,11 @@ fn carry(
     from.extend((old_end..old.len()).map(Some));
     for (o, n) in longest(old_end - start, new_end - start, |o, n| {
         let (old, new) = (old[start + o], new[start + n]);
-        if same(old, new) { 3 } else { likeness(old, new) }
+        if same(old, new) {
+            3
+        } else {
+            likeness(old, new)
+        }
     }) {
         from[start + n] = Some(start + o);
     }
@@ -96,11 +100,7 @@ fn carry(
     for (n, line) in new.iter().enumerate() {
         let Some(o) = from[n] else {
             part(&mut out, newline);
-            let own = line.trim_start();
-            let depth = line.len() - own.len();
-            if own.is_empty() {
-                out.push_str(line);
-            } else if depth >= lead.0 {
+            if !line.trim().is_empty() && indent(line) >= lead.0 {
                 out.push_str(&lead.1);
                 out.push_str(&line[lead.0..]);
             } else {
@@ -127,9 +127,8 @@ fn carry(
         } else {
             respell(raws[r].0, old[o], line)
         };
-        let blank = |line: &str| line.len() - line.trim_start().len();
         if !line.trim().is_empty() {
-            lead = (blank(line), text[..blank(&text)].to_owned());
+            lead = (indent(line), text[..indent(&text)].to_owned());
         }
         out.push_str(&text);
         out.push_str(raws[r].1);
@@ -143,6 +142,11 @@ fn carry(
         out.truncate(end);
     }
     Some(out)
+}
+
+/// The bytes of the spaces and tabs `line` starts with. A wide space is text.
+fn indent(line: &str) -> usize {
+    line.len() - line.trim_start_matches([' ', '\t']).len()
 }
 
 /// A numbered line's marker, and what follows the room after it.
@@ -232,14 +236,21 @@ fn common(a: &str, b: &str) -> (usize, usize) {
     let tail = a[head..].chars().rev().zip(b[head..].chars().rev());
     (
         head,
-        tail.take_while(same).map(|(letter, _)| letter.len_utf8()).sum(),
+        tail.take_while(same)
+            .map(|(letter, _)| letter.len_utf8())
+            .sum(),
     )
 }
 
 /// The source line `raw` that the writer spells `old`, with the change to `new`.
 fn respell(raw: &str, old: &str, new: &str) -> String {
     let own = raw.trim_start_matches(' ');
-    let items = [own, old.trim_start_matches(' '), new.trim_start_matches(' ')].map(numbered);
+    let items = [
+        own,
+        old.trim_start_matches(' '),
+        new.trim_start_matches(' '),
+    ]
+    .map(numbered);
     if let [Some((marker, text)), Some((was, old)), Some((is, new))] = items
         && was != is
     {
@@ -321,7 +332,9 @@ mod tests {
     #[test]
     fn a_tenth_item_leaves_the_first_nine_alone() {
         let list = |items: std::ops::RangeInclusive<usize>, pad: &str| -> String {
-            items.map(|item| format!("{item}.{pad}item {item}\n")).collect()
+            items
+                .map(|item| format!("{item}.{pad}item {item}\n"))
+                .collect()
         };
         let (old, raw) = (list(1..=9, " "), list(1..=9, " "));
         let new = list(1..=9, "  ") + "10. item 10\n";
@@ -351,6 +364,15 @@ mod tests {
         assert_eq!(
             carry_edit(old, "- a\n- b\n- new\n- c\n", raw, "\n").as_deref(),
             Some("*  a\n*  b\n- new\n*  c\n")
+        );
+    }
+
+    #[test]
+    fn a_wide_space_is_text_rather_than_indentation() {
+        let new = "- a\n\n  b\n\u{3000}c\n\n  d\n";
+        assert_eq!(
+            carry_edit("- a\n\n  b\n\n  d\n", new, "* a\n\n  b\n\n  d\n", "\n").as_deref(),
+            Some("* a\n\n  b\n\u{3000}c\n\n  d\n")
         );
     }
 }

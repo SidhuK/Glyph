@@ -80,7 +80,7 @@ impl NoteEditor {
                     .when(linked, |row| {
                         row.child(
                             Button::new("remove-link", t!("editor:ribbon.linkRemove"))
-                                .variant(ButtonVariant::Ghost)
+                                .variant(ButtonVariant::Quiet)
                                 .icon(IconName::Cancel01Icon)
                                 .on_click(move |_, window, cx| {
                                     window.close_dialog(cx);

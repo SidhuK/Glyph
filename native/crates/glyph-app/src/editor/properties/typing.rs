@@ -27,6 +27,7 @@ impl PropertiesPanel {
         }) else {
             return;
         };
+        self.catch_up(cx);
         let written = match part {
             Part::Key => self.try_rename(row, typed.trim(), cx),
             Part::Tag => self.try_add_tag(row, &typed, cx),

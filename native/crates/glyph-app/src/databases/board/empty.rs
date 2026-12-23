@@ -15,7 +15,7 @@ impl Board {
             "open-view-settings",
             t!("collections.board.openViewSettings"),
         )
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Quiet)
         .size(ButtonSize::Small)
         .on_click(cx.listener(|board, _, _, cx| {
             board

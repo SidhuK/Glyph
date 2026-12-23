@@ -4,7 +4,7 @@ use glyph_core::api::{ImportConflictPolicy, SpaceImportResult, space_import_path
 use gpui::{App, PathPromptOptions, PromptButton, PromptLevel, Task, Window};
 
 use crate::{
-    platform::{FilePicker, MARKDOWN},
+    platform::{FilePicker, MARKDOWN, Pick},
     shell::ShellContext,
     t,
     ui::Toast,
@@ -21,8 +21,8 @@ fn show_import_error(error: &str, window: &mut Window, cx: &mut App) {
 impl ShellContext {
     pub fn import_files(&self, dir: &str, window: &mut Window, cx: &mut App) {
         let chosen = FilePicker {
-            prompt: t!("import.filesTitle"),
-            extensions: MARKDOWN,
+            prompt: Some(t!("import.filesTitle")),
+            pick: Pick::Files(MARKDOWN),
             folder: None,
             multiple: true,
         }

@@ -8,10 +8,16 @@ pub const PICTURES: &[&str] = &[
 pub const MARKDOWN: &[&str] = &["md", "markdown"];
 pub const JSON: &[&str] = &["json"];
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pick {
+    Files(&'static [&'static str]),
+    Folder,
+}
+
 #[derive(Clone, Debug)]
 pub struct FilePicker {
-    pub prompt: SharedString,
-    pub extensions: &'static [&'static str],
+    pub prompt: Option<SharedString>,
+    pub pick: Pick,
     pub folder: Option<PathBuf>,
     pub multiple: bool,
 }
@@ -20,10 +26,10 @@ pub struct FilePicker {
 impl FilePicker {
     pub fn open(self, cx: &mut App) -> Task<Result<Vec<PathBuf>, String>> {
         let chosen = cx.prompt_for_paths(gpui::PathPromptOptions {
-            files: true,
-            directories: false,
+            files: self.pick != Pick::Folder,
+            directories: self.pick == Pick::Folder,
             multiple: self.multiple,
-            prompt: Some(self.prompt),
+            prompt: self.prompt,
         });
         cx.spawn(async move |_| match chosen.await {
             Ok(Ok(paths)) => Ok(paths.unwrap_or_default()),
@@ -53,29 +59,32 @@ mod appkit {
     use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSOpenPanel};
     use objc2_foundation::{NSArray, NSString, NSURL};
 
-    use super::FilePicker;
+    use super::{FilePicker, Pick};
 
     const NOT_ON_MAIN_THREAD: &str = "file panels open on the main thread only";
 
     pub fn choose(picker: &FilePicker) -> Result<oneshot::Receiver<Vec<PathBuf>>, String> {
         let thread = MainThreadMarker::new().ok_or(NOT_ON_MAIN_THREAD)?;
         let panel = NSOpenPanel::openPanel(thread);
-        panel.setCanChooseFiles(true);
-        panel.setCanChooseDirectories(false);
-        panel.setCanCreateDirectories(false);
+        panel.setCanChooseFiles(picker.pick != Pick::Folder);
+        panel.setCanChooseDirectories(picker.pick == Pick::Folder);
+        panel.setCanCreateDirectories(picker.pick == Pick::Folder);
         panel.setAllowsMultipleSelection(picker.multiple);
-        panel.setMessage(Some(&NSString::from_str(&picker.prompt)));
+        if let Some(prompt) = &picker.prompt {
+            panel.setMessage(Some(&NSString::from_str(prompt)));
+        }
         if let Some(folder) = &picker.folder {
             let folder = NSString::from_str(&folder.to_string_lossy());
             panel.setDirectoryURL(Some(&NSURL::fileURLWithPath(&folder)));
         }
-        let kinds: Vec<_> = picker
-            .extensions
-            .iter()
-            .map(|kind| NSString::from_str(kind))
-            .collect();
-        let kinds = NSArray::from_retained_slice(&kinds);
-        let _: () = unsafe { msg_send![&*panel, setAllowedFileTypes: &*kinds] };
+        if let Pick::Files(extensions) = picker.pick {
+            let kinds: Vec<_> = extensions
+                .iter()
+                .map(|kind| NSString::from_str(kind))
+                .collect();
+            let kinds = NSArray::from_retained_slice(&kinds);
+            let _: () = unsafe { msg_send![&*panel, setAllowedFileTypes: &*kinds] };
+        }
         let (answer, chosen) = oneshot::channel();
         let answer = Cell::new(Some(answer));
         let shown = panel.clone();
