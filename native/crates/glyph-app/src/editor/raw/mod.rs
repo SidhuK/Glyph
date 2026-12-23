@@ -9,6 +9,6 @@ mod typing;
 
 pub use edits::set_task;
 pub use marks::RawMark;
-pub use page::Page;
+pub use page::{Page, PageEdit, Spot, spot_at};
 pub use presenter::{RawPresenter, mark_under};
 pub use typing::{RawTyping, init};

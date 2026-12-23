@@ -113,14 +113,18 @@ impl NoteEditor {
         cx.notify();
     }
 
+    pub(super) fn text_is_focused(&self, window: &Window, cx: &gpui::App) -> bool {
+        self.view.as_ref().is_some_and(|view| {
+            gpui::Focusable::focus_handle(view.read(cx), cx).contains_focused(window, cx)
+        })
+    }
+
     fn opened(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let mode = self.session.read(cx).mode();
         let rebuilt = self.view.is_none() || self.mode.is_raw() != mode.is_raw();
         self.mode = mode;
         if rebuilt {
-            let focused = self.view.as_ref().is_some_and(|view| {
-                gpui::Focusable::focus_handle(view.read(cx), cx).contains_focused(window, cx)
-            });
+            let focused = self.text_is_focused(window, cx);
             self.build_view(window, cx);
             if focused || std::mem::take(&mut self.focus_on_open) {
                 self.focus_text(window, cx);
@@ -230,7 +234,7 @@ impl NoteEditor {
         style.lead_in = self.options.surface.lead_in(height) + self.front_room();
         style.lead_out = self.options.surface.lead_out(height);
         if let Some(raw) = &mut self.raw {
-            raw.set_look(view, theme, metrics, cx);
+            raw.set_look(view, theme, metrics, &self.vim.state, cx);
         } else if let Some(presenter) = &self.presenter {
             presenter.set_look(theme, metrics);
         }

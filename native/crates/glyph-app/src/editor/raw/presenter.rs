@@ -23,7 +23,10 @@ use super::{
     scan::Scan,
 };
 use crate::{
-    editor::present::{Metrics, callout_accent, code_color},
+    editor::{
+        present::{Metrics, callout_accent, code_color},
+        vim::Painted,
+    },
     theme::{
         Theme,
         color::{fade, mix},
@@ -45,6 +48,7 @@ struct Held {
     scan: Scan,
     projection: Option<Arc<Projection>>,
     selection: Range<usize>,
+    vim: Painted,
 }
 
 impl RawPresenter {
@@ -56,6 +60,7 @@ impl RawPresenter {
                 scan: Scan::default(),
                 projection: None,
                 selection: usize::MAX..usize::MAX,
+                vim: Painted::default(),
             }),
             revision: Cell::new(1),
         }
@@ -66,6 +71,14 @@ impl RawPresenter {
         held.theme = theme;
         held.metrics = metrics;
         self.revision.set(self.revision.get() + 1);
+    }
+
+    pub fn paint_vim(&self, painted: Painted) {
+        let mut held = self.held.borrow_mut();
+        if held.vim != painted {
+            held.vim = painted;
+            self.revision.set(self.revision.get() + 1);
+        }
     }
 
     pub fn scan(&self) -> Ref<'_, Scan> {
@@ -221,6 +234,28 @@ impl Held {
             .collect()
     }
 
+    fn vim_layers(&self, index: usize, own: &Range<usize>) -> Vec<(Range<usize>, Layer)> {
+        let line = &self.text()[own.clone()];
+        let byte = |column: usize| {
+            let at = line.char_indices().nth(column).map(|(at, _)| at);
+            own.start + at.unwrap_or(line.len())
+        };
+        let colors = &self.theme.colors;
+        let parts = self.vim.parts.iter().filter(|(line, _)| *line == index);
+        let parts =
+            parts.map(|(_, columns)| (columns.clone(), fade(colors.interactive_accent, 28.)));
+        let caret = self.vim.caret.filter(|caret| caret.line == index);
+        let caret = caret.map(|caret| {
+            let columns = caret.column..caret.column + 1;
+            (columns, fade(colors.interactive_accent, 60.))
+        });
+        parts
+            .chain(caret)
+            .map(|(columns, color)| (byte(columns.start)..byte(columns.end), Layer::marked(color)))
+            .filter(|(bytes, _)| !bytes.is_empty())
+            .collect()
+    }
+
     fn tone(&self, tone: Tone) -> Hsla {
         let colors = &self.theme.colors;
         match tone {
@@ -238,6 +273,7 @@ impl Held {
         let mut layers = self.code_tones(index);
         let marks = self.scan.marks_in(&own).iter();
         layers.extend(marks.map(|marked| (marked.bytes.clone(), layer(marked.mark, &self.theme))));
+        layers.extend(self.vim_layers(index, &own));
         let hidden: Vec<(Range<usize>, bool)> = if self.metrics.settings.raw_live_preview {
             let quiet = self.scan.quiet_in(&own).iter();
             let quiet = quiet.filter(|quiet| !self.touches(&quiet.owner));

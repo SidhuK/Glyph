@@ -34,8 +34,14 @@ use gpui::{
 use markraft_gpui::EditorView;
 
 use super::{
-    EditorMode, EditorSettings, SharedHost, commands::note_focused, find::FindBar, popups::Popup,
-    present::GlyphPresenter, rollover::Rollover, session::NoteSession, settings::ActiveSettings,
+    EditorMode, EditorSettings, SharedHost,
+    commands::note_focused,
+    find::FindBar,
+    popups::Popup,
+    present::GlyphPresenter,
+    rollover::Rollover,
+    session::{NoteSession, OpenAs},
+    settings::ActiveSettings,
     suggest::SuggestMenu,
 };
 
@@ -53,12 +59,12 @@ use spelling::Spelling;
 pub use surface::Surface;
 use upkeep::Mentions;
 use vim::VimBar;
-pub(super) use vim::bind_keys as bind_vim_keys;
 
 #[derive(Clone, Debug)]
 pub struct EditorOptions {
     pub surface: Surface,
     pub mode: EditorMode,
+    pub raw_when_large: bool,
     pub placeholder: Option<SharedString>,
     pub read_only: bool,
     pub highlight: SharedString,
@@ -69,6 +75,7 @@ impl Default for EditorOptions {
         Self {
             surface: Surface::Pane,
             mode: EditorMode::Edit,
+            raw_when_large: false,
             placeholder: None,
             read_only: false,
             highlight: SharedString::default(),
@@ -136,7 +143,11 @@ impl NoteEditor {
         cx: &mut Context<Self>,
     ) -> Self {
         let mode = options.mode;
-        let session = cx.new(|cx| NoteSession::new(host, mode, cx));
+        let open_as = OpenAs {
+            mode,
+            raw_when_large: options.raw_when_large,
+        };
+        let session = cx.new(|cx| NoteSession::new(host, open_as, cx));
         let mut subscriptions = vec![
             cx.subscribe_in(&session, window, Self::session_event),
             cx.observe(&session, |_, _, cx| cx.notify()),
@@ -151,7 +162,7 @@ impl NoteEditor {
             }
         });
         subscriptions.push(focused);
-        Self {
+        let mut note = Self {
             session,
             options,
             settings: ActiveSettings::get(cx),
@@ -173,13 +184,16 @@ impl NoteEditor {
             popup: None,
             find: None,
             front: None,
-            contents: Contents::default(),
+            contents: Contents::new(cx),
             vim: VimBar::default(),
             spelling: Spelling::new(),
             rollover: Rollover::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,
-        }
+        };
+        let contents = note.follow_contents_focus(window, cx);
+        note._subscriptions.extend(contents);
+        note
     }
 
     pub fn session(&self) -> &Entity<NoteSession> {
