@@ -9,6 +9,7 @@ mod tags;
 mod tests;
 mod toolbar;
 mod trigger;
+mod typing;
 mod value;
 mod workflow;
 mod yaml;

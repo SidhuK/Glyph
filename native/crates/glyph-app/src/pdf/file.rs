@@ -7,7 +7,7 @@ use glyph_core::api::{etag_for, space_read_pdf};
 
 use super::{
     engine::{Opened, open},
-    reader::{Place, Reader, ReaderEvent},
+    reader::{Place, Reader, ReaderEvent, rescue},
 };
 use crate::{
     app::SaveRegistration,
@@ -60,11 +60,17 @@ impl PdfFile {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let file = cx.entity().downgrade();
-        let saves = context.saves.register(move |cx| {
-            file.update(cx, |file, cx| file.flush(cx))
-                .unwrap_or_else(|_| Task::ready(Ok(())))
-        });
+        let (file, unsaved) = (cx.weak_entity(), cx.weak_entity());
+        let saves = context.saves.register_file(
+            move |cx| {
+                file.update(cx, |file, cx| file.flush(cx))
+                    .unwrap_or_else(|_| Task::ready(Ok(())))
+            },
+            move |cx| match &unsaved.upgrade()?.read(cx).state {
+                State::Open(reader) => rescue(reader, cx),
+                _ => None,
+            },
+        );
         let subscriptions = [
             cx.subscribe(&context.navigation, |file, _, event, cx| match event {
                 NavigationEvent::Renamed { from, to } if *from == file.path => {

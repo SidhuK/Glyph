@@ -6,6 +6,7 @@ mod look;
 mod messages;
 mod page_files;
 mod reading;
+mod rescue;
 mod saving;
 mod surface;
 #[cfg(test)]

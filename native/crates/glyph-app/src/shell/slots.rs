@@ -55,6 +55,10 @@ impl<K: Eq + Hash> ViewCache<K> {
         self.views.entry(key).or_insert_with(build).clone()
     }
 
+    pub fn any(&self, is_wanted: impl Fn(&K) -> bool) -> bool {
+        self.views.keys().any(is_wanted)
+    }
+
     pub fn retain(&mut self, keep: impl Fn(&K) -> bool) {
         self.views.retain(|key, _| keep(key));
     }

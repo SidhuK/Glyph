@@ -138,6 +138,7 @@ pub use crate::notes::properties::{
     note_frontmatter_parse_properties, note_frontmatter_render_properties,
 };
 pub use crate::notes::types::NoteProperty;
+pub use crate::open_edits::{file_copy_write, unsaved_copy_beside, unsaved_copy_names, SaveReply};
 pub use crate::pdf_notes::{
     highlight_color, is_plain_text, quads_rect, text_size, NoteChange, NoteShape, PdfDocument,
     PdfLink, PdfLinkTarget, PdfLock, PdfNote, PdfRef, Quad, HIGHLIGHT_COLORS, STROKE_THICKNESS,

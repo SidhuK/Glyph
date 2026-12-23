@@ -378,6 +378,7 @@ fn a_space_stays_open_when_a_note_cannot_be_saved(cx: &mut TestAppContext) {
         |cx: &mut VisualTestContext| shell.read_with(cx, |shell, _| shell.context().is_some());
     run(Command::CloseSpace, cx);
     assert!(is_open(cx));
+    cx.simulate_keystrokes("escape");
     drop(failing);
     run(Command::CloseSpace, cx);
     assert!(!is_open(cx));

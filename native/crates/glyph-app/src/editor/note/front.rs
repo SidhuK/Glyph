@@ -6,10 +6,12 @@ use gpui::{
 use super::NoteEditor;
 use crate::{
     editor::{
-        EditorMode,
+        EditorMode, NoteSession,
         properties::{PropertiesEvent, PropertiesPanel},
     },
+    t,
     theme::{ActiveTheme as _, color::fade},
+    ui::report_error,
 };
 
 const BANNER_TOP: Pixels = px(12.);
@@ -48,7 +50,9 @@ impl NoteEditor {
             }
             None => {
                 let space = self.space(cx);
-                let panel = cx.new(|cx| PropertiesPanel::new(space, &block, cx));
+                let session = &self.session;
+                let panel = cx
+                    .new(|cx| PropertiesPanel::new(space, &block, cx).follow(session, window, cx));
                 FrontPanel {
                     _events: cx.subscribe_in(&panel, window, Self::properties_event),
                     panel,
@@ -69,8 +73,12 @@ impl NoteEditor {
         match event {
             PropertiesEvent::Changed(block) => {
                 let block = block.clone();
-                self.session
-                    .update(cx, |session, cx| session.set_front_matter(block, cx));
+                let set = |session: &mut NoteSession, cx: &mut Context<_>| {
+                    session.set_front_matter(block, cx)
+                };
+                if let Err(error) = self.session.update(cx, set) {
+                    report_error(t!("editor:properties.failed"), &error, window, cx);
+                }
             }
             PropertiesEvent::Settled => self.session.update(cx, |session, cx| session.save(cx)),
             PropertiesEvent::OpenLink(target) => self.open_wiki_link(target.clone(), window, cx),

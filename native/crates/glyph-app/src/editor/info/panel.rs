@@ -20,6 +20,7 @@ use crate::{
     shell::{NavigationEvent, PanelId, ShellContext, SpaceEvent},
     t,
     theme::ActiveTheme as _,
+    ui::report_error,
 };
 
 const FACTS_DELAY: Duration = Duration::from_millis(700);
@@ -120,7 +121,9 @@ impl InfoPanel {
             return;
         }
         self.followed.clear();
-        self.properties = None;
+        if let Some(properties) = self.properties.take() {
+            properties.update(cx, |properties, cx| properties.finish_typing(cx));
+        }
         self.timeline = None;
         self.facts = TextFacts::default();
         self.dates = FileDates::default();
@@ -134,7 +137,10 @@ impl InfoPanel {
         let session = note.read(cx).session().clone();
         let block = session.read(cx).front_matter().block.clone();
         let space = note.read(cx).space(cx);
-        let properties = cx.new(|cx| PropertiesPanel::new(space, &block, cx).dense());
+        let properties = cx.new(|cx| {
+            let panel = PropertiesPanel::new(space, &block, cx).dense();
+            panel.follow(&session, window, cx)
+        });
         self.followed = vec![
             cx.subscribe_in(&properties, window, |panel, _, event, window, cx| {
                 panel.property_event(event, window, cx);
@@ -183,7 +189,14 @@ impl InfoPanel {
         match event {
             PropertiesEvent::Changed(block) => {
                 let block = block.clone();
-                session.update(cx, |session, cx| session.set_front_matter(block, cx));
+                let set = session.update(cx, |session, cx| session.set_front_matter(block, cx));
+                if let Err(error) = set {
+                    report_error(t!("editor:properties.failed"), &error, window, cx);
+                    let held = session.read(cx).front_matter().block.clone();
+                    if let Some(properties) = &self.properties {
+                        properties.update(cx, |properties, cx| properties.set_block(&held, cx));
+                    }
+                }
             }
             PropertiesEvent::Settled => session.update(cx, |session, cx| session.save(cx)),
             PropertiesEvent::OpenLink(target) => self.open_wiki(target.clone(), window, cx),

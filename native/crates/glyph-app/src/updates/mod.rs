@@ -160,7 +160,7 @@ impl Updater {
             return;
         };
         let handle = window.window_handle();
-        save_then(t!("updates.installFailed"), cx, move |cx| {
+        save_then(cx, move |cx| {
             let installed = cx.background_spawn(async move { update_install(&update) });
             cx.spawn(async move |cx| {
                 let installed = installed.await;

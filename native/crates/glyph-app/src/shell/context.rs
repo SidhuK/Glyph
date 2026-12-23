@@ -15,7 +15,7 @@ use super::{
     AppearanceHost, Location, Navigation, PageJump, ShellLayout, SpaceChanges, show_space_error,
 };
 use crate::{
-    app::{self, Saves},
+    app::{self, Leaving, Saves},
     files::Files,
     git::GitSync,
     sidebar::SidebarState,
@@ -110,30 +110,22 @@ impl ShellContext {
     }
 
     pub fn close_tab(&self, id: TabId, window: &mut Window, cx: &mut App) {
-        let navigation = self.navigation.read(cx);
-        let path = navigation
-            .tabs()
-            .tab(id)
-            .and_then(|tab| tab.content.file_path());
-        let is_dirty = path.is_some_and(|path| navigation.tabs().is_dirty(path));
+        self.saves.finish_typing(cx);
+        let tab = self.navigation.read(cx).tabs().tab(id);
+        let path = tab.and_then(|tab| Some(self.absolute(tab.content.file_path()?)));
+        let unsaved = self.saves.unsaved(cx);
+        let path = path.filter(|path| unsaved.iter().any(|file| file.path == *path));
         let close = move |context: &Self, cx: &mut App| {
             context.navigation.update(cx, |navigation, cx| {
                 navigation.change(cx, |tabs| tabs.close(id));
             });
         };
-        if !is_dirty {
+        let Some(path) = path else {
             return close(self, cx);
-        }
-        let saved = self.saves.flush(cx);
-        self.finish(
-            saved,
-            window,
-            cx,
-            move |context, saved, window, cx| match saved {
-                Ok(()) => close(context, cx),
-                Err(error) => show_space_error(error, window, cx),
-            },
-        );
+        };
+        let leaving = Leaving::one(self.saves.clone(), path);
+        let context = self.clone();
+        leaving.then(window, cx, move |_, cx| close(&context, cx));
     }
 
     pub fn open_externally(&self, path: &str, cx: &App) {

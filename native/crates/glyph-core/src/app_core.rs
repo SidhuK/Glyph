@@ -208,7 +208,7 @@ impl Core {
         self.0.open_edits.requests()
     }
 
-    pub(crate) async fn save_open_edits(&self) -> Result<(), String> {
+    pub async fn save_open_edits(&self) -> Result<(), String> {
         self.0.open_edits.save().await
     }
 

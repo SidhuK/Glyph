@@ -83,7 +83,7 @@ impl PaneArea {
 
     fn follow(
         &mut self,
-        navigation: gpui::Entity<super::Navigation>,
+        _: gpui::Entity<super::Navigation>,
         event: &NavigationEvent,
         cx: &mut Context<Self>,
     ) {
@@ -93,9 +93,7 @@ impl PaneArea {
                 self.views.rename(&old, ViewKey::file(to.clone()));
             }
             NavigationEvent::TabsChanged => {
-                let open = ViewKey::open_in(navigation.read(cx).tabs());
-                self.views
-                    .retain(|key| key.pane.is_none() && !key.is_file() || open.contains(key));
+                self.drop_closed_views(cx);
                 self.follow_strips(cx);
             }
             NavigationEvent::Moved(_) => self.title = None,
@@ -106,6 +104,31 @@ impl PaneArea {
             | NavigationEvent::DatabaseRequested => {}
         }
         cx.notify();
+    }
+
+    fn drop_closed_views(&mut self, cx: &mut Context<Self>) {
+        let context = &self.context;
+        context.saves.finish_typing(cx);
+        let open = ViewKey::open_in(context.navigation.read(cx).tabs());
+        let unsaved = context.saves.unsaved(cx);
+        let is_unsaved = |key: &ViewKey| {
+            let path = key.location.file().map(|path| context.absolute(path));
+            path.is_some_and(|path| unsaved.iter().any(|file| file.path == path))
+        };
+        let is_closed =
+            |key: &ViewKey| (key.pane.is_some() || key.is_file()) && !open.contains(key);
+        let waits = self.views.any(|key| is_closed(key) && is_unsaved(key));
+        self.views.retain(|key| !is_closed(key) || is_unsaved(key));
+        if !waits {
+            return;
+        }
+        let saved = context.saves.flush(cx);
+        cx.spawn(async move |this, cx| {
+            if saved.await.is_ok() {
+                this.update(cx, |area, cx| area.drop_closed_views(cx)).ok();
+            }
+        })
+        .detach();
     }
 
     fn snapshot(&self, pane_id: &str, cx: &App) -> PaneSnapshot {

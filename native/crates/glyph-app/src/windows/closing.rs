@@ -2,9 +2,9 @@ use gpui::{App, Window};
 
 use super::{
     WindowRole, hide,
-    open::{close_refusal, is_hidden, role_of},
+    open::{is_hidden, role_of},
 };
-use crate::app::{keep_geometry, quit, save_window, show_save_failure};
+use crate::app::{Leaving, keep_geometry, quit, saves_in};
 
 pub fn close_window(window: &mut Window, cx: &mut App) {
     let handle = window.window_handle();
@@ -21,28 +21,7 @@ pub fn close_window(window: &mut Window, cx: &mut App) {
 }
 
 fn save_and(window: &mut Window, cx: &mut App, act: impl FnOnce(&mut Window, &mut App) + 'static) {
-    let handle = window.window_handle();
-    let saved = save_window(window, cx);
-    cx.spawn(async move |cx| {
-        let saved = saved.await;
-        cx.update(|cx| match saved {
-            Ok(()) => {
-                if let Err(error) = handle.update(cx, |_, window, cx| act(window, cx)) {
-                    tracing::warn!(%error, "the window was already closed");
-                }
-            }
-            Err(error) => match close_refusal(handle.window_id(), cx) {
-                Some(refused) => {
-                    let asked = handle.update(cx, |_, window, cx| refused(error, window, cx));
-                    if let Err(error) = asked {
-                        tracing::warn!(%error, "the window was already closed");
-                    }
-                }
-                None => show_save_failure(handle, "Could not close Glyph".into(), &error, cx),
-            },
-        });
-    })
-    .detach();
+    Leaving::all(saves_in(window, cx)).then(window, cx, act);
 }
 
 pub(super) fn quit_without_windows(cx: &mut App) {

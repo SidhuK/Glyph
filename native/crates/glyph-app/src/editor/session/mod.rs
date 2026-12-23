@@ -2,6 +2,7 @@ pub(super) mod closing;
 mod events;
 mod load;
 mod merge;
+mod rescue;
 mod save;
 mod settle;
 #[cfg(test)]
@@ -10,7 +11,8 @@ mod tests;
 use std::time::{Duration, Instant};
 
 use futures::future::Shared;
-use gpui::{Context, EventEmitter, Task};
+use glyph_core::notes::frontmatter::has_unclosed_frontmatter;
+use gpui::{Context, EventEmitter, SharedString, Task};
 use markraft_core::{Node, Transaction};
 
 use super::{
@@ -18,6 +20,7 @@ use super::{
     host::{SharedHost, StoredText, Version},
     text::{Buffer, FrontMatter},
 };
+use crate::t;
 
 pub use events::{SaveState, SessionEvent};
 
@@ -138,12 +141,21 @@ impl NoteSession {
         self.touched(cx);
     }
 
-    pub fn set_front_matter(&mut self, block: String, cx: &mut Context<Self>) {
-        if self.front.block != block {
-            self.front.block = block;
-            self.touched(cx);
-            cx.emit(SessionEvent::FrontMatterChanged);
+    pub fn set_front_matter(
+        &mut self,
+        block: String,
+        cx: &mut Context<Self>,
+    ) -> Result<(), SharedString> {
+        if self.front.block == block {
+            return Ok(());
         }
+        if self.front.is_empty() && has_unclosed_frontmatter(&self.body()?) {
+            return Err(t!("editor:properties.unclosed"));
+        }
+        self.front.block = block;
+        self.touched(cx);
+        cx.emit(SessionEvent::FrontMatterChanged);
+        Ok(())
     }
 
     pub fn accept(&self, transactions: &[Transaction]) -> Result<(), String> {

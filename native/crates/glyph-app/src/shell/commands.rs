@@ -6,10 +6,9 @@ use glyph_core::{
 };
 use gpui::{App, Window};
 
-use super::{
-    Section, ShellContext, ShellSettings, choose_space, open_space, shell_in, show_space_error,
-};
+use super::{Section, ShellContext, ShellSettings, choose_space, open_space, shell_in};
 use crate::{
+    app::Leaving,
     commands::{Command, OpenSpaceAt, register, register_when},
     windows::{close_window, in_main_window},
 };
@@ -182,18 +181,12 @@ fn tabs(cx: &mut App) {
             tabs.any(|tab| !tab.is_pinned)
         },
         |context, window, cx| {
-            let saved = context.saves.flush(cx);
-            context.finish(
-                saved,
-                window,
-                cx,
-                |context, saved, window, cx| match saved {
-                    Ok(()) => context.navigation.update(cx, |navigation, cx| {
-                        navigation.change(cx, WorkspaceTabs::close_all)
-                    }),
-                    Err(error) => show_space_error(error, window, cx),
-                },
-            );
+            let navigation = context.navigation.clone();
+            Leaving::all(context.saves.clone()).then(window, cx, move |_, cx| {
+                navigation.update(cx, |navigation, cx| {
+                    navigation.change(cx, WorkspaceTabs::close_all);
+                });
+            });
         },
     );
 }

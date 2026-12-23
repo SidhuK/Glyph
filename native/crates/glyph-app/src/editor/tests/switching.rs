@@ -18,15 +18,19 @@ use crate::{
     },
 };
 
-const FIRST: &str = "---\r\na: 1\r\n---\r\n\r\nFirst  \r\n* [ ] task\r\n";
+pub(super) const FIRST: &str = "---\r\na: 1\r\n---\r\n\r\nFirst  \r\n* [ ] task\r\n";
 
-struct Typing {
-    folder: PathBuf,
-    context: ShellContext,
-    note: Entity<NoteEditor>,
+pub(super) struct Typing {
+    pub(super) folder: PathBuf,
+    pub(super) context: ShellContext,
+    pub(super) note: Entity<NoteEditor>,
 }
 
-fn type_into_a_note(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Typing {
+pub(super) fn type_into_a_note(
+    app: &TestApp,
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+) -> Typing {
     let folder = app.space(&[("a.md", FIRST), ("b.md", "Second\n")]);
     let context = enter(&folder, shell, cx);
     cx.update(|_, cx| context.open_file("a.md", cx));
@@ -45,11 +49,11 @@ fn type_into_a_note(app: &TestApp, shell: &Entity<Shell>, cx: &mut VisualTestCon
     }
 }
 
-fn edited() -> String {
+pub(super) fn edited() -> String {
     FIRST.replace("task", "task more")
 }
 
-fn names(folder: &Path) -> Vec<String> {
+pub(super) fn names(folder: &Path) -> Vec<String> {
     let files = fs::read_dir(folder).expect("a folder").flatten();
     let mut names: Vec<_> = files
         .map(|file| file.file_name().to_string_lossy().into_owned())
@@ -59,7 +63,7 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
-fn on_disk(folder: &Path) -> String {
+pub(super) fn on_disk(folder: &Path) -> String {
     fs::read_to_string(folder.join("a.md")).expect("the note is a file")
 }
 
