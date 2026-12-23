@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, Entity, IntoElement, Render, SharedString, Subscription, Task,
-    Window, div, prelude::*, px,
+    AnyElement, App, ClickEvent, Context, Entity, IntoElement, Render, SharedString, Subscription,
+    Task, Window, div, prelude::*, px,
 };
 
 use super::{ActiveSettings, EditorMode, NoteEditor, NoteEvent, note_at};
