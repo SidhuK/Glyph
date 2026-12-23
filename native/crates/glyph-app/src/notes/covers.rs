@@ -63,7 +63,7 @@ impl Covers {
     }
 
     pub fn from_top(mut self, narrowest: f32) -> Self {
-        self.fit = self.fit.from_top(narrowest);
+        self.fit = self.fit.topmost(narrowest);
         self
     }
 

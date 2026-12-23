@@ -25,7 +25,7 @@ impl Fit {
         }
     }
 
-    pub fn from_top(self, narrowest: f32) -> Self {
+    pub fn topmost(self, narrowest: f32) -> Self {
         Self {
             narrowest: Some((narrowest * DENSITY) as u32),
             ..self
