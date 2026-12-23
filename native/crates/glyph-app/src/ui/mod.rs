@@ -20,6 +20,7 @@ mod key_hint;
 mod layer;
 mod measured;
 mod menu;
+mod picture;
 mod popover;
 mod pressable;
 mod priority;
@@ -76,6 +77,7 @@ pub use menu::{
     DropdownMenu, Menu, MenuEntry, MenuItem, menu_row_frame, menu_separator, menu_trailing,
     show_context_menu,
 };
+pub use picture::Picture;
 pub use popover::popover;
 pub use pressable::Pressable;
 pub use priority::{Priority, PriorityGlyph, PriorityValue};

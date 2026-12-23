@@ -9,6 +9,7 @@ mod front;
 mod links;
 mod menu;
 mod opening;
+mod passage;
 mod places;
 mod pointer;
 mod previews;
@@ -41,6 +42,7 @@ use contents::Contents;
 pub use format::Format;
 use front::FrontPanel;
 pub use links::EXAMPLE_ADDRESS;
+pub use passage::{Passage, PassageEdit, PassageRefusal};
 use pointer::Press;
 use raw::RawView;
 use render::LookKey;
@@ -137,8 +139,10 @@ impl NoteEditor {
             }),
         ];
         let focus = cx.focus_handle();
-        let focused = cx.on_focus_in(&focus, window, |_, window, cx| {
-            note_focused(cx.weak_entity(), window, cx);
+        let focused = cx.on_focus_in(&focus, window, |note, window, cx| {
+            if !note.options.surface.fits_content() {
+                note_focused(cx.weak_entity(), window, cx);
+            }
         });
         subscriptions.push(focused);
         Self {

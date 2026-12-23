@@ -110,8 +110,10 @@ impl RenderOnce for IconButton {
         } else {
             theme.radius.md
         };
+        let name = self.id.clone();
         div()
             .id(self.id)
+            .debug_selector(move || name.to_string())
             .flex()
             .flex_none()
             .size(self.size)

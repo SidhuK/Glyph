@@ -6,7 +6,7 @@ use super::item::MenuItem;
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{Icon, icon::Glyph},
+    ui::{Hinted as _, Icon, icon::Glyph},
 };
 
 const DISABLED_OPACITY: f32 = 0.45;
@@ -77,6 +77,7 @@ pub(super) fn menu_row(
                     .child(Icon::new(IconName::Tick02Icon).color(colors.text_primary)),
             )
         })
+        .when_some(item.hint.clone(), |row, hint| row.hinted(hint))
         .when(item.submenu.is_some(), |row| {
             row.child(
                 div().ml_auto().flex_none().child(

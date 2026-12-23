@@ -580,7 +580,8 @@
 			"close": "Fechar painel de IA",
 			"scrollToLatest": "Rolar até o mais recente",
 			"untitledChat": "Conversa sem título",
-			"noHistory": "Nenhum histórico de conversas ainda"
+			"noHistory": "Nenhum histórico de conversas ainda",
+			"retryWithoutPrompt": "Nenhuma pergunta foi encontrada para repetir."
 		},
 		"thread": {
 			"emptyTitle": "Converse com suas notas",
@@ -593,7 +594,12 @@
 			"saveResponse": "Salvar resposta em arquivo",
 			"citations": "Citações",
 			"footnotes": "Notas de rodapé",
-			"citedNotes": "Notas citadas"
+			"citedNotes": "Notas citadas",
+			"thinking": "Pensando…",
+			"stillThinking": "Ainda pensando…",
+			"working": "Trabalhando…",
+			"stillWorking": "Ainda trabalhando…",
+			"writing": "Escrevendo a resposta…"
 		},
 		"composer": {
 			"placeholder": "Pergunte sobre suas notas · @ para adicionar contexto",
@@ -605,6 +611,10 @@
 			"searchHint": "Digite para buscar arquivos e pastas",
 			"noResults": "Nenhum resultado",
 			"space": "Espaço"
+		},
+		"context": {
+			"noOpenNote": "Abra uma nota Markdown para anexá-la à IA.",
+			"noOpenNotes": "Abra notas Markdown para anexá-las à IA."
 		}
 	},
 	"connections": {

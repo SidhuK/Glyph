@@ -802,26 +802,28 @@ where
                 }
             }
             MultiTurnStreamItem::FinalResponse(final_response) => {
-                let response = final_response.response().trim();
-                if !response.is_empty() && response != full.trim() {
-                    let tail = response
-                        .strip_prefix(full.trim())
-                        .unwrap_or(response)
-                        .to_string();
-                    if !tail.trim().is_empty() {
-                        full.push_str(&tail);
-                        *emitted_events = true;
-                        core.emit(AiChunkEvent {
-                            job_id: job_id.to_string(),
-                            delta: tail,
-                        });
-                    }
+                let tail = missing_tail(&full, final_response.response()).to_string();
+                if !tail.trim().is_empty() {
+                    full.push_str(&tail);
+                    *emitted_events = true;
+                    core.emit(AiChunkEvent {
+                        job_id: job_id.to_string(),
+                        delta: tail,
+                    });
                 }
             }
             _ => {}
         }
     }
     Ok((full, tool_events, false))
+}
+
+fn missing_tail<'a>(streamed: &str, response: &'a str) -> &'a str {
+    let (streamed, response) = (streamed.trim(), response.trim());
+    if streamed.ends_with(response) {
+        return "";
+    }
+    response.strip_prefix(streamed).unwrap_or(response)
 }
 
 fn tool_result_text(content: &rig::OneOrMany<ToolResultContent>) -> String {
@@ -877,5 +879,18 @@ fn emit_tool(
         call_id,
         payload,
         error,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::missing_tail;
+
+    #[test]
+    fn a_reply_after_a_tool_is_not_repeated() {
+        assert_eq!(missing_tail("Looking it up. Found it.\n", "Found it."), "");
+        assert_eq!(missing_tail("Found", "Found it."), " it.");
+        assert_eq!(missing_tail("", "Found it."), "Found it.");
+        assert_eq!(missing_tail("Found it.", ""), "");
     }
 }

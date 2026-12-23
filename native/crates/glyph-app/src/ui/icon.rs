@@ -5,6 +5,7 @@ use gpui::{
     Transformation, Window, div, percentage, prelude::*, svg,
 };
 
+use super::Picture;
 use crate::{assets::IconName, theme::ActiveTheme as _};
 
 const SWATCH_LETTER: &str = "A";
@@ -85,6 +86,7 @@ pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
     Drawn(Drawing),
+    Picture(Picture),
     Letter {
         ink: Option<Hsla>,
         fill: Option<Hsla>,
@@ -100,6 +102,12 @@ impl From<IconName> for Glyph {
 impl From<Icon> for Glyph {
     fn from(icon: Icon) -> Self {
         Self::Icon(icon)
+    }
+}
+
+impl From<Picture> for Glyph {
+    fn from(picture: Picture) -> Self {
+        Self::Picture(picture)
     }
 }
 
@@ -130,6 +138,7 @@ impl RenderOnce for SizedGlyph {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         match self.glyph {
             Glyph::Icon(icon) => icon.size(self.size).into_any_element(),
+            Glyph::Picture(picture) => picture.square(self.size).into_any_element(),
             Glyph::Emoji(emoji) => div()
                 .flex()
                 .flex_none()

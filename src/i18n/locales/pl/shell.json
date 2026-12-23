@@ -620,7 +620,8 @@
 			"close": "Zamknij panel AI",
 			"scrollToLatest": "Przewiń do najnowszych",
 			"untitledChat": "Czat bez tytułu",
-			"noHistory": "Brak historii czatów"
+			"noHistory": "Brak historii czatów",
+			"retryWithoutPrompt": "Nie znaleziono pytania do ponowienia."
 		},
 		"thread": {
 			"emptyTitle": "Porozmawiaj ze swoimi notatkami",
@@ -633,7 +634,12 @@
 			"saveResponse": "Zapisz odpowiedź do pliku",
 			"citations": "Cytowania",
 			"footnotes": "Przypisy",
-			"citedNotes": "Cytowane notatki"
+			"citedNotes": "Cytowane notatki",
+			"thinking": "Myślę…",
+			"stillThinking": "Nadal myślę…",
+			"working": "Pracuję…",
+			"stillWorking": "Nadal pracuję…",
+			"writing": "Piszę odpowiedź…"
 		},
 		"composer": {
 			"placeholder": "Zapytaj o swoje notatki · @, aby dodać kontekst",
@@ -645,6 +651,10 @@
 			"searchHint": "Zacznij pisać, aby szukać plików i folderów",
 			"noResults": "Brak wyników",
 			"space": "Przestrzeń"
+		},
+		"context": {
+			"noOpenNote": "Otwórz notatkę Markdown, aby dołączyć ją do AI.",
+			"noOpenNotes": "Otwórz notatki Markdown, aby dołączyć je do AI."
 		}
 	},
 	"connections": {

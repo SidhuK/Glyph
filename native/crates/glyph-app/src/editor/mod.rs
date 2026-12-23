@@ -33,6 +33,7 @@ use gpui::App;
 
 use crate::shell::ShellSettings;
 
+pub use commands::target as note_in_use;
 pub use file::open_note;
 pub use host::{
     CoreHost, DiskHost, DocumentHost, HostEvent, HostEvents, SharedHost, StoredText, TextHost,
@@ -40,10 +41,13 @@ pub use host::{
 };
 pub use mode::EditorMode;
 pub use mode_switch::ModeSwitch;
-pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Surface};
+pub use note::{
+    EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Passage, PassageEdit,
+    PassageRefusal, Surface,
+};
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
-pub use preview::note_preview;
+pub use preview::{fixed_note, note_preview};
 pub use previews::Drawing;
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};

@@ -586,7 +586,8 @@
 			"close": "AI 패널 닫기",
 			"scrollToLatest": "최신으로 스크롤",
 			"untitledChat": "제목 없는 채팅",
-			"noHistory": "아직 채팅 기록이 없습니다"
+			"noHistory": "아직 채팅 기록이 없습니다",
+			"retryWithoutPrompt": "다시 보낼 질문을 찾을 수 없습니다."
 		},
 		"thread": {
 			"emptyTitle": "노트와 대화하기",
@@ -599,7 +600,12 @@
 			"saveResponse": "응답을 파일로 저장",
 			"citations": "인용",
 			"footnotes": "각주 인용",
-			"citedNotes": "인용된 노트"
+			"citedNotes": "인용된 노트",
+			"thinking": "생각하는 중…",
+			"stillThinking": "아직 생각하는 중…",
+			"working": "작업 중…",
+			"stillWorking": "아직 작업 중…",
+			"writing": "답변 작성 중…"
 		},
 		"composer": {
 			"placeholder": "노트에 대해 질문 · @로 컨텍스트 추가",
@@ -611,6 +617,10 @@
 			"searchHint": "입력하여 파일 및 폴더 검색",
 			"noResults": "결과 없음",
 			"space": "스페이스"
+		},
+		"context": {
+			"noOpenNote": "AI에 첨부하려면 Markdown 노트를 여세요.",
+			"noOpenNotes": "AI에 첨부하려면 Markdown 노트를 여세요."
 		}
 	},
 	"connections": {

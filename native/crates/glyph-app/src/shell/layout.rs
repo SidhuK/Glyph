@@ -136,6 +136,12 @@ impl ShellLayout {
         }
     }
 
+    pub fn close_panel(&mut self, panel: PanelId, cx: &mut Context<Self>) {
+        if self.panel == Some(panel) {
+            self.open_panel(None, cx);
+        }
+    }
+
     pub fn toggle_panel(&mut self, panel: PanelId, cx: &mut Context<Self>) {
         let next = (self.panel != Some(panel)).then_some(panel);
         self.open_panel(next, cx);

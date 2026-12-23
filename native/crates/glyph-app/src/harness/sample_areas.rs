@@ -105,7 +105,8 @@ fn register_sample_panels(cx: &mut App) {
             icon,
             label: || "Sample panel".into(),
             command: None,
-            shown_at: |location| matches!(location, Some(Location::File(_))),
+            shown_at: |location, _| matches!(location, Some(Location::File(_))),
+            button_at: |_| true,
         };
         register_panel(panel, cx, move |_, _, cx| sample(label, cx));
     }

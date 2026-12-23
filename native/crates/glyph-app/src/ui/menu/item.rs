@@ -12,7 +12,7 @@ pub(super) type SelectHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Clone)]
 pub enum MenuEntry {
-    Item(MenuItem),
+    Item(Box<MenuItem>),
     Label(SharedString),
     Separator,
 }
@@ -25,6 +25,8 @@ pub struct MenuItem {
     pub(super) checked: bool,
     pub(super) disabled: bool,
     pub(super) destructive: bool,
+    pub(super) stays_open: bool,
+    pub(super) hint: Option<SharedString>,
     pub(super) submenu: Option<Menu>,
     pub(super) on_select: Option<SelectHandler>,
 }
@@ -70,6 +72,8 @@ impl MenuItem {
             checked: false,
             disabled: false,
             destructive: false,
+            stays_open: false,
+            hint: None,
             submenu: None,
             on_select: None,
         }
@@ -92,6 +96,16 @@ impl MenuItem {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub fn stays_open(mut self) -> Self {
+        self.stays_open = true;
+        self
+    }
+
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
         self
     }
 
@@ -146,12 +160,16 @@ impl Menu {
     }
 
     pub fn item(mut self, item: MenuItem) -> Self {
-        self.entries.push(MenuEntry::Item(item));
+        self.entries.push(MenuEntry::Item(Box::new(item)));
         self
     }
 
     pub fn items(mut self, items: impl IntoIterator<Item = MenuItem>) -> Self {
-        self.entries.extend(items.into_iter().map(MenuEntry::Item));
+        self.entries.extend(
+            items
+                .into_iter()
+                .map(|item| MenuEntry::Item(Box::new(item))),
+        );
         self
     }
 

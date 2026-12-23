@@ -6,10 +6,9 @@ mod tests;
 
 use glyph_core::{
     CoreEvent,
-    ai_chat::models::active_profile,
     api::{
-        AiModel, AiProfile, AiProviderKind, ai_active_profile_get, ai_active_profile_set,
-        ai_models_list, ai_profile_upsert, ai_profiles_list, ai_secret_status,
+        AiModel, AiProfile, AiProviderKind, ai_active_profile_set, ai_models_list,
+        ai_profile_upsert, ai_secret_status,
     },
 };
 use gpui::{
@@ -20,6 +19,7 @@ use serde_json::json;
 
 use self::provider::{base_url_placeholder, needs_api_key};
 use crate::{
+    ai::{Profiles, read_profiles},
     app::{core, core_events},
     settings::{pane::Pane, parts::Section},
     t,
@@ -78,20 +78,13 @@ fn written(input: &Entity<InputState>, cx: &App) -> Option<String> {
 }
 
 fn load(core: &glyph_core::Core, window: &str) -> Result<Loaded, String> {
-    let profiles = ai_profiles_list(core, window)?;
-    let stored = ai_active_profile_get(core, window)?;
-    let active = active_profile(&profiles, stored.as_deref()).cloned();
-    if let Some(active) = &active
-        && stored.as_deref() != Some(active.id.as_str())
-    {
-        ai_active_profile_set(core, window, Some(active.id.clone()))?;
-    }
+    let Profiles { all, active } = read_profiles(core, window)?;
     let id = active.as_ref().map(|active| active.id.clone());
     let has_key = id
         .map(|id| ai_secret_status(core, window, id))
         .transpose()?;
     Ok(Loaded {
-        profiles,
+        profiles: all,
         active,
         has_key,
     })

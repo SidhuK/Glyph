@@ -8,6 +8,7 @@ pub enum Surface {
     Pane,
     Embedded,
     Inline,
+    Chat,
 }
 
 impl Surface {
@@ -16,13 +17,13 @@ impl Surface {
     }
 
     pub fn fits_content(self) -> bool {
-        self == Self::Inline
+        matches!(self, Self::Inline | Self::Chat)
     }
 
     pub fn trailing(self) -> Pixels {
         match self {
             Self::Pane | Self::Embedded => px(40.),
-            Self::Inline => px(0.),
+            Self::Inline | Self::Chat => px(0.),
         }
     }
 
@@ -34,7 +35,7 @@ impl Surface {
         match self {
             Self::Pane => height * 0.09 + TEXT_TOP,
             Self::Embedded => px(12.),
-            Self::Inline => px(0.),
+            Self::Inline | Self::Chat => px(0.),
         }
     }
 
@@ -42,7 +43,7 @@ impl Surface {
         match self {
             Self::Pane => height * 0.5,
             Self::Embedded => px(12.),
-            Self::Inline => px(0.),
+            Self::Inline | Self::Chat => px(0.),
         }
     }
 }

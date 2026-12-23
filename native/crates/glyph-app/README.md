@@ -38,7 +38,8 @@ cargo test -p glyph-app
 | `calendar/` | The calendar under the sidebar and in the palette |
 | `notes/` | Lists of notes with their covers, dates and status colours, shared by the pages below. See [Lists of notes](#lists-of-notes) |
 | `home/ folio/ activity/` | All notes with its year of activity, the note list column, and the Inbox and Archive pages |
-| `ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `ai/` | The assistant: side panel, Agent page, composer, chat and history |
+| `connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -284,6 +285,18 @@ Saving keeps every byte that was not edited. `text/tests` types into each line o
 `present/` decides how lines, marks and blocks look, `widgets/` draws controls over them, `edits/` holds the document edits, and `session/` and `host/` load and save. The text engine is `vendor/markraft`.
 
 The editor has no spell checker outside macOS. There, `platform/spelling.rs` asks AppKit.
+
+## AI assistant
+
+The panel and the Agent page show the same chat. Everything is hidden while AI is off in the settings.
+
+- `ai::assistant` is one `Assistant` for each space. It owns the chat, the providers, the models and the history, and runs the core calls. The rules for a chat, such as what a failed answer looks like and which notes it cites, are in `glyph_core::ai_chat`.
+- `ai/view/` draws one place that shows the chat. Finished answers are read-only notes (`editor::fixed_note` with `Surface::Chat`), so links, images and code follow the editor's rules. A growing answer is plain text.
+- `ai/composer/` is the input. Attached notes and folders are chips in the text, and `draft.rs` turns them back into a question.
+- `editor` hands over a `Passage` for "Ask AI about selection". Replacing it fails with a message when the text has changed since.
+- Tools of the assistant write through the core, so open notes and lists follow the usual change events, and unsaved edits stay.
+
+The tests talk to a small server on 127.0.0.1 in `ai/tests/server.rs`. Never test with a real provider. The moving orbs follow thinking-orbs, and its MIT licence is in `ai/orb/LICENSE.txt`.
 
 ## Settings and state
 

@@ -24,6 +24,7 @@ const HEADING_WEIGHTS: [FontWeight; 6] = [
     FontWeight::MEDIUM,
 ];
 pub const BODY_LEADING: f32 = 1.68;
+const CHAT_LEADING: f32 = 1.5;
 pub const RAIL_GAP: Pixels = px(6.);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -203,6 +204,20 @@ impl Metrics {
         metrics.previews = false;
         (metrics.left, metrics.right) = (px(0.), px(0.));
         metrics
+    }
+
+    pub fn at_chat_size(mut self, theme: &Theme) -> Self {
+        let size = theme.scale.text.base;
+        let ratio = size / self.size;
+        for heading in &mut self.headings {
+            heading.size *= ratio;
+            heading.line_height = (heading.line_height * ratio).floor();
+        }
+        self.toggle_rail *= ratio;
+        self.level_rail *= ratio;
+        self.size = size;
+        self.line_height = theme.scale.leading(size, CHAT_LEADING);
+        self
     }
 
     pub fn shows_prefixes(&self) -> bool {

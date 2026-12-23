@@ -6,7 +6,9 @@ use glyph_core::{
 };
 use gpui::{App, Window};
 
-use super::{Section, ShellContext, choose_space, open_space, shell_in, show_space_error};
+use super::{
+    Section, ShellContext, ShellSettings, choose_space, open_space, shell_in, show_space_error,
+};
 use crate::{
     app::close_window,
     commands::{Command, OpenSpaceAt, register, register_when},
@@ -67,7 +69,10 @@ pub(super) fn init(cx: &mut App) {
         |navigation, cx| navigation.go_forward(cx),
     );
     for (command, section) in SECTIONS {
-        register_for_space(command, cx, move |context, _, cx| {
+        let is_offered = move |_: &ShellContext, cx: &App| {
+            section != Section::Agent || ShellSettings::get(cx).ai_enabled
+        };
+        register_for_space_when(command, cx, is_offered, move |context, _, cx| {
             context.open_section(section, cx)
         });
     }
@@ -202,7 +207,7 @@ fn tabs(cx: &mut App) {
     );
 }
 
-fn context_in(window: &Window, cx: &App) -> Option<ShellContext> {
+pub fn context_in(window: &Window, cx: &App) -> Option<ShellContext> {
     shell_in(window, cx)?.read(cx).context().cloned()
 }
 

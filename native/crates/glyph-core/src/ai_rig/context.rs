@@ -101,7 +101,7 @@ fn push_manifest_item(
     let mut clipped = raw.trim().to_string();
     let mut truncated = false;
     if clipped.len() > *remaining {
-        let keep = remaining.saturating_sub(TRUNC_SUFFIX.len());
+        let keep = clipped.floor_char_boundary(remaining.saturating_sub(TRUNC_SUFFIX.len()));
         clipped = format!("{}{}", &clipped[..keep], TRUNC_SUFFIX);
         truncated = true;
     }
@@ -297,4 +297,26 @@ pub fn ai_context_build(
         },
         payload,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_note_is_cut_between_letters() {
+        let (mut remaining, mut parts, mut items) = (202, Vec::new(), Vec::new());
+        push_manifest_item(
+            "file",
+            "a.md".to_string(),
+            "日".repeat(100),
+            &mut remaining,
+            &mut parts,
+            &mut items,
+        );
+        assert!(items[0].truncated);
+        assert!(parts[0].starts_with("日日"));
+        assert!(parts[0].ends_with(TRUNC_SUFFIX));
+        assert!(parts[0].len() <= 202);
+    }
 }

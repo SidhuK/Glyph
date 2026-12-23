@@ -32,7 +32,7 @@ fn has_scheme(href: &str) -> bool {
 }
 
 impl NoteEditor {
-    pub(in crate::editor) fn space(&self, cx: &App) -> Option<NoteSpace> {
+    pub fn space(&self, cx: &App) -> Option<NoteSpace> {
         self.session.read(cx).host().space().cloned()
     }
 

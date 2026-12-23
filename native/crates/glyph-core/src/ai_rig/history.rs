@@ -188,8 +188,24 @@ fn preview_from_messages(messages: &[AiMessage]) -> String {
         .to_string();
 
     if preview.len() > 160 {
-        preview.truncate(160);
+        preview.truncate(preview.floor_char_boundary(160));
         preview.push('…');
     }
     preview
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_preview_is_cut_between_letters() {
+        let message = AiMessage {
+            role: "user".to_string(),
+            content: format!("a{}", "é".repeat(200)),
+            context: None,
+        };
+        let preview = preview_from_messages(&[message]);
+        assert_eq!(preview, format!("a{}…", "é".repeat(79)));
+    }
 }
