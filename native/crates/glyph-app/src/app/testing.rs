@@ -4,7 +4,9 @@ use std::{
 };
 
 use glyph_core::{
-    AppInfo, Core, CoreConfig, api::AppSettings, index::paths::init_index_root,
+    AppInfo, Core, CoreConfig,
+    api::{AppSettings, UpdateSource, space_close},
+    index::paths::init_index_root,
     settings::SettingsScope,
 };
 use gpui::TestAppContext;
@@ -23,6 +25,10 @@ pub struct TestApp {
 
 impl TestApp {
     pub fn start(cx: &mut TestAppContext) -> Self {
+        Self::start_with_updates(None, cx)
+    }
+
+    pub fn start_with_updates(updates: Option<UpdateSource>, cx: &mut TestAppContext) -> Self {
         init_index_root(INDEX_FOLDER.path()).unwrap();
         let folder = tempfile::tempdir().unwrap();
         let info = AppInfo {
@@ -30,7 +36,9 @@ impl TestApp {
             version: "0.0.0".into(),
             identifier: "com.example.glyph".into(),
         };
-        let core = Core::new(CoreConfig::in_dir(info, folder.path())).unwrap();
+        let mut config = CoreConfig::in_dir(info, folder.path());
+        config.update_source = updates;
+        let core = Core::new(config).unwrap();
         let settings: AppSettings = glyph_core::api::settings_load(&core, &SettingsScope::Global);
         let preferences = Preferences::new(settings, &Default::default());
         cx.update(|cx| super::init(core.clone(), preferences, cx))
@@ -50,6 +58,14 @@ impl TestApp {
             write(&space.join(path), text);
         }
         space
+    }
+}
+
+impl Drop for TestApp {
+    fn drop(&mut self) {
+        if let Err(error) = space_close(&self.core, "main") {
+            eprintln!("the test space stayed open: {error}");
+        }
     }
 }
 

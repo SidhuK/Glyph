@@ -1,6 +1,7 @@
 use super::commands::git_sync_config_update;
 use super::types::{GitSyncConfigPatch, GitSyncRepoMode, GitSyncStatus, DEFAULT_GIT_SYNC_BRANCH};
 use crate::app_core::Core;
+use crate::ui_text::UiText;
 use url::Url;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10,16 +11,15 @@ pub struct AutoSyncPrompt {
 }
 
 impl AutoSyncPrompt {
-    pub const TITLE: &'static str = "Enable Git Sync?";
-    pub const CONFIRM_LABEL: &'static str = "Enable Automatic Sync";
-    pub const CANCEL_LABEL: &'static str = "Not Now";
-
-    pub fn message(&self) -> String {
+    pub fn message(&self, text: &dyn UiText) -> String {
         let remote = match &self.remote {
             Some(remote) => format!("{remote} ({})", self.branch),
-            None => "its remote".to_string(),
+            None => text.text("shell:gitSync.autoSyncPrompt.unnamedRemote", &[]),
         };
-        format!("This space is linked to a Git repository at {remote}. Enable automatic sync to commit and push changes on a schedule?")
+        text.text(
+            "shell:gitSync.autoSyncPrompt.message",
+            &[("remote", remote)],
+        )
     }
 }
 
@@ -83,6 +83,7 @@ pub fn git_sync_answer_auto_sync_prompt(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui_text::EnglishText;
 
     #[test]
     fn hides_credentials_in_remote_urls() {
@@ -110,7 +111,7 @@ mod tests {
         };
         let prompt = auto_sync_prompt(&status).unwrap();
         assert!(prompt
-            .message()
+            .message(&EnglishText)
             .contains("at https://example.com/notes (main)."));
         let prompted = GitSyncStatus {
             auto_sync_prompted: true,

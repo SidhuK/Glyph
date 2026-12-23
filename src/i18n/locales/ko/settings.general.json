@@ -381,5 +381,109 @@
 			"missing": "더 이상 이 스페이스에 없음",
 			"referenced": "이제 노트에서 링크됨"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "연결",
+			"description": "열린 스페이스가 이미 저장소이면 Glyph가 자동으로 Git을 사용합니다.",
+			"availability": "Git 사용 가능 여부",
+			"availabilityHelp": "Glyph는 시스템의 git과 기존 Git 자격 증명을 사용합니다.",
+			"installed": "설치됨",
+			"missing": "없음",
+			"repository": "저장소 상태",
+			"repositoryHelp": "Glyph는 현재 스페이스가 정확히 루트인 저장소만 지원합니다.",
+			"openRepository": "Git이 이미 초기화된 폴더를 여세요.",
+			"branch": "브랜치",
+			"branchHelp": "Glyph는 스페이스마다 브랜치 하나를 동기화합니다."
+		},
+		"sync": {
+			"title": "동기화",
+			"description": "자동 동기화를 관리하고 언제든 수동 동기화를 시작하세요.",
+			"automatic": "자동 동기화",
+			"automaticHelp": "스페이스를 열 때 실행되고 이후 선택한 간격으로 실행됩니다."
+		},
+		"content": {
+			"title": "콘텐츠",
+			"description": "동기화 커밋에 포함할 스페이스 콘텐츠를 선택하세요.",
+			"templates": "템플릿 포함",
+			"templatesHelp": "현재 템플릿 폴더와 그 내용을 동기화합니다.",
+			"attachments": "첨부 파일 포함",
+			"attachmentsHelp": "설정된 첨부 파일 폴더의 파일을 동기화합니다.",
+			"attachmentsUnavailable": "첨부 파일만 걸러내기는 첨부 파일 위치가 \"{{mode}}\"일 때만 작동합니다. 다른 모드에서는 첨부 파일이 \"Markdown이 아닌 파일 포함\" 옵션을 따릅니다.",
+			"otherFiles": "Markdown이 아닌 파일 포함",
+			"otherFilesHelp": "끄면 Glyph는 Markdown과 명시적으로 포함한 폴더만 동기화합니다."
+		},
+		"repository": {
+			"gitMissing": "Git이 설치되지 않음",
+			"nested": "중첩 저장소는 지원되지 않음",
+			"detected": "Git 저장소 감지됨",
+			"none": "스페이스 루트에 저장소 없음"
+		},
+		"help": {
+			"gitMissing": "저장소가 있는 스페이스에서 Git 동기화를 사용하려면 Git을 설치하세요.",
+			"nested": "이 스페이스는 더 큰 Git 저장소 안에 있습니다. Glyph는 열린 스페이스가 정확히 루트인 저장소만 지원합니다.",
+			"configured": "Glyph는 이 스페이스 루트에 있는 Git 저장소를 자동으로 사용합니다.",
+			"needsRemote": "저장소를 찾았지만 동기화를 시작하려면 origin 원격이 필요합니다.",
+			"none": "열린 스페이스의 루트에 .git 저장소가 있으면 Git 동기화를 자동으로 사용할 수 있습니다."
+		},
+		"headline": {
+			"gitMissing": "동기화를 켜려면 Git을 설치하세요",
+			"nestedRepo": "이 스페이스는 다른 저장소 안에 있습니다",
+			"syncing": "이 스페이스를 동기화하는 중",
+			"paused": "자동 동기화가 일시 중지됨",
+			"needsAttention": "Git 동기화를 확인해야 합니다",
+			"ready": "Git 동기화가 준비됨",
+			"manual": "수동 동기화만",
+			"repoFound": "저장소가 감지되었지만 동기화할 준비가 되지 않음",
+			"unavailable": "Git 동기화를 사용할 수 없음"
+		}
+	},
+	"space": {
+		"folderOutside": "선택한 폴더는 현재 스페이스 안에 있어야 합니다.",
+		"dailyNotes": {
+			"sectionTitle": "일일 노트",
+			"folder": "폴더",
+			"description": "Glyph는 날짜 노트를 활성 스페이스 기준 경로에 저장합니다.",
+			"clear": "일일 노트 폴더 해제"
+		},
+		"attachments": {
+			"sectionTitle": "첨부 파일",
+			"location": "위치",
+			"description": "노트에 붙여넣은 이미지와 파일을 저장할 위치입니다.",
+			"resetFolder": "첨부 파일 폴더 재설정",
+			"resetSubfolder": "첨부 파일 하위 폴더 재설정",
+			"options": {
+				"space-root": "스페이스 최상위",
+				"specific-folder": "모든 첨부 파일을 한 폴더에",
+				"note-folder": "각 노트 옆",
+				"note-subfolder": "노트와 함께 하위 폴더에"
+			},
+			"help": {
+				"space-root": "스페이스 최상위에 저장됩니다.",
+				"specific-folder": "모든 첨부 파일이 한 폴더에 저장됩니다.",
+				"note-folder": "첨부된 노트 옆에 저장됩니다.",
+				"note-subfolder": "첨부 파일은 노트 폴더 안의 이 하위 폴더에 저장됩니다."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "빠른 노트",
+			"folder": "폴더",
+			"description": "새 빠른 노트는 이 폴더에 있는 오늘의 노트에 추가됩니다.",
+			"reset": "빠른 노트 폴더 재설정"
+		},
+		"searchIndex": {
+			"sectionTitle": "검색 색인",
+			"status": "상태",
+			"description": "노트나 파일을 크게 변경한 뒤 검색 결과가 오래되어 보일 때 사용하세요.",
+			"ready": "색인이 준비되었습니다.",
+			"noSpace": "선택된 스페이스가 없습니다.",
+			"completed": "색인을 다시 만들었습니다.",
+			"rebuild": "다시 만들기",
+			"rebuilding": "다시 만드는 중…",
+			"peopleMentions": {
+				"label": "사람 멘션을 태그로 사용",
+				"description": "켜면 단독 @멘션이 색인되어 사이드바와 검색에 사람으로 표시됩니다."
+			}
+		}
 	}
 }

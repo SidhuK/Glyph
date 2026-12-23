@@ -16,6 +16,7 @@ pub struct TextPrompt {
     pub title: SharedString,
     pub description: SharedString,
     pub value: SharedString,
+    pub placeholder: SharedString,
     pub confirm: SharedString,
     pub cancel: SharedString,
 }
@@ -28,7 +29,11 @@ impl TextPrompt {
         check: impl Fn(&str) -> Result<String, SharedString> + 'static,
         on_submit: impl Fn(String, &mut Window, &mut App) + 'static,
     ) {
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(self.value));
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(self.value)
+                .placeholder(self.placeholder)
+        });
         let error = cx.new(|_| None::<SharedString>);
         let clear = error.clone();
         let (check, on_submit): (Check, Submit) = (Rc::new(check), Rc::new(on_submit));

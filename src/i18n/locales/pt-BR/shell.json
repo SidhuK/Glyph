@@ -996,7 +996,16 @@
 		"manualCommitMessagesDescription": "Pedir uma mensagem antes de cada sincronização manual. Quando desativado, o Glyph usa \"Glyph sync\".",
 		"resumeAutoSync": "Retomar a sincronização automática",
 		"remote": "Remoto",
-		"actions": "Ações"
+		"actions": "Ações",
+		"completed": "Sincronização com o Git concluída.",
+		"failed": "Falha na sincronização com o Git",
+		"autoSyncPrompt": {
+			"title": "Ativar a sincronização com o Git?",
+			"message": "Este espaço está vinculado a um repositório Git em {{remote}}. Ativar a sincronização automática para fazer commit e push das alterações periodicamente?",
+			"unnamedRemote": "seu remoto",
+			"enable": "Ativar sincronização automática",
+			"notNow": "Agora não"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} nota em {{date}}",
@@ -1138,5 +1147,45 @@
 		"pageLinkCopyFailed": "Não foi possível copiar o link da página",
 		"commentPlaceholder": "Adicione um comentário a este destaque…",
 		"commentLabel": "Comentário do destaque"
+	},
+	"license": {
+		"communityTitle": "Versão da comunidade",
+		"communityThanks": "Obrigado por baixar e compilar o Glyph por conta própria.",
+		"communitySupport": "Apoie o projeto com a licença oficial para receber atualizações automáticas e a versão oficial.",
+		"communityUpdates": "As versões da comunidade não incluem atualizações automáticas.",
+		"buyOfficial": "Comprar licença oficial",
+		"trial": "Avaliação",
+		"upgrade": "Fazer upgrade",
+		"manage": "Gerenciar licença",
+		"remaining": {
+			"expired": "Avaliação expirada",
+			"underAMinute": "Resta menos de um minuto",
+			"minutes_one": "Resta {{count}} minuto",
+			"minutes_other": "Restam {{count}} minutos",
+			"hours_one": "Resta {{count}} hora",
+			"hours_other": "Restam {{count}} horas",
+			"hoursMinutes": "Restam {{hours}} h {{minutes}} min",
+			"days_one": "Resta {{count}} dia",
+			"days_other": "Restam {{count}} dias",
+			"daysHours": "Restam {{days}} d {{hours}} h",
+			"minutes_many": "Restam {{count}} minutos",
+			"hours_many": "Restam {{count}} horas",
+			"days_many": "Restam {{count}} dias"
+		},
+		"lock": {
+			"eyebrow": "Versão oficial",
+			"title": "O Glyph requer uma chave de licença",
+			"body": "Esta versão oficial inclui uma avaliação gratuita de 7 dias. Depois disso, uma licença vitalícia do Gumroad desbloqueia o Glyph para sempre em todos os seus dispositivos.",
+			"trialEnded": "Avaliação encerrada",
+			"activate": "Ativar licença",
+			"buy": "Comprar no Gumroad",
+			"retry": "Verificar o estado novamente",
+			"support": "Obter suporte"
+		}
+	},
+	"updates": {
+		"action": "Atualizar",
+		"installVersion": "Instalar atualização {{version}}",
+		"installFailed": "Não foi possível instalar a atualização"
 	}
 }

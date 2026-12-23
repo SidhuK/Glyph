@@ -2,7 +2,7 @@ use glyph_core::{
     api::AppSettings,
     settings::{
         SettingChoice,
-        editable::{EditableSetting, SettingControl, SettingEditError, editable_setting_write},
+        editable::{EditableSetting, SettingControl, editable_setting_write},
     },
 };
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::state::{Palette, Step};
 use crate::{
     i18n::AppText,
+    settings::setting_error_text,
     t,
     ui::{InputEvent, InputState, report_error},
 };
@@ -158,14 +159,6 @@ impl SettingEditor {
     }
 }
 
-fn error_message(error: SettingEditError) -> String {
-    match error {
-        SettingEditError::InvalidValue => t!("commandPalette.invalidSettingValue").to_string(),
-        SettingEditError::SpaceRequired => t!("commandPalette.spaceRequired").to_string(),
-        SettingEditError::Failed(error) => error,
-    }
-}
-
 impl Palette {
     pub(super) fn write_setting(&mut self, id: &'static str, value: Value, cx: &mut Context<Self>) {
         if self.sources.pending.is_some() {
@@ -189,7 +182,7 @@ impl Palette {
                 handle.update(cx, |palette, cx| match written {
                     Ok(()) => palette.load_settings(cx),
                     Err(error) => {
-                        let error = error_message(error);
+                        let error = setting_error_text(error);
                         palette.sources.pending = None;
                         palette.sources.setting_error = Some(error.clone());
                         report_error(t!("commandPalette.settingUpdateFailed"), &error, window, cx);

@@ -1,19 +1,21 @@
+use glyph_core::api::LicenseMode;
 use gpui::{
-    App, BoxShadow, Div, FontWeight, IntoElement, SharedString, Stateful, div, linear_color_stop,
-    linear_gradient, point, prelude::*, px, relative, white,
+    AnyElement, App, BoxShadow, Div, FontWeight, IntoElement, SharedString, Stateful, div,
+    linear_color_stop, linear_gradient, point, prelude::*, px, relative, white,
 };
 
 use crate::{
     commands::{Command, RunCommand},
-    shell::{LicenseNotice, ShellSettings},
+    licensing::{License, is_trial_urgent, trial_remaining},
+    t,
     theme::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::FocusRing as _,
+    ui::{FocusRing as _, Hint, Hinted as _},
 };
 
-fn action(label: &'static str, url: SharedString, cx: &App) -> Stateful<Div> {
+fn action(label: SharedString, cx: &App) -> Stateful<Div> {
     let theme = cx.theme();
     div()
         .id("license-action")
@@ -29,7 +31,7 @@ fn action(label: &'static str, url: SharedString, cx: &App) -> Stateful<Div> {
         .cursor_pointer()
         .child(label)
         .focus_ring(cx)
-        .on_click(move |_, _, cx| cx.open_url(&url))
+        .on_click(|_, _, cx| License::buy(cx))
 }
 
 fn card_shadow(theme: &Theme) -> Vec<BoxShadow> {
@@ -46,7 +48,7 @@ fn card_shadow(theme: &Theme) -> Vec<BoxShadow> {
     ]
 }
 
-fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
+fn community(cx: &App) -> impl IntoElement + use<> {
     let theme = cx.theme();
     let colors = theme.colors;
     let scale = theme.scale;
@@ -81,7 +83,7 @@ fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
                         .line_height(scale.leading(text.sm, 1.2))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(colors.text_primary)
-                        .child("Community Build"),
+                        .child(t!("license.communityTitle")),
                 )
                 .child(
                     div()
@@ -89,17 +91,14 @@ fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
                         .line_height(scale.leading(text.sm, 1.25))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(colors.text_tertiary)
-                        .child("Thanks for downloading and building Glyph yourself."),
+                        .child(t!("license.communityThanks")),
                 )
                 .child(
                     div()
                         .text_size(text.xs)
                         .line_height(scale.leading(text.xs, 1.42))
                         .text_color(colors.text_secondary)
-                        .child(concat!(
-                            "Support the project with the official license to get automatic ",
-                            "updates and the official build."
-                        )),
+                        .child(t!("license.communitySupport")),
                 )
                 .child(
                     div()
@@ -110,11 +109,11 @@ fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
                         .line_height(scale.leading(text.xs, 1.3))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(colors.text_tertiary)
-                        .child("Community builds do not include automatic updates."),
+                        .child(t!("license.communityUpdates")),
                 ),
         )
         .child(
-            action("Buy Official License", url, cx)
+            action(t!("license.buyOfficial"), cx)
                 .w_full()
                 .bg(accent)
                 .text_color(colors.text_inverse)
@@ -122,15 +121,10 @@ fn community(url: SharedString, cx: &App) -> impl IntoElement + use<> {
         )
 }
 
-fn trial(
-    url: SharedString,
-    remaining: SharedString,
-    urgent: bool,
-    cx: &App,
-) -> impl IntoElement + use<> {
+fn trial(seconds: Option<u64>, cx: &App) -> impl IntoElement + use<> {
     let theme = cx.theme();
     let colors = theme.colors;
-    let ink = if urgent {
+    let ink = if is_trial_urgent(seconds) {
         colors.status_warning_fg
     } else {
         colors.text_tertiary
@@ -162,21 +156,22 @@ fn trial(
                         .text_size(theme.scale.text.sm)
                         .line_height(relative(1.2))
                         .font_weight(FontWeight::MEDIUM)
-                        .child("Trial"),
+                        .child(t!("license.trial")),
                 )
                 .child(
                     div()
                         .text_size(theme.scale.text.xs)
                         .line_height(relative(1.2))
                         .text_color(ink)
-                        .child(remaining),
+                        .child(trial_remaining(seconds)),
                 )
+                .hinted(Hint::new(t!("license.manage")))
                 .on_click(|_, window, cx| {
                     window.dispatch_action(Box::new(RunCommand(Command::OpenLicenseSettings)), cx)
                 }),
         )
         .child(
-            action("Upgrade", url, cx)
+            action(t!("license.upgrade"), cx)
                 .border_1()
                 .border_color(colors.border_default)
                 .bg(colors.bg_primary)
@@ -184,13 +179,13 @@ fn trial(
         )
 }
 
-pub(super) fn license_card(cx: &App) -> Option<impl IntoElement + use<>> {
-    Some(match ShellSettings::get(cx).license.clone()? {
-        LicenseNotice::Community { purchase_url } => community(purchase_url, cx).into_any_element(),
-        LicenseNotice::Trial {
-            purchase_url,
-            remaining,
-            urgent,
-        } => trial(purchase_url, remaining, urgent, cx).into_any_element(),
-    })
+pub(super) fn license_card(cx: &App) -> Option<AnyElement> {
+    let status = License::status(cx)?;
+    match status.mode {
+        LicenseMode::CommunityBuild => Some(community(cx).into_any_element()),
+        LicenseMode::TrialActive => {
+            Some(trial(status.trial_remaining_seconds, cx).into_any_element())
+        }
+        LicenseMode::Licensed | LicenseMode::TrialExpired => None,
+    }
 }

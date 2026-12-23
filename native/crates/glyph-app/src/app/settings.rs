@@ -4,7 +4,7 @@ use glyph_core::{
 };
 use gpui::{App, AppContext as _, Global, Task};
 
-use super::{Preferences, change_language, core};
+use super::{Preferences, app_icon, change_language, core};
 use crate::{
     commands::{self, RecentSpace, update_menu_state},
     shell::ShellSettings,
@@ -86,7 +86,11 @@ pub fn apply_settings(settings: AppSettings, cx: &mut App) {
         return;
     }
     show_menu_choices(&next.settings, cx);
+    let icon = next.settings.ui.app_icon;
     cx.global_mut::<LoadedSettings>().current = next.settings;
+    if icon != previous.settings.ui.app_icon {
+        app_icon::show(icon);
+    }
     if next.appearance != previous.appearance {
         Theme::update_settings(cx, |appearance| *appearance = next.appearance);
     }
@@ -96,9 +100,5 @@ pub fn apply_settings(settings: AppSettings, cx: &mut App) {
     if next.shortcuts != previous.shortcuts {
         commands::set_shortcuts(next.shortcuts, cx);
     }
-    ShellSettings::update(cx, |shell| {
-        let license = shell.license.take();
-        *shell = next.shell;
-        shell.license = license;
-    });
+    ShellSettings::update(cx, |shell| *shell = next.shell);
 }

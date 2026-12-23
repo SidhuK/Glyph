@@ -15,6 +15,7 @@ use crate::interface_state::InterfaceStateStore;
 use crate::settings::SettingsStore;
 use crate::space::SpaceState;
 use crate::updater::service::UpdateState;
+use crate::updater::UpdateSource;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AppInfo {
@@ -29,6 +30,7 @@ pub struct CoreConfig {
     pub config_dir: PathBuf,
     pub data_dir: PathBuf,
     pub log_dir: PathBuf,
+    pub update_source: Option<UpdateSource>,
 }
 
 impl CoreConfig {
@@ -45,6 +47,7 @@ impl CoreConfig {
             config_dir,
             data_dir,
             log_dir,
+            update_source: None,
         })
     }
 
@@ -54,6 +57,7 @@ impl CoreConfig {
             config_dir: dir.to_path_buf(),
             data_dir: dir.to_path_buf(),
             log_dir: dir.join("logs"),
+            update_source: None,
         }
     }
 }
@@ -154,6 +158,10 @@ impl Core {
 
     pub fn log_dir(&self) -> &Path {
         &self.0.config.log_dir
+    }
+
+    pub(crate) fn update_source(&self) -> Option<&UpdateSource> {
+        self.0.config.update_source.as_ref()
     }
 
     pub fn space(&self) -> &SpaceState {

@@ -57,5 +57,27 @@
 		"label": "Autoriser le réseau local",
 		"descriptionLlama": "Activez pour utiliser des points de terminaison llama.cpp sur localhost ou un réseau privé.",
 		"descriptionCustom": "Activez pour utiliser des points de terminaison http:// sur localhost ou un réseau privé (ex. LM Studio, vLLM)."
+	},
+	"availability": {
+		"title": "Disponibilité",
+		"features": "Fonctionnalités d’IA",
+		"featuresHelp": "Si désactivé, les panneaux d’IA et les actions d’IA de la palette de commandes restent masqués.",
+		"tools": "Le chat IA a accès aux outils",
+		"toolsHelp": "Si activé, l’IA peut utiliser des outils pour créer et agir. Sinon, elle reste en mode discussion seule.",
+		"configurationHelp": "Réactivez l’IA pour gérer les fournisseurs, les modèles et l’accès aux comptes.",
+		"hidden": "La configuration de l’IA reste masquée tant que les fonctionnalités d’IA ne sont pas activées."
+	},
+	"apiKey": {
+		"title": "Clé API",
+		"description": "Stockée localement dans le coffre sécurisé utilisé par Glyph.",
+		"missing": "Manquante",
+		"unknown": "Inconnu",
+		"set": "Définir la clé",
+		"update": "Mettre à jour la clé",
+		"help": "Collez une clé de fournisseur, enregistrez-la localement ou effacez celle qui est stockée.",
+		"placeholder": "Collez la clé…",
+		"save": "Enregistrer",
+		"clear": "Effacer",
+		"saved": "Clé API enregistrée"
 	}
 }

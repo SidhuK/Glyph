@@ -394,5 +394,109 @@
 			"missing": "n'est plus dans cet espace",
 			"referenced": "désormais lié depuis une note"
 		}
+	},
+	"git": {
+		"connection": {
+			"title": "Connexion",
+			"description": "Glyph utilise Git automatiquement quand l’espace ouvert est déjà un dépôt.",
+			"availability": "Disponibilité de Git",
+			"availabilityHelp": "Glyph utilise le Git du système et vos identifiants Git existants.",
+			"installed": "Installé",
+			"missing": "Introuvable",
+			"repository": "État du dépôt",
+			"repositoryHelp": "Glyph ne prend en charge que les dépôts dont la racine est exactement l’espace actuel.",
+			"openRepository": "Ouvrez un dossier où Git est déjà initialisé.",
+			"branch": "Branche",
+			"branchHelp": "Glyph synchronise une seule branche par espace."
+		},
+		"sync": {
+			"title": "Synchronisation",
+			"description": "Gérez les synchronisations automatiques et lancez une synchronisation manuelle à tout moment.",
+			"automatic": "Synchronisation automatique",
+			"automaticHelp": "S’exécute à l’ouverture de l’espace, puis selon l’intervalle choisi."
+		},
+		"content": {
+			"title": "Contenu",
+			"description": "Choisissez le contenu de l’espace que Glyph doit inclure dans les commits de synchronisation.",
+			"templates": "Inclure les modèles",
+			"templatesHelp": "Synchroniser le dossier de modèles actuel et son contenu.",
+			"attachments": "Inclure les pièces jointes",
+			"attachmentsHelp": "Synchroniser les fichiers du dossier de pièces jointes configuré.",
+			"attachmentsUnavailable": "Le filtrage des pièces jointes ne fonctionne que si elles utilisent « {{mode}} ». Dans les autres modes, elles suivent l’option « Inclure les fichiers non Markdown ».",
+			"otherFiles": "Inclure les fichiers non Markdown",
+			"otherFilesHelp": "Si désactivé, Glyph limite la synchronisation au Markdown et aux dossiers explicitement inclus."
+		},
+		"repository": {
+			"gitMissing": "Git n’est pas installé",
+			"nested": "Dépôt imbriqué non pris en charge",
+			"detected": "Dépôt Git détecté",
+			"none": "Aucun dépôt à la racine de l’espace"
+		},
+		"help": {
+			"gitMissing": "Installez Git pour utiliser la synchronisation dans les espaces dotés d’un dépôt.",
+			"nested": "Cet espace se trouve dans un dépôt Git plus grand. Glyph ne prend en charge que les dépôts dont la racine est exactement l’espace ouvert.",
+			"configured": "Glyph utilise automatiquement le dépôt Git trouvé à la racine de cet espace.",
+			"needsRemote": "Glyph a trouvé un dépôt ici, mais il lui faut un dépôt distant origin avant de pouvoir synchroniser.",
+			"none": "La synchronisation Git devient disponible automatiquement quand l’espace ouvert contient déjà un dépôt .git à sa racine."
+		},
+		"headline": {
+			"gitMissing": "Installez Git pour activer la synchronisation",
+			"nestedRepo": "Cet espace se trouve dans un autre dépôt",
+			"syncing": "Synchronisation de cet espace",
+			"paused": "La synchronisation automatique est en pause",
+			"needsAttention": "La synchronisation Git requiert votre attention",
+			"ready": "La synchronisation Git est prête",
+			"manual": "Synchronisation manuelle uniquement",
+			"repoFound": "Dépôt détecté, mais pas prêt à synchroniser",
+			"unavailable": "Synchronisation Git indisponible"
+		}
+	},
+	"space": {
+		"folderOutside": "Le dossier sélectionné doit se trouver dans l’espace actuel.",
+		"dailyNotes": {
+			"sectionTitle": "Notes quotidiennes",
+			"folder": "Dossier",
+			"description": "Glyph enregistre les notes datées par rapport à l’espace actif.",
+			"clear": "Retirer le dossier des notes quotidiennes"
+		},
+		"attachments": {
+			"sectionTitle": "Pièces jointes",
+			"location": "Emplacement",
+			"description": "Où enregistrer les images et fichiers que vous collez dans les notes.",
+			"resetFolder": "Réinitialiser le dossier des pièces jointes",
+			"resetSubfolder": "Réinitialiser le sous-dossier des pièces jointes",
+			"options": {
+				"space-root": "À la racine de votre espace",
+				"specific-folder": "Un seul dossier pour toutes les pièces jointes",
+				"note-folder": "À côté de chaque note",
+				"note-subfolder": "Dans un sous-dossier avec la note"
+			},
+			"help": {
+				"space-root": "Enregistré à la racine de votre espace.",
+				"specific-folder": "Toutes les pièces jointes vont dans un seul dossier.",
+				"note-folder": "Enregistré à côté de la note concernée.",
+				"note-subfolder": "Les pièces jointes vont dans ce sous-dossier du dossier de la note."
+			}
+		},
+		"quickNotes": {
+			"sectionTitle": "Notes rapides",
+			"folder": "Dossier",
+			"description": "Les nouvelles notes rapides sont ajoutées à la note du jour dans ce dossier.",
+			"reset": "Réinitialiser le dossier des notes rapides"
+		},
+		"searchIndex": {
+			"sectionTitle": "Index de recherche",
+			"status": "État",
+			"description": "À utiliser quand les résultats de recherche semblent dépassés après de gros changements de notes ou de fichiers.",
+			"ready": "L’index est prêt.",
+			"noSpace": "Aucun espace sélectionné.",
+			"completed": "Index reconstruit.",
+			"rebuild": "Reconstruire",
+			"rebuilding": "Reconstruction…",
+			"peopleMentions": {
+				"label": "Mentions de personnes comme tags",
+				"description": "Si activé, les @mentions isolées sont indexées et affichées comme personnes dans la barre latérale et la recherche."
+			}
+		}
 	}
 }

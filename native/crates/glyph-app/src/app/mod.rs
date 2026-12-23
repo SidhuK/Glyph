@@ -1,8 +1,8 @@
+mod app_icon;
 mod core_events;
 mod core_host;
 mod geometry;
 mod interface;
-mod license;
 mod preferences;
 mod quit;
 mod saves;
@@ -17,18 +17,26 @@ use gpui::{
 };
 use gpui_base::Root;
 
+pub use app_icon::icon_picture;
 pub use core_events::{CoreEvents, core_events};
 pub use core_host::core;
 pub use geometry::{follow_geometry, saved_bounds};
 pub use interface::update_interface_state;
-pub use license::refresh_license;
 pub use preferences::Preferences;
-pub use quit::{SAVE_FAILED, close_window, quit};
+pub use quit::{SAVE_FAILED, close_window, quit, save_then};
 pub use saves::{SaveRegistration, Saves, saves_in};
 pub(crate) use settings::show_recent_spaces;
 pub use settings::{apply_settings, settings};
 
-use crate::{areas, assets, commands, gallery, harness::Arguments, i18n, shell, theme::Theme, ui};
+use crate::{
+    areas, assets, commands, gallery,
+    harness::Arguments,
+    i18n,
+    licensing::{self, License},
+    shell,
+    theme::Theme,
+    ui, updates,
+};
 
 pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     assets::load_fonts(cx)?;
@@ -40,6 +48,8 @@ pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     core_host::init(core, cx);
     settings::init(preferences.settings, cx);
     shell::init(preferences.shell, cx);
+    licensing::init(cx);
+    updates::init(cx);
     saves::init(cx);
     quit::init(cx);
     areas::init(cx);
@@ -75,7 +85,8 @@ pub fn start(arguments: Arguments, cx: &mut App) -> Result<()> {
     let interface = interface::load(&core);
     init(core, Preferences::new(settings, &interface), cx)?;
     interface::apply(interface, cx);
-    refresh_license(cx);
+    app_icon::show(self::settings(cx).ui.app_icon);
+    License::refresh(cx);
     #[cfg(debug_assertions)]
     if arguments.sample_areas {
         crate::harness::register_sample_areas(cx);

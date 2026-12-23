@@ -1000,7 +1000,16 @@
 		"manualCommitMessagesDescription": "手動同期のたびにメッセージを確認します。オフのときは「Glyph sync」を使用します。",
 		"resumeAutoSync": "自動同期を再開",
 		"remote": "リモート",
-		"actions": "操作"
+		"actions": "操作",
+		"completed": "Git 同期が完了しました。",
+		"failed": "Git 同期に失敗しました",
+		"autoSyncPrompt": {
+			"title": "Git 同期を有効にしますか？",
+			"message": "このスペースは {{remote}} の Git リポジトリに関連付けられています。自動同期を有効にして、変更を定期的にコミットしてプッシュしますか？",
+			"unnamedRemote": "リモート",
+			"enable": "自動同期を有効にする",
+			"notNow": "後で"
+		}
 	},
 	"activity": {
 		"daySummary_other": "{{date}} のノート {{count}} 件",
@@ -1131,5 +1140,39 @@
 		"pageLinkCopyFailed": "ページリンクをコピーできませんでした",
 		"commentPlaceholder": "このハイライトにコメントを追加…",
 		"commentLabel": "ハイライトのコメント"
+	},
+	"license": {
+		"communityTitle": "コミュニティビルド",
+		"communityThanks": "Glyph をダウンロードしてご自身でビルドしていただき、ありがとうございます。",
+		"communitySupport": "公式ライセンスでプロジェクトを支援すると、自動アップデートと公式ビルドを利用できます。",
+		"communityUpdates": "コミュニティビルドには自動アップデートは含まれません。",
+		"buyOfficial": "公式ライセンスを購入",
+		"trial": "試用",
+		"upgrade": "アップグレード",
+		"manage": "ライセンスを管理",
+		"remaining": {
+			"expired": "試用期間が終了しました",
+			"underAMinute": "残り 1 分未満",
+			"minutes_other": "残り {{count}} 分",
+			"hours_other": "残り {{count}} 時間",
+			"hoursMinutes": "残り {{hours}} 時間 {{minutes}} 分",
+			"days_other": "残り {{count}} 日",
+			"daysHours": "残り {{days}} 日 {{hours}} 時間"
+		},
+		"lock": {
+			"eyebrow": "公式リリース",
+			"title": "Glyph にはライセンスキーが必要です",
+			"body": "この公式ビルドには 7 日間の無料試用が含まれています。その後は、Gumroad の永久ライセンスで、お使いのすべてのデバイスの Glyph をずっと利用できます。",
+			"trialEnded": "試用期間終了",
+			"activate": "ライセンスを有効化",
+			"buy": "Gumroad で購入",
+			"retry": "状態を再確認",
+			"support": "サポートを受ける"
+		}
+	},
+	"updates": {
+		"action": "アップデート",
+		"installVersion": "アップデート {{version}} をインストール",
+		"installFailed": "アップデートをインストールできませんでした"
 	}
 }

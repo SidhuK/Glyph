@@ -237,7 +237,7 @@ pub use crate::templates::{template_from_picked_file, templates_list, TemplateEn
 pub use crate::themes::custom::{CustomTheme, CustomThemeColors, CustomThemePalette};
 pub use crate::updater::install::update_install;
 pub use crate::updater::service::{update_check, update_download_ready, update_ready};
-pub use crate::updater::{AvailableUpdate, ReadyUpdate};
+pub use crate::updater::{AvailableUpdate, ReadyUpdate, UpdateSource, UPDATE_CHECK_INTERVAL};
 pub use crate::window_geometry::types::WindowGeometryRecord;
 pub use crate::window_geometry::{window_geometry_load, window_geometry_save};
 pub use crate::workspace::links::{

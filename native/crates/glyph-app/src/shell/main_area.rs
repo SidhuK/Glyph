@@ -1,7 +1,7 @@
 use gpui::{Context, Entity, IntoElement, Window, div, prelude::*, px};
 
 use super::{
-    Shell, ShellContext,
+    Shell, ShellContext, ShellSettings,
     layout::ShellLayout,
     panes::{FRAME_GAP, PaneArea},
     registry,
@@ -123,7 +123,8 @@ impl Shell {
         let location = context.navigation.read(cx).current();
         let layout: &ShellLayout = context.layout.read(cx);
         let width = layout.sizes().panel_width;
-        let open = layout.panel().filter(|open| {
+        let zen = ShellSettings::get(cx).zen;
+        let open = layout.panel().filter(|_| !zen).filter(|open| {
             registry::panels(location.as_ref(), cx)
                 .iter()
                 .any(|panel| panel.id == *open)

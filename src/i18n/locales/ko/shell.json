@@ -1000,7 +1000,16 @@
 		"manualCommitMessagesDescription": "수동 동기화할 때마다 메시지를 묻습니다. 끄면 Glyph는 \"Glyph sync\"를 사용합니다.",
 		"resumeAutoSync": "자동 동기화 재개",
 		"remote": "원격",
-		"actions": "작업"
+		"actions": "작업",
+		"completed": "Git 동기화를 완료했습니다.",
+		"failed": "Git 동기화 실패",
+		"autoSyncPrompt": {
+			"title": "Git 동기화를 켤까요?",
+			"message": "이 스페이스는 {{remote}}의 Git 저장소에 연결되어 있습니다. 변경 사항을 주기적으로 커밋하고 푸시하도록 자동 동기화를 켤까요?",
+			"unnamedRemote": "원격 저장소",
+			"enable": "자동 동기화 켜기",
+			"notNow": "나중에"
+		}
 	},
 	"activity": {
 		"daySummary_other": "{{date}} 노트 {{count}}개",
@@ -1130,5 +1139,39 @@
 		"pageLinkCopyFailed": "페이지 링크를 복사할 수 없습니다",
 		"commentPlaceholder": "이 하이라이트에 댓글 추가…",
 		"commentLabel": "하이라이트 댓글"
+	},
+	"license": {
+		"communityTitle": "커뮤니티 빌드",
+		"communityThanks": "Glyph를 다운로드하고 직접 빌드해 주셔서 감사합니다.",
+		"communitySupport": "공식 라이선스로 프로젝트를 후원하면 자동 업데이트와 공식 빌드를 받을 수 있습니다.",
+		"communityUpdates": "커뮤니티 빌드에는 자동 업데이트가 포함되지 않습니다.",
+		"buyOfficial": "공식 라이선스 구매",
+		"trial": "체험판",
+		"upgrade": "업그레이드",
+		"manage": "라이선스 관리",
+		"remaining": {
+			"expired": "체험 기간 만료",
+			"underAMinute": "1분 미만 남음",
+			"minutes_other": "{{count}}분 남음",
+			"hours_other": "{{count}}시간 남음",
+			"hoursMinutes": "{{hours}}시간 {{minutes}}분 남음",
+			"days_other": "{{count}}일 남음",
+			"daysHours": "{{days}}일 {{hours}}시간 남음"
+		},
+		"lock": {
+			"eyebrow": "공식 릴리스",
+			"title": "Glyph를 사용하려면 라이선스 키가 필요합니다",
+			"body": "이 공식 빌드에는 7일 무료 체험이 포함되어 있습니다. 이후에는 Gumroad 평생 라이선스로 모든 기기에서 Glyph를 계속 사용할 수 있습니다.",
+			"trialEnded": "체험 종료",
+			"activate": "라이선스 활성화",
+			"buy": "Gumroad에서 구매",
+			"retry": "상태 다시 확인",
+			"support": "지원 받기"
+		}
+	},
+	"updates": {
+		"action": "업데이트",
+		"installVersion": "업데이트 {{version}} 설치",
+		"installFailed": "업데이트를 설치할 수 없습니다"
 	}
 }

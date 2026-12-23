@@ -88,6 +88,32 @@
 				"Sat"
 			]
 		},
+		"weekdayShortDayYear": {
+			"template": "{weekday}, {month} {day}, {year}",
+			"months": [
+				"Jan",
+				"Feb",
+				"Mar",
+				"Apr",
+				"May",
+				"Jun",
+				"Jul",
+				"Aug",
+				"Sep",
+				"Oct",
+				"Nov",
+				"Dec"
+			],
+			"weekdays": [
+				"Sun",
+				"Mon",
+				"Tue",
+				"Wed",
+				"Thu",
+				"Fri",
+				"Sat"
+			]
+		},
 		"weekdayLongDay": {
 			"template": "{weekday}, {month} {day}",
 			"months": [
@@ -242,6 +268,32 @@
 		},
 		"weekdayShortDay": {
 			"template": "{weekday}, {day} {month}",
+			"months": [
+				"ene",
+				"feb",
+				"mar",
+				"abr",
+				"may",
+				"jun",
+				"jul",
+				"ago",
+				"sept",
+				"oct",
+				"nov",
+				"dic"
+			],
+			"weekdays": [
+				"dom",
+				"lun",
+				"mar",
+				"mié",
+				"jue",
+				"vie",
+				"sáb"
+			]
+		},
+		"weekdayShortDayYear": {
+			"template": "{weekday}, {day} {month} {year}",
 			"months": [
 				"ene",
 				"feb",
@@ -444,6 +496,32 @@
 				"土"
 			]
 		},
+		"weekdayShortDayYear": {
+			"template": "{year}年{month}月{day}日({weekday})",
+			"months": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7",
+				"8",
+				"9",
+				"10",
+				"11",
+				"12"
+			],
+			"weekdays": [
+				"日",
+				"月",
+				"火",
+				"水",
+				"木",
+				"金",
+				"土"
+			]
+		},
 		"weekdayLongDay": {
 			"template": "{month}月{day}日{weekday}",
 			"months": [
@@ -598,6 +676,32 @@
 		},
 		"weekdayShortDay": {
 			"template": "{weekday}, {day}. {month}",
+			"months": [
+				"Jan.",
+				"Feb.",
+				"März",
+				"Apr.",
+				"Mai",
+				"Juni",
+				"Juli",
+				"Aug.",
+				"Sept.",
+				"Okt.",
+				"Nov.",
+				"Dez."
+			],
+			"weekdays": [
+				"So.",
+				"Mo.",
+				"Di.",
+				"Mi.",
+				"Do.",
+				"Fr.",
+				"Sa."
+			]
+		},
+		"weekdayShortDayYear": {
+			"template": "{weekday}, {day}. {month} {year}",
 			"months": [
 				"Jan.",
 				"Feb.",
@@ -800,6 +904,32 @@
 				"sam."
 			]
 		},
+		"weekdayShortDayYear": {
+			"template": "{weekday} {day} {month} {year}",
+			"months": [
+				"janv.",
+				"févr.",
+				"mars",
+				"avr.",
+				"mai",
+				"juin",
+				"juil.",
+				"août",
+				"sept.",
+				"oct.",
+				"nov.",
+				"déc."
+			],
+			"weekdays": [
+				"dim.",
+				"lun.",
+				"mar.",
+				"mer.",
+				"jeu.",
+				"ven.",
+				"sam."
+			]
+		},
 		"weekdayLongDay": {
 			"template": "{weekday} {day} {month}",
 			"months": [
@@ -954,6 +1084,32 @@
 		},
 		"weekdayShortDay": {
 			"template": "{month} {day}일 ({weekday})",
+			"months": [
+				"1월",
+				"2월",
+				"3월",
+				"4월",
+				"5월",
+				"6월",
+				"7월",
+				"8월",
+				"9월",
+				"10월",
+				"11월",
+				"12월"
+			],
+			"weekdays": [
+				"일",
+				"월",
+				"화",
+				"수",
+				"목",
+				"금",
+				"토"
+			]
+		},
+		"weekdayShortDayYear": {
+			"template": "{year}년 {month} {day}일 ({weekday})",
 			"months": [
 				"1월",
 				"2월",
@@ -1156,6 +1312,32 @@
 				"sáb."
 			]
 		},
+		"weekdayShortDayYear": {
+			"template": "{weekday}, {day} de {month} de {year}",
+			"months": [
+				"jan.",
+				"fev.",
+				"mar.",
+				"abr.",
+				"mai.",
+				"jun.",
+				"jul.",
+				"ago.",
+				"set.",
+				"out.",
+				"nov.",
+				"dez."
+			],
+			"weekdays": [
+				"dom.",
+				"seg.",
+				"ter.",
+				"qua.",
+				"qui.",
+				"sex.",
+				"sáb."
+			]
+		},
 		"weekdayLongDay": {
 			"template": "{weekday}, {day} de {month}",
 			"months": [
@@ -1310,6 +1492,32 @@
 		},
 		"weekdayShortDay": {
 			"template": "{weekday}, {day} {month}",
+			"months": [
+				"sty",
+				"lut",
+				"mar",
+				"kwi",
+				"maj",
+				"cze",
+				"lip",
+				"sie",
+				"wrz",
+				"paź",
+				"lis",
+				"gru"
+			],
+			"weekdays": [
+				"niedz.",
+				"pon.",
+				"wt.",
+				"śr.",
+				"czw.",
+				"pt.",
+				"sob."
+			]
+		},
+		"weekdayShortDayYear": {
+			"template": "{weekday}, {day} {month} {year}",
 			"months": [
 				"sty",
 				"lut",

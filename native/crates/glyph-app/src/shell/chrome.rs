@@ -1,17 +1,78 @@
-use gpui::{Context, IntoElement, Pixels, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, Context, FontWeight, IntoElement, Pixels, Window, div, prelude::*, px, rgb,
+    white,
+};
 
 use super::Shell;
 use crate::{
     assets::IconName,
     commands::{Command, RunCommand},
+    databases::text_width,
     t,
-    theme::ActiveTheme as _,
-    ui::{Hint, IconButton},
+    theme::{
+        ActiveTheme as _, Theme,
+        color::{fade, mix},
+    },
+    ui::{FocusRing as _, Hint, Hinted as _, Icon, IconButton, WindowDrag as _},
+    updates::Updater,
 };
 
 const TOGGLE_LEFT: Pixels = px(78.);
 const TOGGLE_SIZE: Pixels = px(28.);
-pub(super) const COLLAPSED_RESERVE: Pixels = px(78. + 28. + 10.);
+const TOGGLE_RESERVE: Pixels = px(10.);
+const ACTION_GAP: Pixels = px(6.);
+const UPDATE_COLOR: u32 = 0x0070f9;
+const UPDATE_ICON: Pixels = px(13.);
+const UPDATE_GAP: Pixels = px(3.);
+const UPDATE_LEFT: Pixels = px(5.);
+const UPDATE_RIGHT: Pixels = px(6.);
+
+pub(super) fn collapsed_reserve(window: &Window, cx: &App) -> Pixels {
+    let toggle = TOGGLE_LEFT + TOGGLE_SIZE + TOGGLE_RESERVE;
+    if Updater::ready_version(cx).is_none() {
+        return toggle;
+    }
+    let label = t!("updates.action");
+    let size = cx.theme().scale.text.xs;
+    let label = text_width(&label, size, FontWeight::NORMAL, window, cx);
+    toggle + ACTION_GAP + UPDATE_LEFT + UPDATE_ICON + UPDATE_GAP + label + UPDATE_RIGHT
+}
+
+fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
+    let version = Updater::ready_version(cx)?;
+    let color = rgb(UPDATE_COLOR).into();
+    let hover = mix(color, 82., white());
+    let button = div()
+        .id("install-update")
+        .debug_selector(|| "install-update".into())
+        .flex()
+        .items_center()
+        .gap(UPDATE_GAP)
+        .h(px(20.))
+        .pl(UPDATE_LEFT)
+        .pr(UPDATE_RIGHT)
+        .rounded(theme.radius.r8)
+        .border(px(0.5))
+        .border_color(fade(white(), 28.))
+        .bg(color)
+        .hover(move |style| style.bg(hover))
+        .text_color(white())
+        .text_size(theme.scale.text.xs)
+        .line_height(gpui::relative(1.))
+        .keeps_window_still()
+        .cursor_pointer()
+        .tab_index(0)
+        .focus_ring(cx)
+        .hinted(Hint::new(t!("updates.installVersion", version = version)))
+        .child(
+            Icon::new(IconName::Download04Icon)
+                .size(UPDATE_ICON)
+                .color(white()),
+        )
+        .child(t!("updates.action"))
+        .on_click(|_, window, cx| Updater::install(window, cx));
+    Some(button.into_any_element())
+}
 
 impl Shell {
     pub(super) fn render_window_actions(
@@ -30,6 +91,9 @@ impl Shell {
             .absolute()
             .left(TOGGLE_LEFT)
             .top(centre - TOGGLE_SIZE / 2.)
+            .flex()
+            .items_center()
+            .gap(ACTION_GAP)
             .child(
                 IconButton::new("toggle-sidebar", IconName::SidebarLeftIcon)
                     .size(TOGGLE_SIZE)
@@ -40,5 +104,6 @@ impl Shell {
                         window.dispatch_action(Box::new(RunCommand(Command::ToggleSidebar)), cx)
                     }),
             )
+            .children(update_button(theme, cx))
     }
 }

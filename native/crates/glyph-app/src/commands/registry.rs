@@ -10,6 +10,17 @@ use super::manifest::{COMMANDS, Command};
 pub(super) type Handler = Rc<dyn Fn(&mut Window, &mut App)>;
 pub(super) type Condition = Rc<dyn Fn(&Window, &App) -> bool>;
 
+const WHILE_LOCKED: [Command; 8] = [
+    Command::BuyGlyphLicense,
+    Command::OpenGlyphWebsite,
+    Command::OpenGlyphChangelog,
+    Command::OpenGlyphPrivacy,
+    Command::OpenGlyphTerms,
+    Command::OpenGlyphDiscord,
+    Command::OpenGlyphGithub,
+    Command::OpenGlyphX,
+];
+
 #[derive(Clone)]
 pub(super) struct Registration {
     pub handler: Handler,
@@ -20,6 +31,7 @@ pub(super) struct Registration {
 struct CommandRegistry {
     handlers: HashMap<Command, Registration>,
     in_views: HashSet<Command>,
+    is_locked: bool,
 }
 
 impl Global for CommandRegistry {}
@@ -58,6 +70,14 @@ pub(super) fn registration(command: Command, cx: &App) -> Option<Registration> {
         .handlers
         .get(&command)
         .cloned()
+}
+
+pub fn set_locked(is_locked: bool, cx: &mut App) {
+    cx.global_mut::<CommandRegistry>().is_locked = is_locked;
+}
+
+pub(super) fn is_allowed(command: Command, cx: &App) -> bool {
+    !cx.global::<CommandRegistry>().is_locked || WHILE_LOCKED.contains(&command)
 }
 
 pub(super) fn is_view_command(command: Command, cx: &App) -> bool {

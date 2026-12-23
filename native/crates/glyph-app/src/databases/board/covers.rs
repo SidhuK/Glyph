@@ -27,25 +27,22 @@ pub struct Covers {
     turn: usize,
 }
 
-fn fitted(picture: DynamicImage) -> DynamicImage {
-    let (width, height) = (
-        (LANE_WIDTH * DENSITY) as u32,
-        (COVER_HEIGHT * DENSITY) as u32,
-    );
+fn fitted(picture: DynamicImage, (width, height): (f32, f32)) -> DynamicImage {
+    let (width, height) = ((width * DENSITY) as u32, (height * DENSITY) as u32);
     match picture.width() > width && picture.height() > height {
         true => picture.resize_to_fill(width, height, FilterType::Triangle),
         false => picture,
     }
 }
 
-fn read_picture(path: &Path) -> image::ImageResult<RenderImage> {
+pub fn read_picture(path: &Path, size: (f32, f32)) -> image::ImageResult<RenderImage> {
     let mut decoder = ImageReader::open(path)?
         .with_guessed_format()?
         .into_decoder()?;
     let orientation = decoder.orientation()?;
     let mut picture = DynamicImage::from_decoder(decoder)?;
     picture.apply_orientation(orientation);
-    let mut pixels = fitted(picture).into_rgba8();
+    let mut pixels = fitted(picture, size).into_rgba8();
     for pixel in pixels.pixels_mut() {
         pixel.0.swap(0, 2);
     }
@@ -105,7 +102,8 @@ impl Board {
 
     fn read_picture(&self, cover: Cover, cx: &Context<Self>) -> Task<()> {
         let path = cover.path.clone();
-        let read = cx.background_spawn(async move { read_picture(&path) });
+        let read =
+            cx.background_spawn(async move { read_picture(&path, (LANE_WIDTH, COVER_HEIGHT)) });
         cx.spawn(async move |board, cx| {
             let image = match read.await {
                 Ok(image) => Some(Arc::new(image)),

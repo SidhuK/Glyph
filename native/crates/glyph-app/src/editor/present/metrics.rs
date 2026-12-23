@@ -108,6 +108,29 @@ pub fn leading(size: Pixels, ratio: f32) -> Pixels {
     (size * ratio).floor()
 }
 
+type PageWidths = (Option<Pixels>, Pixels, Pixels);
+
+fn page_widths(width: WidthMode, window_width: Pixels) -> PageWidths {
+    match width {
+        WidthMode::Compact => (
+            Some(px(720.)),
+            within(24., window_width * 0.06, 64.),
+            within(14., window_width * 0.03, 28.),
+        ),
+        WidthMode::Comfortable => (
+            Some(px(860.)),
+            within(14., window_width * 0.03, 36.),
+            within(10., window_width * 0.024, 22.),
+        ),
+        WidthMode::Wide => (None, px(12.), px(12.)),
+    }
+}
+
+pub fn page_gutter(width: WidthMode, window_width: Pixels) -> Pixels {
+    let (_, gutter, _) = page_widths(width, window_width);
+    gutter
+}
+
 impl Metrics {
     pub fn new(
         theme: &Theme,
@@ -136,19 +159,7 @@ impl Metrics {
                 _ => theme.colors.editor_body_color,
             },
         });
-        let (column, gutter, compact) = match settings.width {
-            WidthMode::Compact => (
-                Some(px(720.)),
-                within(24., window_width * 0.06, 64.),
-                within(14., window_width * 0.03, 28.),
-            ),
-            WidthMode::Comfortable => (
-                Some(px(860.)),
-                within(14., window_width * 0.03, 36.),
-                within(10., window_width * 0.024, 22.),
-            ),
-            WidthMode::Wide => (None, px(12.), px(12.)),
-        };
+        let (column, gutter, compact) = page_widths(settings.width, window_width);
         let (toggle_rail, level_rail) = (size * 0.8, size * 1.2);
         let rails = toggle_rail + level_rail + RAIL_GAP * 2.;
         let raw = mode.is_raw();

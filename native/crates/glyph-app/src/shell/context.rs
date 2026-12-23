@@ -7,6 +7,7 @@ use super::{AppearanceHost, Location, Navigation, ShellLayout, SpaceChanges, sho
 use crate::{
     app::{self, Saves},
     files::Files,
+    git::GitSync,
     sidebar::SidebarState,
     tags::Tags,
 };
@@ -43,6 +44,7 @@ pub struct ShellContext {
     pub appearance: Entity<AppearanceHost>,
     pub changes: Entity<SpaceChanges>,
     pub saves: Saves,
+    pub git: Entity<GitSync>,
 }
 
 impl ShellContext {

@@ -126,6 +126,7 @@ impl Collections {
             title: t!("collections.laneRenameTitle"),
             description: t!("collections.laneRenameScope", count = used.cards),
             value: label,
+            placeholder: SharedString::default(),
             confirm: t!("collections.laneRenameConfirm"),
             cancel: t!("collections.laneRenameCancel"),
         };

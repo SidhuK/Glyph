@@ -49,7 +49,7 @@ pub(crate) use registry::{
     ask_ai, badge, calendar_palette, note_preview, note_window_opener, sidebar_calendar,
     sidebar_menu, sidebar_view,
 };
-pub use settings::{EnabledPeriods, LicenseNotice, ShellSettings};
+pub use settings::{EnabledPeriods, ShellSettings};
 pub use spaces::{choose_space, open_space, show_space_error};
 pub use view::Shell;
 

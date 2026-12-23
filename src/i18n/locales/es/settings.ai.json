@@ -59,5 +59,29 @@
 		"label": "Permitir red local",
 		"descriptionLlama": "Actívalo para usar endpoints de llama.cpp en localhost o en una red privada.",
 		"descriptionCustom": "Actívalo para usar endpoints http:// en localhost o redes privadas (p. ej. LM Studio, vLLM)."
+	},
+	"availability": {
+		"title": "Disponibilidad",
+		"features": "Funciones de IA",
+		"featuresHelp": "Si está desactivado, los paneles de IA y las acciones de IA de la paleta de comandos permanecen ocultos.",
+		"tools": "El chat de IA tiene acceso a herramientas",
+		"toolsHelp": "Si está activado, la IA puede usar herramientas para crear y realizar acciones. Si está desactivado, se queda en modo de solo chat.",
+		"configuration": "Configuración",
+		"configurationHelp": "Vuelve a activar la IA para gestionar proveedores, modelos y acceso a cuentas.",
+		"hidden": "La configuración de IA permanece oculta hasta que se activen las funciones de IA."
+	},
+	"apiKey": {
+		"title": "Clave de API",
+		"description": "Se guarda localmente en el almacén seguro de secretos que usa Glyph.",
+		"active": "Activa",
+		"missing": "Falta",
+		"unknown": "Desconocido",
+		"set": "Establecer clave",
+		"update": "Actualizar clave",
+		"help": "Pega una clave del proveedor, guárdala localmente o borra la que está almacenada.",
+		"placeholder": "Pega la clave…",
+		"save": "Guardar",
+		"clear": "Borrar",
+		"saved": "Clave de API guardada"
 	}
 }

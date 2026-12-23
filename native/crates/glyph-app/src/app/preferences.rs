@@ -115,6 +115,5 @@ fn shell(settings: &AppSettings, layout: LayoutSettings) -> ShellSettings {
         archive_enabled: settings.archive.enabled,
         folio: ui.folio_mode,
         zen: settings.editor.zen_mode,
-        license: None,
     }
 }

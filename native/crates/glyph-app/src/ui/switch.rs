@@ -22,7 +22,7 @@ pub struct Switch {
     id: ElementId,
     checked: bool,
     label: Option<SharedString>,
-    small: bool,
+    size: (f32, f32),
     disabled: bool,
     on_change: ToggleHandler,
 }
@@ -37,14 +37,19 @@ impl Switch {
             id: id.into(),
             checked,
             label: None,
-            small: false,
+            size: (44., 24.),
             disabled: false,
             on_change: Rc::new(on_change),
         }
     }
 
     pub fn small(mut self) -> Self {
-        self.small = true;
+        self.size = (36., 20.);
+        self
+    }
+
+    pub fn slim(mut self) -> Self {
+        self.size = (34., 20.);
         self
     }
 
@@ -85,7 +90,7 @@ impl RenderOnce for Switch {
         );
         let theme = cx.theme();
         let colors = &theme.colors;
-        let (width, height) = if self.small { (36., 20.) } else { (44., 24.) };
+        let (width, height) = self.size;
         let thumb = height - INSET * 2.;
         let travel = width - height;
         let off_track = fade(colors.text_primary, if theme.is_dark() { 22. } else { 26. });
@@ -117,6 +122,16 @@ impl RenderOnce for Switch {
                         progress.clamp(0., 1.) * 100.,
                         off_track,
                     ))
+                    .when(!checked, |track| {
+                        track.child(
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .rounded(px(height / 2.))
+                                .border_1()
+                                .border_color(colors.border_strong),
+                        )
+                    })
                     .child(
                         div()
                             .absolute()

@@ -983,7 +983,16 @@
 		"manualCommitMessages": "Commit-Nachrichten bei manueller Synchronisierung",
 		"manualCommitMessagesDescription": "Vor jeder manuellen Synchronisierung nach einer Nachricht fragen. Wenn aus, verwendet Glyph „Glyph sync“.",
 		"resumeAutoSync": "Automatische Synchronisierung fortsetzen",
-		"actions": "Aktionen"
+		"actions": "Aktionen",
+		"completed": "Git-Synchronisierung abgeschlossen.",
+		"failed": "Git-Synchronisierung fehlgeschlagen",
+		"autoSyncPrompt": {
+			"title": "Git-Synchronisierung aktivieren?",
+			"message": "Dieser Space ist mit einem Git-Repository unter {{remote}} verknüpft. Automatische Synchronisierung aktivieren, um Änderungen regelmäßig zu committen und zu pushen?",
+			"unnamedRemote": "seinem Remote",
+			"enable": "Automatische Synchronisierung aktivieren",
+			"notNow": "Nicht jetzt"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} Notiz am {{date}}",
@@ -1125,5 +1134,41 @@
 		"pageLinkCopyFailed": "Seitenlink konnte nicht kopiert werden",
 		"commentPlaceholder": "Kommentar zu dieser Markierung hinzufügen…",
 		"commentLabel": "Kommentar zur Markierung"
+	},
+	"license": {
+		"communityTitle": "Community-Build",
+		"communityThanks": "Danke, dass du Glyph heruntergeladen und selbst gebaut hast.",
+		"communitySupport": "Unterstütze das Projekt mit der offiziellen Lizenz und erhalte automatische Updates und den offiziellen Build.",
+		"communityUpdates": "Community-Builds enthalten keine automatischen Updates.",
+		"buyOfficial": "Offizielle Lizenz kaufen",
+		"trial": "Testphase",
+		"manage": "Lizenz verwalten",
+		"remaining": {
+			"expired": "Testphase abgelaufen",
+			"underAMinute": "Weniger als eine Minute übrig",
+			"minutes_one": "Noch {{count}} Minute",
+			"minutes_other": "Noch {{count}} Minuten",
+			"hours_one": "Noch {{count}} Stunde",
+			"hours_other": "Noch {{count}} Stunden",
+			"hoursMinutes": "Noch {{hours}} Std. {{minutes}} Min.",
+			"days_one": "Noch {{count}} Tag",
+			"days_other": "Noch {{count}} Tage",
+			"daysHours": "Noch {{days}} T. {{hours}} Std."
+		},
+		"lock": {
+			"eyebrow": "Offizielle Version",
+			"title": "Glyph benötigt einen Lizenzschlüssel",
+			"body": "Dieser offizielle Build enthält eine kostenlose 7-tägige Testphase. Danach schaltet eine lebenslange Gumroad-Lizenz Glyph dauerhaft auf all deinen Geräten frei.",
+			"trialEnded": "Testphase beendet",
+			"activate": "Lizenz aktivieren",
+			"buy": "Auf Gumroad kaufen",
+			"retry": "Status erneut prüfen",
+			"support": "Support kontaktieren"
+		}
+	},
+	"updates": {
+		"action": "Aktualisieren",
+		"installVersion": "Update {{version}} installieren",
+		"installFailed": "Das Update konnte nicht installiert werden"
 	}
 }

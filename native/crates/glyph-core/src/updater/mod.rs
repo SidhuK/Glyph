@@ -9,6 +9,7 @@ mod tests;
 
 pub use install::update_install;
 pub use service::{update_check, update_download_ready, update_ready, UPDATE_CHECK_INTERVAL};
+pub use source::UpdateSource;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AvailableUpdate {

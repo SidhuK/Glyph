@@ -59,5 +59,29 @@
 		"label": "Lokales Netzwerk erlauben",
 		"descriptionLlama": "Aktivieren, um llama.cpp-Endpunkte auf localhost oder im privaten Netzwerk zu nutzen.",
 		"descriptionCustom": "Aktivieren, um http://-Endpunkte auf localhost oder in privaten Netzwerken zu nutzen (z. B. LM Studio, vLLM)."
+	},
+	"availability": {
+		"title": "Verfügbarkeit",
+		"features": "KI-Funktionen",
+		"featuresHelp": "Wenn aus, bleiben KI-Bereiche und KI-Aktionen der Befehlspalette ausgeblendet.",
+		"tools": "KI-Chat hat Zugriff auf Werkzeuge",
+		"toolsHelp": "Wenn an, kann die KI mit Werkzeugen Inhalte erstellen und Aktionen ausführen. Wenn aus, bleibt sie im reinen Chat-Modus.",
+		"configuration": "Konfiguration",
+		"configurationHelp": "Schalte KI wieder ein, um Anbieter, Modelle und Kontozugriff zu verwalten.",
+		"hidden": "Die KI-Konfiguration bleibt ausgeblendet, bis KI-Funktionen aktiviert sind."
+	},
+	"apiKey": {
+		"title": "API-Schlüssel",
+		"description": "Lokal im sicheren Geheimnisspeicher von Glyph gespeichert.",
+		"active": "Aktiv",
+		"missing": "Fehlt",
+		"unknown": "Unbekannt",
+		"set": "Schlüssel festlegen",
+		"update": "Schlüssel aktualisieren",
+		"help": "Füge einen Anbieterschlüssel ein, speichere ihn lokal oder entferne den gespeicherten Schlüssel.",
+		"placeholder": "Schlüssel einfügen…",
+		"save": "Speichern",
+		"clear": "Entfernen",
+		"saved": "API-Schlüssel gespeichert"
 	}
 }
