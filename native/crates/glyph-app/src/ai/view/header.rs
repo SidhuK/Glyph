@@ -1,7 +1,7 @@
 use glyph_core::{ai_chat::ChatStatus, settings::SettingsTab};
 use gpui::{Context, FontWeight, IntoElement, Window, div, prelude::*, px, relative};
 
-use super::{ACTION_GAP, ACTION_SIZE, AssistantView, PAGE_WIDTH, Place};
+use super::{ACTION_GAP, ACTION_ICON, ACTION_SIZE, AssistantView, PAGE_WIDTH, Place};
 use crate::{
     ai::assistant::Assistant,
     assets::IconName,
@@ -60,22 +60,22 @@ impl AssistantView {
             self.assistant.read(cx).conversation().status(),
             ChatStatus::Streaming
         );
-        let icon_size = theme.scale.icon.sm;
+        let icon_size = theme.scale.px(ACTION_ICON);
         let start_over = IconButton::new("new-chat", IconName::ChatAdd01Icon)
-            .size(px(ACTION_SIZE))
+            .size(theme.scale.px(ACTION_SIZE))
             .icon_size(icon_size)
             .disabled(is_streaming)
             .hint(t!("ai.panel.newChat"))
             .on_click(cx.listener(|view, _, window, cx| view.start_over(window, cx)));
         let settings = IconButton::new("ai-settings", IconName::Settings01Icon)
-            .size(px(ACTION_SIZE))
+            .size(theme.scale.px(ACTION_SIZE))
             .icon_size(icon_size)
             .hint(t!("ai.panel.settings"))
             .on_click(|_, window, cx| open_settings(Some(SettingsTab::Ai), window, cx));
         let is_sidebar = self.place == Place::Sidebar;
         let close = is_sidebar.then(|| {
             IconButton::new("close-assistant", IconName::LayoutAlignRightIcon)
-                .size(px(ACTION_SIZE))
+                .size(theme.scale.px(ACTION_SIZE))
                 .icon_size(icon_size)
                 .hint(Hint::new(t!("ai.panel.close")).with_command(Command::ToggleAi))
                 .on_click(cx.listener(|view, _, _, cx| view.close(cx)))

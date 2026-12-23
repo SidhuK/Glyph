@@ -10,6 +10,8 @@ use crate::{
 };
 
 const LIST_HEIGHT: f32 = 160.;
+const ROW_HEIGHT: f32 = 32.;
+const SMALLEST_ROW: f32 = 30.;
 const OPENING_OPACITY: f32 = 0.6;
 
 impl AssistantView {
@@ -87,10 +89,10 @@ impl AssistantView {
                 move || format!("chat-{title}")
             })
             .flex()
-            .flex_none()
             .items_center()
             .gap(px(8.))
-            .min_h(px(30.))
+            .h(theme.scale.px(ROW_HEIGHT))
+            .min_h(px(SMALLEST_ROW))
             .px(px(8.))
             .rounded(theme.radius.md)
             .text_size(theme.scale.text.sm)

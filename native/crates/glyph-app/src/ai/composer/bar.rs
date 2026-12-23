@@ -12,6 +12,7 @@ use crate::{
     ui::{FocusRing as _, Hinted as _, Icon, IconButton},
 };
 
+const MENTION_ICON: f32 = 16.;
 const SEND_SIZE: f32 = 28.;
 const LOCKED_OPACITY: f32 = 0.5;
 
@@ -122,7 +123,7 @@ impl Composer {
         let can_send = self.assistant.read(cx).can_ask() && self.has_text(cx);
         let mention = IconButton::new("mention", IconName::AtIcon)
             .size(px(26.))
-            .icon_size(cx.theme().scale.icon.sm)
+            .icon_size(cx.theme().scale.px(MENTION_ICON))
             .disabled(is_locked)
             .hint(t!("ai.composer.mention"))
             .on_click(cx.listener(|composer, _, window, cx| composer.start_mention(window, cx)));

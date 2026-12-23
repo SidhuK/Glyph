@@ -26,7 +26,10 @@ pub fn logo_file(provider: AiProviderKind, is_dark: bool) -> &'static str {
 
 pub fn provider_logo(provider: AiProviderKind, cx: &App) -> Picture {
     let is_dark = cx.theme().is_dark();
-    let is_dark_ink = provider == AiProviderKind::Openrouter && is_dark;
+    let is_black = matches!(
+        provider,
+        AiProviderKind::Openrouter | AiProviderKind::Ollama
+    );
     Picture::new(format!("logos/{}.svg", logo_file(provider, is_dark)))
-        .tint(is_dark_ink.then(gpui::white))
+        .tint((is_black && is_dark).then(gpui::white))
 }

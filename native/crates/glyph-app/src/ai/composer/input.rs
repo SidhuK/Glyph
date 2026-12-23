@@ -5,19 +5,16 @@ use gpui::{
 };
 use gpui_base::input::{Escape, IndentInline, OutdentInline};
 use gpui_component::{
-    Sizable as _,
+    Sizable as _, Size,
     input::{InputEvent, Textarea, TextareaState},
 };
 
-use super::{Composer, ComposerEvent, chips, draft};
-use crate::{
-    t,
-    theme::ActiveTheme as _,
-    ui::{HoverFill, HoverFilled as _},
-};
+use super::{Composer, ComposerEvent, PANEL_GAP, chips, draft};
+use crate::{t, theme::ActiveTheme as _, ui::floating_surface};
 
 const MIN_HEIGHT: f32 = 48.;
 const MAX_HEIGHT: f32 = 140.;
+const SIDE_PADDING: f32 = 13.;
 const LEADING: f32 = 1.5;
 
 impl Composer {
@@ -106,7 +103,6 @@ impl Composer {
             .bg(colors.bg_hover)
             .line_height(relative(1.4))
             .cursor_pointer()
-            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .child(
                 div()
                     .flex_none()
@@ -124,7 +120,8 @@ impl Composer {
                     .child(t!("ai.commands.canvas")),
             )
             .on_click(cx.listener(|composer, _, window, cx| composer.choose_canvas(window, cx)));
-        Some(item.into_any_element())
+        let menu = floating_surface(cx).mb(px(PANEL_GAP)).p(px(4.)).child(item);
+        Some(menu.into_any_element())
     }
 
     pub(super) fn text_area(&self, _: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -159,7 +156,7 @@ impl Composer {
             .min_h(px(MIN_HEIGHT))
             .max_h(px(MAX_HEIGHT))
             .py(px(11.))
-            .px(px(13.))
+            .px(px(SIDE_PADDING) - Size::XSmall.input_px())
             .cursor_text()
             .capture_action(cx.listener(|composer, _: &IndentInline, window, cx| {
                 cx.stop_propagation();

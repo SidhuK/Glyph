@@ -27,7 +27,8 @@ use crate::{
 
 const PAGE_WIDTH: f32 = 1040.;
 const ACTION_SIZE: f32 = 32.;
-const ACTION_GAP: f32 = 4.;
+const ACTION_GAP: f32 = 2.;
+const ACTION_ICON: f32 = 16.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
@@ -198,7 +199,6 @@ impl Render for AssistantView {
             .child(
                 self.column(window)
                     .flex_none()
-                    .pt(px(10.))
                     .pb(px(below))
                     .child(self.composer.clone()),
             )

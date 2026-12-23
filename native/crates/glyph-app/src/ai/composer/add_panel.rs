@@ -1,15 +1,15 @@
 use glyph_core::ai_chat::{ContextEntry, context_suggestions};
 use gpui::{
-    AnyElement, App, Context, Focusable as _, IntoElement, SharedString, Window, div, prelude::*,
-    px, relative,
+    AnyElement, App, Context, Focusable as _, FontWeight, IntoElement, SharedString, Window, div,
+    prelude::*, px, relative,
 };
 
-use super::{Composer, ComposerEvent, draft};
+use super::{Composer, ComposerEvent, PANEL_GAP, draft};
 use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton, bare_input},
+    ui::{FocusRing as _, IconButton, bare_input, floating_surface},
 };
 
 const LIST_HEIGHT: f32 = 160.;
@@ -57,6 +57,7 @@ impl Composer {
             .cursor_pointer()
             .tab_index(0)
             .inner_focus_ring(cx)
+            .font_weight(FontWeight::MEDIUM)
             .hover(move |style| style.bg(colors.bg_hover))
             .child(div().min_w_0().truncate().child(label))
             .on_click(cx.listener(move |composer, _, window, cx| {
@@ -82,6 +83,7 @@ impl Composer {
             };
             div()
                 .p(px(8.))
+                .text_center()
                 .text_size(theme.scale.text.xs)
                 .text_color(colors.text_tertiary)
                 .child(text)
@@ -127,14 +129,12 @@ impl Composer {
                 .text_size(theme.scale.text.xs)
                 .child(error)
         });
-        let panel = div()
+        let panel = floating_surface(cx)
             .debug_selector(|| "add-context".into())
-            .flex()
-            .flex_col()
             .gap(px(4.))
-            .text_size(theme.scale.text.sm)
+            .mb(px(PANEL_GAP))
+            .p(px(4.))
             .line_height(relative(1.4))
-            .text_color(colors.text_primary)
             .child(search)
             .children(error)
             .child(

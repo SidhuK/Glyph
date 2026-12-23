@@ -24,6 +24,7 @@ const ANSWER_PATH: &str = "AI Response.md";
 const CARET: &str = "▍";
 const BLINK: Duration = Duration::from_millis(600);
 const CHAT_LEADING: f32 = 1.625;
+const REPLY_LEADING: f32 = 1.5;
 
 static STARTED: LazyLock<Instant> = LazyLock::new(Instant::now);
 
@@ -88,9 +89,16 @@ impl AssistantView {
             .child(text)
     }
 
+    fn reply_text(text: impl IntoElement, cx: &App) -> AnyElement {
+        let scale = &cx.theme().scale;
+        Self::chat_text(text, cx)
+            .line_height(scale.leading(scale.text.base, REPLY_LEADING))
+            .into_any_element()
+    }
+
     pub(super) fn growing_text(text: &str, has_caret: bool, cx: &App) -> AnyElement {
         if !has_caret {
-            return Self::chat_text(SharedString::from(text.to_owned()), cx).into_any_element();
+            return Self::reply_text(SharedString::from(text.to_owned()), cx);
         }
         let blinks = STARTED.elapsed().as_millis() / BLINK.as_millis();
         let is_lit = cx.reduce_motion() || blinks.is_multiple_of(2);
@@ -100,7 +108,7 @@ impl AssistantView {
         };
         let range = text.len()..text.len() + CARET.len();
         let text = StyledText::new(format!("{text}{CARET}")).with_highlights([(range, caret)]);
-        Self::chat_text(text, cx).into_any_element()
+        Self::reply_text(text, cx)
     }
 
     pub(super) fn markdown(

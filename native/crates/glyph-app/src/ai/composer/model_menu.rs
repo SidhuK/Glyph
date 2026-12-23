@@ -154,7 +154,7 @@ impl Composer {
                 move |cx| models_menu(&shown, cx),
             )
         })
-        .anchor(Anchor::BottomLeft)
+        .anchor(Anchor::BottomRight)
         .min_w_0()
     }
 }

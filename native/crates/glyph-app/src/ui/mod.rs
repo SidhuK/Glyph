@@ -74,7 +74,7 @@ pub use sheet::{SheetFrame, open_sheet};
 pub use slider::{Slider, SliderRange};
 pub use split::Split;
 pub use status::{Status, StatusGlyph, StatusValue};
-pub use surface::FloatingSurface;
+pub use surface::{FloatingSurface, surface as floating_surface};
 pub use switch::Switch;
 pub use task_progress::TaskProgress;
 pub use text_field::{SearchField, TextField, bare_input};

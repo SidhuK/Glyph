@@ -7,7 +7,7 @@ use gpui::{
     relative,
 };
 
-use super::{ACTION_GAP, ACTION_SIZE, AssistantView, markdown::ReplyKey};
+use super::{ACTION_GAP, ACTION_ICON, ACTION_SIZE, AssistantView, markdown::ReplyKey};
 use crate::{
     ai::orb::{Orb, OrbState},
     app::settings,
@@ -16,6 +16,8 @@ use crate::{
     theme::{ActiveTheme as _, color::fade},
     ui::{Icon, IconButton},
 };
+
+const RETRY_HEIGHT: f32 = 32.;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct MessageState {
@@ -208,7 +210,7 @@ impl AssistantView {
             .flex_none()
             .items_center()
             .gap(px(4.))
-            .py(px(4.))
+            .h(theme.scale.px(RETRY_HEIGHT))
             .px(px(10.))
             .rounded_full()
             .border_1()
@@ -222,7 +224,9 @@ impl AssistantView {
             .child(Icon::new(IconName::ArrowReloadHorizontalIcon).size(theme.scale.icon.xs))
             .child(t!("ai.thread.retry"))
             .on_click(cx.listener(move |view, _, _, cx| view.retry(index, cx)));
-        inline_error(t!("ai.thread.responseFailed"), cx).child(retry)
+        inline_error(t!("ai.thread.responseFailed"), cx)
+            .mt(px(4.))
+            .child(retry)
     }
 
     fn reply_actions(
@@ -231,10 +235,11 @@ impl AssistantView {
         text: String,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let icon_size = cx.theme().scale.icon.sm;
+        let scale = &cx.theme().scale;
+        let (size, icon_size) = (scale.px(ACTION_SIZE), scale.px(ACTION_ICON));
         let button = |id: &'static str, icon: IconName, label: SharedString| {
             IconButton::new((id, index), icon)
-                .size(px(ACTION_SIZE))
+                .size(size)
                 .icon_size(icon_size)
                 .hint(label)
         };
@@ -274,6 +279,8 @@ pub(super) fn inline_error(text: SharedString, cx: &App) -> gpui::Div {
     let colors = theme.colors;
     div()
         .flex()
+        .self_start()
+        .max_w_full()
         .items_center()
         .gap(px(8.))
         .py(px(10.))
@@ -293,5 +300,5 @@ pub(super) fn inline_error(text: SharedString, cx: &App) -> gpui::Div {
                 .rounded_full()
                 .bg(colors.status_danger_fg),
         )
-        .child(div().flex_1().min_w_0().child(text))
+        .child(div().min_w_0().child(text))
 }

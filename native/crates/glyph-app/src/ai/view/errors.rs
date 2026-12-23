@@ -64,10 +64,12 @@ impl AssistantView {
                     .py(px(6.))
                     .px(px(10.))
                     .rounded(theme.radius.md)
+                    .border_1()
+                    .border_color(colors.status_danger_border)
                     .bg(colors.status_danger_bg)
                     .text_color(colors.status_danger_fg)
                     .text_size(theme.scale.text.xs)
-                    .line_height(relative(1.4))
+                    .line_height(relative(1.5))
                     .child(div().flex_1().min_w_0().child(error))
                     .children(close);
                 self.column(window)

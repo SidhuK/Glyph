@@ -21,6 +21,8 @@ use crate::{
     theme::ActiveTheme as _,
 };
 
+const PANEL_GAP: f32 = 6.;
+const CARD_GAP: f32 = 10.;
 const LINES: (usize, usize) = (1, 5);
 
 #[derive(Clone, Debug)]
@@ -202,18 +204,23 @@ impl Render for Composer {
             .rounded(theme.radius.r8)
             .bg(colors.bg_primary)
             .children(is_streaming.then_some(Beam))
-            .border_1()
-            .border_color(border)
             .children(self.suggestion(cx))
             .child(self.text_area(window, cx))
-            .child(self.bar(cx));
+            .child(self.bar(cx))
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(theme.radius.r8)
+                    .border_1()
+                    .border_color(border),
+            );
         div()
             .flex()
             .flex_col()
-            .gap(px(6.))
             .children(self.commands(cx))
             .children(self.add_panel(window, cx))
-            .child(card)
+            .child(div().pt(px(CARD_GAP)).child(card))
     }
 }
 
