@@ -123,6 +123,14 @@ impl NoteSession {
         &self.front
     }
 
+    pub fn front_block(&self) -> Result<String, String> {
+        if self.mode.is_raw() {
+            let text = self.text()?;
+            return Ok(FrontMatter::split(&text).0.block);
+        }
+        Ok(self.front.block.clone())
+    }
+
     pub fn body(&self) -> Result<String, String> {
         match (&self.buffer, &self.doc) {
             (Some(buffer), Some(doc)) => buffer.text(doc),

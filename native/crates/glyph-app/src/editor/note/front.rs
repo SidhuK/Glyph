@@ -8,6 +8,7 @@ use crate::{
     editor::{
         EditorMode,
         properties::{PropertiesEvent, PropertiesPanel},
+        raw::Page,
     },
     theme::{ActiveTheme as _, color::fade},
 };
@@ -59,6 +60,32 @@ impl NoteEditor {
         self.front = Some(front);
     }
 
+    pub fn set_front_matter(&mut self, block: String, cx: &mut Context<Self>) {
+        let session = self.session.clone();
+        if !self.mode.is_raw() {
+            session.update(cx, |session, cx| session.set_front_matter(block, cx));
+            return;
+        }
+        let (Ok(held), Some(view)) = (session.read(cx).front_block(), self.view.clone()) else {
+            return;
+        };
+        if held == block {
+            return;
+        }
+        let held = held.lines().count();
+        view.update(cx, |view, cx| {
+            let scroll = view.scroll_offset();
+            let page = Page::of(view.state(), view.projection());
+            let edit = page.replace_top(held, &block);
+            if let Some(spec) = edit.spec(view.state(), &page) {
+                view.dispatch([spec], cx);
+            }
+            view.set_scroll_offset(scroll, cx);
+        });
+        let doc = view.read(cx).committed_document().clone();
+        session.update(cx, |session, cx| session.edited(doc, cx));
+    }
+
     fn properties_event(
         &mut self,
         _: &Entity<PropertiesPanel>,
@@ -68,9 +95,7 @@ impl NoteEditor {
     ) {
         match event {
             PropertiesEvent::Changed(block) => {
-                let block = block.clone();
-                self.session
-                    .update(cx, |session, cx| session.set_front_matter(block, cx));
+                self.set_front_matter(block.clone(), cx);
             }
             PropertiesEvent::Settled => self.session.update(cx, |session, cx| session.save(cx)),
             PropertiesEvent::OpenLink(target) => self.open_wiki_link(target.clone(), window, cx),

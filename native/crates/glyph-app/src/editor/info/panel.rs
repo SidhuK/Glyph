@@ -16,6 +16,7 @@ use crate::{
         history::{HistoryTimeline, can_show_history},
         open_note,
         properties::{PropertiesEvent, PropertiesPanel},
+        text::FrontMatter,
     },
     shell::{NavigationEvent, PanelId, ShellContext, SpaceEvent},
     t,
@@ -132,7 +133,7 @@ impl InfoPanel {
             return;
         };
         let session = note.read(cx).session().clone();
-        let block = session.read(cx).front_matter().block.clone();
+        let block = session.read(cx).front_block().unwrap_or_default();
         let space = note.read(cx).space(cx);
         let properties = cx.new(|cx| PropertiesPanel::new(space, &block, cx).dense());
         self.followed = vec![
@@ -154,9 +155,8 @@ impl InfoPanel {
                 SessionEvent::Opened
                 | SessionEvent::Reloaded
                 | SessionEvent::FrontMatterChanged => {
-                    let block = session.read(cx).front_matter().block.clone();
-                    if let Some(properties) = &panel.properties {
-                        properties.update(cx, |properties, cx| properties.set_block(&block, cx));
+                    if let Ok(block) = session.read(cx).front_block() {
+                        panel.show_block(&block, cx);
                     }
                     panel.count(cx);
                 }
@@ -179,14 +179,22 @@ impl InfoPanel {
         let Some(note) = self.note.clone() else {
             return;
         };
-        let session = note.read(cx).session().clone();
         match event {
             PropertiesEvent::Changed(block) => {
                 let block = block.clone();
-                session.update(cx, |session, cx| session.set_front_matter(block, cx));
+                note.update(cx, |note, cx| note.set_front_matter(block, cx));
             }
-            PropertiesEvent::Settled => session.update(cx, |session, cx| session.save(cx)),
+            PropertiesEvent::Settled => {
+                let session = note.read(cx).session().clone();
+                session.update(cx, |session, cx| session.save(cx));
+            }
             PropertiesEvent::OpenLink(target) => self.open_wiki(target.clone(), window, cx),
+        }
+    }
+
+    fn show_block(&self, block: &str, cx: &mut Context<Self>) {
+        if let Some(properties) = &self.properties {
+            properties.update(cx, |properties, cx| properties.set_block(block, cx));
         }
     }
 
@@ -201,18 +209,24 @@ impl InfoPanel {
         let Some(note) = &self.note else {
             return;
         };
-        let session = note.read(cx).session().read(cx);
-        if !session.is_loaded() {
-            return;
-        }
-        let (Ok(text), Ok(body)) = (session.text(), session.body()) else {
+        let session = note.read(cx).session().clone();
+        let held = session.read(cx);
+        let (Some(counted), Ok(text)) = (held.document().cloned(), held.text()) else {
             return;
         };
         let path = self.path(cx);
-        let facts = cx.background_spawn(async move { TextFacts::of(&text, &body, &path) });
+        let facts = cx.background_spawn(async move {
+            let (front, body) = FrontMatter::split(&text);
+            (TextFacts::of(&text, body, &path), front.block)
+        });
         self.counting = Some(cx.spawn(async move |this, cx| {
-            let facts = facts.await;
+            let (facts, block) = facts.await;
             this.update(cx, |panel, cx| {
+                let held = session.read(cx);
+                let is_current = held.document().is_some_and(|doc| doc.ptr_eq(&counted));
+                if held.mode().is_raw() && is_current {
+                    panel.show_block(&block, cx);
+                }
                 panel.facts = facts;
                 cx.notify();
             })

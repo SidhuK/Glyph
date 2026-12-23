@@ -91,6 +91,22 @@ impl Page {
         }
     }
 
+    pub fn replace_top(&self, count: usize, block: &str) -> PageEdit {
+        let mut text: Vec<_> = block.lines().map(str::to_owned).collect();
+        let added = text.len();
+        text.push(self.line(count).to_owned());
+        let moved = |spot: Spot| match spot.line.checked_sub(count) {
+            Some(below) => Spot::new(added + below, spot.column),
+            None => Spot::default(),
+        };
+        PageEdit {
+            lines: 0..count + 1,
+            text,
+            anchor: moved(self.anchor),
+            head: moved(self.head),
+        }
+    }
+
     pub fn position(&self, spot: Spot) -> usize {
         let line = self.projection.line(spot.line);
         line.map_or(0, |line| line.from() + spot.column)
