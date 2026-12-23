@@ -47,7 +47,7 @@ impl AttachmentsPane {
                 tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
             })
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(text(&format!("usage.{name}")))
             .on_click(cx.listener(move |attachments, _, _, cx| {
                 attachments.filters.usage = usage;

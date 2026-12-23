@@ -39,16 +39,15 @@ pub(super) struct Pill {
 pub(super) fn pill(cx: &App) -> Pill {
     let theme = cx.theme();
     let colors = &theme.colors;
-    if theme.is_dark() {
-        Pill {
-            fill: colors.bg_active,
-            hovered: fade(colors.text_primary, 14.),
-        }
+    let (fill, hovered) = if theme.is_dark() {
+        (colors.bg_active, fade(colors.text_primary, 14.))
     } else {
-        Pill {
-            fill: colors.bg_hover,
-            hovered: colors.bg_active,
-        }
+        (colors.bg_hover, colors.bg_active)
+    };
+    let card = card_fill(cx);
+    Pill {
+        fill: card.blend(fill),
+        hovered: card.blend(hovered),
     }
 }
 

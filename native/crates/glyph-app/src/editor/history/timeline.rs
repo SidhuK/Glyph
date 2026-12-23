@@ -48,7 +48,7 @@ fn row(id: SharedString, is_pressed: bool, theme: &Theme, cx: &App) -> Stateful<
         .rounded(theme.radius.md)
         .cursor_pointer()
         .tab_index(0)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .when(is_pressed, |row| {
             row.bg(mix(colors.accent_color, 7., colors.bg_hover))
         })

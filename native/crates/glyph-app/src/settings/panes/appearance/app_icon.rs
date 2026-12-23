@@ -26,7 +26,7 @@ fn icon_tile(icon: AppIcon, pane: &Pane, cx: &App) -> impl IntoElement + use<> {
         .justify_center()
         .rounded(cx.theme().radius.md)
         .tab_index(0)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .map(|tile| {
             if is_selected {
                 return tile.shadow(selected);

@@ -139,7 +139,7 @@ impl AboutPane {
         };
         let link = |id, label: SharedString, command: Command| {
             footer_button(id, theme)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .child(label)
                 .on_click(move |_, window, cx| {
                     window.dispatch_action(Box::new(RunCommand(command)), cx);
@@ -147,7 +147,7 @@ impl AboutPane {
         };
         let named = |id, name, label: SharedString, command: Command| {
             footer_button(id, theme)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .child(icon(name))
                 .child(label)
                 .on_click(move |_, window, cx| {
@@ -205,7 +205,7 @@ impl AboutPane {
             .ml(px(-8.))
             .text_color(colors.text_tertiary)
             .when(self.shows_developer, |credit| credit.bg(colors.bg_hover))
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(t!("settings.general:about.developer.madeBy"))
             .child(div().text_color(colors.text_primary).child(DEVELOPER))
             .on_click(cx.listener(|about, _, _, cx| {
@@ -255,7 +255,7 @@ impl AboutPane {
             )
             .child(
                 version_chip(version, theme)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .hinted(Hint::new(t!("settings.general:about.copyVersion")))
                     .on_click(move |_, window, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copied.to_string()));

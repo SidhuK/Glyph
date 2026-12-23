@@ -125,7 +125,10 @@ impl RenderOnce for SettingsButton {
                 }
                 button
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .map(|button| match self.tone {
+                        Tone::Soft | Tone::Primary => button.focus_ring(cx),
+                        Tone::Destructive | Tone::Ghost | Tone::Text => button.inner_focus_ring(cx),
+                    })
                     .hover(move |style| style.bg(hovered).text_color(hovered_ink))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .on_click(move |_, window, cx| {

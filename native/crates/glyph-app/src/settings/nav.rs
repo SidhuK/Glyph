@@ -250,7 +250,7 @@ fn footer(cx: &App) -> impl IntoElement + use<> {
                 .text_color(colors.text_tertiary)
                 .hover(move |style| style.text_color(colors.text_secondary).underline())
                 .tab_index(0)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .child(label)
                 .child(Icon::new(IconName::ArrowUpRight01Icon).size(theme.scale.icon.sm))
                 .on_click(move |_, window, cx| {

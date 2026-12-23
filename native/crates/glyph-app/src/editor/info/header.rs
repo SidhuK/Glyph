@@ -40,7 +40,7 @@ fn tab(
         .keeps_window_still()
         .cursor_pointer()
         .tab_index(0)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .map(|tab| match is_on {
             true => tab.bg(colors.state_on).text_color(colors.text_primary),
             false => tab

@@ -173,7 +173,7 @@ impl RenderOnce for BindingControls {
                         button.bg(colors.bg_active).text_color(colors.text_primary)
                     })
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .aria_label(t!(
                         "settings.general:shortcuts.record",
                         action = self.action

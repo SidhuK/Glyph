@@ -41,7 +41,7 @@ fn action(
         .text_size(theme.scale.text.xs)
         .font_weight(FontWeight::MEDIUM)
         .whitespace_nowrap()
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .child(label)
         .map(|button| match is_busy {
             true => button.opacity(BUSY_OPACITY),
@@ -90,7 +90,7 @@ impl VersionView {
                     .whitespace_nowrap()
                     .cursor_pointer()
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .map(|item| match is_on {
                         true => item.bg(colors.bg_active).text_color(colors.text_primary),
                         false => item

@@ -39,7 +39,7 @@ fn language_notice(cx: &App) -> impl IntoElement + use<> {
                 .underline()
                 .cursor_pointer()
                 .tab_index(0)
-                .focus_ring(cx)
+                .inner_focus_ring(cx)
                 .child(link.to_owned())
                 .on_click(|_, window, cx| {
                     cx.stop_propagation();
