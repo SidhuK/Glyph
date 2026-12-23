@@ -74,6 +74,20 @@ fn typing_without_a_pause_is_still_saved(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_late_key_saves_without_waiting_for_a_timer(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text("a", cx);
+    note.session.update(cx, |session, cx| {
+        session.autosave = None;
+        session.save_by = Some(cx.background_executor().now());
+    });
+    note.type_text("b", cx);
+    assert_eq!(note.save_state(cx), SaveState::Saving);
+    cx.run_until_parked();
+    assert_eq!(note.host.text(), "oneab");
+}
+
+#[gpui::test]
 fn typing_saves_once_after_a_pause(cx: &mut TestAppContext) {
     let mut note = Fixture::open("---\ntitle: A\n---\n*  one\r\n\r\ntwo", cx);
     note.type_text(" a", cx);

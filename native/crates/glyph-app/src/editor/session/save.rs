@@ -43,6 +43,9 @@ impl NoteSession {
     pub(super) fn schedule_autosave(&mut self, cx: &mut Context<Self>) {
         let now = cx.background_executor().now();
         let save_by = *self.save_by.get_or_insert(now + AUTOSAVE_LIMIT);
+        if now >= save_by && self.state != SaveState::Conflict && self.saving.is_none() {
+            return self.save(cx);
+        }
         let delay = AUTOSAVE_DELAY.min(save_by.saturating_duration_since(now));
         self.autosave = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(delay).await;
