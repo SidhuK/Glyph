@@ -1,9 +1,11 @@
+use super::rules::apply_rules;
 use fancy_regex::Regex as BackrefRegex;
 use regex::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
 const NOTE_PREVIEW_LINE_LIMIT: usize = 20;
+const PREVIEW_LINE_LETTERS: usize = 4_000;
 
 type Replacements = Vec<(Regex, &'static str)>;
 
@@ -172,6 +174,11 @@ fn put_code_back(text: &str, spans: &[String]) -> String {
     whole
 }
 
+fn start_of(line: &str) -> &str {
+    let end = line.char_indices().nth(PREVIEW_LINE_LETTERS);
+    end.map_or(line, |(end, _)| &line[..end])
+}
+
 pub fn inline_markdown_text(text: &str) -> String {
     let (text, code) = set_code_aside(text);
     let without_links = replace_all(&text, &INLINE_LINKS);
@@ -183,9 +190,6 @@ pub fn inline_markdown_text(text: &str) -> String {
                 .map(|label| label.as_str().trim().to_string())
                 .unwrap_or_default()
         });
-    let plain = EMPHASIS.iter().fold(
-        without_wiki_links.into_owned(),
-        |text, (pattern, replacement)| pattern.replace_all(&text, *replacement).into_owned(),
-    );
+    let plain = apply_rules(start_of(&without_wiki_links), &EMPHASIS);
     put_code_back(&plain, &code).trim().to_string()
 }

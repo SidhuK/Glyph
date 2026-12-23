@@ -7,6 +7,7 @@ pub mod images;
 pub mod markdown_paste;
 pub mod preview;
 pub mod preview_lines;
+pub(crate) mod rules;
 #[cfg(test)]
 mod tests;
 pub mod wiki_link;

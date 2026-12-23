@@ -3,6 +3,8 @@ use std::sync::LazyLock;
 
 use fancy_regex::Regex;
 
+use crate::note_text::rules::apply_rules;
+
 const ESCAPE: char = '\u{1b}';
 const MATCH_START: char = '\u{1c}';
 const MATCH_END: char = '\u{1d}';
@@ -47,11 +49,7 @@ pub struct SnippetPart {
 }
 
 fn strip_markdown(snippet: &str) -> String {
-    let text = RULES
-        .iter()
-        .fold(snippet.to_string(), |text, (pattern, replacement)| {
-            pattern.replace_all(&text, *replacement).into_owned()
-        });
+    let text = apply_rules(snippet, &RULES);
     let text = text.trim_end();
     text.strip_suffix('·').unwrap_or(text).trim().to_string()
 }
