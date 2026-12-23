@@ -122,11 +122,16 @@ impl AssistantView {
             .replies
             .find(key, text)
             .unwrap_or_else(|| self.load_markdown(key, text, window, cx));
-        if note.read(cx).is_shown() {
-            div().w_full().min_w_0().child(note).into_any_element()
-        } else {
-            Self::growing_text(text, false, cx)
+        if note.read(cx).is_measured(cx) {
+            return div().w_full().min_w_0().child(note).into_any_element();
         }
+        div()
+            .relative()
+            .w_full()
+            .min_w_0()
+            .child(Self::growing_text(text, false, cx))
+            .child(div().absolute().inset_0().opacity(0.).child(note))
+            .into_any_element()
     }
 
     fn load_markdown(
