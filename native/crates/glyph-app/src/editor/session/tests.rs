@@ -3,7 +3,9 @@ use std::sync::Arc;
 use gpui::{AppContext as _, Entity, TestAppContext};
 use markraft_core::{EditorState, EditorStateConfig, commands};
 
-use super::{AUTOSAVE_DELAY, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent};
+use super::{
+    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent,
+};
 use crate::editor::{
     EditorMode,
     host::{DocumentHost as _, StoredText, Version, memory::MemoryHost},
@@ -58,6 +60,17 @@ impl Fixture {
 fn wait(delay: std::time::Duration, cx: &mut TestAppContext) {
     cx.executor().advance_clock(delay);
     cx.run_until_parked();
+}
+
+#[gpui::test]
+fn typing_without_a_pause_is_still_saved(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let steps = 2 * AUTOSAVE_LIMIT.as_millis() / AUTOSAVE_DELAY.as_millis();
+    for _ in 0..=steps {
+        note.type_text("a", cx);
+        wait(AUTOSAVE_DELAY / 2, cx);
+    }
+    assert_eq!(note.host.writes(), 1);
 }
 
 #[gpui::test]

@@ -2,7 +2,7 @@ use futures::FutureExt as _;
 use gpui::{AppContext as _, Context, Task};
 
 use super::{
-    AUTOSAVE_DELAY, NoteSession, SaveState, SessionEvent,
+    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, NoteSession, SaveState, SessionEvent,
     closing::{self, LastEdits},
     settle,
 };
@@ -41,8 +41,11 @@ pub(super) fn write(
 
 impl NoteSession {
     pub(super) fn schedule_autosave(&mut self, cx: &mut Context<Self>) {
+        let now = cx.background_executor().now();
+        let save_by = *self.save_by.get_or_insert(now + AUTOSAVE_LIMIT);
+        let delay = AUTOSAVE_DELAY.min(save_by.saturating_duration_since(now));
         self.autosave = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(AUTOSAVE_DELAY).await;
+            cx.background_executor().timer(delay).await;
             this.update(cx, |session, cx| {
                 if session.state != SaveState::Conflict {
                     session.save(cx);
@@ -57,6 +60,7 @@ impl NoteSession {
             return;
         }
         self.autosave = None;
+        self.save_by = None;
         let text = match self.text() {
             Ok(text) => text,
             Err(error) => return self.save_failed(error, cx),
