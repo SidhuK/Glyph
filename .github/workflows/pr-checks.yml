@@ -135,7 +135,7 @@ jobs:
       matrix:
         include:
           - name: Lint
-            command: cargo fmt -p glyph-core -p glyph-app --check && cargo clippy -p glyph-core -p glyph-app --all-targets --locked -- -D warnings
+            command: cargo fmt -p glyph-core -p glyph-app --check && cargo clippy -p glyph-core -p glyph-app --all-targets --no-deps --locked -- -D warnings
           - name: Test
             command: cargo test -p glyph-core -p glyph-app --locked
           - name: Build
