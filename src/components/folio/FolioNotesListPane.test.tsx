@@ -121,6 +121,11 @@ vi.mock("../../contexts", () => ({
 	}),
 }));
 
+vi.mock("../../hooks/useFolioVisibility", async () => {
+	const { DEFAULT_FOLIO_VISIBILITY } = await import("../../lib/settings/folioVisibility");
+	return { useFolioVisibility: () => DEFAULT_FOLIO_VISIBILITY };
+});
+
 vi.mock("../../lib/tauri", async () => {
 	const actual = await vi.importActual<typeof import("../../lib/tauri")>("../../lib/tauri");
 	return {

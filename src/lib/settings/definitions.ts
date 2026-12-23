@@ -33,6 +33,7 @@ import {
 	isUiDarkThemeId,
 	isUiLightThemeId,
 } from "../uiThemes";
+import { DEFAULT_FOLIO_VISIBILITY, normalizeFolioVisibility } from "./folioVisibility";
 import type {
 	AppSettings,
 	AttachmentStorageMode,
@@ -618,6 +619,18 @@ export const DURABLE_SETTINGS = {
 		parse: (value) => (isFileTreeSortMode(value) ? parsed(value) : INVALID_PARSE_RESULT),
 		read: (settings) => settings.ui.folioSortMode,
 		change: (value) => ({ ui: { folioSortMode: value } }),
+	}),
+	folioVisibility: defineApplicationSetting({
+		key: "ui.folio.visibility",
+		defaultValue: DEFAULT_FOLIO_VISIBILITY,
+		discovery: searchable("folio-notes-list"),
+		normalize: normalizeFolioVisibility,
+		parse: (value) =>
+			value !== null && typeof value === "object" && !Array.isArray(value)
+				? parsed(normalizeFolioVisibility(value))
+				: INVALID_PARSE_RESULT,
+		read: (settings) => settings.ui.folioVisibility,
+		change: (value) => ({ ui: { folioVisibility: value } }),
 	}),
 	showTaskProgressRings: booleanSetting({
 		key: "ui.showTaskProgressRings",

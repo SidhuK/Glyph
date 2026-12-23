@@ -26,6 +26,10 @@
 			"description": "Elige los elementos de navegación visibles y su orden.",
 			"keywords": ["Barra lateral"]
 		},
+		"folio": {
+			"title": "Ajustes de Folio",
+			"description": "Elige qué muestran la lista de notas, la página Todas las notas y sus tarjetas."
+		},
 		"editor": {
 			"title": "Ajustes del editor",
 			"description": "Abrir los ajustes del editor.",
@@ -377,9 +381,46 @@
 				"folio"
 			]
 		},
+		"folio-notes-list": {
+			"title": "Lista de notas",
+			"description": "Qué muestra cada nota en la lista de notas de Folio. Los títulos y las notas fijadas siempre se indican.",
+			"keywords": [
+				"folio",
+				"vista previa del texto",
+				"fecha",
+				"etiquetas",
+				"carpeta",
+				"estado",
+				"progreso de tareas",
+				"imagen",
+				"número de notas",
+				"campo de filtro",
+				"mostrar",
+				"ocultar"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "Página Todas las notas",
+			"description": "Qué muestra la página Todas las notas en ambos diseños.",
+			"keywords": ["folio", "carpetas", "tu año", "mostrar", "ocultar"]
+		},
+		"folio-note-cards": {
+			"title": "Tarjetas de notas",
+			"description": "Qué muestra cada tarjeta de la página Todas las notas en ambos diseños.",
+			"keywords": [
+				"folio",
+				"vista previa del texto",
+				"fecha",
+				"carpeta",
+				"estado",
+				"progreso de tareas",
+				"mostrar",
+				"ocultar"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Orden predeterminado de Folio",
-			"section": "Diseño",
+			"section": "Lista de notas",
 			"keywords": ["folio", "ordenar", "nombre", "modificado", "creado"]
 		},
 		"appearance-layout-task-progress-rings": {

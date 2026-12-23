@@ -28,6 +28,10 @@
 			"description": "Wähle sichtbare Navigationseinträge und ihre Reihenfolge.",
 			"keywords": ["Seitenleiste"]
 		},
+		"folio": {
+			"title": "Folio-Einstellungen",
+			"description": "Wähle, was die Notizenliste, die Seite „Alle Notizen“ und ihre Karten anzeigen."
+		},
 		"editor": {
 			"title": "Editor-Einstellungen",
 			"description": "Editor-Einstellungen öffnen.",
@@ -361,9 +365,46 @@
 			"section": "Layout",
 			"keywords": ["layout", "standard", "seitenleiste", "lesen", "reading", "folio"]
 		},
+		"folio-notes-list": {
+			"title": "Notizenliste",
+			"description": "Was jede Notiz in der Folio-Notizenliste anzeigt. Titel und Anheftungen sind immer sichtbar.",
+			"keywords": [
+				"folio",
+				"Textvorschau",
+				"Datum",
+				"Tags",
+				"Ordner",
+				"Status",
+				"Aufgabenfortschritt",
+				"Bild",
+				"Notizanzahl",
+				"Filterfeld",
+				"anzeigen",
+				"ausblenden"
+			]
+		},
+		"folio-all-notes-page": {
+			"title": "Seite „Alle Notizen“",
+			"description": "Was die Seite „Alle Notizen“ in beiden Layouts anzeigt.",
+			"keywords": ["folio", "Ordner", "Dein Jahr", "anzeigen", "ausblenden"]
+		},
+		"folio-note-cards": {
+			"title": "Notizkarten",
+			"description": "Was jede Karte auf der Seite „Alle Notizen“ in beiden Layouts anzeigt.",
+			"keywords": [
+				"folio",
+				"Textvorschau",
+				"Datum",
+				"Ordner",
+				"Status",
+				"Aufgabenfortschritt",
+				"anzeigen",
+				"ausblenden"
+			]
+		},
 		"appearance-layout-folio-sort": {
 			"title": "Standard-Sortierung in Folio",
-			"section": "Layout",
+			"section": "Notizenliste",
 			"keywords": ["folio", "sortieren", "name", "geändert", "erstellt"]
 		},
 		"appearance-layout-task-progress-rings": {

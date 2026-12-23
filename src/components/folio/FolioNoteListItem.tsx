@@ -2,25 +2,19 @@ import { useNoteArchive } from "../../hooks/useNoteArchive";
 import { useSetNoteStatus } from "../../hooks/useSetNoteStatus";
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { useDraggable } from "@dnd-kit/react";
-import { Folder01Icon, PinIcon } from "@hugeicons/core-free-icons";
-import { type CSSProperties, forwardRef, memo, useCallback, useMemo, useRef } from "react";
+import { PinIcon } from "@hugeicons/core-free-icons";
+import { type CSSProperties, forwardRef, memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useDateDisplayFormat, useEditorContext, useSpace } from "../../contexts";
+import { useEditorContext, useSpace } from "../../contexts";
 import { useHoverPrefetch } from "../../hooks/useHoverPrefetch";
-import { formatCompactRelativeTime } from "../../lib/compactRelativeTime";
-import { formatDisplayDate } from "../../lib/dateDisplayFormat";
 import { openMarkdownInExternalWindow } from "../../lib/externalMarkdown";
-import { normalizeInlineMarkdown } from "../../lib/markdownUtils";
 import { type NativeContextMenuEvent, showNativeContextMenu } from "../../lib/nativeContextMenu";
+import type { FolioListVisibility } from "../../lib/settings/folioVisibility";
 import type { FileTreeAppearance, NoteTaskSummary } from "../../lib/tauri";
 import { invoke } from "../../lib/tauri";
 import { basename, displayNameFromPath, parentDir, splitEditableFileName } from "../../utils/path";
-import { AppearanceIcon } from "../AppearanceIcon";
 import { InlineRenameInput } from "../InlineRenameInput";
-import { NoteThumbnail } from "../NoteThumbnail";
 import { TaskProgressIndicator } from "../checklists/TaskProgressIndicator";
-import { HairlineTagList } from "../database/HairlineTagList";
-import { formatDatabaseTagLabel } from "../database/databaseTagLabel";
 import {
 	type EditorTextColor,
 	getEditorTextColorOption,
@@ -32,8 +26,10 @@ import {
 	FILE_TREE_ENTRY_TYPE,
 	fileTreeEntryDragId,
 } from "../filetree/fileTreeDnd";
+import { FolioNoteDetails } from "./FolioNoteDetails";
 import { FolioNoteMoreButton } from "./FolioNoteMoreButton";
 import { FolioNoteStatusIcon } from "./FolioNoteStatusIcon";
+import { folioRowShape } from "./folioRowShape";
 import type { FolioItem } from "./useFolioNotes";
 
 interface FolioNoteListItemProps {
@@ -59,6 +55,7 @@ interface FolioNoteListItemProps {
 	onCommitRename: (path: string, nextName: string) => Promise<boolean> | boolean;
 	onCancelRename: () => void;
 	appearance?: FileTreeAppearance | null;
+	shown: FolioListVisibility;
 	showFolder: boolean;
 	folderIcon: string | null;
 	onOpenAppearancePicker: (path: string) => void;
@@ -68,24 +65,6 @@ interface FolioNoteListItemProps {
 }
 
 const FOLIO_DRAG_CLICK_DISTANCE_PX = 5;
-const FOLIO_VISIBLE_TAG_LIMIT = 2;
-const MARKDOWN_EMBED_PATTERN = /!\[\[[^\]]*\]\]|!\[[^\]]*\]\((?:[^()\\]|\\.)*\)/g;
-
-function previewText(preview: string, emptyLabel: string): string {
-	const previewLines: string[] = [];
-	for (const rawLine of preview.replace(/\r\n?/g, "\n").split("\n")) {
-		const line = rawLine.replace(MARKDOWN_EMBED_PATTERN, "").trim();
-		if (!line) continue;
-		const withoutMarkdownPrefix = line
-			.replace(/^#{1,6}\s+/, "")
-			.replace(/^>\s?/, "")
-			.replace(/^(?:[-*+]|\d+\.)(?:\s+|$)/, "")
-			.replace(/^\[(?: |x|X)\](?:\s+|$)/, "");
-		const normalized = normalizeInlineMarkdown(withoutMarkdownPrefix);
-		if (normalized) previewLines.push(normalized);
-	}
-	return previewLines.join(" ") || emptyLabel;
-}
 
 export const FolioNoteListItem = memo(
 	forwardRef<HTMLLIElement, FolioNoteListItemProps>(function FolioNoteListItem(
@@ -112,6 +91,7 @@ export const FolioNoteListItem = memo(
 			onCommitRename,
 			onCancelRename,
 			appearance = null,
+			shown,
 			showFolder,
 			folderIcon,
 			onOpenAppearancePicker,
@@ -121,11 +101,11 @@ export const FolioNoteListItem = memo(
 		},
 		ref,
 	) {
-		const { i18n, t } = useTranslation("shell");
-		const dateDisplayFormat = useDateDisplayFormat();
+		const { t } = useTranslation("shell");
 		const untitledLabel = t("folio.untitled");
 		const title = displayNameFromPath(note.note_path) || untitledLabel;
 		const isMarkdown = note.is_markdown;
+		const shape = folioRowShape(note, shown, showFolder);
 		const { spacePath } = useSpace();
 		const { getEditorState, saveCurrentEditor } = useEditorContext();
 		const { stem: fileStem, ext: fileExt } = splitEditableFileName(basename(note.note_path));
@@ -137,26 +117,6 @@ export const FolioNoteListItem = memo(
 				} as CSSProperties)
 			: undefined;
 		const extBadge = !isMarkdown && fileExt ? fileExt.slice(1) : "";
-		const preview = useMemo(
-			() => previewText(note.preview, t("folio.noPreview")),
-			[note.preview, t],
-		);
-		const updatedDate = note.updated
-			? formatDisplayDate(note.updated, dateDisplayFormat)
-			: undefined;
-		const updatedTitle = isMarkdown ? updatedDate : undefined;
-		const updated = note.updated
-			? formatCompactRelativeTime({
-					timestampMs: Date.parse(note.updated),
-					locale:
-						i18n?.resolvedLanguage ??
-						i18n?.language ??
-						Intl.DateTimeFormat().resolvedOptions().locale,
-					nowMs,
-					justNowLabel: t("folio.justNow"),
-					absoluteDate: updatedDate ?? note.updated,
-				})
-			: t("folio.noDate");
 		const folder = parentDir(note.note_path);
 		const taskProgress =
 			taskSummary && taskSummary.total_count > 0 ? (
@@ -269,39 +229,18 @@ export const FolioNoteListItem = memo(
 				<span className="sr-only">{t("sidebar.pinned")}</span>
 			</>
 		) : null;
+		const statusIcon = shown.status ? (
+			<FolioNoteStatusIcon status={note.status} colors={statusColors} />
+		) : null;
 		const rowDetails = (
-			<>
-				<div className="folioNoteBody">
-					<span className="folioNoteMeta">
-						<span className="folioNoteDates" title={updatedTitle}>
-							{updated}
-						</span>
-						{note.tags.length > 0 ? (
-							<HairlineTagList
-								tags={note.tags}
-								limit={FOLIO_VISIBLE_TAG_LIMIT}
-								titleForTag={formatDatabaseTagLabel}
-							/>
-						) : null}
-						{showFolder && folder ? (
-							<span className="folioNoteFolder">
-								{folderIcon ? (
-									<AppearanceIcon iconName={folderIcon} size="var(--icon-xs)" />
-								) : (
-									<HugeiconsIcon icon={Folder01Icon} size="var(--icon-xs)" aria-hidden="true" />
-								)}
-								<span className="folioNoteFolderName">{basename(folder)}</span>
-							</span>
-						) : null}
-					</span>
-					<span className="folioNotePreview">{preview}</span>
-				</div>
-				<NoteThumbnail
-					notePath={note.note_path}
-					preview={note.preview}
-					className="folioNoteThumbnail"
-				/>
-			</>
+			<FolioNoteDetails
+				note={note}
+				shown={shown}
+				showsMeta={shape.showsMeta}
+				showFolder={showFolder}
+				folderIcon={folderIcon}
+				nowMs={nowMs}
+			/>
 		);
 		const fileDetails = (
 			<span className="folioFileLine">
@@ -319,12 +258,12 @@ export const FolioNoteListItem = memo(
 					virtualStart === undefined ? undefined : { transform: `translateY(${virtualStart}px)` }
 				}
 				data-index={virtualIndex}
+				data-shape={shape.kind}
 			>
 				{isRenaming ? (
 					<div
 						className="folioNoteRow"
 						data-state={selected ? "selected" : "idle"}
-						data-kind={isMarkdown ? "markdown" : "file"}
 						data-folio-note-path={note.note_path}
 						title={note.note_path}
 						style={rowStyle}
@@ -332,9 +271,7 @@ export const FolioNoteListItem = memo(
 					>
 						<span className="folioNoteRowTop">
 							{pinIcon}
-							{isMarkdown ? (
-								<FolioNoteStatusIcon status={note.status} colors={statusColors} />
-							) : null}
+							{isMarkdown ? statusIcon : null}
 							<InlineRenameInput
 								key={`${note.note_path}:${fileStem}`}
 								initialValue={fileStem || displayNameFromPath(note.note_path) || untitledLabel}
@@ -358,7 +295,6 @@ export const FolioNoteListItem = memo(
 						type="button"
 						className="folioNoteRow"
 						data-state={selected ? "selected" : "idle"}
-						data-kind={isMarkdown ? "markdown" : "file"}
 						data-folio-note-path={note.note_path}
 						aria-current={selected ? "page" : undefined}
 						onClick={(event) => {
@@ -418,7 +354,7 @@ export const FolioNoteListItem = memo(
 							<>
 								<span className="folioNoteRowTop">
 									{pinIcon}
-									<FolioNoteStatusIcon status={note.status} colors={statusColors} />
+									{statusIcon}
 									<span className="folioNoteTitle">{title}</span>
 									{taskProgress}
 								</span>

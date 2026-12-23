@@ -21,6 +21,7 @@ export function useSettingWrite<T>(
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: setting.write,
+		networkMode: "always",
 		scope: { id: `setting:${setting.key}` },
 		onSettled: () => queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
 	});

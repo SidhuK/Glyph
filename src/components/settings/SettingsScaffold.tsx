@@ -51,7 +51,9 @@ export function SettingsSection({
 		>
 			<div className="settingsSectionHeader">
 				<div className="settingsSectionHeaderCopy">
-					<div className="settingsCardTitle">{title}</div>
+					<div className="settingsCardTitle">
+						{searchId ? <SettingsSearchHighlight text={title} searchId={searchId} /> : title}
+					</div>
 					{description ? <div className="settingsCardDescription">{description}</div> : null}
 				</div>
 				{aside ? <div className="settingsCardActions">{aside}</div> : null}
