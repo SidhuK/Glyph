@@ -301,12 +301,7 @@ impl AiPane {
                 self.pane
                     .row("ai-provider-service", text("connection.provider.label"), cx)
                     .help(Connection::of(draft.provider).text("providerDescription"))
-                    .control(
-                        div()
-                            .min_w(px(SELECT_MIN_WIDTH))
-                            .max_w(px(SELECT_MAX_WIDTH))
-                            .child(menu),
-                    ),
+                    .control(menu),
             )
             .row(self.model(draft, cx))
             .rows(self.chat_naming(draft, cx))

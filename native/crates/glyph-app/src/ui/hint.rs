@@ -106,6 +106,7 @@ impl Render for HintView {
 pub trait Hinted: StatefulInteractiveElement + ParentElement + Sized {
     fn hinted(self, hint: impl Into<Hint>) -> Self {
         let hint = hint.into();
+        let label = hint.label.clone();
         let bounds: Rc<Cell<Bounds<Pixels>>> = Rc::default();
         let measured = bounds.clone();
         self.child(
@@ -113,6 +114,7 @@ pub trait Hinted: StatefulInteractiveElement + ParentElement + Sized {
                 .absolute()
                 .inset_0(),
         )
+        .aria_label(label)
         .on_hover(move |hovered, window, cx| {
             let Some(tooltips) = UiLayer::tooltips(window, cx) else {
                 return;

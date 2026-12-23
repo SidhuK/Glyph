@@ -9,7 +9,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{Hinted as _, HoverFill, HoverFilled as _, Icon},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon},
 };
 
 const OVERDRAW: f32 = 400.;
@@ -147,6 +147,9 @@ impl AssistantView {
             .hover_fill(HoverFill::new(colors.bg_hover, px(JUMP_SIZE)))
             .child(Icon::new(IconName::ArrowDown).size(theme.scale.icon.md))
             .hinted(t!("ai.panel.scrollToLatest"))
+            .role(gpui::Role::Button)
+            .tab_index(0)
+            .focus_ring(cx)
             .on_click(cx.listener(|view, _, _, cx| {
                 view.thread.show_end();
                 cx.notify();

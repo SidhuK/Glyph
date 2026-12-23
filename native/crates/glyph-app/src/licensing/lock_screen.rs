@@ -12,7 +12,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{Button, ButtonSize, ButtonVariant, TextField},
+    ui::{Button, ButtonSize, ButtonVariant, FocusRing as _, Named as _, TextField},
     updates::Updater,
 };
 
@@ -114,6 +114,8 @@ impl LockScreen {
                 .underline()
                 .cursor_pointer()
                 .tab_index(0)
+                .inner_focus_ring(cx)
+                .named_button(label.clone())
                 .child(label)
         };
         let support = License::status(cx).is_some().then(|| {

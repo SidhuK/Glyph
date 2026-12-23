@@ -15,7 +15,7 @@ use crate::{
     shell::{ShellContext, SpaceEvent},
     t,
     theme::ActiveTheme as _,
-    ui::{DialogSpec, FocusRing as _, HoverFill, HoverFilled as _},
+    ui::{DialogSpec, FocusRing as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const DISPLAY: Display = Display {
@@ -139,6 +139,7 @@ impl Render for LocalConnections {
         let colors = theme.colors;
         let close = div()
             .id("close-connections")
+            .named_button(t!("connections.closeAria"))
             .debug_selector(|| "close-connections".into())
             .absolute()
             .top(px(12.))

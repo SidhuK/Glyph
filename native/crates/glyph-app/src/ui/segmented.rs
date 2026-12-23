@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px, relative,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Toggled,
+    Window, div, prelude::*, px, relative,
 };
 
 use super::{FocusRing as _, Hint, Hinted as _};
@@ -89,8 +89,11 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
             .map(|(index, segment)| {
                 let selected = segment.value == self.value;
                 let (value, on_change) = (segment.value, self.on_change.clone());
+                let name = segment.label.clone();
                 div()
                     .id(index)
+                    .role(Role::RadioButton)
+                    .aria_toggled(Toggled::from(selected))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -127,9 +130,11 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                         }
                     })
                     .when_some(segment.hint, |item, hint| item.hinted(hint))
+                    .when_some(name, |item, name| item.aria_label(name))
             });
         div()
             .id(self.id)
+            .role(Role::RadioGroup)
             .flex()
             .flex_none()
             .gap(px(12.))

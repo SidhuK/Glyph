@@ -11,7 +11,7 @@ use crate::{
     settings::{pane::Pane, parts::Section},
     t,
     theme::ActiveTheme as _,
-    ui::FocusRing as _,
+    ui::{FocusRing as _, Named as _},
 };
 
 const LINK: &str = "discord";
@@ -35,6 +35,7 @@ fn language_notice(cx: &App) -> impl IntoElement + use<> {
         .child(
             div()
                 .id("language-discord")
+                .named_link(link.to_owned())
                 .text_color(colors.text_primary)
                 .border_b_1()
                 .border_color(colors.text_primary)

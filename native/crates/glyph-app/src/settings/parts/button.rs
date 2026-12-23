@@ -7,7 +7,7 @@ use gpui::{
 use super::{CONTROL_HEIGHT, pill};
 use crate::{
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Glyph, Hint, Hinted as _},
+    ui::{FocusRing as _, Glyph, Hint, Hinted as _, Named as _},
 };
 
 const DISABLED_OPACITY: f32 = 0.5;
@@ -102,7 +102,7 @@ impl RenderOnce for SettingsButton {
             Tone::Text => (clear, clear, colors.text_secondary, colors.text_primary),
         };
         let padding = if self.tone == Tone::Text { 4. } else { 10. };
-        let (on_click, hint) = (self.on_click, self.hint);
+        let (on_click, hint, name) = (self.on_click, self.hint, self.label.clone());
         div()
             .id(self.id)
             .flex()
@@ -137,5 +137,6 @@ impl RenderOnce for SettingsButton {
                     })
             })
             .when_some(hint, |button, hint| button.hinted(Hint::new(hint)))
+            .named_button(name)
     }
 }

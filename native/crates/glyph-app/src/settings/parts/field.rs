@@ -168,14 +168,20 @@ impl NumberField {
 
 impl Render for NumberField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        text_box(&self.input, px(NUMBER_WIDTH), false, window, cx)
-            .child(self.stepper(cx))
-            .capture_key_down(cx.listener(|field, event: &KeyDownEvent, window, cx| {
-                let key = event.keystroke.key.as_str();
-                if matches!(key, "up" | "down") {
-                    cx.stop_propagation();
-                    field.step(key == "up", window, cx);
-                }
-            }))
+        text_box(
+            &self.input,
+            cx.theme().scale.px(NUMBER_WIDTH),
+            false,
+            window,
+            cx,
+        )
+        .child(self.stepper(cx))
+        .capture_key_down(cx.listener(|field, event: &KeyDownEvent, window, cx| {
+            let key = event.keystroke.key.as_str();
+            if matches!(key, "up" | "down") {
+                cx.stop_propagation();
+                field.step(key == "up", window, cx);
+            }
+        }))
     }
 }

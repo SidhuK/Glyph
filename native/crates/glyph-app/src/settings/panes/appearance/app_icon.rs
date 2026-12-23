@@ -9,7 +9,7 @@ use crate::{
         parts::{Section, hovered_ring, selected_ring},
     },
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hint, Hinted as _},
+    ui::{FocusRing as _, Hint, Hinted as _, Named as _},
 };
 
 const ID: &str = "appearance-app-icon";
@@ -21,7 +21,7 @@ fn icon_tile(icon: AppIcon, pane: &Pane, cx: &App) -> impl IntoElement + use<> {
     div()
         .id(icon.as_str())
         .flex()
-        .size(px(36.))
+        .size(cx.theme().scale.px(36.))
         .items_center()
         .justify_center()
         .rounded(cx.theme().radius.md)
@@ -33,13 +33,14 @@ fn icon_tile(icon: AppIcon, pane: &Pane, cx: &App) -> impl IntoElement + use<> {
             }
             tile.hover(move |style| style.shadow(hovered))
         })
-        .child(img(icon_picture(icon)).size(px(32.)))
+        .child(img(icon_picture(icon)).size(cx.theme().scale.px(32.)))
         .on_click(move |_, _, cx| {
             if !is_selected {
                 pane.save(cx, move |core, _| setting_write(core, &APP_ICON, &icon));
             }
         })
         .hinted(Hint::new(text(&format!("appIcon.{icon}"))))
+        .named_choice(text(&format!("appIcon.{icon}")), is_selected)
 }
 
 pub(super) fn app_icon_section(pane: &Pane, cx: &App) -> Section {
@@ -52,7 +53,7 @@ pub(super) fn app_icon_section(pane: &Pane, cx: &App) -> Section {
                 div()
                     .flex()
                     .flex_none()
-                    .gap(px(8.))
+                    .gap(cx.theme().scale.px(8.))
                     .mr(px(-6.))
                     .children(tiles),
             ),

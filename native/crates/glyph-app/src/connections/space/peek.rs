@@ -14,7 +14,7 @@ use crate::{
     connections::graph::Hover,
     t,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Icon, tabular},
+    ui::{FocusRing as _, Icon, Named as _, tabular},
 };
 
 const WIDTH: f32 = 250.;
@@ -244,16 +244,19 @@ impl SpaceView {
                 .tab_index(0)
                 .focus_ring(cx)
         };
+        let open_label = match is_note {
+            true => t!("connections.inspector.openNote"),
+            false => t!("connections.inspector.showNotes"),
+        };
         let open = button("connections-open")
             .bg(colors.text_primary)
             .text_color(colors.bg_primary)
             .hover(move |style| style.bg(mix(colors.text_primary, OPEN_HOVER, colors.bg_primary)))
-            .child(match is_note {
-                true => t!("connections.inspector.openNote"),
-                false => t!("connections.inspector.showNotes"),
-            })
+            .named_button(open_label.clone())
+            .child(open_label)
             .on_click(cx.listener(|view, _, window, cx| view.open_selected(window, cx)));
         let start = button("connections-path-start")
+            .named_button(t!("connections.inspector.pathFromHere"))
             .hover(move |style| style.bg(colors.bg_hover))
             .child(Icon::new(IconName::Route01Icon).size(theme.scale.icon.sm))
             .child(t!("connections.inspector.pathFromHere"))

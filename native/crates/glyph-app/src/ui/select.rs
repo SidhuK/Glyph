@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, Hsla, IntoElement, MouseButton, RenderOnce, SharedString, StyleRefinement,
-    Styled, Window, div, prelude::*, px,
+    App, ElementId, Hsla, IntoElement, MouseButton, RenderOnce, Role, SharedString,
+    StyleRefinement, Styled, Window, div, prelude::*, px,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
-use super::{DropdownMenu, FocusRing as _, Glyph, Icon, Menu, MenuItem};
+use super::{DropdownMenu, FocusRing as _, Glyph, Icon, Menu, MenuItem, Named as _};
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, color::fade},
@@ -220,6 +220,8 @@ impl RenderOnce for SelectTrigger {
         };
         div()
             .id("select-trigger")
+            .named(Role::ComboBox, self.label.clone())
+            .aria_expanded(self.open)
             .flex()
             .w_full()
             .min_w_0()

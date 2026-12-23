@@ -8,7 +8,7 @@ use crate::{
     settings::parts::{hovered_ring, selected_ring},
     t,
     theme::{ActiveTheme as _, Colors, ThemeDefinition, ring},
-    ui::{DropdownMenu, FocusRing as _, IconButton, Menu, MenuItem},
+    ui::{DropdownMenu, FocusRing as _, IconButton, Menu, MenuItem, Named as _, RevealsFocus as _},
 };
 
 type Handler = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
@@ -153,7 +153,8 @@ fn card_menu(name: SharedString, on_remove: Handler, cx: &App) -> impl IntoEleme
 }
 
 impl RenderOnce for ThemeCard {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let card = div().reveals_focus(self.theme.id.clone(), window, cx);
         let (selected, hovered) = (selected_ring(cx), hovered_ring(cx));
         let name = self.theme.label.clone();
         let group = SharedString::from(format!("theme-{}", self.theme.id));
@@ -170,10 +171,8 @@ impl RenderOnce for ThemeCard {
         });
         let theme = cx.theme();
         let colors = theme.colors;
-        div()
-            .id(self.theme.id.clone())
+        card.id(self.theme.id.clone())
             .group(group.clone())
-            .relative()
             .flex()
             .flex_col()
             .flex_none()
@@ -183,6 +182,7 @@ impl RenderOnce for ThemeCard {
             .child(
                 div()
                     .id("theme-swatch")
+                    .named_choice(name, is_selected)
                     .w_full()
                     .rounded(theme.radius.md)
                     .tab_index(0)

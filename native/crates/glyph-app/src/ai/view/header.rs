@@ -9,7 +9,7 @@ use crate::{
     settings::open_settings,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hint, IconButton, WindowDrag as _},
+    ui::{FocusRing as _, Hint, IconButton, Named as _, WindowDrag as _},
 };
 
 const HEADER_HEIGHT: f32 = 58.;
@@ -34,6 +34,8 @@ impl AssistantView {
         let is_open = self.is_history_open;
         let recent = div()
             .id("recent-chats")
+            .named_button(t!("ai.panel.recentChats"))
+            .aria_expanded(is_open)
             .debug_selector(|| "recent-chats".into())
             .flex()
             .items_center()

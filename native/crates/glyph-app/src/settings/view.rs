@@ -11,7 +11,7 @@ use crate::{
     i18n::AppText,
     t,
     theme::ActiveTheme as _,
-    ui::{IconButton, SheetFrame},
+    ui::{IconButton, SheetFrame, follows_focus},
 };
 
 const WIDTH: f32 = 880.;
@@ -134,7 +134,8 @@ impl SettingsDialog {
                             .mx_auto()
                             .child(view),
                     )
-                    .children(follower),
+                    .children(follower)
+                    .child(follows_focus(&self.scroll)),
             )
             .child(fade(TOP_FADE, 0., surface).top_0().right(radius))
             .child(fade(BOTTOM_FADE, 180., surface).bottom_0().right(radius))

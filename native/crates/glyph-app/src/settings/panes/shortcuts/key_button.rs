@@ -11,7 +11,7 @@ use crate::{
     settings::parts::ROW_GROUP,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton},
+    ui::{FocusRing as _, IconButton, Named as _},
 };
 
 const HEIGHT: f32 = 26.;
@@ -174,7 +174,7 @@ impl RenderOnce for BindingControls {
                     })
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .aria_label(t!(
+                    .named_button(t!(
                         "settings.general:shortcuts.record",
                         action = self.action
                     ))

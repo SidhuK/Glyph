@@ -6,7 +6,7 @@ use crate::{
     ai::provider_logo,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Glyph},
+    ui::{FocusRing as _, Glyph, Named as _},
 };
 
 const LIST_HEIGHT: f32 = 160.;
@@ -84,6 +84,8 @@ impl AssistantView {
         let id = chat.job_id;
         div()
             .id(SharedString::from(format!("chat-{id}")))
+            .named_button(title.clone())
+            .aria_selected(is_selected)
             .debug_selector({
                 let title = title.clone();
                 move || format!("chat-{title}")

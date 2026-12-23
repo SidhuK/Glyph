@@ -9,7 +9,7 @@ use crate::{
     commands::{Command, RunCommand},
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::FocusRing as _,
+    ui::{FocusRing as _, Named as _},
 };
 
 const REVEAL: Duration = Duration::from_millis(360);
@@ -99,6 +99,7 @@ fn link(
     let colors = theme.colors;
     div()
         .id(id)
+        .named_link(label.clone())
         .flex()
         .h(px(28.))
         .px(px(10.))

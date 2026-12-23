@@ -3,8 +3,8 @@ use glyph_core::{
     settings::{SETTINGS_TAB_GROUPS, SettingsTab, SettingsTabGroup, space_display_name},
 };
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, MouseButton, SharedString, Window, div,
-    prelude::*, px, relative,
+    AnyElement, App, Context, FontWeight, IntoElement, MouseButton, Role, SharedString, Window,
+    div, prelude::*, px, relative,
 };
 
 use super::dialog::SettingsDialog;
@@ -16,7 +16,10 @@ use crate::{
     shell::shell_in,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, IconButton, KeyHint, bare_input},
+    ui::{
+        FocusRing as _, Icon, IconButton, KeyHint, Named as _, RevealsFocus as _, bare_input,
+        follows_focus,
+    },
 };
 
 pub(super) const NAV_WIDTH: f32 = 212.;
@@ -97,15 +100,23 @@ impl SettingsDialog {
         )
     }
 
-    fn tab_button(&self, tab: SettingsTab, cx: &mut Context<Self>) -> AnyElement {
+    fn tab_button(
+        &self,
+        tab: SettingsTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let is_active = self.active_tab(cx) == tab;
         let filter = self.rows.read(cx).filter.as_ref();
         let is_dimmed = filter.is_some_and(|filter| !filter.has_tab(tab));
+        let name: &'static str = tab.as_str();
+        let place = div().flex_none().reveals_focus(name, window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
-        let name: &'static str = tab.as_str();
-        div()
+        let button = div()
             .id(name)
+            .named(Role::Tab, tab.label(&AppText))
+            .aria_selected(is_active)
             .debug_selector(move || format!("settings-tab-{name}"))
             .flex()
             .flex_none()
@@ -147,21 +158,22 @@ impl SettingsDialog {
                     .child(tab.label(&AppText)),
             )
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_click(cx.listener(move |dialog, _, _, cx| dialog.show(tab, cx)))
-            .into_any_element()
+            .on_click(cx.listener(move |dialog, _, _, cx| dialog.show(tab, cx)));
+        place.child(button).into_any_element()
     }
 
     fn group(
         &self,
         group: &SettingsTabGroup,
         space: Option<&SharedString>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let tabs = group.tabs.iter().filter(|tab| Self::is_visible(**tab, cx));
         let tabs: Vec<_> = tabs.copied().collect();
         let tabs: Vec<_> = tabs
             .into_iter()
-            .map(|tab| self.tab_button(tab, cx))
+            .map(|tab| self.tab_button(tab, window, cx))
             .collect();
         let theme = cx.theme();
         div()
@@ -184,12 +196,16 @@ impl SettingsDialog {
             .into_any_element()
     }
 
-    pub(super) fn nav(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn nav(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let shell = shell_in(window, cx);
         let space = shell.and_then(|shell| Some(shell.read(cx).context()?.space.clone()));
         let groups: Vec<_> = SETTINGS_TAB_GROUPS
             .iter()
-            .map(|group| self.group(group, space.as_ref(), cx))
+            .map(|group| self.group(group, space.as_ref(), window, cx))
             .collect();
         div()
             .flex()
@@ -215,7 +231,9 @@ impl SettingsDialog {
                     .pt(px(2.))
                     .pb(px(12.))
                     .overflow_y_scroll()
-                    .children(groups),
+                    .track_scroll(&self.nav_scroll)
+                    .children(groups)
+                    .child(follows_focus(&self.nav_scroll)),
             )
             .child(footer(cx))
     }
@@ -240,6 +258,7 @@ fn footer(cx: &App) -> impl IntoElement + use<> {
         .child(
             div()
                 .id("settings-footer-link")
+                .named_link(label.clone())
                 .flex()
                 .h(px(24.))
                 .px(px(6.))

@@ -9,6 +9,7 @@ mod dialog;
 mod edge_scroll;
 mod empty_state;
 mod focus;
+mod focus_reveal;
 mod hairline_tags;
 mod hint;
 mod hover_fill;
@@ -20,6 +21,7 @@ mod key_hint;
 mod layer;
 mod measured;
 mod menu;
+mod named;
 mod picture;
 mod popover;
 mod pressable;
@@ -63,6 +65,7 @@ pub use dialog::{ConfirmDialog, DialogSpec};
 pub use edge_scroll::{edge_step, scrolled_by};
 pub use empty_state::EmptyState;
 pub use focus::FocusRing;
+pub use focus_reveal::{RevealsFocus, follows_focus};
 pub use gpui_base::{Placement, Selectable};
 pub use gpui_component::input::{InputEvent, InputState};
 pub use hairline_tags::{HairlineTags, TAG_HEIGHT};
@@ -78,6 +81,7 @@ pub use menu::{
     DropdownMenu, Menu, MenuEntry, MenuItem, menu_row_frame, menu_separator, menu_trailing,
     show_context_menu,
 };
+pub use named::Named;
 pub use picture::Picture;
 pub use popover::popover;
 pub use pressable::Pressable;

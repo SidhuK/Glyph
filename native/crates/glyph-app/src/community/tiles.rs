@@ -18,7 +18,7 @@ use crate::{
         color::{fade, hex, mix},
         motion::Curve,
     },
-    ui::{FocusRing as _, Icon, animate},
+    ui::{FocusRing as _, Icon, Named as _, animate},
 };
 
 const ACTIONS: [CommunityAction; 2] = [CommunityAction::Starred, CommunityAction::Joined];
@@ -157,7 +157,7 @@ impl CommunityTiles {
             .text_size(px(if is_row { 13. } else { 13.5 }))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(colors.text_primary)
-            .child(text.title);
+            .child(text.title.clone());
         let description = div()
             .text_size(px(if is_row { 11.5 } else { 12. }))
             .line_height(relative(if is_row { 1.35 } else { 1.45 }))
@@ -236,6 +236,7 @@ impl CommunityTiles {
         };
         content
             .id(("community-tile", index))
+            .named_button(text.title)
             .track_focus(&self.focus[index])
             .relative()
             .top(px(-2. * lift))

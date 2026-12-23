@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px,
+    App, ElementId, IntoElement, Pixels, RenderOnce, Role, SharedString, Toggled, Window, div,
+    prelude::*, px,
 };
 
 use super::{FocusRing as _, Icon};
@@ -65,6 +66,11 @@ impl RenderOnce for Checkbox {
         let group = SharedString::from(format!("checkbox-{:?}", self.id));
         div()
             .id(self.id)
+            .role(Role::CheckBox)
+            .aria_toggled(Toggled::from(checked))
+            .when_some(self.label.clone(), |checkbox, label| {
+                checkbox.aria_label(label)
+            })
             .group(group.clone())
             .flex()
             .flex_none()

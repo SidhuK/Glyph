@@ -1,9 +1,10 @@
 use gpui::{
-    AnyElement, App, FontWeight, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
+    prelude::*, px,
 };
 
 use super::{RowPlace, SettingsRow, card_fill};
-use crate::theme::ActiveTheme as _;
+use crate::{theme::ActiveTheme as _, ui::RevealsFocus as _};
 
 const MUTED_OPACITY: f32 = 0.56;
 
@@ -79,18 +80,28 @@ impl Section {
 }
 
 impl RenderOnce for Section {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let fill = card_fill(cx);
+        let part = |index: usize| ElementId::NamedInteger(self.title.clone(), index as u64);
+        let aside = self.aside.map(|aside| {
+            div()
+                .reveals_focus(part(self.items.len()), window, cx)
+                .child(aside)
+        });
         let (outline, marker) = (self.place.outline(cx), self.place.marker());
-        let theme = cx.theme();
-        let colors = theme.colors;
         let last = self.items.len().saturating_sub(1);
         let items = self.items.into_iter().enumerate();
         let items = items.map(|(index, item)| match item {
             Item::Row(row) if index == last => row.last().into_any_element(),
             Item::Row(row) => row.into_any_element(),
-            Item::Element(element) => element,
+            Item::Element(element) => div()
+                .reveals_focus(part(index), window, cx)
+                .child(element)
+                .into_any_element(),
         });
+        let items: Vec<_> = items.collect();
+        let theme = cx.theme();
+        let colors = theme.colors;
         div()
             .relative()
             .flex()
@@ -127,7 +138,7 @@ impl RenderOnce for Section {
                                     .child(description)
                             })),
                     )
-                    .children(self.aside.map(|aside| {
+                    .children(aside.map(|aside| {
                         div()
                             .flex()
                             .flex_none()

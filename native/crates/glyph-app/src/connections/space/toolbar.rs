@@ -8,7 +8,10 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, InputState, Selectable, WindowDrag as _, bare_input, popover},
+    ui::{
+        FocusRing as _, Icon, InputState, Named as _, Selectable, WindowDrag as _, bare_input,
+        popover,
+    },
 };
 
 const SEARCH_WIDTH: f32 = 200.;
@@ -55,6 +58,8 @@ impl PlainButton {
         let selector = self.id.to_string();
         div()
             .id(self.id)
+            .named_button(self.label.clone())
+            .aria_expanded(self.is_open)
             .debug_selector(move || selector)
             .flex()
             .flex_none()

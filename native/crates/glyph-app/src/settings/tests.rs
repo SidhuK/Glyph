@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use glyph_core::settings::{SettingsTab, editable::editable_settings, search::settings_tab_of};
 use gpui::{Entity, TestAppContext, VisualTestContext};
 
@@ -5,6 +7,7 @@ use super::{COMMANDS, SettingsDialog, settings_in};
 use crate::{
     app::{apply_settings, settings},
     commands::Command,
+    i18n::AppText,
     shell::tests::{open_files, open_shell, run},
 };
 
@@ -29,6 +32,7 @@ const OTHER_CHOICES: [&str; 9] = [
     "space-default-quarterly-template",
     "git-branch",
 ];
+const MOST_CONTROLS: usize = 40;
 const SET_IN_THE_CONNECTIONS_VIEW: &str = "space-connections-graph";
 
 fn dialog(cx: &mut VisualTestContext) -> Entity<SettingsDialog> {
@@ -87,5 +91,46 @@ fn commands_open_their_tab(cx: &mut TestAppContext) {
         run(command, cx);
         let shown = dialog(cx).read_with(cx, |dialog, _| dialog.tab);
         assert_eq!(shown, tab.unwrap_or(SettingsTab::General));
+    }
+}
+
+fn accessible_nodes(cx: &mut VisualTestContext) -> serde_json::Value {
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    cx.update(|window, _| {
+        let tree = window.debug_a11y_tree_json().expect("the tree is built");
+        serde_json::from_str(&tree).expect("the tree is valid")
+    })
+}
+
+#[gpui::test]
+fn every_control_has_a_role_and_a_name(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    open_files(&[("a.md", "Hello")], &app, &shell, cx);
+    cx.simulate_accessibility_activation();
+    let mut unnamed = Vec::new();
+    let mut names = HashSet::new();
+    for (command, tab) in COMMANDS {
+        run(command, cx);
+        let mut seen = 0;
+        for _ in 0..MOST_CONTROLS {
+            cx.simulate_keystrokes("tab");
+            let tree = accessible_nodes(cx);
+            let node = tree["gpui_focus"].as_str().map(|id| &tree["nodes"][id]);
+            seen += usize::from(node.is_some());
+            let name = node.and_then(|node| node["aria"]["label"].as_str());
+            if name.is_none_or(str::is_empty) {
+                unnamed.push(format!("{tab:?}: {node:?}"));
+            }
+            names.extend(name.map(str::to_owned));
+        }
+        assert!(seen > 0, "{tab:?}");
+    }
+    unnamed.sort();
+    unnamed.dedup();
+    assert!(unnamed.is_empty(), "{unnamed:#?}");
+    for (_, tab) in COMMANDS {
+        let label = tab.unwrap_or(SettingsTab::General).label(&AppText);
+        assert!(names.contains(label.as_str()), "{label} cannot be reached");
     }
 }

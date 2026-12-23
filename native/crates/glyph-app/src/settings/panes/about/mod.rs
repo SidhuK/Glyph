@@ -64,9 +64,9 @@ impl AboutPane {
 }
 
 impl Render for AboutPane {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let content = vec![
-            self.hero(cx).into_any_element(),
+            self.hero(window, cx).into_any_element(),
             self.community(cx).into_any_element(),
             updates::section(&self.pane, cx).into_any_element(),
             self.advanced(cx).into_any_element(),

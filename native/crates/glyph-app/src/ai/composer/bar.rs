@@ -64,6 +64,7 @@ impl Composer {
             )
             .child(Icon::new(IconName::Add).size(icon_size))
             .hinted(t!("ai.addToContext", name = path))
+            .role(gpui::Role::Button)
             .map(|chip| {
                 if is_locked {
                     return chip.opacity(LOCKED_OPACITY);
@@ -109,6 +110,7 @@ impl Composer {
             .text_color(ink)
             .child(Icon::new(icon).size(theme.scale.icon.md))
             .hinted(label)
+            .role(gpui::Role::Button)
             .when(is_enabled, |button| {
                 button
                     .cursor_pointer()

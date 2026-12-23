@@ -13,6 +13,7 @@ use crate::{
         view::column_width,
     },
     theme::{ActiveTheme as _, Appearance, ThemeDefinition},
+    ui::follows_focus,
 };
 
 const GAP: f32 = 14.;
@@ -182,7 +183,8 @@ impl Render for ThemeRow {
                     .overflow_x_scroll()
                     .restrict_scroll_to_axis()
                     .track_scroll(&self.scroll)
-                    .children(groups),
+                    .children(groups)
+                    .child(follows_focus(&self.scroll)),
             )
             .child(edge(270., fill).left_0())
             .child(edge(90., fill).right_0())

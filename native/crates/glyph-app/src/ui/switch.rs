@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    point, prelude::*, px,
+    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Toggled,
+    Window, div, point, prelude::*, px,
 };
 
 use super::{FocusRing as _, animate};
@@ -22,6 +22,7 @@ pub struct Switch {
     id: ElementId,
     checked: bool,
     label: Option<SharedString>,
+    name: SharedString,
     size: (f32, f32),
     disabled: bool,
     on_change: ToggleHandler,
@@ -37,6 +38,7 @@ impl Switch {
             id: id.into(),
             checked,
             label: None,
+            name: SharedString::default(),
             size: (44., 24.),
             disabled: false,
             on_change: Rc::new(on_change),
@@ -55,6 +57,11 @@ impl Switch {
 
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    pub fn named(mut self, name: SharedString) -> Self {
+        self.name = name;
         self
     }
 
@@ -106,6 +113,9 @@ impl RenderOnce for Switch {
         let handler = self.on_change;
         div()
             .id(self.id)
+            .role(Role::Switch)
+            .aria_label(self.label.clone().unwrap_or(self.name))
+            .aria_toggled(Toggled::from(checked))
             .flex()
             .flex_none()
             .items_center()

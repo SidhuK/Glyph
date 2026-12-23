@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, Hsla, IntoElement, MouseButton, Pixels, RenderOnce, Window, div,
-    prelude::*, px,
+    App, ClickEvent, ElementId, Hsla, IntoElement, MouseButton, Pixels, RenderOnce, Role, Window,
+    div, prelude::*, px,
 };
 use gpui_base::Selectable;
 
@@ -113,6 +113,7 @@ impl RenderOnce for IconButton {
         let name = self.id.clone();
         div()
             .id(self.id)
+            .role(Role::Button)
             .debug_selector(move || name.to_string())
             .flex()
             .flex_none()
