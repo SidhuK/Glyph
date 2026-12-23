@@ -26,6 +26,7 @@ pub const TIGHT_PADDING: f32 = 8.;
 pub const LINE_GAP: f32 = 5.;
 pub const TITLE_GAP: f32 = 6.;
 pub const TITLE_LEADING: f32 = 1.38;
+const RETINA: f32 = 2.;
 const MOST_LINES: usize = 2;
 const SHOWN_TAGS: usize = 3;
 
@@ -111,7 +112,7 @@ impl CardFace {
             false => px(LINE_GAP) + text.base * TAG_HEIGHT,
         };
         let title = text.sm * TITLE_LEADING * lines as f32;
-        (cover + px(2. * padding) + title + tags).ceil()
+        ((cover + px(2. * padding) + title + tags) * RETINA).ceil() / RETINA
     }
 }
 
