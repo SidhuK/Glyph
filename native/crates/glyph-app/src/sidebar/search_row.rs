@@ -1,4 +1,4 @@
-use gpui::{App, FontWeight, IntoElement, div, prelude::*, px};
+use gpui::{App, FontWeight, IntoElement, div, prelude::*, px, relative};
 
 use super::Sidebar;
 use crate::{
@@ -22,6 +22,7 @@ impl Sidebar {
             .flex_none()
             .min_h(px(30.))
             .my(px(2.))
+            .py(px(6.))
             .pl(px(9.))
             .pr(px(8.))
             .items_center()
@@ -51,6 +52,8 @@ impl Sidebar {
                     .min_h(px(18.))
                     .ml(px(4.))
                     .px(px(5.))
+                    .py(px(2.))
+                    .line_height(relative(1.))
                     .items_center()
                     .bg(colors.bg_secondary)
                     .border_1()
