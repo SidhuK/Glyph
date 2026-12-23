@@ -150,8 +150,7 @@ impl Covers {
         })
     }
 
-    #[cfg(test)]
-    pub(super) fn has_failed(&self, cover: &Cover) -> bool {
+    pub fn has_failed(&self, cover: &Cover) -> bool {
         let picture = self.pictures.get(cover);
         picture.is_some_and(|picture| picture.image.is_none())
     }
