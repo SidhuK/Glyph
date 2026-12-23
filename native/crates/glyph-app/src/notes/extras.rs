@@ -40,7 +40,7 @@ pub struct Extras {
 fn cover_file(core: &Core, window: &str, rel_path: String) -> Option<Cover> {
     let path = space_resolve_abs_path(core, window, rel_path).ok()?;
     let metadata = std::fs::metadata(&path).ok()?;
-    (metadata.len() <= LARGEST_COVER).then(|| Cover {
+    (metadata.len() <= LARGEST_COVER).then(|| Cover::File {
         path: Path::new(&path).into(),
         modified: metadata.modified().ok(),
     })
@@ -61,7 +61,8 @@ fn read_extras(core: &Core, window: &str, paths: Vec<String>) -> Result<Vec<Extr
         });
         let cover = match cover {
             Some(NoteThumbnail::SpaceFile(path)) => cover_file(core, window, path),
-            Some(NoteThumbnail::Url(_)) | None => None,
+            Some(NoteThumbnail::Url(address)) => Cover::at(&address),
+            None => None,
         };
         let tasks = tasks.remove(path);
         Extra { cover, tasks }

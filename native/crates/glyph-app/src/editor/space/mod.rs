@@ -3,7 +3,6 @@ mod extract;
 mod links;
 mod media;
 mod notes;
-mod remote;
 
 use std::{path::PathBuf, sync::Arc};
 

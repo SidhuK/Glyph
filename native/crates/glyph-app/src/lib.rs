@@ -32,4 +32,5 @@ pub mod tasks;
 pub mod theme;
 pub mod ui;
 pub mod updates;
+mod web_picture;
 pub mod windows;

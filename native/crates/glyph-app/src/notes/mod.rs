@@ -1,4 +1,7 @@
 mod age;
+mod cover_picture;
+#[cfg(test)]
+mod cover_tests;
 mod covers;
 mod extras;
 mod list;
@@ -7,7 +10,8 @@ mod reading;
 mod status_colors;
 
 pub use age::NoteAge;
-pub use covers::{Cover, Covers, thumbnail};
+pub use cover_picture::thumbnail;
+pub use covers::{Cover, Covers};
 pub use extras::{Extra, Extras};
 pub use list::NoteList;
 pub use reading::{ListedFiles, NoteItems, NoteQuery};
