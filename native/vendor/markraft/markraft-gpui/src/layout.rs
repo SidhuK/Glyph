@@ -17,8 +17,8 @@
 //! out the lines it needs first, through the text system the last frame used.
 
 use crate::EditorView;
-use crate::surface::LayoutLine;
-use gpui::{Bounds, Pixels, Point, Window, point, px};
+use crate::surface::{LayoutLine, Unmeasured};
+use gpui::{Bounds, Context, Pixels, Point, Window, point, px};
 use std::ops::Range;
 
 /// How much further than the viewport a frame lays out, above and below it,
@@ -27,6 +27,10 @@ const OVERSCAN: Pixels = px(400.);
 
 /// How long a frame spends measuring lines whose heights are estimates.
 const MEASURING_BUDGET: std::time::Duration = std::time::Duration::from_millis(2);
+
+/// How long the typing has to pause before the heights it may have changed
+/// out of view are read again.
+const CHECKING_PAUSE: std::time::Duration = std::time::Duration::from_millis(250);
 
 impl EditorView {
     /// Lay out what a frame at `width` shows, and say how tall the document is.
@@ -39,15 +43,14 @@ impl EditorView {
     ///
     /// A measuring pass also measures a few lines whose heights are still
     /// estimates, before it keeps the viewport's top line in place, and says
-    /// with the height whether any is left, so the caller asks for another
-    /// frame.
+    /// with the height what is left, so the caller asks for another frame.
     pub(crate) fn lay_out(
         &self,
         width: Pixels,
         visible: Option<Range<Pixels>>,
         keep_anchor: bool,
         window: &mut Window,
-    ) -> (Pixels, bool) {
+    ) -> (Pixels, Unmeasured) {
         let text_system = window.text_system().clone();
         *self.text_system.borrow_mut() = Some(text_system.clone());
         self.sync_presenter();
@@ -69,7 +72,7 @@ impl EditorView {
         if self.single_line || count == 0 {
             lines.lay_out_range(&input, 0..count, &text_system);
             lines.set_shown(std::iter::once(0..count).collect());
-            return (lines.total(), false);
+            return (lines.total(), Unmeasured::Nothing);
         }
         let (anchor, share) = held.unwrap_or_else(|| anchor_at(&mut lines, &visible));
         let overscan = (visible.end - visible.start).max(OVERSCAN);
@@ -97,8 +100,11 @@ impl EditorView {
         // Lines not yet shaped are only estimates; a few more are measured
         // every frame until none is left, so the note's length settles without
         // any one frame paying for all of it.
-        let unmeasured =
-            keep_anchor && lines.measure_some(&input, anchor, MEASURING_BUDGET, &text_system);
+        let unmeasured = if keep_anchor {
+            lines.measure_some(&input, anchor, MEASURING_BUDGET, &text_system)
+        } else {
+            Unmeasured::Nothing
+        };
         if keep_anchor && visible.start > px(0.) {
             let height = lines.top(anchor + 1) - lines.top(anchor);
             let moved = lines.top(anchor) + height * share - visible.start;
@@ -109,6 +115,26 @@ impl EditorView {
         }
         lines.keep_shown_rows();
         (lines.total(), unmeasured)
+    }
+
+    /// Ask for the frame that goes on with what the last one left unmeasured.
+    pub(crate) fn measure_later(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.unmeasured.get() {
+            Unmeasured::Nothing => {}
+            Unmeasured::Estimates => window.request_animation_frame(),
+            Unmeasured::Unchecked if self.checking.is_some() => {}
+            Unmeasured::Unchecked => {
+                self.checking = Some(cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(CHECKING_PAUSE).await;
+                    this.update(cx, |view, cx| {
+                        view.checking = None;
+                        view.shaping().lines().typing_paused();
+                        cx.notify();
+                    })
+                    .ok();
+                }));
+            }
+        }
     }
 
     /// The part of the document the viewport shows now, from where the last
@@ -233,7 +259,7 @@ pub(crate) fn merged(mut ranges: Vec<Range<usize>>) -> Vec<Range<usize>> {
 #[cfg(test)]
 #[cfg_attr(coverage_nightly, coverage(off))]
 mod tests {
-    use super::merged;
+    use super::{CHECKING_PAUSE, Unmeasured, merged};
     use crate::{DocTypes, EditorView, Setup};
     use gpui::{Entity, TestAppContext, VisualTestContext};
     use markraft_commonmark::{
@@ -353,6 +379,25 @@ mod tests {
 
     /// The lines a frame did not show are measured a few at a time until none
     /// is left to estimate.
+    #[gpui::test]
+    fn a_key_leaves_the_lines_out_of_view_to_a_pause(cx: &mut TestAppContext) {
+        let (view, cx) = laid_out(cx, &long_note(300));
+        while view.read_with(cx, |view, _| view.unmeasured.get()) != Unmeasured::Nothing {
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+        }
+        view.update(cx, |view, cx| {
+            let typed = markraft_core::commands::insert_text("a");
+            assert!(view.run_command(&typed, cx));
+        });
+        cx.run_until_parked();
+        let left = |cx: &VisualTestContext| view.read_with(cx, |view, _| view.unmeasured.get());
+        assert_eq!(left(cx), Unmeasured::Unchecked);
+        cx.executor().advance_clock(CHECKING_PAUSE);
+        cx.run_until_parked();
+        assert_eq!(left(cx), Unmeasured::Nothing);
+    }
+
     #[gpui::test]
     fn every_line_is_measured_in_the_end(cx: &mut TestAppContext) {
         let (view, cx) = laid_out(cx, &long_note(3000));

@@ -31,6 +31,18 @@ enum Measured {
     Estimated,
 }
 
+/// What a measuring pass left for a later frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Unmeasured {
+    #[default]
+    Nothing,
+    /// Heights that are still estimates: the next frame goes on with them.
+    Estimates,
+    /// Heights an edit elsewhere may have changed, which wait for a pause in
+    /// the typing rather than cost a frame after every key.
+    Unchecked,
+}
+
 struct Slot {
     /// The line's top gap and height together: how far below where it starts
     /// the next line starts.
@@ -67,7 +79,7 @@ pub(crate) struct Lines {
     /// a line they touch is shaped with its source shown.
     focus: Focus,
     slots: Vec<Slot>,
-    /// Whether an edit was carried over since the last frame measured.
+    /// Whether an edit was carried over and the typing has not paused since.
     edited: bool,
     /// Where each line starts, and past the last one where the document ends.
     /// Rebuilt when a height changed.
@@ -270,22 +282,25 @@ impl Lines {
         slot.line = Some(Box::new(line));
     }
 
+    /// Take up the heights an edit may have changed at the next measuring.
+    pub(crate) fn typing_paused(&mut self) {
+        self.edited = false;
+    }
+
     /// Measure lines whose height is still an estimate, nearest `around`
     /// first, for as long as `budget` allows, keeping only their heights.
-    /// Returns whether any line is left unmeasured.
+    /// Returns what is left unmeasured.
     pub(crate) fn measure_some(
         &mut self,
         input: &ShapeInput<'_>,
         around: usize,
         budget: std::time::Duration,
         text_system: &WindowTextSystem,
-    ) -> bool {
+    ) -> Unmeasured {
         let started = std::time::Instant::now();
         let count = self.slots.len();
-        // The frame an edit is drawn in leaves the keys to the next one.
-        let edited = std::mem::take(&mut self.edited);
         let mut measured = Vec::new();
-        let mut left = false;
+        let mut left = Unmeasured::Nothing;
         // Outwards from `around`: below, then above, one line further each time.
         for step in 0..count * 2 {
             let index = if step % 2 == 0 {
@@ -300,12 +315,12 @@ impl Lines {
             if slot.measured != Measured::Estimated && !slot.unchecked {
                 continue;
             }
-            if slot.unchecked && edited {
-                left = true;
+            if slot.unchecked && self.edited {
+                left = Unmeasured::Unchecked;
                 continue;
             }
             if started.elapsed() >= budget {
-                left = true;
+                left = Unmeasured::Estimates;
                 break;
             }
             if self.slots[index].unchecked {
@@ -1145,7 +1160,8 @@ $w$";
         assert!(maths.take_requests().is_empty());
         for _ in 0..3 {
             lines.sync(&input, &projection, px(400.), 0);
-            assert!(!lines.measure_some(&input, 0, Duration::from_secs(1), &text_system));
+            let left = lines.measure_some(&input, 0, Duration::from_secs(1), &text_system);
+            assert_eq!(left, super::Unmeasured::Nothing);
             assert!(maths.take_requests().is_empty());
         }
     }
@@ -1214,7 +1230,9 @@ $w$";
             let input = input_at(projection.lines()[line].from());
             let before = crate::surface::tests::SHAPED_LINES.with(|count| count.get());
             lines.sync(&input, &projection, px(400.), 0);
-            while lines.measure_some(&input, 0, Duration::from_secs(1), &text_system) {}
+            while lines.measure_some(&input, 0, Duration::from_secs(1), &text_system)
+                != super::Unmeasured::Nothing
+            {}
             let shaped = crate::surface::tests::SHAPED_LINES.with(|count| count.get()) - before;
             assert!(maths.take_requests().is_empty(), "caret on line {line}");
             assert!(shaped <= 4, "caret on line {line} reshaped {shaped} lines");
