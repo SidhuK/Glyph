@@ -46,8 +46,25 @@ struct SyncResetGuard {
 }
 
 impl SyncResetGuard {
-    fn new(runtime: Arc<Mutex<HashMap<String, RuntimeStatus>>>, key: String) -> Self {
-        Self { runtime, key }
+    fn claim(git_state: &GitSyncState, space_root: &Path) -> Result<Option<Self>, String> {
+        let key = runtime_key(space_root);
+        let mut runtimes = git_state
+            .runtime
+            .lock()
+            .map_err(|_| "git sync state poisoned".to_string())?;
+        let runtime = runtimes.entry(key.clone()).or_default();
+        if runtime.is_syncing {
+            return Ok(None);
+        }
+        *runtime = RuntimeStatus {
+            phase: GitSyncPhase::Fetching,
+            is_syncing: true,
+            message: Some("Fetching remote changes".to_string()),
+        };
+        Ok(Some(Self {
+            runtime: Arc::clone(&git_state.runtime),
+            key,
+        }))
     }
 }
 
@@ -400,19 +417,9 @@ pub fn run_git_sync(
         return read_status_for_root(git_state, Some(&space_root));
     }
 
-    {
-        let mut runtimes = git_state
-            .runtime
-            .lock()
-            .map_err(|_| "git sync state poisoned".to_string())?;
-        let runtime = runtimes.entry(runtime_key(&space_root)).or_default();
-        if runtime.is_syncing {
-            return read_status_for_root(git_state, Some(&space_root));
-        }
-        runtime.is_syncing = true;
-        runtime.phase = GitSyncPhase::Fetching;
-        runtime.message = Some("Fetching remote changes".to_string());
-    }
+    let Some(sync_guard) = SyncResetGuard::claim(git_state, &space_root)? else {
+        return read_status_for_root(git_state, Some(&space_root));
+    };
     let initial = read_status_for_root(git_state, Some(&space_root))?;
     emit_status(core, &space_root, window_label, &initial);
 
@@ -425,6 +432,7 @@ pub fn run_git_sync(
         {
             tracing::error!("git sync background task failed: {error}");
         }
+        drop(sync_guard);
     });
 
     Ok(initial)
@@ -437,7 +445,6 @@ fn run_git_sync_background(
     window_label: String,
     request: GitSyncRunRequest,
 ) -> Result<(), String> {
-    let _sync_guard = SyncResetGuard::new(Arc::clone(&git_state.runtime), runtime_key(&space_root));
     let mut config = load_config(&space_root)?;
     let is_auto = request.mode == GitSyncRunMode::Auto;
     let commit_message = if !is_auto && config.prompt_for_commit_message {
@@ -604,4 +611,43 @@ pub fn read_status(
     window_label: &str,
 ) -> Result<GitSyncStatus, String> {
     read_status_internal(git_state, space_state, window_label)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git_sync::store::save_store;
+    use crate::test_support::TestCore;
+
+    #[test]
+    fn a_sync_asked_for_during_a_sync_answers_at_once() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let config = GitSyncConfig::with_remote(
+            "https://example.com/notes.git".to_string(),
+            DEFAULT_GIT_SYNC_BRANCH.to_string(),
+            GitSyncRepoMode::AdoptedExistingRepo,
+        );
+        save_store(&root, &config).unwrap();
+        let git_state = GitSyncState::default();
+        let running = RuntimeStatus {
+            is_syncing: true,
+            ..RuntimeStatus::default()
+        };
+        let runtimes = git_state.runtime.lock();
+        runtimes.unwrap().insert(runtime_key(&root), running);
+        let (answer, answered) = std::sync::mpsc::channel();
+        let another = core.clone();
+        std::thread::spawn(move || {
+            let request = GitSyncRunRequest {
+                mode: GitSyncRunMode::Manual,
+                commit_message: None,
+                context: Default::default(),
+            };
+            let status = run_git_sync(&another, &git_state, root, "main", request);
+            let _ = answer.send(status.map(|status| status.is_syncing));
+        });
+        let patience = std::time::Duration::from_secs(20);
+        assert_eq!(answered.recv_timeout(patience), Ok(Ok(true)));
+    }
 }
