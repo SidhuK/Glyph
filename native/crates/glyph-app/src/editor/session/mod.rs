@@ -2,6 +2,7 @@ pub(super) mod closing;
 mod events;
 mod load;
 mod merge;
+mod outcome;
 mod save;
 mod settle;
 #[cfg(test)]
@@ -13,6 +14,7 @@ use futures::future::Shared;
 use gpui::{Context, EventEmitter, Task};
 use markraft_core::{Node, Transaction};
 
+use self::outcome::Outcome;
 use super::{
     EditorMode,
     host::{SharedHost, StoredText, Version},
@@ -30,6 +32,7 @@ pub struct NoteSession {
     mode: EditorMode,
     saved: StoredText,
     writing: Option<String>,
+    outcome: Outcome,
     front: FrontMatter,
     buffer: Option<Buffer>,
     doc: Option<Node>,
@@ -56,6 +59,7 @@ impl NoteSession {
                 version: Version(0),
             },
             writing: None,
+            outcome: Outcome::default(),
             front: FrontMatter::default(),
             buffer: None,
             doc: None,
@@ -155,6 +159,7 @@ impl NoteSession {
 
     fn touched(&mut self, cx: &mut Context<Self>) {
         self.changed_since_save = true;
+        self.notice_finished_save(cx);
         self.set_state(SaveState::Unsaved, cx);
         self.schedule_autosave(cx);
     }

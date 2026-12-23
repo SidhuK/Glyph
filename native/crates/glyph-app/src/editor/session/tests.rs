@@ -5,6 +5,7 @@ use markraft_core::{EditorState, EditorStateConfig, commands};
 
 use super::{
     AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent,
+    save::write,
 };
 use crate::editor::{
     EditorMode,
@@ -85,6 +86,32 @@ fn a_late_key_saves_without_waiting_for_a_timer(cx: &mut TestAppContext) {
     assert_eq!(note.save_state(cx), SaveState::Saving);
     cx.run_until_parked();
     assert_eq!(note.host.text(), "oneab");
+}
+
+#[gpui::test]
+fn a_key_notices_a_finished_save_before_the_waiting_task_does(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    note.type_text("a", cx);
+    note.session.update(cx, |session, cx| {
+        session.save(cx);
+        let written = write(&session.host, "onea".into(), Some(session.saved.version));
+        session.outcome.put(written);
+        assert!(session.saving.is_some());
+    });
+    note.type_text("b", cx);
+    note.session.read_with(cx, |session, _| {
+        assert!(session.saving.is_none());
+        assert_eq!(session.saved.text, "onea");
+        assert!(session.is_dirty());
+    });
+    note.session.update(cx, |session, cx| {
+        session.save_by = Some(cx.background_executor().now())
+    });
+    note.type_text("c", cx);
+    assert_eq!(note.save_state(cx), SaveState::Saving);
+    cx.run_until_parked();
+    assert_eq!(note.host.text(), "oneabc");
+    assert_eq!(note.save_state(cx), SaveState::Saved);
 }
 
 #[gpui::test]
