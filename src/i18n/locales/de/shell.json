@@ -1192,5 +1192,24 @@
 		"action": "Aktualisieren",
 		"installVersion": "Update {{version}} installieren",
 		"installFailed": "Das Update konnte nicht installiert werden"
+	},
+	"windows": {
+		"hideFailed": "Das Fenster konnte nicht geschlossen werden",
+		"openFailed": "Die Notiz konnte nicht geöffnet werden",
+		"spaceClosed": "Der Space dieser Notiz ist nicht mehr geöffnet.",
+		"outsideSpace": "Außerhalb deines Space",
+		"readOnly": "Schreibgeschützt",
+		"openInGlyphHint": "Diese Notiz sichern und im Hauptfenster öffnen",
+		"closeFailed": "Diese Notiz konnte nicht gesichert werden",
+		"discard": "Änderungen verwerfen",
+		"shortcutTaken": "Das Tastenkürzel für {{action}} wird von einer anderen App verwendet. Wähle ein anderes.",
+		"shortcutOnlyOnMac": "Dieses Tastenkürzel funktioniert in anderen Apps nur unter macOS.",
+		"quickNoteNeedsSpace": "Öffne einen Space in Glyph, um diese Notiz zu sichern.",
+		"status": {
+			"opening": "Wird geöffnet",
+			"saving": "Wird gesichert",
+			"edited": "Bearbeitet",
+			"saved": "Gesichert"
+		}
 	}
 }

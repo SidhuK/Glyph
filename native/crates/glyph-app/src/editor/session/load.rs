@@ -128,6 +128,12 @@ impl NoteSession {
         })
     }
 
+    pub fn look_at_disk(&mut self, cx: &mut Context<Self>) {
+        if self.is_loaded() {
+            self.changed_outside(cx);
+        }
+    }
+
     fn changed_outside(&mut self, cx: &mut Context<Self>) {
         let host = self.host.clone();
         self.reloading = Some(cx.spawn(async move |this, cx| {

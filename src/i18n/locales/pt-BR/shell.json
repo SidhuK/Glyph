@@ -1209,5 +1209,24 @@
 		"action": "Atualizar",
 		"installVersion": "Instalar atualização {{version}}",
 		"installFailed": "Não foi possível instalar a atualização"
+	},
+	"windows": {
+		"hideFailed": "Não foi possível fechar a janela",
+		"openFailed": "Não foi possível abrir a nota",
+		"spaceClosed": "O espaço desta nota não está mais aberto.",
+		"outsideSpace": "Fora do seu espaço",
+		"readOnly": "Somente leitura",
+		"openInGlyphHint": "Salvar e abrir esta nota na janela principal",
+		"closeFailed": "Não foi possível salvar esta nota",
+		"discard": "Descartar alterações",
+		"shortcutTaken": "O atalho de {{action}} é usado por outro app. Escolha outro.",
+		"shortcutOnlyOnMac": "Este atalho só funciona em outros apps no macOS.",
+		"quickNoteNeedsSpace": "Abra um espaço no Glyph para salvar esta nota.",
+		"status": {
+			"opening": "Abrindo",
+			"saving": "Salvando",
+			"edited": "Editado",
+			"saved": "Salvo"
+		}
 	}
 }

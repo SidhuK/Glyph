@@ -1196,5 +1196,24 @@
 		"action": "アップデート",
 		"installVersion": "アップデート {{version}} をインストール",
 		"installFailed": "アップデートをインストールできませんでした"
+	},
+	"windows": {
+		"hideFailed": "ウインドウを閉じられませんでした",
+		"openFailed": "ノートを開けませんでした",
+		"spaceClosed": "このノートのスペースはすでに閉じられています。",
+		"outsideSpace": "スペースの外",
+		"readOnly": "読み取り専用",
+		"openInGlyphHint": "このノートを保存してメインウインドウで開く",
+		"closeFailed": "このノートを保存できませんでした",
+		"discard": "変更を破棄",
+		"shortcutTaken": "{{action}}のショートカットは別のアプリで使用されています。別のショートカットを選んでください。",
+		"shortcutOnlyOnMac": "このショートカットがほかのアプリで機能するのはmacOSのみです。",
+		"quickNoteNeedsSpace": "このノートを保存するには、Glyphでスペースを開いてください。",
+		"status": {
+			"opening": "開いています",
+			"saving": "保存中",
+			"edited": "編集済み",
+			"saved": "保存済み"
+		}
 	}
 }

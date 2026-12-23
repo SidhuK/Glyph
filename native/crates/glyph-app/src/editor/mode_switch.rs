@@ -38,6 +38,7 @@ fn label(mode: EditorMode) -> gpui::SharedString {
 pub struct ModeSwitch {
     note: Entity<NoteEditor>,
     open: bool,
+    at_end: bool,
     leaving: Option<Task<()>>,
     _events: Subscription,
 }
@@ -52,9 +53,15 @@ impl ModeSwitch {
         Self {
             note,
             open: false,
+            at_end: false,
             leaving: None,
             _events: events,
         }
+    }
+
+    pub fn at_end(mut self) -> Self {
+        self.at_end = true;
+        self
     }
 
     fn hovered(&mut self, hovered: bool, cx: &mut Context<Self>) {
@@ -117,6 +124,9 @@ impl Render for ModeSwitch {
             .on_hover(cx.listener(|switch, hovered: &bool, _, cx| switch.hovered(*hovered, cx)))
             .child(
                 IconButton::new("current-mode", Icon::new(icon(mode)))
+                    .when(self.at_end, |button| {
+                        button.size(px(24.)).width(px(26.)).round()
+                    })
                     .on_click(cx.listener(|switch, _, _, cx| switch.hovered(true, cx))),
             )
             .when(self.open, |switch| {
@@ -126,7 +136,10 @@ impl Render for ModeSwitch {
                         div()
                             .absolute()
                             .top(px(28.))
-                            .left(px((28. - BUBBLE_WIDTH) / 2.))
+                            .map(|frame| match self.at_end {
+                                true => frame.right(px(0.)),
+                                false => frame.left(px((28. - BUBBLE_WIDTH) / 2.)),
+                            })
                             .child(bubble),
                     )
                     .with_priority(1),

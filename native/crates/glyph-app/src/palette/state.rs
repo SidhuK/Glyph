@@ -47,6 +47,7 @@ pub struct Palette {
     pub(super) dialog: Option<DialogId>,
     pub(super) search: Option<Task<()>>,
     pub(super) is_closed: bool,
+    pub(super) alert: Option<SharedString>,
     _changes: [Subscription; 2],
     pub(super) keys: Option<Subscription>,
 }
@@ -67,7 +68,7 @@ impl Palette {
             }
         });
         let zen = cx.observe_global_in::<ShellSettings>(window, |palette, window, cx| {
-            if ShellSettings::get(cx).zen {
+            if ShellSettings::get(cx).zen && !palette.is_quick() {
                 palette.close(window, cx);
             }
         });
@@ -88,6 +89,7 @@ impl Palette {
             dialog: None,
             search: None,
             is_closed: false,
+            alert: None,
             _changes: [typed, zen],
             keys: None,
         };
@@ -114,7 +116,7 @@ impl Palette {
     }
 
     pub(super) fn is_secret(&self, cx: &App) -> bool {
-        self.query(cx).trim().eq_ignore_ascii_case(SECRET_PHRASE)
+        !self.is_quick() && self.query(cx).trim().eq_ignore_ascii_case(SECRET_PHRASE)
     }
 
     pub(super) fn set_query(&mut self, query: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -127,7 +129,7 @@ impl Palette {
 
     fn read_query(&mut self, query: String, window: &mut Window, cx: &mut Context<Self>) {
         let (prefix, rest) = match self.launch {
-            PaletteLaunch::Move(_) => ("", query.as_str()),
+            PaletteLaunch::Move(_) | PaletteLaunch::QuickSearch => ("", query.as_str()),
             _ => split_scope_prefix(&query),
         };
         self.prefix = prefix.to_owned();
@@ -139,12 +141,16 @@ impl Palette {
             }
         });
         self.selected = None;
+        self.alert = None;
         self.scroll.base_handle().set_offset(Default::default());
         self.run_search(cx);
         self.refresh(cx);
     }
 
     fn placeholder(&self, query: &str) -> SharedString {
+        if self.is_quick() {
+            return t!("quickSearch.placeholder");
+        }
         if self.moves().is_some() {
             return t!("commandPalette.scopePlaceholder.folders");
         }
@@ -191,7 +197,7 @@ impl Palette {
         }
     }
 
-    pub(super) fn focus_input(&self, window: &mut Window, cx: &mut App) {
+    pub fn focus_input(&self, window: &mut Window, cx: &mut App) {
         let focus = self.input.focus_handle(cx);
         window.focus(&focus, cx);
     }

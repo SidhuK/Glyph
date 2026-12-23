@@ -1,4 +1,6 @@
-use gpui::{App, BorrowAppContext as _, Global, Hsla, Pixels, SharedString, px};
+use gpui::{
+    App, BorrowAppContext as _, Global, Hsla, Pixels, SharedString, Subscription, Window, px,
+};
 
 use super::{
     appearance::Appearance,
@@ -74,6 +76,14 @@ impl Theme {
         if settings != cx.theme().settings {
             Self::rebuild(cx, |state| state.theme.settings = settings);
         }
+    }
+
+    pub fn observe_in(
+        window: &mut Window,
+        cx: &mut App,
+        changed: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Subscription {
+        window.observe_global::<ActiveThemeState>(cx, changed)
     }
 
     pub fn set_system_appearance(appearance: Appearance, cx: &mut App) {

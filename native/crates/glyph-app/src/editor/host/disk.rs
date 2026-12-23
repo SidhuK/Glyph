@@ -1,10 +1,11 @@
 use std::{
     fs,
-    io::{ErrorKind, Write as _},
+    io::ErrorKind,
     path::{Path, PathBuf},
     time::UNIX_EPOCH,
 };
 
+use glyph_core::io_atomic::write_atomic;
 use gpui::SharedString;
 
 use super::{DocumentHost, HostResult, StoredText, Version, WriteOutcome};
@@ -29,14 +30,27 @@ fn described(path: &Path, error: std::io::Error) -> String {
     format!("{}: {error}", path.display())
 }
 
-fn write_atomically(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut name = path.file_name().unwrap_or_default().to_owned();
-    name.push(".tmp");
-    let temporary = path.with_file_name(name);
-    let mut file = fs::File::create(&temporary)?;
-    file.write_all(text.as_bytes())?;
-    file.sync_all()?;
-    fs::rename(&temporary, path)
+fn replace(path: &Path, text: &str) -> std::io::Result<()> {
+    let target = match path.canonicalize() {
+        Ok(target) => target,
+        Err(error) if error.kind() == ErrorKind::NotFound => path.to_path_buf(),
+        Err(error) => return Err(error),
+    };
+    let permissions = match fs::metadata(&target) {
+        Ok(found) if is_read_only(&found) => return Err(ErrorKind::PermissionDenied.into()),
+        Ok(found) => Some(found.permissions()),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+    write_atomic(&target, text.as_bytes())?;
+    match permissions {
+        Some(permissions) => fs::set_permissions(&target, permissions),
+        None => Ok(()),
+    }
+}
+
+pub fn is_read_only(file: &fs::Metadata) -> bool {
+    file.permissions().readonly()
 }
 
 fn copy_path(path: &Path) -> PathBuf {
@@ -72,13 +86,43 @@ impl DocumentHost for DiskHost {
             Err(error) if error.kind() != ErrorKind::NotFound => return Err(failed(error)),
             _ => {}
         }
-        write_atomically(&self.path, text).map_err(failed)?;
+        replace(&self.path, text).map_err(failed)?;
         version(&self.path).map(WriteOutcome::Saved).map_err(failed)
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {
         let path = copy_path(&self.path);
-        write_atomically(&path, text).map_err(|error| described(&path, error))?;
+        replace(&path, text).map_err(|error| described(&path, error))?;
         Ok(path.to_string_lossy().into_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saving_keeps_links_and_permissions_and_refuses_read_only_files() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+
+        let folder = tempfile::tempdir().unwrap();
+        let (note, link) = (folder.path().join("note.md"), folder.path().join("link.md"));
+        fs::write(&note, "old").unwrap();
+        fs::set_permissions(&note, fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(&note, &link).unwrap();
+        let host = DiskHost::new(link.clone());
+        let version = host.read().unwrap().version;
+        assert!(matches!(
+            host.write("new", Some(version)),
+            Ok(WriteOutcome::Saved(_))
+        ));
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(&note).unwrap(), "new");
+        let mode = fs::metadata(&note).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        fs::set_permissions(&note, fs::Permissions::from_mode(0o400)).unwrap();
+        assert!(host.write("lost", None).is_err());
+        assert_eq!(fs::read_to_string(&note).unwrap(), "new");
+        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 2);
     }
 }

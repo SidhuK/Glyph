@@ -9,7 +9,10 @@ use crate::{
     commands::{self, RecentSpace, update_menu_state},
     shell::ShellSettings,
     theme::Theme,
+    windows::follow_shortcuts,
 };
+
+const SHOWN_SPACES: usize = 20;
 
 struct LoadedSettings {
     current: AppSettings,
@@ -62,6 +65,7 @@ pub(crate) fn show_recent_spaces(cx: &mut App) {
     let spaces = settings(cx).recent_spaces.iter();
     let spaces: Vec<RecentSpace> = spaces
         .filter(|path| !open.iter().any(|open| open.as_ref() == path.as_str()))
+        .take(SHOWN_SPACES)
         .map(|path| RecentSpace {
             path: path.clone().into(),
         })
@@ -99,6 +103,7 @@ pub fn apply_settings(settings: AppSettings, cx: &mut App) {
     }
     if next.shortcuts != previous.shortcuts {
         commands::set_shortcuts(next.shortcuts, cx);
+        follow_shortcuts(cx);
     }
     ShellSettings::update(cx, |shell| *shell = next.shell);
 }

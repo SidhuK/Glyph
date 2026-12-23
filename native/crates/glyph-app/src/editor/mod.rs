@@ -37,7 +37,7 @@ pub use commands::target as note_in_use;
 pub use file::open_note;
 pub use host::{
     CoreHost, DiskHost, DocumentHost, HostEvent, HostEvents, SharedHost, StoredText, TextHost,
-    Version, WriteOutcome,
+    Version, WriteOutcome, is_read_only,
 };
 pub use mode::EditorMode;
 pub use mode_switch::ModeSwitch;

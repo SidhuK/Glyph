@@ -5,6 +5,7 @@ mod footer;
 mod keys;
 mod list;
 mod preview;
+mod quick;
 mod row;
 mod run;
 mod save_search;
@@ -25,6 +26,7 @@ use std::collections::HashMap;
 use glyph_core::tag_refactor::presentation::TagRefactorAction;
 use gpui::{App, AppContext as _, Global, WeakEntity, Window, WindowId};
 
+pub use quick::{PaletteDismissed, quick_search};
 pub use state::Palette;
 
 use crate::{
@@ -37,6 +39,7 @@ use crate::{
 pub enum PaletteLaunch {
     Commands,
     Search,
+    QuickSearch,
     Move(String),
     PickTag(TagRefactorAction),
 }

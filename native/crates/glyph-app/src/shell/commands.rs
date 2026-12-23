@@ -10,8 +10,8 @@ use super::{
     Section, ShellContext, ShellSettings, choose_space, open_space, shell_in, show_space_error,
 };
 use crate::{
-    app::close_window,
     commands::{Command, OpenSpaceAt, register, register_when},
+    windows::{close_window, in_main_window},
 };
 
 const SECTIONS: [(Command, Section); 4] = [
@@ -82,17 +82,8 @@ pub(super) fn init(cx: &mut App) {
     }
     cx.on_action(|action: &OpenSpaceAt, cx| {
         let path = action.0.clone();
-        let window = cx.active_window();
-        cx.defer(move |cx| match window {
-            Some(window) => {
-                let opened = window.update(cx, |_, window, cx| {
-                    open_space(Path::new(path.as_ref()), window, cx)
-                });
-                if let Err(error) = opened {
-                    tracing::warn!(%error, "the window closed before its space opened");
-                }
-            }
-            None => super::open_main_window(Some(path.as_ref().into()), cx),
+        in_main_window(cx, move |window, cx| {
+            open_space(Path::new(path.as_ref()), window, cx);
         });
     });
 }

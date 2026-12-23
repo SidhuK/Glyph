@@ -42,7 +42,8 @@ pub use list_header::ListHeader;
 pub use navigation::{
     DatabaseRequest, LineJump, Location, Navigation, NavigationEvent, PageJump, SearchJump, Section,
 };
-pub use open_shells::{open_space_paths, shell_in};
+pub use open_shells::{main_context, main_shell, open_space_paths, shell_in};
+pub use panes::FolderPicker;
 pub use registry::{
     NotePreview, Panel, PanelId, has_list, has_panel, has_section, register_ask_ai, register_badge,
     register_calendar_palette, register_file_view, register_header_item, register_list,
@@ -62,6 +63,9 @@ pub use writer::Writer;
 use crate::{
     app,
     platform::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options},
+    windows::{
+        OpeningWindow, WindowRole, close_window, follow_backdrop, open_window, window_backdrop,
+    },
 };
 
 pub fn init(settings: ShellSettings, cx: &mut App) {
@@ -71,24 +75,25 @@ pub fn init(settings: ShellSettings, cx: &mut App) {
     commands::init(cx);
 }
 
-pub fn open_main_window(space: Option<PathBuf>, cx: &mut App) {
-    let bounds = (MAIN_WINDOW_SIZE, MAIN_WINDOW_MIN);
+pub fn open_main_window(space: Option<PathBuf>, cx: &mut App) -> OpeningWindow {
     let mut options = window_options(
         crate::commands::APP_NAME,
-        bounds,
-        app::window_background(cx),
+        (MAIN_WINDOW_SIZE, MAIN_WINDOW_MIN),
+        window_backdrop(cx).appearance(),
         cx,
     );
-    if let Some(saved) = app::saved_bounds(cx) {
-        options.window_bounds = Some(saved);
+    if let Some((bounds, display)) = app::saved_bounds(cx) {
+        options.window_bounds = Some(bounds);
+        options.display_id = display;
     }
-    app::open_window(options, cx, move |window, cx| {
+    open_window(WindowRole::Main, options, cx, move |window, cx| {
         window.on_window_should_close(cx, |window, cx| {
-            app::close_window(window, cx);
+            close_window(window, cx);
             false
         });
+        follow_backdrop(window, cx);
         let shell = cx.new(|cx| Shell::new(window, cx));
         shell.update(cx, |shell, cx| shell.start(space, window, cx));
         shell
-    });
+    })
 }

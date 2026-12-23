@@ -25,6 +25,7 @@ const WHILE_LOCKED: [Command; 8] = [
 pub(super) struct Registration {
     pub handler: Handler,
     pub enabled: Condition,
+    pub is_local: bool,
 }
 
 #[derive(Default)]
@@ -53,7 +54,26 @@ pub fn register_when(
     let registration = Registration {
         handler: Rc::new(handler),
         enabled: Rc::new(enabled),
+        is_local: false,
     };
+    insert(command, registration, cx);
+}
+
+pub fn register_in_any_window(
+    command: Command,
+    cx: &mut App,
+    enabled: impl Fn(&Window, &App) -> bool + 'static,
+    handler: impl Fn(&mut Window, &mut App) + 'static,
+) {
+    let registration = Registration {
+        handler: Rc::new(handler),
+        enabled: Rc::new(enabled),
+        is_local: true,
+    };
+    insert(command, registration, cx);
+}
+
+fn insert(command: Command, registration: Registration, cx: &mut App) {
     let registry = cx.global_mut::<CommandRegistry>();
     let previous = registry.handlers.insert(command, registration);
     assert!(previous.is_none(), "{} has two handlers", command.id());

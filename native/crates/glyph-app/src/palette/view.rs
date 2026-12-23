@@ -6,6 +6,7 @@ use gpui::{
 
 use super::{
     PaletteLaunch,
+    quick::QUICK_LIST_HEIGHT,
     state::{Palette, Step},
 };
 use crate::{
@@ -51,6 +52,13 @@ impl Palette {
     }
 
     pub(super) fn size(&self, window: &Window, cx: &App) -> SheetSize {
+        if self.is_quick() {
+            return SheetSize {
+                width: window.viewport_size().width,
+                list_height: px(QUICK_LIST_HEIGHT),
+                pane: None,
+            };
+        }
         let viewport = window.viewport_size();
         let is_narrow = viewport.width <= px(NARROW_WINDOW);
         let has_pane = !is_narrow && self.has_side_pane(cx);
@@ -112,7 +120,10 @@ impl Palette {
             )
             .children(pane);
         vec![
-            self.search_bar(cx).into_any_element(),
+            match self.is_quick() {
+                true => self.quick_bar(cx).into_any_element(),
+                false => self.search_bar(cx).into_any_element(),
+            },
             body.into_any_element(),
             self.footer(cx).into_any_element(),
         ]

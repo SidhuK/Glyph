@@ -1,7 +1,10 @@
 use glyph_core::palette::{PaletteResultKind, PaletteTarget};
 use gpui::{Context, Focusable as _, Keystroke, Window};
 
-use super::state::{Palette, Step, is_choice};
+use super::{
+    quick::PaletteDismissed,
+    state::{Palette, Step, is_choice},
+};
 
 fn is_composing(key: &Keystroke) -> bool {
     key.is_ime_in_progress() && !matches!(key.key.as_str(), "enter" | "tab" | "space")
@@ -122,6 +125,9 @@ impl Palette {
     }
 
     fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_quick() {
+            return cx.emit(PaletteDismissed);
+        }
         if self.query(cx).is_empty() {
             return self.close(window, cx);
         }

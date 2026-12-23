@@ -37,6 +37,9 @@ enum Line {
 
 impl Palette {
     fn empty_hint(&self, cx: &Context<Self>) -> gpui::SharedString {
+        if self.is_quick() {
+            return t!("quickSearch.noResults");
+        }
         if self.sources.is_searching {
             return t!("commandPalette.searching");
         }

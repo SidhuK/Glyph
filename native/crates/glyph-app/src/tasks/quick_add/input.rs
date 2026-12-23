@@ -3,8 +3,9 @@ use std::ops::Range;
 use glyph_core::tasks::quick_add::{QuickAddDraft, QuickAddTokenKind};
 use gpui::{Context, Hsla, IntoElement, canvas, div, fill, point, prelude::*, px};
 
-use super::QuickAdd;
+use super::{TaskFields, fields::INPUT_HEIGHT};
 use crate::{
+    app::day,
     tasks::widgets::{due_tone, priority_tone},
     theme::{ActiveTheme as _, color::fade},
     ui::bare_input,
@@ -14,13 +15,13 @@ const FILL: f32 = 16.;
 const RADIUS: f32 = 4.;
 const PADDING: f32 = 2.;
 
-impl QuickAdd {
+impl TaskFields {
     fn token_tone(&self, kind: QuickAddTokenKind, cx: &Context<Self>) -> Hsla {
         let theme = cx.theme();
         match kind {
             QuickAddTokenKind::Due(date) => {
                 let due = glyph_core::dates::iso_date(date);
-                due_tone(&due, self.tasks.read(cx).today(), theme)
+                due_tone(&due, day(cx).read(cx).today(), theme)
             }
             QuickAddTokenKind::Priority(priority) => priority_tone(priority, theme),
             QuickAddTokenKind::Tag => theme.colors.palette_purple,
@@ -60,9 +61,10 @@ impl QuickAdd {
                 }
             },
         );
-        div()
-            .size_full()
-            .child(marks.absolute().inset_0())
-            .child(bare_input(&self.title).text_size(cx.theme().scale.text.base))
+        div().size_full().child(marks.absolute().inset_0()).child(
+            bare_input(&self.title)
+                .h(px(INPUT_HEIGHT))
+                .text_size(cx.theme().scale.text.base),
+        )
     }
 }

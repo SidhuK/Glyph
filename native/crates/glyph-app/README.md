@@ -29,7 +29,8 @@ cargo test -p glyph-app
 | `licensing/` | Licence state, activation and the lock screen |
 | `updates/` | Update checks, and installing a downloaded update |
 | `git/` | Git sync of an open space: automatic runs, manual runs, prompts and results |
-| `platform/` | Window options, and start-up behind the `desktop` feature |
+| `platform/` | Everything that talks to the system. See [Windows and the system](#windows-and-the-system) |
+| `windows/` | Quick note, quick search, notes in their own window, links and opened files. See [Windows and the system](#windows-and-the-system) |
 | `harness/` | Command line flags and the debug command socket |
 | `gallery/` | The window that shows every shared part |
 | `editor/` | The Markdown editor, its file view, note info panel and note preview. See [Editor](#editor) |
@@ -43,7 +44,6 @@ cargo test -p glyph-app
 | `preview/` | The side peek and the card over a note link. See [Previews](#previews) |
 | `pdf/` | The PDF reader. See [PDF files](#pdf-files) |
 | `canvas/` | Excalidraw canvases in a web view. See [Canvases](#canvases) |
-| `windows/` | Empty except for `init` until its windows are added |
 
 ## Add an area
 
@@ -238,6 +238,7 @@ Scripts and styles are stored compressed, and `licenses.md` lists the licences o
 
 - `commands::register(command, cx, handler)` handles a command in any window.
 - `commands::register_when(command, cx, enabled, handler)` also greys out the menu item when `enabled` is false.
+- `commands::register_in_any_window(command, cx, enabled, handler)` is for commands that also run while a quick note, quick search or note window is in front. All other commands bring the main window forward first and run there.
 - `commands::register_in_view(&[Command::Bold], cx)` marks commands that a focused view handles itself, with `.on_action(cx.listener(|view, action: &RunCommand, window, cx| …))`. Call `cx.propagate()` for commands the view does not handle.
 - `window.dispatch_action(Box::new(command.action()), cx)` runs one from a button.
 - `commands::set_shortcuts(overrides, cx)` applies the user's shortcuts live. `shortcut_for(command, cx)` gives the current one.
@@ -316,14 +317,14 @@ A `DocumentHost` says where the text lives. Its methods run off the UI thread, e
 | Host | Use |
 | --- | --- |
 | `CoreHost::new(NoteSpace)` | A note in an open space. Writes go through the core, so the index and other views follow |
-| `DiskHost::new(path)` | A Markdown file outside a space. It has no links, tags or people |
+| `DiskHost::new(path)` | A Markdown file outside a space. It has no links, tags or people. A read-only file is never written |
 | `TextHost { path, text, space }` | Text that is only shown. Writing fails |
 
 `write` gets the version that was read. It returns `Conflict` instead of writing when the file is no longer that version. `keep_copy` writes the text beside the note, and is used when the last edits cannot be saved while the editor closes.
 
 | Option | Meaning |
 | --- | --- |
-| `surface` | `Pane` has the format bar, table of contents and page margins. `Embedded` has small margins and scrolls. `Inline` is as tall as its text |
+| `surface` | `Pane` has the format bar, table of contents and page margins. `Embedded` has small margins and scrolls. `Inline` is as tall as its text. `Window` is a note in its own window, and `Draft` the quick note |
 | `mode` | The mode the note opens in: `Edit`, `Preview` or `Raw`. `set_mode` changes it |
 | `read_only` | Refuses edits in every mode |
 | `placeholder` | Text of an empty note |
@@ -373,6 +374,22 @@ A pane builds rows from its `Pane`:
 
 `settings/tests.rs` opens every search entry and fails when its row is missing. List a row there only when it is hidden until another choice is made.
 
+## Windows and the system
+
+There is one main window, as in the old app. Closing it hides it, and `windows::show_main_window` brings it back.
+
+- `windows::open_window(WindowRole, options, cx, build)` opens every other window and keeps one per role. `hide`, `reveal` and `close_window` go with it. `on_close_refused` says what to do when a window cannot save.
+- `windows::in_main_window(cx, …)` runs something in the main window and brings it forward, or opens it again.
+- `saves_in(window, cx)` registers what a window must write. Quit waits for the saves of all windows, and stops with a message when one fails.
+- `windows/quick_note/` keeps unsaved text in `quick_note_draft` of the interface state, so it is there after a restart. A `DraftHost` stores the text while the editor edits it.
+- `windows/note_window/` shows a note of the open space or any Markdown file. A note of the space is saved in that space even after another one was opened.
+- `windows/opened.rs` takes files and `glyph://` links from the command line and from macOS. `links.rs` keeps them until the licence is known. `glyph_core::deeplink` checks them.
+- `windows/shortcuts.rs` registers the two system-wide shortcuts. Only macOS can do that. Elsewhere, and when a shortcut is taken, `ShortcutRefusal` has the reason that the settings show.
+
+AppKit code is in `platform/`, with a safe function for each use. `native_window.rs` hides, shows and places windows, with X11 calls on Linux and a stand-in in tests. `termination.rs` lets macOS wait for our saves before it quits.
+
+`macos/Info.plist` is the template for the app bundle. Replace `@VERSION@` with the version. A test checks its app id, file types and link scheme.
+
 ## Licence, updates and Git
 
 - `License::status(cx)` is the loaded licence, and `License` is a global to observe. While it is locked, the shell shows only the lock screen, and commands other than links do nothing.
@@ -400,6 +417,8 @@ To see the trial and lock screen, build with `GLYPH_OFFICIAL_BUILD=1` and edit `
 | `--sample-areas` | Fill every slot with sample views. Debug builds only |
 | `--command-socket PATH` | Listen for requests on a Unix socket. Debug builds only |
 
+Any other argument is a Markdown file or `glyph://` link to open.
+
 The socket takes one request per line and answers `ok`, a result or `error …`:
 
 ```
@@ -410,6 +429,9 @@ theme nord-dark         switch theme, and light or dark with it
 corners sharp           default, sharp or round
 frame framed            framed or frameless
 language de             switch language
+address glyph://…       open a link or file, as macOS would ask
+reopen                  what a click on the Dock icon does
+quit                    save everything and quit
 ```
 
 `ok` for a command means that it was sent. A command that is not enabled at that moment does nothing.
@@ -431,7 +453,7 @@ tools/glyph-command.py 92 open-all-docs
 cargo check -p glyph-app --lib --no-default-features --target aarch64-apple-darwin
 ```
 
-`desktop` is the feature that brings in `gpui_platform`, whose Metal shaders need a Mac. Without it, everything but start-up is checked. The C code in Oniguruma needs a compiler that accepts `-arch arm64`; set `CC_aarch64_apple_darwin` to one.
+`desktop` is the feature that brings in `gpui_platform`, whose Metal shaders need a Mac. Without it, everything but start-up is checked. To check `platform/launch.rs` too, run it once with the feature, put an empty `stitched_shaders.metal` in the `out` folder it names, and run it again. The C code in Oniguruma needs a compiler that accepts `-arch arm64`; set `CC_aarch64_apple_darwin` to one.
 
 ## Generated assets
 

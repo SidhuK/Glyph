@@ -1237,5 +1237,24 @@
 		"action": "Update",
 		"installVersion": "Install update {{version}}",
 		"installFailed": "Could not install the update"
+	},
+	"windows": {
+		"hideFailed": "Could not close the window",
+		"openFailed": "Could not open the note",
+		"spaceClosed": "The space of this note is no longer open.",
+		"outsideSpace": "Outside your space",
+		"readOnly": "Read-only",
+		"openInGlyphHint": "Save and open this note in the main window",
+		"closeFailed": "This note could not be saved",
+		"discard": "Discard changes",
+		"shortcutTaken": "The shortcut for {{action}} is used by another app. Choose another one.",
+		"shortcutOnlyOnMac": "This shortcut only works in other apps on macOS.",
+		"quickNoteNeedsSpace": "Open a space in Glyph to save this note.",
+		"status": {
+			"opening": "Opening",
+			"saving": "Saving",
+			"edited": "Edited",
+			"saved": "Saved"
+		}
 	}
 }

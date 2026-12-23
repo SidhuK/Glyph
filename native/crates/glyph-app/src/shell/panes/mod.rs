@@ -20,6 +20,7 @@ use gpui::{
     Window, div, prelude::*, px, relative,
 };
 
+pub use self::crumb_menus::FolderPicker;
 pub(super) use self::header::{FRAME_GAP, header_band};
 use self::{divider::PaneDivider, drops::Preview, strip::Strip, title::TitleEdit};
 use super::{

@@ -1,3 +1,4 @@
+use futures::channel::oneshot;
 use gpui::{
     App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, SharedString, Subscription,
     Window, div, prelude::*, px,
@@ -41,6 +42,7 @@ pub struct Shell {
     pub(super) peek: ViewCache<SharedString>,
     pub(super) last_panel: Option<PanelId>,
     lock: Option<Entity<LockScreen>>,
+    waiting: Vec<oneshot::Sender<()>>,
     _changes: [Subscription; 7],
 }
 
@@ -91,6 +93,7 @@ impl Shell {
             peek: ViewCache::default(),
             last_panel: None,
             lock: None,
+            waiting: Vec::new(),
         }
     }
 
@@ -128,7 +131,24 @@ impl Shell {
 
     pub fn set_opening(&mut self, opening: bool, cx: &mut Context<Self>) {
         self.opening = opening;
+        if !opening {
+            for waiting in self.waiting.drain(..) {
+                if waiting.send(()).is_err() {
+                    tracing::debug!("nobody waits for the space any more");
+                }
+            }
+        }
         cx.notify();
+    }
+
+    pub fn settled(&mut self) -> oneshot::Receiver<()> {
+        let (done, settled) = oneshot::channel();
+        if self.opening {
+            self.waiting.push(done);
+        } else if done.send(()).is_err() {
+            tracing::debug!("nobody waits for the space any more");
+        }
+        settled
     }
 
     pub(super) fn is_opening(&self) -> bool {

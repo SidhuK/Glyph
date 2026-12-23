@@ -5,7 +5,7 @@ use gpui::{App, AppContext as _, Context, Entity, IntoElement, Render, Subscript
 use gpui_base::PopoverState;
 
 use super::{SearchItem, SearchList, SearchListEvent};
-use crate::{assets::IconName, t, tags::Tags, tasks::state::Tasks};
+use crate::{assets::IconName, t, tags::Tags};
 
 const TAG_LIMIT: usize = 40;
 
@@ -79,19 +79,19 @@ fn tag_items(tags: &Tags, taken: &HashSet<String>, query: &str) -> Vec<SearchIte
 }
 
 pub fn tag_panel(
-    tasks: &Entity<Tasks>,
+    tags: &Entity<Tags>,
     taken: Vec<String>,
     pick: impl Fn(&str, &mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut Context<PopoverState>,
 ) -> Entity<SearchPanel> {
-    let tasks = tasks.clone();
+    let shown = tags.clone();
     let build = move |window: &mut Window, cx: &mut App| {
-        let tags = tasks.read(cx).context().tags.clone();
+        let tags = shown.clone();
         let taken: HashSet<String> = taken.into_iter().collect();
         cx.new(|cx| {
             SearchList::new(
-                &tasks,
+                &shown,
                 t!("tasks.properties.tagPlaceholder"),
                 move |query, cx| tag_items(tags.read(cx), &taken, query),
                 |_| t!("tasks.properties.noTags"),

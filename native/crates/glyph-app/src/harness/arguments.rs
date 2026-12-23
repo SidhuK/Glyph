@@ -1,10 +1,13 @@
 use std::{ffi::OsString, fmt, path::PathBuf};
 
+const PROCESS_SERIAL_NUMBER: &str = "-psn_";
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arguments {
     pub space: Option<PathBuf>,
     pub home: Option<PathBuf>,
     pub gallery: bool,
+    pub open: Vec<OsString>,
     #[cfg(debug_assertions)]
     pub command_socket: Option<PathBuf>,
     #[cfg(debug_assertions)]
@@ -51,7 +54,11 @@ impl Arguments {
                 Some("--command-socket") => {
                     parsed.command_socket = Some(path("--command-socket")?);
                 }
-                _ => return Err(ArgumentError::Unknown(argument)),
+                Some(flag) if flag.starts_with(PROCESS_SERIAL_NUMBER) => {}
+                Some(flag) if flag.starts_with("--") => {
+                    return Err(ArgumentError::Unknown(argument));
+                }
+                _ => parsed.open.push(argument),
             }
         }
         Ok(parsed)
@@ -71,6 +78,8 @@ mod tests {
         let parsed = parse(&["--space", "/notes", "--gallery"]).unwrap();
         assert_eq!(parsed.space, Some("/notes".into()));
         assert!(parsed.gallery);
+        let opened = parse(&["-psn_0_1", "note.md", "glyph://open/space?space=/a"]).unwrap();
+        assert_eq!(opened.open, ["note.md", "glyph://open/space?space=/a"]);
         assert_eq!(
             parse(&["--home"]),
             Err(ArgumentError::MissingValue("--home"))

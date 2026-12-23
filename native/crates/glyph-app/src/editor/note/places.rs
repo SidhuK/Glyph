@@ -107,6 +107,17 @@ impl NoteEditor {
         self.focus_text(window, cx);
     }
 
+    pub fn caret_to_end(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = &self.view else {
+            return;
+        };
+        let end = {
+            let state = view.read(cx).state();
+            Selection::at_end(state.schema(), state.doc()).head(state.doc())
+        };
+        self.put_caret(end, window, cx);
+    }
+
     pub fn go_to_task(&mut self, byte: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(view) = self.view.clone() else {
             return;

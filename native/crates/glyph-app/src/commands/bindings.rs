@@ -1,4 +1,7 @@
-use std::{collections::HashMap, rc::Rc};
+use std::{
+    collections::{HashMap, HashSet},
+    rc::Rc,
+};
 
 use gpui::{App, Global, KeyBinding, KeyBindingContextPredicate};
 
@@ -17,6 +20,20 @@ pub type ShortcutOverrides = HashMap<Command, Option<Shortcut>>;
 struct ActiveShortcuts(ShortcutOverrides);
 
 impl Global for ActiveShortcuts {}
+
+#[derive(Default)]
+struct HeldBySystem(HashSet<Command>);
+
+impl Global for HeldBySystem {}
+
+pub(super) fn keep_from_windows(commands: HashSet<Command>, cx: &mut App) {
+    if cx.default_global::<HeldBySystem>().0 == commands {
+        return;
+    }
+    cx.set_global(HeldBySystem(commands));
+    let overrides = cx.global::<ActiveShortcuts>().0.clone();
+    set(overrides, cx);
+}
 
 pub(super) fn init(overrides: ShortcutOverrides, cx: &mut App) {
     cx.bind_keys([
@@ -38,8 +55,13 @@ pub(super) fn set(overrides: ShortcutOverrides, cx: &mut App) {
         .filter(|binding| !binding.action().as_any().is::<RunCommand>())
         .cloned()
         .collect();
+    let is_held = |command| {
+        let held = cx.try_global::<HeldBySystem>();
+        held.is_some_and(|held| held.0.contains(&command))
+    };
     let commands: Vec<KeyBinding> = COMMANDS
         .iter()
+        .filter(|info| !is_held(info.command))
         .flat_map(|info| command_bindings(info, cx))
         .collect();
     cx.clear_key_bindings();

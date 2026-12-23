@@ -13,7 +13,7 @@ use gpui::SharedString;
 use super::space::NoteSpace;
 
 pub use core::CoreHost;
-pub use disk::DiskHost;
+pub use disk::{DiskHost, is_read_only};
 pub use fixed::TextHost;
 pub use types::{HostEvent, HostResult, StoredText, Version, WriteOutcome};
 
