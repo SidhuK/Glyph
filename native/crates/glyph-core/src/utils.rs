@@ -118,8 +118,11 @@ pub fn to_slash(path: &Path) -> String {
 }
 
 pub fn file_mtime_ms(path: &Path) -> u64 {
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
+    std::fs::metadata(path).map_or(0, |found| mtime_ms(&found))
+}
+
+pub fn mtime_ms(file: &std::fs::Metadata) -> u64 {
+    file.modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
