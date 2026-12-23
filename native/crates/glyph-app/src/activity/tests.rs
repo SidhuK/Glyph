@@ -7,7 +7,10 @@ use glyph_core::{
 };
 use gpui::TestAppContext;
 
-use crate::shell::{Location, Section, testing::OpenedSpace};
+use crate::{
+    commands::Command,
+    shell::{Location, Section, testing::OpenedSpace, tests::run},
+};
 
 const NOTES: &[(&str, &str)] = &[
     ("Inbox/First.md", "# First\n\n- [ ] one\n"),
@@ -95,4 +98,19 @@ fn the_open_note_is_archived_from_its_header(cx: &mut TestAppContext) {
             .read(|cx| files.read(cx).is_archived("Work/Other.md"));
         assert_eq!(archived, is_archived);
     }
+}
+
+#[gpui::test]
+fn a_pane_without_a_note_offers_no_note_buttons(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    let context = space.context.clone();
+    let open_file = context.clone();
+    space
+        .cx
+        .update(|_, cx| open_file.open_file("Work/Other.md", cx));
+    run(Command::SplitEditorRight, space.cx);
+    show(Section::Inbox, &mut space);
+    let note = space.cx.debug_bounds("pane:editor-pane-primary").unwrap();
+    let button = space.cx.debug_bounds("archive-note").unwrap();
+    assert!(note.contains(&button.center()));
 }

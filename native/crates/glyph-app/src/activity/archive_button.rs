@@ -2,7 +2,7 @@ use gpui::{AnyElement, App, SharedString, div, prelude::*};
 
 use crate::{
     assets::IconName,
-    editor::{ActiveSettings, open_note},
+    editor::{ActiveSettings, note_at},
     shell::{ShellContext, register_header_item},
     t,
     ui::{Button, ButtonSize, ButtonVariant, Hinted as _, IconButton, Selectable as _},
@@ -23,12 +23,12 @@ fn retry_button(context: &ShellContext, error: SharedString) -> AnyElement {
         .into_any_element()
 }
 
-fn archive_button(context: &ShellContext, cx: &App) -> Option<AnyElement> {
+fn archive_button(context: &ShellContext, path: &SharedString, cx: &App) -> Option<AnyElement> {
     if ActiveSettings::get(cx).zen || !context.settings(cx).archive.enabled {
         return None;
     }
-    open_note(context, cx)?;
-    let path = context.open_path(cx)?;
+    note_at(context, path, cx)?;
+    let path = path.clone();
     let files = context.files.read(cx);
     let is_known = match files.archived() {
         Some(Err(error)) => return Some(retry_button(context, error.clone())),
@@ -63,7 +63,7 @@ fn archive_button(context: &ShellContext, cx: &App) -> Option<AnyElement> {
 }
 
 pub(super) fn init(cx: &mut App) {
-    register_header_item(AFTER_THE_MODE, cx, |context, _, cx| {
-        archive_button(context, cx)
+    register_header_item(AFTER_THE_MODE, cx, |context, path, _, cx| {
+        archive_button(context, path, cx)
     });
 }

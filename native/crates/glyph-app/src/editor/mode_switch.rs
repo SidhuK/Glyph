@@ -1,11 +1,11 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, Render, Subscription, Task, Window, div,
-    prelude::*, px,
+    AnyElement, App, Context, Entity, IntoElement, Render, SharedString, Subscription, Task,
+    Window, div, prelude::*, px,
 };
 
-use super::{ActiveSettings, EditorMode, NoteEditor, NoteEvent, open_note};
+use super::{ActiveSettings, EditorMode, NoteEditor, NoteEvent, note_at};
 use crate::{
     assets::IconName,
     shell::{ShellContext, register_header_item},
@@ -152,11 +152,11 @@ pub fn init(cx: &mut App) {
     register_header_item(
         HEADER_ORDER,
         cx,
-        |context: &ShellContext, window: &mut Window, cx: &mut App| {
+        |context: &ShellContext, path: &SharedString, window: &mut Window, cx: &mut App| {
             if ActiveSettings::get(cx).zen {
                 return None;
             }
-            let note = open_note(context, cx)?;
+            let note = note_at(context, path, cx)?;
             let key = ("mode-switch", note.entity_id());
             let switch = window.use_keyed_state(key, cx, |_, cx| ModeSwitch::new(note, cx));
             Some(switch.into_any_element())

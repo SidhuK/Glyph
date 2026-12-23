@@ -180,7 +180,10 @@ impl PaneArea {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let items = registry::header_items(&self.context, window, cx);
+        let items = match &pane.location {
+            Some(Location::File(path)) => registry::header_items(&self.context, path, window, cx),
+            Some(Location::Section(_)) | None => Vec::new(),
+        };
         let open = self.context.layout.read(cx).panel();
         let panels = registry::panels(pane.location.as_ref(), cx)
             .into_iter()

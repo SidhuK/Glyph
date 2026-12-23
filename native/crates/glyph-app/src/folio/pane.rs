@@ -2,7 +2,7 @@ use std::{collections::HashMap, ops::Range, rc::Rc, sync::Arc};
 
 use glyph_core::folio::FolioItem;
 use gpui::{
-    App, AppContext as _, Context, Entity, FocusHandle, SharedString, Subscription, Window,
+    App, AppContext as _, Context, Entity, FocusHandle, SharedString, Subscription, Window, px,
 };
 use gpui_base::VirtualListScrollHandle;
 use gpui_component::input::{InputEvent, InputState};
@@ -40,6 +40,7 @@ pub struct FolioPane {
     pub(super) filter: Entity<InputState>,
     pub(super) focus: FocusHandle,
     pub(super) scroll: VirtualListScrollHandle,
+    is_open_sought: bool,
     pub(super) source: Source,
     pub(super) rows: Rows,
     pub(super) open: Option<SharedString>,
@@ -86,6 +87,7 @@ impl FolioPane {
             filter,
             focus: cx.focus_handle().tab_stop(true),
             scroll: VirtualListScrollHandle::new(),
+            is_open_sought: false,
             rows: Rows::default(),
             open: None,
             hovered: None,
@@ -135,8 +137,16 @@ impl FolioPane {
         if moved {
             self.scroll.base_handle().set_offset(Default::default());
         }
-        if shows_open && let Some(selected) = self.selected() {
-            self.show_row(selected, cx);
+        self.is_open_sought |= shows_open;
+        if self.is_open_sought {
+            if self.scroll.base_handle().bounds().size.height > px(0.) {
+                self.is_open_sought = false;
+                if let Some(selected) = self.selected() {
+                    self.show_row(selected, cx);
+                }
+            } else {
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
         }
         self.sync_rename(window, cx);
         self.covers.update(cx, |covers, cx| covers.trim(window, cx));

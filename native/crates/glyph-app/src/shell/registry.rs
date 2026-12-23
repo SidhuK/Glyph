@@ -9,7 +9,8 @@ type ViewBuilder = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> AnyView>;
 type HeaderBuilder = Rc<dyn Fn(&AnyView, &App) -> Option<AnyView>>;
 type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App) -> AnyView>;
 type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
-type HeaderItem = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement>>;
+type HeaderItem =
+    Rc<dyn Fn(&ShellContext, &SharedString, &mut Window, &mut App) -> Option<AnyElement>>;
 pub(crate) type SidebarMenu = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Menu>;
 pub(crate) type NoteWindow = Rc<dyn Fn(&ShellContext, &str, &mut Window, &mut App)>;
 type Shown = Rc<dyn Fn(Option<&Location>, &App) -> bool>;
@@ -184,7 +185,7 @@ pub fn register_panel<V: Render>(
 pub fn register_header_item(
     order: i32,
     cx: &mut App,
-    build: impl Fn(&ShellContext, &mut Window, &mut App) -> Option<AnyElement> + 'static,
+    build: impl Fn(&ShellContext, &SharedString, &mut Window, &mut App) -> Option<AnyElement> + 'static,
 ) {
     let header = &mut cx.global_mut::<AreaRegistry>().header;
     header.push((order, Rc::new(build)));
@@ -368,6 +369,7 @@ pub(super) fn panel_view(
 
 pub(super) fn header_items(
     context: &ShellContext,
+    path: &SharedString,
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<AnyElement> {
@@ -379,6 +381,6 @@ pub(super) fn header_items(
         .collect();
     items
         .into_iter()
-        .filter_map(|item| item(context, window, cx))
+        .filter_map(|item| item(context, path, window, cx))
         .collect()
 }

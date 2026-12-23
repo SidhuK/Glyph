@@ -41,6 +41,7 @@ pub(super) struct Strip {
     scroll: ScrollHandle,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     overflows: bool,
+    crowded_at: Option<Pixels>,
     active: Option<TabId>,
     is_revealed: bool,
     _left: Option<Task<()>>,
@@ -181,14 +182,14 @@ impl PaneArea {
             })
             .collect();
         let (area, id) = (cx.weak_entity(), pane.id.clone());
-        let measured = scroll.clone();
+        let (measured, area_bounds) = (scroll.clone(), bounds.clone());
         let watch = canvas(
             move |_, window, cx| {
-                let overflows = measured.max_offset().x > px(0.5);
+                let (excess, room) = (measured.max_offset().x, area_bounds.get().size.width);
                 window.defer(cx, move |_, cx| {
                     let changed = area.update(cx, |area, cx| {
                         let strip = area.strips.get_mut(&id);
-                        if strip.is_some_and(|strip| strip.measured(overflows, width)) {
+                        if strip.is_some_and(|strip| strip.measured(excess, room, width)) {
                             cx.notify();
                         }
                     });
@@ -275,12 +276,12 @@ impl PaneArea {
                 .child(row)
                 .child(add)
                 .children(menu)
-                .child(watch.absolute().size_0())
                 .child(
                     canvas(move |area, _, _| bounds.set(area), |_, _, _, _| {})
                         .absolute()
                         .inset_0(),
                 )
+                .child(watch.absolute().size_0())
                 .into_any_element(),
         )
     }
