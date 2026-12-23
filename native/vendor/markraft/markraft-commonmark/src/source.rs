@@ -825,13 +825,7 @@ impl SourceDocument {
                         .filter(|patched| reads(patched))
                         .or_else(|| {
                             let was = block_markdown(schema, &self.document, &old[i..i + 1]);
-                            crate::aligned::carry_edit(
-                                &was,
-                                &canonical,
-                                raw,
-                                self.newline,
-                                reads,
-                            )
+                            crate::aligned::carry_edit(&was, &canonical, raw, self.newline, reads)
                         })
                 })
                 .unwrap_or_else(|| {
@@ -1207,10 +1201,9 @@ impl SourceDocument {
             if end - first != changed.new.len() {
                 let was = block_markdown(schema, &self.document, &old[first..end]);
                 let raw = &self.source[region.clone()];
-                let carried =
-                    crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
-                        reads(&(region.clone(), text.to_owned()))
-                    });
+                let carried = crate::aligned::carry_edit(&was, after, raw, self.newline, |text| {
+                    reads(&(region.clone(), text.to_owned()))
+                });
                 if let Some(text) = carried {
                     return Some((region, text));
                 }

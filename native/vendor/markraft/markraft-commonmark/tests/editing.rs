@@ -921,7 +921,8 @@ fn at_char(doc: &Node, nth: char, after: bool) -> usize {
 fn a_numbered_list_cut_in_two_counts_on() {
     let schema = commonmark_schema();
     let item = schema.node_id("list_item").expect("items");
-    let doc = markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
+    let doc =
+        markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
     let at = at_char(&doc, 'c', true);
     let state = start_from(doc, &schema, at);
     let run = |state: &EditorState, command: &markraft_core::commands::Command| {

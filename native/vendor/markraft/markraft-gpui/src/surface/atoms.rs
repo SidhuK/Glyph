@@ -673,15 +673,7 @@ pub(super) fn display_text_mode(
             );
             continue;
         }
-        match atom_of(
-            input,
-            line,
-            run,
-            font_size,
-            column,
-            full_size,
-            text_system,
-        ) {
+        match atom_of(input, line, run, font_size, column, full_size, text_system) {
             Some(mut atom) => {
                 if !render_objects && !atom.shape.is_own_text() {
                     let source = match &run.content {
@@ -1184,7 +1176,10 @@ pub(super) fn atom_of(
     // sentence's own size, the one in the code font it is and the other in the
     // link colour, which is what says it can be followed.
     let (face, size) = match shape {
-        AtomShape::Pill => (font(input.style.chrome_font.clone()), font_size * PILL_SCALE),
+        AtomShape::Pill => (
+            font(input.style.chrome_font.clone()),
+            font_size * PILL_SCALE,
+        ),
         AtomShape::Source => (input.style.code_face(), font_size),
         // A wiki link's label and source shown as text are the row's own text,
         // so they are measured in the face the row sets them in.

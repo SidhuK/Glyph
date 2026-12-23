@@ -771,9 +771,9 @@ impl LayoutLine {
     /// right half of an atom — or of the `&` an entity shows — puts the caret
     /// after the whole span. A collapsed span has no interior.
     pub(super) fn to_source(&self, display: usize) -> usize {
-        let after = self.widenings.partition_point(|widening| {
-            display >= widening.display + widening.len.max(1)
-        });
+        let after = self
+            .widenings
+            .partition_point(|widening| display >= widening.display + widening.len.max(1));
         if let Some(widening) = self.widenings.get(after)
             && display > widening.display
         {

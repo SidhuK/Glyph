@@ -147,7 +147,10 @@ fn color_tags_are_never_entered_or_broken() {
 #[test]
 fn a_fence_keeps_what_follows_its_language() {
     let schema = commonmark_schema();
-    for source in ["```js title=\"a b\" {1,3}\nlet a\n```", "~~~ruby `x`\na\n~~~"] {
+    for source in [
+        "```js title=\"a b\" {1,3}\nlet a\n```",
+        "~~~ruby `x`\na\n~~~",
+    ] {
         let doc = from_markdown(&schema, source).expect("valid Markdown");
         assert_eq!(to_markdown(&schema, &doc), source);
     }
@@ -190,7 +193,10 @@ fn a_table_right_under_a_paragraph_is_found_in_the_file() {
 #[test]
 fn a_definition_at_the_end_of_an_item_is_read_once() {
     let schema = commonmark_schema();
-    for source in ["- a\n\n  [1]: /u\n\n* b", "- a\n\n      b\n      [1]: /u\n\n- c"] {
+    for source in [
+        "- a\n\n  [1]: /u\n\n* b",
+        "- a\n\n      b\n      [1]: /u\n\n- c",
+    ] {
         let doc = from_markdown(&schema, source).expect("valid Markdown");
         assert_eq!(to_markdown(&schema, &doc).matches("[1]").count(), 1);
     }

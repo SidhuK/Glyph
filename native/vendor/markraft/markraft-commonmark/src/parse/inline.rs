@@ -164,11 +164,13 @@ impl<'a> Walk<'a> {
             let content = match is_item {
                 // An item's first line starts with its marker, and a tab after
                 // that is one byte whatever columns the item's padding counts.
-                true if number == parent_pos.start.line => slice_from(line, parent_pos.start.column)
-                    .trim_start_matches(|c: char| c.is_ascii_digit())
-                    .trim_start_matches(['-', '+', '*', '.', ')'])
-                    .trim_start_matches([' ', '\t'])
-                    .to_string(),
+                true if number == parent_pos.start.line => {
+                    slice_from(line, parent_pos.start.column)
+                        .trim_start_matches(|c: char| c.is_ascii_digit())
+                        .trim_start_matches(['-', '+', '*', '.', ')'])
+                        .trim_start_matches([' ', '\t'])
+                        .to_string()
+                }
                 // A footnote definition's first line starts with its marker.
                 _ if number == parent_pos.start.line
                     && matches!(&*self.value(parent), NodeValue::FootnoteDefinition(_)) =>

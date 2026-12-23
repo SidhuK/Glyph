@@ -70,7 +70,11 @@ fn carry(
     from.extend((old_end..old.len()).map(Some));
     for (o, n) in longest(old_end - start, new_end - start, |o, n| {
         let (old, new) = (old[start + o], new[start + n]);
-        if same(old, new) { 3 } else { likeness(old, new) }
+        if same(old, new) {
+            3
+        } else {
+            likeness(old, new)
+        }
     }) {
         from[start + n] = Some(start + o);
     }
@@ -232,14 +236,21 @@ fn common(a: &str, b: &str) -> (usize, usize) {
     let tail = a[head..].chars().rev().zip(b[head..].chars().rev());
     (
         head,
-        tail.take_while(same).map(|(letter, _)| letter.len_utf8()).sum(),
+        tail.take_while(same)
+            .map(|(letter, _)| letter.len_utf8())
+            .sum(),
     )
 }
 
 /// The source line `raw` that the writer spells `old`, with the change to `new`.
 fn respell(raw: &str, old: &str, new: &str) -> String {
     let own = raw.trim_start_matches(' ');
-    let items = [own, old.trim_start_matches(' '), new.trim_start_matches(' ')].map(numbered);
+    let items = [
+        own,
+        old.trim_start_matches(' '),
+        new.trim_start_matches(' '),
+    ]
+    .map(numbered);
     if let [Some((marker, text)), Some((was, old)), Some((is, new))] = items
         && was != is
     {
@@ -321,7 +332,9 @@ mod tests {
     #[test]
     fn a_tenth_item_leaves_the_first_nine_alone() {
         let list = |items: std::ops::RangeInclusive<usize>, pad: &str| -> String {
-            items.map(|item| format!("{item}.{pad}item {item}\n")).collect()
+            items
+                .map(|item| format!("{item}.{pad}item {item}\n"))
+                .collect()
         };
         let (old, raw) = (list(1..=9, " "), list(1..=9, " "));
         let new = list(1..=9, "  ") + "10. item 10\n";

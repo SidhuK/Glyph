@@ -396,9 +396,9 @@ fn drawing(bytes: &[u8]) -> ImageResult {
     let image = SvgRenderer::new(Arc::new(()))
         .render_single_frame(bytes, 1.)
         .map_err(|_| ImageError::Unreadable)?;
-    let natural = image
-        .size(0)
-        .map(|side| gpui::DevicePixels((side.0 as f32 / gpui::SMOOTH_SVG_SCALE_FACTOR).round() as i32));
+    let natural = image.size(0).map(|side| {
+        gpui::DevicePixels((side.0 as f32 / gpui::SMOOTH_SVG_SCALE_FACTOR).round() as i32)
+    });
     Ok(Arc::new(Picture::reduced(image, natural)))
 }
 
