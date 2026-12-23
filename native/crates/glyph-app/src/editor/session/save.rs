@@ -1,8 +1,10 @@
+use std::{sync::Arc, time::Duration};
+
 use futures::FutureExt as _;
 use gpui::{AppContext as _, Context, Task};
 
 use super::{
-    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, NoteSession, SaveState, SessionEvent,
+    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, NoteSession, RETRY_DELAY, RETRY_LIMIT, SaveState, SessionEvent,
     closing::{self, LastEdits},
     settle,
 };
@@ -21,12 +23,8 @@ pub(super) enum Settled {
     Conflict(StoredText),
 }
 
-pub(super) fn write(
-    host: &SharedHost,
-    text: String,
-    expected: Option<Version>,
-) -> HostResult<Written> {
-    match host.write(&text, expected)? {
+pub(super) fn write(host: &SharedHost, text: String, expected: Version) -> HostResult<Written> {
+    match host.write(&text, Some(expected))? {
         WriteOutcome::Saved(version) => Ok(Written::Saved(StoredText { text, version })),
         WriteOutcome::Conflict => {
             let found = host.read()?;
@@ -44,14 +42,20 @@ impl NoteSession {
         let now = cx.background_executor().now();
         let save_by = *self.save_by.get_or_insert(now + AUTOSAVE_LIMIT);
         if now >= save_by && self.state != SaveState::Conflict && self.saving.is_none() {
-            return self.save(cx);
+            return self.start_saving(cx);
         }
-        let delay = AUTOSAVE_DELAY.min(save_by.saturating_duration_since(now));
+        self.save_after(
+            AUTOSAVE_DELAY.min(save_by.saturating_duration_since(now)),
+            cx,
+        );
+    }
+
+    fn save_after(&mut self, delay: Duration, cx: &mut Context<Self>) {
         self.autosave = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(delay).await;
             this.update(cx, |session, cx| {
                 if session.state != SaveState::Conflict {
-                    session.save(cx);
+                    session.start_saving(cx);
                 }
             })
             .ok();
@@ -59,6 +63,11 @@ impl NoteSession {
     }
 
     pub fn save(&mut self, cx: &mut Context<Self>) {
+        self.is_asked = true;
+        self.start_saving(cx);
+    }
+
+    fn start_saving(&mut self, cx: &mut Context<Self>) {
         if self.saving.is_some() || !self.changed_since_save {
             return;
         }
@@ -68,14 +77,16 @@ impl NoteSession {
             Ok(text) => text,
             Err(error) => return self.save_failed(error, cx),
         };
-        if text == self.saved.text && !self.forced {
+        if text == self.saved.text {
             self.changed_since_save = false;
             return self.settled(cx);
         }
         self.changed_since_save = false;
-        self.set_state(SaveState::Saving, cx);
+        if self.failures == 0 {
+            self.set_state(SaveState::Saving, cx);
+        }
         let host = self.host.clone();
-        let expected = (!std::mem::take(&mut self.forced)).then_some(self.saved.version);
+        let (expected, target) = (self.saved.version, host.clone());
         self.writing = Some(text.clone());
         let is_gone = self.is_gone;
         let work = cx.background_spawn(async move {
@@ -90,8 +101,14 @@ impl NoteSession {
                 Ok(Written::Conflict(found)) => settle::with_disk(&this, found, cx).await,
                 Err(error) => Err(error),
             };
-            this.update(cx, |session, cx| session.wrote(result, cx))
-                .ok();
+            this.update(cx, |session, cx| match result {
+                Err(_) if !Arc::ptr_eq(&session.host, &target) => {
+                    session.changed_since_save = true;
+                    session.wrote(Ok(Settled::Merged), cx);
+                }
+                result => session.wrote(result, cx),
+            })
+            .ok();
         });
         self.saving = Some(saving.shared());
     }
@@ -99,6 +116,13 @@ impl NoteSession {
     fn wrote(&mut self, result: HostResult<Settled>, cx: &mut Context<Self>) {
         self.saving = None;
         self.writing = None;
+        if std::mem::take(&mut self.is_given_up) {
+            return self.give_up(cx);
+        }
+        if result.is_ok() {
+            self.failures = 0;
+            self.is_asked = false;
+        }
         match result {
             Ok(Settled::Saved(stored)) => {
                 self.saved = stored;
@@ -125,23 +149,37 @@ impl NoteSession {
         }
     }
 
-    fn settled(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn settled(&mut self, cx: &mut Context<Self>) {
+        self.failures = 0;
         self.set_state(SaveState::Saved, cx);
-        if std::mem::take(&mut self.missed_change) {
-            self.changed_outside(cx);
-        }
+        self.look_again(cx);
     }
 
     fn save_failed(&mut self, error: String, cx: &mut Context<Self>) {
         self.changed_since_save = true;
         self.set_state(SaveState::Failed(error.clone()), cx);
-        cx.emit(SessionEvent::SaveFailed(error));
+        let is_news = std::mem::take(&mut self.is_asked) || self.failures == 0;
+        self.save_after(
+            RETRY_LIMIT.min(RETRY_DELAY * 2_u32.pow(self.failures.min(8))),
+            cx,
+        );
+        self.failures += 1;
+        if is_news {
+            cx.emit(SessionEvent::SaveFailed(error));
+        }
     }
 
-    pub fn overwrite(&mut self, cx: &mut Context<Self>) {
-        self.forced = true;
+    pub fn overwrite(&mut self, found: StoredText, cx: &mut Context<Self>) {
+        self.saved = found;
         self.changed_since_save = true;
         self.save(cx);
+    }
+
+    pub fn give_way_to(&mut self, found: StoredText, cx: &mut Context<Self>) {
+        self.changed_since_save = false;
+        self.autosave = None;
+        self.missed_change = true;
+        self.replace_with(found, cx);
     }
 
     pub fn flush(&mut self, cx: &mut Context<Self>) -> Task<Result<(), String>> {
@@ -158,7 +196,7 @@ impl NoteSession {
             match state {
                 Ok(SaveState::Failed(error)) => Err(error),
                 Ok(SaveState::Conflict) => Err(CHANGED_ON_DISK.into()),
-                Ok(SaveState::Unsaved) => {
+                Ok(SaveState::Unsaved | SaveState::Saving) => {
                     let again = this.update(cx, |session, cx| session.flush(cx));
                     match again {
                         Ok(again) => again.await,
@@ -170,18 +208,12 @@ impl NoteSession {
         })
     }
 
-    pub fn discard(&mut self, cx: &mut Context<Self>) {
-        self.changed_since_save = false;
-        self.autosave = None;
-        self.set_state(SaveState::Saved, cx);
-    }
-
     fn last_edits(&self) -> Option<LastEdits> {
         if !self.changed_since_save && self.saving.is_none() {
             return None;
         }
         match self.text() {
-            Ok(text) => (text != self.saved.text).then(|| LastEdits {
+            Ok(text) => (self.saving.is_some() || text != self.saved.text).then(|| LastEdits {
                 text,
                 saved: self.saved.clone(),
                 writing: self.writing.clone(),
