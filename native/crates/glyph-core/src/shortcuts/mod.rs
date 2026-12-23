@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use commands::{
-    command_definition, command_definitions, command_for_menu_id, shortcut_action,
-    shortcut_actions, AppCommand, CommandCategory, CommandContext, SHORTCUT_CATEGORIES,
+    command_definition, command_definitions, shortcut_action, shortcut_actions, AppCommand,
+    CommandCategory, SHORTCUT_CATEGORIES,
 };
 pub use display::{format_shortcut, format_shortcut_parts, key_glyph};
 
@@ -58,18 +58,6 @@ impl Shortcut {
         .filter_map(|(present, name)| present.then_some(name))
         .collect::<Vec<_>>()
         .join("+")
-    }
-
-    pub fn matches(&self, pressed: &Shortcut) -> bool {
-        let wanted = self.normalized();
-        let key = normalize_shortcut_key(&pressed.key);
-        wanted.meta == pressed.meta
-            && wanted.ctrl == pressed.ctrl
-            && wanted.alt == pressed.alt
-            && wanted.shift == pressed.shift
-            && (key == wanted.key
-                || (wanted.key == "[" && key == "{")
-                || (wanted.key == "]" && key == "}"))
     }
 }
 
@@ -153,21 +141,6 @@ mod tests {
             meta: true,
             ..press(key)
         }
-    }
-
-    #[test]
-    fn matches_exact_modifier_combinations() {
-        let ctrl_k = Shortcut {
-            ctrl: true,
-            ..press("k")
-        };
-        assert!(meta("k").matches(&meta("k")));
-        assert!(!ctrl_k.matches(&meta("k")));
-    }
-
-    #[test]
-    fn matches_keys_case_insensitively() {
-        assert!(press("k").matches(&press("K")));
     }
 
     #[test]

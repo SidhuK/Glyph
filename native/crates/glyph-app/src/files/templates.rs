@@ -13,7 +13,7 @@ use gpui::{App, Window};
 
 use crate::{
     commands::{Command, RunCommand},
-    platform::{FilePicker, MARKDOWN},
+    platform::{FilePicker, MARKDOWN, Pick},
     shell::{ShellContext, show_space_error},
     t,
 };
@@ -69,8 +69,8 @@ impl ShellContext {
 
     fn pick_template(&self, folder: String, dir: String, window: &mut Window, cx: &mut App) {
         let chosen = FilePicker {
-            prompt: t!("commandPalette.createFromTemplate"),
-            extensions: MARKDOWN,
+            prompt: Some(t!("commandPalette.createFromTemplate")),
+            pick: Pick::Files(MARKDOWN),
             folder: Some(self.absolute(&folder)),
             multiple: false,
         }

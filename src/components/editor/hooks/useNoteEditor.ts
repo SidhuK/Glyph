@@ -27,6 +27,7 @@ import {
 	type PasteMarkdownBehavior,
 	VIEW_ONLY_TRANSACTION_META,
 } from "../types";
+import { clearUndoHistory, hasUndoHistory } from "../undoHistory";
 import { applyEditorSpellCheck } from "./useEditorSpellCheck";
 import { useHydrateInlineImages } from "./useHydrateInlineImages";
 import { cellSelectionClipboardText } from "../table/tableClipboard";
@@ -724,6 +725,7 @@ export function useNoteEditor({
 
 	useLayoutEffect(() => {
 		if (!editor || editor.isDestroyed) return;
+		clearUndoHistory(editor);
 		const snapshot = pendingSelectionRestoreRef.current;
 		if (!snapshot) return;
 		pendingSelectionRestoreRef.current = null;
@@ -762,7 +764,11 @@ export function useNoteEditor({
 		flushMarkdownSync(relPath);
 		suppressUpdateRef.current = true;
 		const snapshot = snapshotFocusedSelection(editor, editorContentRelPathRef.current);
-		editor.commands.setContent(editorBody, { contentType: "markdown" });
+		editor
+			.chain()
+			.setMeta("addToHistory", hasUndoHistory(editor))
+			.setContent(editorBody, { contentType: "markdown" })
+			.run();
 		if (snapshot) restoreSelectionSnapshot(editor, snapshot, relPath);
 		editorContentRelPathRef.current = relPath;
 		lastAppliedBodyRef.current = editorBody;

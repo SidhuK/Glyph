@@ -532,7 +532,13 @@
 	"vim": {
 		"notFound": "Pattern not found: {{pattern}}",
 		"invalidPattern": "Invalid pattern: {{pattern}}",
-		"unknownCommand": "Not an editor command: {{command}}"
+		"unknownCommand": "Not an editor command: {{command}}",
+		"invalidMapping": "Invalid mapping: {{mapping}}",
+		"noMapping": "No such mapping: {{mapping}}",
+		"unknownOption": "Unknown option: {{option}}",
+		"invalidOption": "Invalid argument: {{option}}",
+		"found": "Matches found: {{number}} ({{pattern}})",
+		"confirm": "Replace with {{text}}? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Cut",

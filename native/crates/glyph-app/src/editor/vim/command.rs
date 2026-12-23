@@ -47,6 +47,7 @@ pub enum Operator {
     Yank,
     Indent,
     Outdent,
+    Reindent,
     Lower,
     Upper,
     Swap,

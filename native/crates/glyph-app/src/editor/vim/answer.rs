@@ -3,6 +3,7 @@ use super::{
     engine::{Desk, Engine},
     key::{Key, keys_of},
     motion::Motion,
+    options::pattern_of,
     outcome::{Effect, Message, Outcome},
     registers::Clipboard,
     search::Search,
@@ -31,6 +32,13 @@ impl Engine {
         desk.out
     }
 
+    pub(super) fn searched(&self, pattern: &str, forward: bool) -> Option<Search> {
+        match self.options.is_pcre {
+            true => Search::typed(pattern, forward),
+            false => Search::typed(&pattern_of(pattern), forward),
+        }
+    }
+
     pub(super) fn reply(&mut self, prompt: Prompt, text: &str, desk: &mut Desk) {
         if prompt == Prompt::Command {
             return self.run_line(text, desk);
@@ -39,7 +47,7 @@ impl Engine {
         let forward = prompt == Prompt::Search;
         let search = match (text, self.search.take()) {
             ("", Some(last)) => Some(last.towards(forward)),
-            (text, _) => Search::typed(text, forward),
+            (text, _) => self.searched(text, forward),
         };
         let Some(search) = search else {
             desk.out.fail();

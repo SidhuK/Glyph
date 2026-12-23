@@ -1,5 +1,5 @@
 use futures::channel::oneshot;
-use gpui::{SharedString, Window};
+use gpui::{App, SharedString, Window};
 
 #[derive(Clone, Debug)]
 pub struct TextQuestion {
@@ -14,13 +14,13 @@ pub struct TextQuestion {
 pub type TextAnswer = oneshot::Receiver<Option<String>>;
 
 #[cfg(any(not(target_os = "macos"), test))]
-pub fn ask_for_text(_: &TextQuestion, _: &Window) -> Option<TextAnswer> {
+pub fn ask_for_text(_: &TextQuestion, _: &Window, _: &App) -> Option<TextAnswer> {
     None
 }
 
 #[cfg(all(target_os = "macos", not(test)))]
-pub fn ask_for_text(question: &TextQuestion, window: &Window) -> Option<TextAnswer> {
-    match appkit::ask(question, window) {
+pub fn ask_for_text(question: &TextQuestion, window: &Window, cx: &App) -> Option<TextAnswer> {
+    match appkit::ask(question, window, cx) {
         Ok(answer) => Some(answer),
         Err(error) => {
             tracing::error!(%error, "the system prompt did not open");
@@ -38,12 +38,13 @@ mod appkit {
     use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSModalResponse, NSTextField};
     use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
-    use super::{TextAnswer, TextQuestion, Window, oneshot};
-    use crate::platform::appkit_window::native;
+    use super::{App, TextAnswer, TextQuestion, Window, oneshot};
+    use crate::platform::appkit_window::{after_update, native};
 
+    const ESCAPE: &str = "\u{1b}";
     const FIELD: NSRect = NSRect::new(NSPoint::new(0., 0.), NSSize::new(360., 24.));
 
-    pub fn ask(question: &TextQuestion, window: &Window) -> Result<TextAnswer, String> {
+    pub fn ask(question: &TextQuestion, window: &Window, cx: &App) -> Result<TextAnswer, String> {
         let thread = MainThreadMarker::new().ok_or("prompts need the main thread")?;
         let parent = native(window)?;
         let alert = NSAlert::new(thread);
@@ -54,7 +55,9 @@ mod appkit {
         field.setPlaceholderString(Some(&NSString::from_str(&question.placeholder)));
         alert.setAccessoryView(Some(&field));
         alert.addButtonWithTitle(&NSString::from_str(&question.confirm));
-        alert.addButtonWithTitle(&NSString::from_str(&question.cancel));
+        alert
+            .addButtonWithTitle(&NSString::from_str(&question.cancel))
+            .setKeyEquivalent(&NSString::from_str(ESCAPE));
         alert.layout();
         alert.window().setInitialFirstResponder(Some(&field));
         let (done, answer) = oneshot::channel();
@@ -70,7 +73,12 @@ mod appkit {
                 tracing::debug!("the window closed before its prompt was answered");
             }
         });
-        alert.beginSheetModalForWindow_completionHandler(&parent, Some(&answered));
+        after_update(
+            move || {
+                alert.beginSheetModalForWindow_completionHandler(&parent, Some(&answered));
+            },
+            cx,
+        );
         Ok(answer)
     }
 }

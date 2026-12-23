@@ -41,16 +41,12 @@ fn truncates_preview_content_to_the_first_twenty_lines() {
 }
 
 #[test]
-fn splits_and_joins_yaml_frontmatter_consistently() {
+fn splits_yaml_frontmatter_from_the_body() {
     let markdown = "---\ntitle: X\n---\n\nBody";
     let (frontmatter, body) = split_yaml_frontmatter(markdown);
     assert!(frontmatter.as_deref().unwrap().contains("title: X"));
     assert_eq!(body, "\nBody");
-    assert_eq!(
-        join_yaml_frontmatter(frontmatter.as_deref(), &body),
-        markdown
-    );
-    assert_eq!(join_yaml_frontmatter(None, "Body"), "Body");
+    assert_eq!(split_yaml_frontmatter("Body"), (None, "Body".into()));
 }
 
 #[test]
@@ -152,4 +148,10 @@ fn reads_replaced_lines_as_removed_and_added() {
         rows,
         ["Delete Old words here", "Add Entirely different text"]
     );
+}
+
+#[test]
+fn a_preview_reads_only_the_start_of_a_very_long_line() {
+    let long = "word ".repeat(300_000);
+    assert_eq!(inline_markdown_text(&long), long[..4_000].trim());
 }

@@ -94,13 +94,6 @@ pub fn normalize_entries(entries: Vec<FsEntry>) -> Vec<FsEntry> {
     entries
 }
 
-pub fn insert_entry(entries: &mut Vec<FsEntry>, entry: FsEntry, mode: FileTreeSortMode) {
-    if entries.iter().all(|known| known.rel_path != entry.rel_path) {
-        entries.push(entry);
-        sort_entries(entries, mode);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,22 +155,6 @@ mod tests {
         ]);
         assert_eq!(paths(&entries), ["A", "b.md"]);
         assert_eq!(entries[1].name, "dup");
-    }
-
-    #[test]
-    fn inserts_only_missing_entries_in_order() {
-        let mut entries = vec![entry("Zeta", "Zeta", "dir"), entry("b.md", "b.md", "file")];
-        insert_entry(
-            &mut entries,
-            entry("a.md", "a.md", "file"),
-            FileTreeSortMode::NameAsc,
-        );
-        insert_entry(
-            &mut entries,
-            entry("dupe", "a.md", "file"),
-            FileTreeSortMode::NameAsc,
-        );
-        assert_eq!(paths(&entries), ["Zeta", "a.md", "b.md"]);
     }
 
     #[test]

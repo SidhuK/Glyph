@@ -449,7 +449,13 @@
 	"vim": {
 		"notFound": "パターンが見つかりません: {{pattern}}",
 		"invalidPattern": "無効なパターン: {{pattern}}",
-		"unknownCommand": "エディターのコマンドではありません: {{command}}"
+		"unknownCommand": "エディターのコマンドではありません: {{command}}",
+		"invalidMapping": "無効なマッピング: {{mapping}}",
+		"noMapping": "マッピングがありません: {{mapping}}",
+		"unknownOption": "不明なオプション: {{option}}",
+		"invalidOption": "無効な引数: {{option}}",
+		"found": "一致: {{number}} 件 ({{pattern}})",
+		"confirm": "{{text}} に置換しますか? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "カット",

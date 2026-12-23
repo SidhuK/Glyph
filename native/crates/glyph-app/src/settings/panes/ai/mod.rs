@@ -32,7 +32,7 @@ const TOOLS_OFF: &str = "chat";
 
 enum Models {
     Unread,
-    Loading(#[expect(dead_code)] Task<()>),
+    Loading { _task: Task<()> },
     Ready(Vec<AiModel>),
     Failed(SharedString),
 }
@@ -59,7 +59,7 @@ pub(super) struct AiPane {
     reading: Option<Task<()>>,
     changing_key: Option<Task<()>>,
     switching: Option<Task<()>>,
-    _events: [Subscription; 3],
+    _events: [Subscription; 4],
 }
 
 struct Loaded {
@@ -75,6 +75,10 @@ fn text(key: &str) -> SharedString {
 fn written(input: &Entity<InputState>, cx: &App) -> Option<String> {
     let value = input.read(cx).value();
     (!value.is_empty()).then(|| value.to_string())
+}
+
+fn address(profile: &AiProfile) -> (Option<&str>, bool) {
+    (profile.base_url.as_deref(), profile.allow_private_hosts)
 }
 
 fn load(core: &glyph_core::Core, window: &str) -> Result<Loaded, String> {
@@ -97,6 +101,7 @@ impl AiPane {
         let base_url = cx.new(|cx| InputState::new(window, cx));
         let effort = translated_input(|| text("reasoning.placeholder"), window, cx);
         let events = [
+            cx.observe(&pane.rows, |_, _, cx| cx.notify()),
             cx.subscribe(&base_url, |ai, input, event, cx| {
                 if matches!(event, InputEvent::Blur | InputEvent::PressEnter { .. }) {
                     let url = written(&input, cx);
@@ -202,12 +207,15 @@ impl AiPane {
         let Some(draft) = &mut self.draft else {
             return;
         };
-        let before = json!(draft);
+        let before = draft.clone();
         change(draft);
-        if json!(draft) == before {
+        if json!(draft) == json!(before) {
             return;
         }
         let next = draft.clone();
+        if address(&next) != address(&before) {
+            self.forget_models();
+        }
         if let Some(kept) = self.profiles.iter_mut().find(|kept| kept.id == next.id) {
             *kept = next.clone();
         }
@@ -262,12 +270,15 @@ impl AiPane {
         let Some(draft) = &self.draft else {
             return;
         };
-        if !matches!(self.models, Models::Unread) || !self.can_list_models(draft.provider) {
+        if !matches!(self.models, Models::Unread)
+            || !self.can_list_models(draft.provider)
+            || self.pane.rows.read(cx).saving > 0
+        {
             return;
         }
         let (id, provider) = (draft.id.clone(), draft.provider);
         let (core, window) = (core(cx).clone(), self.pane.window_label());
-        self.models = Models::Loading(cx.spawn(async move |ai, cx| {
+        let task = cx.spawn(async move |ai, cx| {
             let models = ai_models_list(&core, &window, id, Some(provider)).await;
             let shown = ai.update(cx, |ai, cx| {
                 ai.models = match models {
@@ -279,7 +290,8 @@ impl AiPane {
             if let Err(error) = shown {
                 tracing::debug!(%error, "settings closed before the models were listed");
             }
-        }));
+        });
+        self.models = Models::Loading { _task: task };
     }
 
     fn availability(&self, is_enabled: bool, cx: &Context<Self>) -> Section {

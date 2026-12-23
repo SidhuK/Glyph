@@ -1233,7 +1233,6 @@
 		"outsideSpace": "スペースの外",
 		"readOnly": "読み取り専用",
 		"openInGlyphHint": "このノートを保存してメインウインドウで開く",
-		"closeFailed": "このノートを保存できませんでした",
 		"discard": "変更を破棄",
 		"unsavedTitle": "一部の変更を保存できませんでした",
 		"unsavedFiles": "未保存：{{names}}。{{message}}",

@@ -68,22 +68,27 @@ impl Palette {
         }
         let is_saved = self.is_search_saved(cx);
         let theme = cx.theme();
-        let (color, hint) = if is_saved {
-            (theme.colors.text_primary, t!("commandPalette.searchSaved"))
+        let (icon, color, hint) = if is_saved {
+            (
+                IconName::BookmarkFilledIcon,
+                theme.colors.text_primary,
+                t!("commandPalette.searchSaved"),
+            )
         } else {
-            (theme.colors.text_secondary, t!("commandPalette.saveSearch"))
+            (
+                IconName::Bookmark01Icon,
+                theme.colors.text_secondary,
+                t!("commandPalette.saveSearch"),
+            )
         };
         let is_busy = self.sources.databases.is_none() || self.sources.is_saving_search;
         Some(
-            IconButton::new(
-                "save-search",
-                Icon::new(IconName::Bookmark01Icon).color(color),
-            )
-            .size(px(28.))
-            .icon_size(theme.scale.icon.md)
-            .disabled(is_busy || is_saved)
-            .hint(hint)
-            .on_click(cx.listener(|palette, _, window, cx| palette.save_search(window, cx))),
+            IconButton::new("save-search", Icon::new(icon).color(color))
+                .size(px(28.))
+                .icon_size(theme.scale.icon.md)
+                .disabled(is_busy || is_saved)
+                .hint(hint)
+                .on_click(cx.listener(|palette, _, window, cx| palette.save_search(window, cx))),
         )
     }
 

@@ -19,7 +19,7 @@ pub fn core_events(cx: &App) -> Entity<CoreEvents> {
 pub(super) fn init(core: &Core, cx: &mut App) {
     let events = cx.new(|_| CoreEvents);
     cx.subscribe(&events, |_, envelope, cx| match &envelope.event {
-        CoreEvent::SettingsUpdated(_) | CoreEvent::SpaceSession { .. } => settings::reload(cx),
+        CoreEvent::SettingsUpdated(_) | CoreEvent::SpaceSession => settings::reload(cx),
         CoreEvent::SpaceRegistryUpdated => settings::reload_registered_spaces(cx),
         _ => {}
     })

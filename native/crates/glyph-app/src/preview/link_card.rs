@@ -8,7 +8,7 @@ use glyph_core::{
 };
 use gpui::{
     Anchor, AnyElement, Bounds, Context, Entity, IntoElement, Pixels, Render, SharedString, Task,
-    Window, anchored, deferred, div, prelude::*, px, relative,
+    Window, anchored, deferred, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 
 use super::quiet;
@@ -18,6 +18,7 @@ use crate::{
     t,
     theme::{
         ActiveTheme as _,
+        color::fade,
         motion::{Curve, SPRING_SMOOTH},
     },
     ui::{animate, surface},
@@ -29,6 +30,7 @@ const MAX_BYTES: u32 = 96 * 1024;
 const GAP: f32 = 10.;
 const MARGIN: f32 = 12.;
 const LONGEST_SIDE: f32 = 320.;
+const FADE_HEIGHT: f32 = 20.;
 
 struct Note {
     path: SharedString,
@@ -207,8 +209,25 @@ impl LinkCard {
             .overflow_y_scroll()
             .pt(px(if is_alone { 14. } else { 8. }))
             .px(px(16.))
-            .pb(px(20.))
+            .pb(px(FADE_HEIGHT))
             .child(content)
+    }
+
+    fn bottom_fade(cx: &Context<Self>) -> impl IntoElement + use<> {
+        let theme = cx.theme();
+        let ground = theme.colors.floating_surface_bg;
+        div()
+            .absolute()
+            .bottom_0()
+            .left_0()
+            .right_0()
+            .h(px(FADE_HEIGHT))
+            .rounded_b(theme.radius.lg)
+            .bg(linear_gradient(
+                0.,
+                linear_color_stop(ground, 0.),
+                linear_color_stop(fade(ground, 0.), 1.),
+            ))
     }
 }
 
@@ -236,6 +255,7 @@ impl Render for LinkCard {
         let panel = surface(cx)
             .id("link-card")
             .debug_selector(|| "link-card".into())
+            .relative()
             .occlude()
             .w(width)
             .max_h(height)
@@ -262,7 +282,7 @@ impl Render for LinkCard {
                 .position(gpui::point(x, card.beside.center().y))
                 .anchor(anchor)
                 .snap_to_window_with_margin(px(MARGIN))
-                .child(panel),
+                .child(panel.child(Self::bottom_fade(cx))),
         )
         .with_priority(1)
         .into_any_element()

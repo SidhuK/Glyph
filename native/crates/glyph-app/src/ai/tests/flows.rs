@@ -167,6 +167,22 @@ fn notes_are_attached_as_chips(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn enter_adds_the_mentioned_note_before_it_asks(cx: &mut TestAppContext) {
+    let server = serve(&["Read"], true);
+    let mut chat = Chat::open(&server.address, cx);
+    chat.type_in("@Bud");
+    chat.wait_for("the index", |assistant| !assistant.index().files.is_empty());
+    chat.press("enter");
+    assert!(chat.messages().is_empty());
+    assert!(!chat.is_shown("add-context"));
+    chat.cx.simulate_input("how much?");
+    chat.press("enter");
+    chat.wait_for_reply();
+    assert_eq!(chat.messages()[0], entry("user", "how much?"));
+    assert!(server.requests.recv().unwrap().contains("Money"));
+}
+
+#[gpui::test]
 fn the_draft_keeps_its_keys(cx: &mut TestAppContext) {
     let mut chat = Chat::open(NOWHERE, cx);
     chat.type_in("/ca");

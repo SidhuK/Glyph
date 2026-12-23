@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 use crate::ai_rig::{
     events::emit_chunk,
     helpers::{cli_runtime_path, emit_tool, find_cli_binary, pipe_stderr},
+    models::push_model_id,
     providers::build_transcript,
     types::{
         AiAssistantMode, AiMessage, AiModel, AiProfile, AiReasoningEffortOption, AiStoredToolEvent,
@@ -48,15 +49,6 @@ fn reasoning_options() -> Vec<AiReasoningEffortOption> {
         .collect()
 }
 
-fn model_entry(id: &str, name: &str) -> AiModel {
-    AiModel {
-        id: id.to_string(),
-        name: name.to_string(),
-        reasoning_effort: Some(reasoning_options()),
-        default_reasoning_effort: None,
-    }
-}
-
 fn grok_model_name(id: &str) -> String {
     id.split('-')
         .filter(|part| !part.is_empty())
@@ -72,18 +64,12 @@ fn grok_model_name(id: &str) -> String {
 }
 
 fn model_entry_for_id(id: &str) -> AiModel {
-    if let Some((_, name)) = GROK_ALIAS_MODELS.iter().find(|(alias, _)| *alias == id) {
-        return model_entry(id, name);
+    let alias = GROK_ALIAS_MODELS.iter().find(|(alias, _)| *alias == id);
+    let name = alias.map_or_else(|| grok_model_name(id), |(_, name)| name.to_string());
+    AiModel {
+        reasoning_effort: Some(reasoning_options()),
+        ..AiModel::named(id, &name)
     }
-    model_entry(id, &grok_model_name(id))
-}
-
-fn push_model_id(models: &mut Vec<String>, seen: &mut HashSet<String>, id: &str) {
-    let trimmed = id.trim();
-    if trimmed.is_empty() || !seen.insert(trimmed.to_string()) {
-        return;
-    }
-    models.push(trimmed.to_string());
 }
 
 fn is_grok_model_id(id: &str) -> bool {
@@ -355,7 +341,6 @@ fn handle_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_grok(
     cancel: &CancellationToken,
     core: &Core,
@@ -519,6 +504,22 @@ pub async fn run_with_grok(
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_model_offers_the_reasoning_levels() {
+        let known = model_entry_for_id(DEFAULT_MODEL_ID);
+        assert_eq!(known.name, "Grok Build");
+        let new = model_entry_for_id("grok-5-fast");
+        assert_eq!(new.name, "Grok 5 Fast");
+        for model in [known, new] {
+            assert_eq!(model.reasoning_effort.unwrap().len(), 7);
         }
     }
 }

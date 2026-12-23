@@ -4,7 +4,7 @@ use regex::{Captures, Regex};
 
 use super::TaskRecord;
 use crate::note_properties::tags::{inline_tag_pattern, is_hex_color_code};
-use crate::note_text::rules::apply_rules;
+use crate::note_text::backrefs::replace_each;
 use crate::rel_path::display_name_from_path;
 
 static SPANS: LazyLock<Vec<(fancy_regex::Regex, &'static str)>> = LazyLock::new(|| {
@@ -45,7 +45,7 @@ fn outside_code(
 }
 
 fn strip_spans(text: &str) -> String {
-    apply_rules(text, &SPANS)
+    replace_each(text.to_string(), &SPANS)
 }
 
 pub fn strip_inline_markdown(text: &str) -> String {

@@ -1,6 +1,6 @@
 use gpui::{
-    App, Context, ExternalPaths, IntoElement, MouseButton, ParentElement as _, Pixels, Render,
-    ScrollEvent, Size, Styled as _, Window, div, prelude::*, px,
+    App, Context, ExternalPaths, IntoElement, KeyContext, MouseButton, ParentElement as _, Pixels,
+    Render, ScrollEvent, Size, Styled as _, Window, div, prelude::*, px,
 };
 
 use super::{NoteEditor, NoteEvent};
@@ -8,6 +8,7 @@ use crate::{
     commands::EDITOR_CONTEXT,
     editor::{
         find::{Find, FindAndReplace, FindNext, FindPrevious},
+        keys::READING,
         ribbon::ribbon,
     },
     theme::{ActiveTheme as _, Appearance, AppearanceSettings},
@@ -51,6 +52,15 @@ impl NoteEditor {
         Some(height.unwrap_or(FIRST_HEIGHT))
     }
 
+    fn key_context(&self) -> KeyContext {
+        let mut context = KeyContext::default();
+        context.add(EDITOR_CONTEXT);
+        if !self.can_edit() {
+            context.add(READING);
+        }
+        context
+    }
+
     pub(super) fn shows_ribbon(&self, cx: &App) -> bool {
         self.shows_tools(cx) && self.settings.format_bar
     }
@@ -78,7 +88,7 @@ impl Render for NoteEditor {
         let drag = self.drag_marks(cx);
         let height = self.fitted_height(window, cx);
         let frame = div()
-            .key_context(EDITOR_CONTEXT)
+            .key_context(self.key_context())
             .track_focus(&self.focus)
             .relative()
             .flex()

@@ -1,11 +1,21 @@
+use std::collections::HashSet;
+
 use super::helpers::{
     alternate_openai_base_url, apply_extra_headers, http_client, ollama_api_url, parse_base_url,
 };
 use super::local_secrets;
-use super::store::{ensure_default_profiles, read_store, store_path_for_space, write_store};
+use super::store::{read_with_default_profiles, store_path_for_space};
 use super::types::{AiModel, AiProviderKind, AiReasoningEffortOption};
 use crate::ai_codex::transport::rpc_call;
 use crate::Core;
+
+pub(crate) fn push_model_id(models: &mut Vec<String>, seen: &mut HashSet<String>, id: &str) {
+    let trimmed = id.trim();
+    if trimmed.is_empty() || !seen.insert(trimmed.to_string()) {
+        return;
+    }
+    models.push(trimmed.to_string());
+}
 
 #[derive(serde::Deserialize)]
 struct OpenAIModelsResp {
@@ -69,12 +79,7 @@ async fn list_openai_like(
         let mut models: Vec<AiModel> = parsed
             .data
             .into_iter()
-            .map(|m| AiModel {
-                name: m.id.clone(),
-                id: m.id,
-                reasoning_effort: None,
-                default_reasoning_effort: None,
-            })
+            .map(|m| AiModel::named(&m.id, &m.id))
             .collect();
         models.sort_by(|a, b| a.id.cmp(&b.id));
         return Ok(models);
@@ -113,12 +118,7 @@ async fn list_ollama(
     let mut models: Vec<AiModel> = parsed
         .models
         .into_iter()
-        .map(|m| AiModel {
-            name: m.name.clone(),
-            id: m.name,
-            reasoning_effort: None,
-            default_reasoning_effort: None,
-        })
+        .map(|m| AiModel::named(&m.name, &m.name))
         .collect();
     models.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(models)
@@ -158,12 +158,7 @@ async fn list_openrouter(
     let mut models: Vec<AiModel> = parsed
         .data
         .into_iter()
-        .map(|m| AiModel {
-            name: m.name.unwrap_or_else(|| m.id.clone()),
-            id: m.id,
-            reasoning_effort: None,
-            default_reasoning_effort: None,
-        })
+        .map(|m| AiModel::named(&m.id, m.name.as_deref().unwrap_or(&m.id)))
         .collect();
     models.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(models)
@@ -206,12 +201,7 @@ async fn list_anthropic(
     let mut models: Vec<AiModel> = parsed
         .data
         .into_iter()
-        .map(|m| AiModel {
-            name: m.display_name.unwrap_or_else(|| m.id.clone()),
-            id: m.id,
-            reasoning_effort: None,
-            default_reasoning_effort: None,
-        })
+        .map(|m| AiModel::named(&m.id, m.display_name.as_deref().unwrap_or(&m.id)))
         .collect();
     models.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(models)
@@ -259,12 +249,7 @@ async fn list_gemini(
                 .strip_prefix("models/")
                 .unwrap_or(&m.name)
                 .to_string();
-            AiModel {
-                name: m.display_name.unwrap_or_else(|| id.clone()),
-                id,
-                reasoning_effort: None,
-                default_reasoning_effort: None,
-            }
+            AiModel::named(&id, m.display_name.as_deref().unwrap_or(&id))
         })
         .collect();
     models.sort_by(|a, b| a.name.cmp(&b.name));
@@ -417,9 +402,7 @@ async fn load_models(
         .root_for_window(&window)
         .map_err(|_| "Open a space to manage AI settings".to_string())?;
     let path = store_path_for_space(&core, Some(&space_root))?;
-    let mut store = read_store(&path)?;
-    ensure_default_profiles(&mut store);
-    let _ = write_store(&path, &store);
+    let store = read_with_default_profiles(&path)?;
 
     let profile = store
         .profiles

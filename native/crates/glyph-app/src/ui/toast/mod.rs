@@ -3,6 +3,8 @@ use std::{rc::Rc, time::Duration};
 use gpui::{App, Hsla, SharedString, Window};
 
 mod stack;
+mod surface;
+mod tab;
 
 pub use stack::ToastStack;
 
@@ -17,7 +19,6 @@ pub enum ToastKind {
     Error,
     Info,
     Warning,
-    Action,
 }
 
 impl ToastKind {
@@ -28,7 +29,6 @@ impl ToastKind {
             Self::Error => colors.toast_error,
             Self::Info => colors.toast_info,
             Self::Warning => colors.toast_warning,
-            Self::Action => colors.toast_action,
         }
     }
 
@@ -38,7 +38,6 @@ impl ToastKind {
             Self::Error => IconName::Cancel01Icon,
             Self::Info => IconName::InformationCircleIcon,
             Self::Warning => IconName::Alert02Icon,
-            Self::Action => IconName::ArrowRight01Icon,
         }
     }
 }
@@ -51,7 +50,7 @@ pub struct Toast {
     title: SharedString,
     description: Option<SharedString>,
     action: Option<(SharedString, ActionHandler)>,
-    duration: Option<Duration>,
+    duration: Duration,
     key: Option<SharedString>,
 }
 
@@ -62,7 +61,7 @@ impl Toast {
             title: title.into(),
             description: None,
             action: None,
-            duration: Some(DEFAULT_DURATION),
+            duration: DEFAULT_DURATION,
             key: None,
         }
     }
@@ -98,12 +97,7 @@ impl Toast {
     }
 
     pub fn duration(mut self, duration: Duration) -> Self {
-        self.duration = Some(duration);
-        self
-    }
-
-    pub fn persistent(mut self) -> Self {
-        self.duration = None;
+        self.duration = duration;
         self
     }
 
@@ -120,14 +114,6 @@ impl Toast {
     }
 }
 
-pub fn dismiss_toast(key: &str, window: &mut Window, cx: &mut App) {
-    if let Some(stack) = UiLayer::toasts(window, cx) {
-        stack.update(cx, |stack, cx| {
-            stack.dismiss(key, cx);
-        });
-    }
-}
-
 pub fn report_error(
     title: impl Into<SharedString>,
     error: &dyn std::fmt::Display,
@@ -136,7 +122,9 @@ pub fn report_error(
 ) {
     let title = title.into();
     tracing::error!(%error, %title, "action failed");
+    let key = format!("{title}\n{error}");
     Toast::error(title)
         .description(error.to_string())
+        .key(key)
         .show(window, cx);
 }

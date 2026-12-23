@@ -1,6 +1,6 @@
 mod app_icon;
 #[cfg(all(target_os = "macos", not(test)))]
-mod appkit_window;
+pub(crate) mod appkit_window;
 mod backdrop;
 mod file_picker;
 mod global_shortcuts;
@@ -17,7 +17,7 @@ mod x11_window;
 
 pub use app_icon::show_app_icon;
 pub use backdrop::{Backdrop, show_backdrop};
-pub use file_picker::{FilePicker, MARKDOWN, PICTURES};
+pub use file_picker::{FilePicker, JSON, MARKDOWN, PICTURES, Pick};
 pub use global_shortcuts::{OnPress, ShortcutRefusal, SystemShortcuts, system_shortcuts};
 #[cfg(feature = "desktop")]
 pub use launch::launch;

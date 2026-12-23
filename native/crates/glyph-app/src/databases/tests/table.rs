@@ -14,6 +14,17 @@ fn a_cell_edit_changes_only_its_own_property(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_cell_takes_more_than_one_word(cx: &mut TestAppContext) {
+    let mut opened = open("table", cx);
+    opened.click("cell-Work/First.md-property:owner", 2);
+    opened.write_over("Ada");
+    opened.click("cell-Work/First.md-property:owner", 2);
+    opened.cx.simulate_keystrokes("end space L enter");
+    opened.wait();
+    assert!(opened.text("Work/First.md").contains("owner: Ada L\n"));
+}
+
+#[gpui::test]
 fn closing_an_untouched_editor_writes_nothing(cx: &mut TestAppContext) {
     let mut opened = open("table", cx);
     opened.click("cell-Work/First.md-property:owner", 2);

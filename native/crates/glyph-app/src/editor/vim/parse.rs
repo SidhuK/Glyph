@@ -198,6 +198,7 @@ impl Reader<'_> {
             'y' => Operator::Yank,
             '>' => Operator::Indent,
             '<' => Operator::Outdent,
+            '=' => Operator::Reindent,
             'g' => match self.after_g()? {
                 'u' => Operator::Lower,
                 'U' => Operator::Upper,
@@ -223,6 +224,7 @@ impl Reader<'_> {
             Operator::Yank => 'y',
             Operator::Indent => '>',
             Operator::Outdent => '<',
+            Operator::Reindent => '=',
             Operator::Lower => 'u',
             Operator::Upper => 'U',
             Operator::Swap => '~',

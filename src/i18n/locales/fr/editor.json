@@ -442,7 +442,13 @@
 	"vim": {
 		"notFound": "Motif introuvable : {{pattern}}",
 		"invalidPattern": "Motif non valide : {{pattern}}",
-		"unknownCommand": "Commande inconnue de l'éditeur : {{command}}"
+		"unknownCommand": "Commande inconnue de l'éditeur : {{command}}",
+		"invalidMapping": "Raccourci non valide : {{mapping}}",
+		"noMapping": "Raccourci introuvable : {{mapping}}",
+		"unknownOption": "Option inconnue : {{option}}",
+		"invalidOption": "Argument non valide : {{option}}",
+		"found": "Occurrences trouvées : {{number}} ({{pattern}})",
+		"confirm": "Remplacer par {{text}} ? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Couper",

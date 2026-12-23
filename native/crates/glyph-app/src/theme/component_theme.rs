@@ -23,6 +23,18 @@ pub(super) fn apply(theme: &Theme, cx: &mut App) {
     });
 }
 
+pub(super) fn with_colors_of<R>(
+    theme: &Theme,
+    cx: &mut App,
+    draw: impl FnOnce(&mut App) -> R,
+) -> R {
+    let usual = ComponentTheme::global(cx).colors;
+    ComponentTheme::global_mut(cx).colors = colors(theme, usual);
+    let drawn = draw(cx);
+    ComponentTheme::global_mut(cx).colors = usual;
+    drawn
+}
+
 fn set_metrics(
     component: &mut ComponentTheme,
     (ui, mono): (SharedString, SharedString),

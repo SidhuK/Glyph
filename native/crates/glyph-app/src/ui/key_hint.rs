@@ -2,10 +2,7 @@ use gpui::{
     App, FontWeight, Hsla, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px,
 };
 
-use crate::{
-    commands::{self, Command},
-    theme::{ActiveTheme as _, color::fade},
-};
+use crate::theme::{ActiveTheme as _, color::fade};
 
 const KEY_TEXT_RATIO: f32 = 10.5 / 14.;
 
@@ -18,10 +15,6 @@ pub struct KeyHint {
 impl KeyHint {
     pub fn new(keys: Vec<SharedString>) -> Self {
         Self { keys, ink: None }
-    }
-
-    pub fn for_command(command: Command, cx: &App) -> Option<Self> {
-        commands::shortcut_for(command, cx).map(|shortcut| Self::new(shortcut.parts()))
     }
 
     pub fn ink(mut self, ink: Hsla) -> Self {

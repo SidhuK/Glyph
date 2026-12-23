@@ -7,7 +7,7 @@ use crate::{
     app::quit,
     commands::Command,
     platform::SystemRequest,
-    windows::{WindowRole, tests::Opened},
+    windows::{WindowRole, open::view_in, quick_note::QuickNote, tests::Opened},
 };
 
 const STORED: Duration = Duration::from_secs(1);
@@ -138,7 +138,7 @@ fn the_counts_follow_every_letter(cx: &mut TestAppContext) {
     let counts = |window: &mut VisualTestContext| {
         window.update(|window, cx| {
             let root = window.root::<gpui_base::Root>().unwrap().unwrap();
-            let note = super::opening::note_in(&root.into(), cx).unwrap();
+            let note = view_in::<QuickNote>(&root.into(), cx).unwrap();
             let note = note.read(cx);
             (note.words, note.characters)
         })

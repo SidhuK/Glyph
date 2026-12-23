@@ -50,7 +50,7 @@ impl ActivityPane {
             .child(self.render_title(cx))
             .child(
                 Button::new("set-up-collection", label)
-                    .variant(ButtonVariant::Ghost)
+                    .variant(ButtonVariant::Quiet)
                     .on_click(move |_, window, cx| {
                         window.dispatch_action(Box::new(open.clone()), cx);
                     }),
@@ -99,7 +99,7 @@ impl ActivityPane {
         };
         div().flex().pt(px(TITLE_GAP)).child(
             Button::new("load-older", label)
-                .variant(ButtonVariant::Ghost)
+                .variant(ButtonVariant::Quiet)
                 .size(ButtonSize::Small)
                 .disabled(is_reading)
                 .on_click(cx.listener(|pane, _, _, cx| pane.read_more(cx))),

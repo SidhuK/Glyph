@@ -10,6 +10,7 @@ mod palettes;
 mod scale;
 mod settings;
 mod shadows;
+mod sidebar_palette;
 
 pub use active::{ActiveTheme, Fonts, Theme};
 pub use appearance::Appearance;
@@ -26,3 +27,4 @@ pub use scale::{
 };
 pub use settings::{AppearanceSettings, ThemeMode, WindowFrameStyle};
 pub use shadows::ring;
+pub use sidebar_palette::{SidebarColors, SidebarPalette};

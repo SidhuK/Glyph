@@ -48,6 +48,7 @@ impl Table {
             && self
                 .active()
                 .is_some_and(|active| active.view.sorts.is_empty());
+        let is_editing = self.editing.is_some();
         let cells = self.render_cells(surface, cx, |table, column, cx| {
             let is_title = column.placement == Placement::Title;
             let column_id = column.column.id.clone();
@@ -63,7 +64,11 @@ impl Table {
                 .debug_selector(move || for_test)
                 .track_focus(&within)
                 .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                    let acts = matches!(event.keystroke.key.as_str(), "enter" | "space");
+                    let acts = match event.keystroke.key.as_str() {
+                        "enter" => true,
+                        "space" => !is_editing,
+                        _ => false,
+                    };
                     if acts && !within.is_focused(window) {
                         cx.stop_propagation();
                     }

@@ -96,6 +96,22 @@ pub fn is_pdf_path(path: &str) -> bool {
     path_extension_lower(path).is_some_and(|ext| is_pdf_extension(&ext))
 }
 
+pub fn spaced_words(value: &str) -> String {
+    value
+        .to_lowercase()
+        .replace(['_', '-'], " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub fn escape_like(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 pub fn should_hide(name: &str) -> bool {
     name.starts_with('.')
 }

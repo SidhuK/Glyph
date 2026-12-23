@@ -51,9 +51,13 @@ jobs:
               - 'src-tauri/**'
             native:
               - '.github/workflows/pr-checks.yml'
+              - '.github/workflows/native-build.yml'
               - 'native/**'
               - 'src/i18n/locales/**'
-              - 'src/shared/**'
+              - 'src/shared/appCommandManifest.json'
+              - 'src-tauri/icons/**'
+              - 'scripts/tauri.mjs'
+              - 'LICENSE'
 
   frontend:
     name: Frontend / ${{ matrix.name }}
@@ -135,7 +139,7 @@ jobs:
       matrix:
         include:
           - name: Lint
-            command: cargo fmt -p glyph-core -p glyph-app --check && cargo clippy -p glyph-core -p glyph-app --all-targets --locked
+            command: cargo fmt -p glyph-core -p glyph-app --check && cargo clippy -p glyph-core -p glyph-app --all-targets --no-deps --locked -- -D warnings
           - name: Test
             command: cargo test -p glyph-core -p glyph-app --locked
           - name: Build

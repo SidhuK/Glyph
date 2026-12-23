@@ -61,7 +61,8 @@ impl Table {
                 let lane = Some((column.clone(), lane.clone()));
                 table
                     .collections
-                    .update(cx, |collections, cx| collections.create_row(lane, cx));
+                    .update(cx, |collections, cx| collections.create_row(lane, cx))
+                    .detach();
             }));
         let target = group.id.clone();
         let left = self.scrolled();

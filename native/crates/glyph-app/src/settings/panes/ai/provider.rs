@@ -123,7 +123,7 @@ impl AiPane {
     fn model(&self, draft: &AiProfile, cx: &Context<Self>) -> SettingsRow {
         let models = self.models.ready();
         let options = match self.models {
-            Models::Loading(_) => vec![SelectOption::new(
+            Models::Loading { .. } => vec![SelectOption::new(
                 draft.model.clone(),
                 text("model.connecting"),
             )],

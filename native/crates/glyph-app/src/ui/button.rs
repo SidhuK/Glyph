@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce, Role,
-    SharedString, Window, div, prelude::*, px, rems,
+    App, ClickEvent, ElementId, FocusHandle, FontWeight, Hsla, IntoElement, MouseButton,
+    RenderOnce, Role, SharedString, Window, div, prelude::*, px, rems,
 };
 use gpui_base::Selectable;
 
@@ -22,6 +22,7 @@ pub enum ButtonVariant {
     Outline,
     Secondary,
     Ghost,
+    Quiet,
     Link,
 }
 
@@ -38,6 +39,7 @@ struct ButtonColors {
     fill: Hsla,
     fill_hover: Hsla,
     text: Hsla,
+    text_hover: Hsla,
     border: Hsla,
 }
 
@@ -63,16 +65,22 @@ impl ButtonVariant {
                 colors.text_primary,
             ),
             Self::Ghost => (clear, colors.bg_hover, colors.text_primary),
+            Self::Quiet => (clear, colors.bg_hover, colors.text_secondary),
             Self::Link => (clear, clear, colors.interactive_accent),
         };
         let border = match self {
             Self::Outline => colors.border_default,
             _ => clear,
         };
+        let text_hover = match self {
+            Self::Quiet => colors.text_primary,
+            _ => text,
+        };
         ButtonColors {
             fill,
             fill_hover,
             text,
+            text_hover,
             border,
         }
     }
@@ -87,8 +95,8 @@ pub struct Button {
     size: ButtonSize,
     disabled: bool,
     selected: bool,
-    full_width: bool,
     hint: Option<Hint>,
+    focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
 }
 
@@ -102,8 +110,8 @@ impl Button {
             size: ButtonSize::default(),
             disabled: false,
             selected: false,
-            full_width: false,
             hint: None,
+            focus: None,
             on_click: None,
         }
     }
@@ -128,13 +136,13 @@ impl Button {
         self
     }
 
-    pub fn full_width(mut self) -> Self {
-        self.full_width = true;
+    pub fn hint(mut self, hint: impl Into<Hint>) -> Self {
+        self.hint = Some(hint.into());
         self
     }
 
-    pub fn hint(mut self, hint: impl Into<Hint>) -> Self {
-        self.hint = Some(hint.into());
+    pub fn focused_by(mut self, focus: &FocusHandle) -> Self {
+        self.focus = Some(focus.clone().tab_stop(true));
         self
     }
 
@@ -162,13 +170,20 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
         let colors = self.variant.colors(theme);
+        let is_quiet = self.variant == ButtonVariant::Quiet;
         let (height, padding) = match self.size {
+            _ if is_quiet => (2., 0.75),
             ButtonSize::ExtraSmall => (1.5, 0.5),
             ButtonSize::Small => (2., 0.75),
             ButtonSize::Medium => (2.25, 1.),
             ButtonSize::Large => (2.5, 1.5),
         };
+        let radius = match is_quiet {
+            true => theme.radius.lg,
+            false => theme.radius.md,
+        };
         let text = match self.size {
+            _ if is_quiet => theme.scale.text.base,
             ButtonSize::ExtraSmall => theme.scale.text.xs,
             _ => theme.scale.text.sm,
         };
@@ -182,8 +197,7 @@ impl RenderOnce for Button {
             .gap(px(8.))
             .h(rems(height))
             .px(rems(padding))
-            .when(self.full_width, |button| button.w_full())
-            .rounded(theme.radius.md)
+            .rounded(radius)
             .border_1()
             .border_color(colors.border)
             .bg(if self.selected {
@@ -197,7 +211,15 @@ impl RenderOnce for Button {
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
             .when(!self.disabled, |button| {
-                button.hover_fill(HoverFill::new(colors.fill_hover, theme.radius.md - px(1.)))
+                button
+                    .hover(|style| {
+                        let style = style.text_color(colors.text_hover);
+                        match underlined {
+                            true => style.underline(),
+                            false => style,
+                        }
+                    })
+                    .hover_fill(HoverFill::new(colors.fill_hover, radius - px(1.)))
             })
             .children(self.icon)
             .child(self.label.clone())
@@ -207,11 +229,11 @@ impl RenderOnce for Button {
                 }
                 button
                     .tab_index(0)
+                    .when_some(self.focus, |button, focus| button.track_focus(&focus))
                     .map(|button| match self.variant {
                         ButtonVariant::Ghost | ButtonVariant::Link => button.inner_focus_ring(cx),
                         _ => button.focus_ring(cx),
                     })
-                    .when(underlined, |button| button.hover(|style| style.underline()))
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {
                         button

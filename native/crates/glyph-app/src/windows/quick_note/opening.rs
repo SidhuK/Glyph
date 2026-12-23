@@ -1,5 +1,5 @@
 use glyph_core::api::interface_state_load;
-use gpui::{App, AppContext as _, Entity, WindowBounds};
+use gpui::{App, AppContext as _, WindowBounds};
 
 use super::{
     QuickNote,
@@ -8,7 +8,11 @@ use super::{
 use crate::{
     app::core,
     platform::{Backdrop, float_window, window_options},
-    windows::{OpeningWindow, WindowRole, follow_backdrop, hide, open::reveal, open_window},
+    windows::{
+        OpeningWindow, WindowRole, follow_backdrop, hide,
+        open::{reveal, view_in},
+        open_window,
+    },
 };
 
 pub fn show(cx: &mut App) {
@@ -19,7 +23,7 @@ pub fn show(cx: &mut App) {
                 return;
             };
             let shown = window.update(cx, |root, window, cx| {
-                if let Some(note) = note_in(&root, cx) {
+                if let Some(note) = view_in::<QuickNote>(&root, cx) {
                     note.update(cx, |note, cx| note.shown(window, cx));
                 }
                 reveal(window, cx);
@@ -30,11 +34,6 @@ pub fn show(cx: &mut App) {
         })
         .detach();
     });
-}
-
-pub(super) fn note_in(root: &gpui::AnyView, cx: &App) -> Option<Entity<QuickNote>> {
-    let root = root.clone().downcast::<gpui_base::Root>().ok()?;
-    root.read(cx).view().clone().downcast().ok()
 }
 
 fn open(cx: &mut App) -> OpeningWindow {

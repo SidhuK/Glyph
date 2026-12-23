@@ -1,3 +1,4 @@
+mod added;
 mod basis;
 mod card;
 mod card_view;
@@ -27,6 +28,7 @@ use gpui::{
 };
 
 use self::{
+    added::Added,
     basis::Basis,
     card::CardLook,
     carry::Carry,
@@ -75,6 +77,7 @@ pub struct Board {
     drag: DragState,
     carry: Carry,
     glide: Option<Glide>,
+    added: Option<Added>,
     toolbar: Entity<Toolbar>,
     _changes: Vec<Subscription>,
 }
@@ -112,6 +115,7 @@ impl Board {
             drag: DragState::default(),
             carry: Carry::new(cx.focus_handle()),
             glide: None,
+            added: None,
             toolbar,
             _changes: changes,
         }

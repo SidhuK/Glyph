@@ -8,8 +8,6 @@ pub use types::{WindowGeometryRecord, WINDOW_GEOMETRY_STORE_VERSION};
 
 pub const MIN_INNER_WIDTH: f64 = 680.0;
 pub const MIN_INNER_HEIGHT: f64 = 460.0;
-pub const DEFAULT_INNER_WIDTH: f64 = 800.0;
-pub const DEFAULT_INNER_HEIGHT: f64 = 600.0;
 
 const MIN_VISIBLE_WIDTH: f64 = 200.0;
 const MIN_VISIBLE_HEIGHT: f64 = 80.0;

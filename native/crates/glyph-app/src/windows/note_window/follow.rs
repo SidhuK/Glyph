@@ -9,7 +9,7 @@ use glyph_core::{
 };
 use gpui::{AppContext as _, Context, Entity, Window};
 
-use super::{NoteTarget, NoteWindow, view::forget};
+use super::{NoteTarget, NoteWindow};
 use crate::{
     app::core,
     editor::{NoteEditor, NoteEvent, SessionEvent},
@@ -159,7 +159,7 @@ impl NoteWindow {
     pub(super) fn move_to(&mut self, path: String, window: &mut Window, cx: &mut Context<Self>) {
         let core = core(cx).clone();
         let target = cx
-            .background_spawn(async move { NoteTarget::in_space(&core, MAIN_WINDOW_LABEL, path) });
+            .background_spawn(async move { NoteTarget::in_space(&core, MAIN_WINDOW_LABEL, &path) });
         self.moving = Some(cx.spawn_in(window, async move |note, cx| {
             let target = target.await;
             note.update_in(cx, |note, window, cx| match target {
@@ -168,7 +168,7 @@ impl NoteWindow {
                     session.update(cx, |session, cx| session.move_to(target.host(), cx));
                     window.set_window_title(&target.window_title());
                     change_role(window, WindowRole::Note(target.label.clone()), cx);
-                    forget(std::mem::replace(&mut note.target, target).label, cx);
+                    note.target = target;
                     cx.notify();
                 }
                 Err(error) => tracing::error!(%error, "a note window did not follow its file"),

@@ -44,7 +44,7 @@ impl TextPrompt {
             confirm: self.confirm.clone(),
             cancel: self.cancel.clone(),
         };
-        match ask_for_text(&question, window) {
+        match ask_for_text(&question, window, cx) {
             Some(answer) => self.follow(answer, answers, window, cx),
             None => self.draw(answers, window, cx),
         }

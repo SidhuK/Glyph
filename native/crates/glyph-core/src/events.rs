@@ -12,15 +12,11 @@ use crate::git_sync::types::GitSyncStatus;
 use crate::index::IndexProgress;
 use crate::note_mutation::SpaceChange;
 use crate::settings::SettingsChange;
-use crate::updater::AvailableUpdate;
 
 #[derive(Clone, Debug)]
 pub enum CoreEvent {
     SpaceChanged(SpaceChange),
-    SpaceSession {
-        window: String,
-        root: Option<String>,
-    },
+    SpaceSession,
     SpaceRegistryUpdated,
     IndexProgress(IndexProgress),
     GitSyncStatus(GitSyncStatus),
@@ -39,7 +35,6 @@ pub enum CoreEvent {
     },
     DeeplinkAction(DeeplinkEvent),
     DeeplinkError(DeeplinkErrorPayload),
-    UpdateReady(AvailableUpdate),
 }
 
 macro_rules! event_from {
@@ -89,7 +84,8 @@ pub struct CoreEventEnvelope {
 pub struct EventReceiver(UnboundedReceiver<CoreEventEnvelope>);
 
 impl EventReceiver {
-    pub fn try_next(&mut self) -> Option<CoreEventEnvelope> {
+    #[cfg(test)]
+    pub(crate) fn try_next(&mut self) -> Option<CoreEventEnvelope> {
         self.0.try_recv().ok()
     }
 }

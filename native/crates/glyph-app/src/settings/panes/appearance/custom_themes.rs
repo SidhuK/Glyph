@@ -16,10 +16,11 @@ use gpui::{ClipboardItem, Context, IntoElement, Render, Task, Window, div, prelu
 use super::text;
 use crate::{
     app::core,
+    platform::{FilePicker, JSON, Pick},
     settings::{
         pane::Pane,
         parts::{Section, SettingsButton, error_notice, info_hint},
-        picking::{ask_for_file, home_folder, new_path, picked_path},
+        picking::{home_folder, new_path},
     },
     t,
 };
@@ -106,11 +107,17 @@ impl CustomThemes {
     }
 
     fn import(&mut self, cx: &mut Context<Self>) {
-        let picked = ask_for_file(text("customThemes.importDialogTitle"), cx);
+        let picked = FilePicker {
+            prompt: Some(text("customThemes.importDialogTitle")),
+            pick: Pick::Files(JSON),
+            folder: None,
+            multiple: false,
+        }
+        .open(cx);
         let core = core(cx).clone();
         let background = cx.background_executor().clone();
         let work = async move {
-            let Some(path) = picked_path(picked).await? else {
+            let Some(path) = picked.await?.into_iter().next() else {
                 return Ok(());
             };
             let path = path.to_string_lossy().into_owned();

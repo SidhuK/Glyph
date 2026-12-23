@@ -5,6 +5,7 @@ use std::{
 
 use serde::Serialize;
 
+use super::link_ops::title_from_rel;
 use crate::{note_mutation::replace_unchanged, paths, utils};
 
 #[derive(Debug, Clone)]
@@ -511,13 +512,6 @@ pub fn is_supported_attachment_path(path: &Path) -> bool {
     )
 }
 
-fn title_from_rel_path(path: &str) -> String {
-    basename(path)
-        .trim_end_matches(".md")
-        .trim_end_matches(".MD")
-        .to_string()
-}
-
 pub fn plan_for_rename(
     root: &Path,
     from_abs: &Path,
@@ -531,8 +525,8 @@ pub fn plan_for_rename(
     } else {
         None
     };
-    let from_title = title_from_rel_path(from_path);
-    let to_title = title_from_rel_path(to_path);
+    let from_title = title_from_rel(from_path);
+    let to_title = title_from_rel(to_path);
     LinkRewritePlan {
         from_rel_path: if is_dir {
             from_path.trim_end_matches('/').to_string()

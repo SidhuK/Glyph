@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     theme::{
-        ActiveTheme as _,
+        ActiveTheme as _, SidebarColors as _,
         color::fade,
         motion::{Curve, PANEL},
     },
@@ -198,7 +198,11 @@ impl Shell {
                                 .border_l_1()
                                 .border_color(theme.colors.border_light)
                         })
-                        .child(div().w(width).h_full().child(view)),
+                        .child(div().w(width).h_full().child(if framed {
+                            view.in_sidebar_colors().into_any_element()
+                        } else {
+                            view.into_any_element()
+                        })),
                 )
         }))
     }

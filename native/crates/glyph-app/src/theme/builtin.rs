@@ -25,6 +25,7 @@ struct DumpedTheme {
     mode: Appearance,
     #[serde(flatten)]
     tokens: Tokens,
+    sidebar: Option<HashMap<String, [f32; 4]>>,
 }
 
 #[derive(Deserialize)]
@@ -39,6 +40,7 @@ pub struct ThemeDefinition {
     pub label: SharedString,
     pub appearance: Appearance,
     pub colors: Colors,
+    pub sidebar_colors: Option<Colors>,
     pub sidebar_label_ink: f32,
     pub window_frame_surface: Option<Hsla>,
 }
@@ -54,10 +56,8 @@ impl ThemeDefinition {
             id,
             label,
             appearance,
-            colors: Colors::from_tokens(|token| {
-                let channels = tokens.colors.get(token);
-                from_channels(*channels.unwrap_or_else(|| panic!("theme token {token}")))
-            }),
+            colors: dumped_colors(&tokens.colors),
+            sidebar_colors: None,
             sidebar_label_ink: tokens.percentages["sidebar-label-ink"],
             window_frame_surface: tokens
                 .colors
@@ -66,6 +66,13 @@ impl ThemeDefinition {
                 .map(from_channels),
         }
     }
+}
+
+fn dumped_colors(dumped: &HashMap<String, [f32; 4]>) -> Colors {
+    Colors::from_tokens(|token| {
+        let channels = dumped.get(token);
+        from_channels(*channels.unwrap_or_else(|| panic!("theme token {token}")))
+    })
 }
 
 pub struct BuiltinThemes {
@@ -85,8 +92,9 @@ static BUILTIN: LazyLock<BuiltinThemes> = LazyLock::new(|| {
         all: dump
             .themes
             .iter()
-            .map(|theme| {
-                ThemeDefinition::from_tokens(
+            .map(|theme| ThemeDefinition {
+                sidebar_colors: theme.sidebar.as_ref().map(dumped_colors),
+                ..ThemeDefinition::from_tokens(
                     theme.id.clone().into(),
                     theme.label.clone().into(),
                     theme.mode,
@@ -129,10 +137,6 @@ mod tests {
         let themes = BuiltinThemes::get();
         assert_eq!(themes.list(Appearance::Light).count(), 20);
         assert_eq!(themes.list(Appearance::Dark).count(), 22);
-        let nord = themes.find(Appearance::Dark, "nord-dark").unwrap();
-        assert_eq!(
-            nord.colors.token("bg-primary"),
-            Some(nord.colors.bg_primary)
-        );
+        assert!(themes.find(Appearance::Dark, "nord-dark").is_some());
     }
 }

@@ -16,6 +16,7 @@ use tokio_util::sync::CancellationToken;
 use crate::ai_rig::{
     events::emit_chunk,
     helpers::{emit_tool, find_cli_binary, pipe_stderr},
+    models::push_model_id,
     providers::build_transcript,
     types::{AiAssistantMode, AiMessage, AiModel, AiProfile, AiStoredToolEvent},
 };
@@ -37,26 +38,9 @@ fn find_claude_binary() -> Result<PathBuf, String> {
     find_cli_binary("Claude Code", "CLAUDE_CODE_CLI_PATH", "claude")
 }
 
-fn model_entry(id: &str, name: &str) -> AiModel {
-    AiModel {
-        id: id.to_string(),
-        name: name.to_string(),
-        reasoning_effort: None,
-        default_reasoning_effort: None,
-    }
-}
-
 fn read_json_file(path: &Path) -> Option<Value> {
     let bytes = std::fs::read(path).ok()?;
     serde_json::from_slice(&bytes).ok()
-}
-
-fn push_model_id(models: &mut Vec<String>, seen: &mut HashSet<String>, id: &str) {
-    let trimmed = id.trim();
-    if trimmed.is_empty() || !seen.insert(trimmed.to_string()) {
-        return;
-    }
-    models.push(trimmed.to_string());
 }
 
 fn collect_models_from_settings(
@@ -182,9 +166,9 @@ fn model_entry_for_id(id: &str) -> AiModel {
         .iter()
         .find(|(alias, _)| *alias == id)
     {
-        return model_entry(id, name);
+        return AiModel::named(id, name);
     }
-    model_entry(id, &claude_model_name(id))
+    AiModel::named(id, &claude_model_name(id))
 }
 
 pub fn list_models(root: &Path, profile: &AiProfile) -> Result<Vec<AiModel>, String> {
@@ -440,7 +424,6 @@ fn handle_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_claude_code(
     cancel: &CancellationToken,
     core: &Core,

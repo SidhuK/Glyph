@@ -121,15 +121,6 @@ pub struct GitSyncRunRequest {
     pub commit_message: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-pub struct GitSyncCommitMessagePromptRequest {
-    pub title: String,
-    pub description: String,
-    pub placeholder: String,
-    pub confirm_label: String,
-    pub cancel_label: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct GitSyncConfigPatch {
     pub enabled: Option<bool>,

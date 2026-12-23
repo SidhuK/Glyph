@@ -1,11 +1,11 @@
-use gpui::{Bounds, Pixels, Window};
+use gpui::{App, Bounds, Pixels, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use x11rb::{
     connection::Connection as _,
     properties::{WmSizeHints, WmSizeHintsSpecification},
     protocol::xproto::{
-        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, UNMAP_NOTIFY_EVENT,
-        UnmapNotifyEvent,
+        ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, EventMask, Gravity,
+        UNMAP_NOTIFY_EVENT, UnmapNotifyEvent,
     },
     rust_connection::RustConnection,
 };
@@ -67,11 +67,15 @@ impl Target {
             .connection
             .translate_coordinates(self.id, self.root, 0, 0);
         let place = place.map_err(described)?.reply().map_err(described)?;
+        self.ask_for_corner((i32::from(place.dst_x), i32::from(place.dst_y)))
+    }
+
+    fn ask_for_corner(&self, corner: (i32, i32)) -> Result<(), String> {
         let hints = WmSizeHints::get_normal_hints(&self.connection, self.id);
         let hints = hints.map_err(described)?.reply().map_err(described)?;
         let mut hints = hints.unwrap_or_default();
-        let corner = (i32::from(place.dst_x), i32::from(place.dst_y));
         hints.position = Some((WmSizeHintsSpecification::UserSpecified, corner.0, corner.1));
+        hints.win_gravity = Some(Gravity::STATIC);
         let kept = hints.set_normal_hints(&self.connection, self.id);
         kept.map(|_| ()).map_err(described)
     }
@@ -89,7 +93,7 @@ fn described(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-pub fn hide(window: &Window) -> Result<(), String> {
+pub fn hide(window: &Window, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     let unmapped = target.connection.unmap_window(target.id);
     unmapped.map_err(described)?;
@@ -103,7 +107,7 @@ pub fn hide(window: &Window) -> Result<(), String> {
     target.flush()
 }
 
-pub fn show(window: &Window) -> Result<(), String> {
+pub fn show(window: &Window, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     target.keep_place()?;
     let mapped = target.connection.map_window(target.id);
@@ -111,9 +115,10 @@ pub fn show(window: &Window) -> Result<(), String> {
     target.flush()
 }
 
-pub fn place(window: &Window, bounds: Bounds<Pixels>) -> Result<(), String> {
+pub fn place(window: &Window, bounds: Bounds<Pixels>, _: &App) -> Result<(), String> {
     let target = Target::of(window)?;
     let bounds = bounds.to_device_pixels(window.scale_factor());
+    target.ask_for_corner((bounds.origin.x.0, bounds.origin.y.0))?;
     let change = ConfigureWindowAux::new()
         .x(bounds.origin.x.0)
         .y(bounds.origin.y.0)

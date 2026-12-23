@@ -15,15 +15,6 @@ pub(super) fn ask_for_folder(prompt: SharedString, cx: &App) -> Picked {
     })
 }
 
-pub(super) fn ask_for_file(prompt: SharedString, cx: &App) -> Picked {
-    cx.prompt_for_paths(PathPromptOptions {
-        files: true,
-        directories: false,
-        multiple: false,
-        prompt: Some(prompt),
-    })
-}
-
 pub(super) async fn picked_path(picked: Picked) -> Result<Option<PathBuf>, String> {
     match picked.await {
         Ok(Ok(paths)) => Ok(paths.and_then(|paths| paths.into_iter().next())),

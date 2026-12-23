@@ -198,7 +198,7 @@ pub fn commit_markdown(
             if existed
                 || !io_atomic::write_atomic_create_new(&abs, bytes).map_err(|e| e.to_string())?
             {
-                let bytes = std::fs::read(&abs).unwrap_or_default();
+                let bytes = std::fs::read(&abs).map_err(|error| error.to_string())?;
                 return Ok(CommitResult {
                     etag: etag_for(&bytes),
                     mtime_ms: file_mtime_ms(&abs),
@@ -232,15 +232,8 @@ fn dir_prefix(rel_path: &str) -> String {
     }
 }
 
-fn escape_like(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
-}
-
 fn like_descendants_pattern(rel_path: &str) -> String {
-    format!("{}%", escape_like(&dir_prefix(rel_path)))
+    format!("{}%", utils::escape_like(&dir_prefix(rel_path)))
 }
 
 fn mark_if_indexed(recent: &RecentLocalChanges, rel_path: &str, ok: bool) {

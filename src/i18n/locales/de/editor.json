@@ -436,7 +436,13 @@
 	"vim": {
 		"notFound": "Muster nicht gefunden: {{pattern}}",
 		"invalidPattern": "Ungültiges Muster: {{pattern}}",
-		"unknownCommand": "Kein Editorbefehl: {{command}}"
+		"unknownCommand": "Kein Editorbefehl: {{command}}",
+		"invalidMapping": "Ungültige Zuordnung: {{mapping}}",
+		"noMapping": "Keine solche Zuordnung: {{mapping}}",
+		"unknownOption": "Unbekannte Option: {{option}}",
+		"invalidOption": "Ungültiges Argument: {{option}}",
+		"found": "Treffer: {{number}} ({{pattern}})",
+		"confirm": "Durch {{text}} ersetzen? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Ausschneiden",

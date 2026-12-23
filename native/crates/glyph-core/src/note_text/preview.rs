@@ -1,8 +1,9 @@
-use super::rules::apply_rules;
 use fancy_regex::Regex as BackrefRegex;
 use regex::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
+
+use super::backrefs::replace_each;
 
 const NOTE_PREVIEW_LINE_LIMIT: usize = 20;
 const PREVIEW_LINE_LETTERS: usize = 4_000;
@@ -88,16 +89,6 @@ pub fn split_yaml_frontmatter(markdown: &str) -> (Option<String>, String) {
         Some(end) => (Some(text[..end].to_string()), text[end..].to_string()),
         None => (None, text.into_owned()),
     }
-}
-
-pub fn join_yaml_frontmatter(frontmatter: Option<&str>, body: &str) -> String {
-    let frontmatter = frontmatter.map(str::trim_end).unwrap_or_default();
-    if frontmatter.is_empty() {
-        return body.to_string();
-    }
-    let content = body.trim_start_matches('\n');
-    let gap = if content.len() < body.len() { "\n" } else { "" };
-    format!("{frontmatter}\n{gap}{content}")
 }
 
 pub fn note_preview_content(text: &str) -> String {
@@ -190,6 +181,6 @@ pub fn inline_markdown_text(text: &str) -> String {
                 .map(|label| label.as_str().trim().to_string())
                 .unwrap_or_default()
         });
-    let plain = apply_rules(start_of(&without_wiki_links), &EMPHASIS);
+    let plain = replace_each(start_of(&without_wiki_links).to_string(), &EMPHASIS);
     put_code_back(&plain, &code).trim().to_string()
 }

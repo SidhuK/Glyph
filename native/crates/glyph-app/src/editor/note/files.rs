@@ -3,11 +3,12 @@ use std::path::PathBuf;
 use gpui::{
     AppContext as _, ClipboardEntry, ClipboardItem, Context, ExternalPaths, Image, Task, Window,
 };
+use markraft_core::{EditorState, Node};
 
 use super::NoteEditor;
 use crate::{
-    editor::{NoteSpace, space::Attachment},
-    platform::{FilePicker, PICTURES},
+    editor::{NoteSpace, space::Attachment, text::markdown},
+    platform::{FilePicker, PICTURES, Pick},
     t,
     ui::report_error,
 };
@@ -27,8 +28,8 @@ impl NoteEditor {
             return;
         };
         let picked = FilePicker {
-            prompt: t!("editor:ribbon.imageFilter"),
-            extensions: PICTURES,
+            prompt: Some(t!("editor:ribbon.imageFilter")),
+            pick: Pick::Files(PICTURES),
             folder: None,
             multiple: true,
         }
@@ -114,7 +115,7 @@ impl NoteEditor {
                 Ok(attached) => {
                     let sources: Vec<String> =
                         attached.iter().map(Attachment::to_markdown).collect();
-                    note.insert_text(&sources.join(" "), cx);
+                    note.insert_files(&sources.join(" "), cx);
                 }
                 Err(error) => report_error(failed, &error, window, cx),
             })
@@ -123,12 +124,32 @@ impl NoteEditor {
         .detach();
     }
 
-    fn insert_text(&mut self, markdown: &str, cx: &mut Context<Self>) {
+    pub(super) fn insert_files(&mut self, markdown: &str, cx: &mut Context<Self>) {
         if self.mode.is_raw() {
             let insert = markraft_core::commands::insert_text(markdown);
             self.edit_view(cx, |view, cx| view.run_command(&insert, cx));
-        } else {
-            self.insert_markdown(markdown, cx);
+            return;
         }
+        self.insert_markdown(markdown, cx);
+        self.edit_view(cx, |view, cx| {
+            if stands_after_pictures(view.state()) {
+                view.run_command(&markraft_core::commands::split_block(), cx);
+            }
+        });
     }
+}
+
+fn stands_after_pictures(state: &EditorState) -> bool {
+    let doc = state.doc();
+    let Ok(caret) = doc.resolve(state.selection().head(doc)) else {
+        return false;
+    };
+    let line = caret.parent();
+    let is_picture = |node: &Node| Some(node.type_id()) == markdown::types().image;
+    caret.depth() == 1
+        && caret.pos() == caret.end(1)
+        && line.children().any(is_picture)
+        && line
+            .children()
+            .all(|node| is_picture(node) || node.text().is_some_and(|text| text.trim().is_empty()))
 }

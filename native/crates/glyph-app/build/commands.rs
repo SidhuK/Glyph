@@ -43,13 +43,12 @@ pub fn command_table(manifest: &Path) -> String {
         rows.push_str(&format!(
             "    CommandInfo {{\n        command: Command::{name},\n        id: {id:?},\n        \
              category: CommandCategory::{},\n        context: CommandContext::{},\n        \
-             default_shortcut: {},\n        allow_in_editable: {},\n        in_palette: {},\n        \
+             default_shortcut: {},\n        allow_in_editable: {},\n        \
              menu_id: {:?},\n    }},\n",
             capitalised(command, "category"),
             capitalised(command, "context"),
             shortcut(&command["defaultBinding"]),
             command["allowInEditable"].as_bool().unwrap_or(false),
-            command["commandPalette"].as_bool().unwrap_or(true),
             command["menuId"].as_str(),
         ));
     }

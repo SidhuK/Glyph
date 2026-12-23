@@ -445,7 +445,13 @@
 	"vim": {
 		"notFound": "Padrão não encontrado: {{pattern}}",
 		"invalidPattern": "Padrão inválido: {{pattern}}",
-		"unknownCommand": "Não é um comando do editor: {{command}}"
+		"unknownCommand": "Não é um comando do editor: {{command}}",
+		"invalidMapping": "Mapeamento inválido: {{mapping}}",
+		"noMapping": "Mapeamento não encontrado: {{mapping}}",
+		"unknownOption": "Opção desconhecida: {{option}}",
+		"invalidOption": "Argumento inválido: {{option}}",
+		"found": "Correspondências: {{number}} ({{pattern}})",
+		"confirm": "Substituir por {{text}}? (y/n/a/q/l)"
 	},
 	"menu": {
 		"cut": "Recortar",

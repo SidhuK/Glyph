@@ -29,7 +29,8 @@ impl Engine {
             }
             return;
         }
-        if let Err(message) = self.run_named(line, desk) {
+        let done = self.run_named(line, desk);
+        if let Err(message) = done.and_then(|()| self.ask_first(desk)) {
             say(desk, message);
         }
     }
@@ -55,12 +56,23 @@ impl Engine {
             return self.run_sign(argument, lines, desk).ok_or_else(unknown);
         }
         let argument = argument.trim();
+        if self.run_named_map(name, desk) {
+            return Ok(());
+        }
+        if let Some(changed) = self.change_maps(name, argument) {
+            return changed;
+        }
         if is("write", "w") || is("wall", "wa") || is("update", "up") {
             desk.out.effects.push(Effect::Save);
         } else if name == "wq" || name == "wqa" || is("xit", "x") || is("xall", "xa") {
             desk.out.effects.extend([Effect::Save, Effect::Close]);
         } else if is("quit", "q") || is("qall", "qa") || is("close", "clo") {
             desk.out.effects.push(Effect::Close);
+        } else if is("set", "se") || is("setlocal", "setl") || is("setglobal", "setg") {
+            if let Some(shown) = self.options.set(argument, &mut self.text_width)? {
+                let shown = Message::Listing(shown);
+                desk.out.effects.push(Effect::Say(shown));
+            }
         } else if is("undo", "u") {
             desk.out.effects.push(Effect::Undo(1));
         } else if is("redo", "red") {

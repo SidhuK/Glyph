@@ -1,7 +1,7 @@
 use gpui::{Context, Entity, Focusable as _, Keystroke, Subscription, Window};
 use gpui_component::input::InputState;
 
-fn is_composing(key: &Keystroke) -> bool {
+pub fn is_composing(key: &Keystroke) -> bool {
     key.is_ime_in_progress() && !matches!(key.key.as_str(), "enter" | "tab")
 }
 

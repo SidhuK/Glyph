@@ -123,7 +123,9 @@ impl ActivityPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let path = SharedString::from(note.note_path.clone());
-        let extra = self.extras.read(cx).of(&path).cloned().unwrap_or_default();
+        let mut extra = self.extras.read(cx).shown(&path, cx);
+        let covers = self.covers.read(cx);
+        extra.cover = extra.cover.filter(|cover| !covers.has_failed(cover));
         let picture = extra.cover.as_ref().and_then(|cover| {
             self.covers
                 .update(cx, |covers, cx| covers.picture(cover, cx))

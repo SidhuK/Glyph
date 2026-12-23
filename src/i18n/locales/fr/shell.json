@@ -1246,7 +1246,6 @@
 		"outsideSpace": "Hors de votre espace",
 		"readOnly": "Lecture seule",
 		"openInGlyphHint": "Enregistrer et ouvrir cette note dans la fenêtre principale",
-		"closeFailed": "Impossible d’enregistrer cette note",
 		"discard": "Abandonner les modifications",
 		"unsavedTitle": "Certaines modifications n’ont pas pu être enregistrées",
 		"unsavedFiles": "Non enregistré : {{names}}. {{message}}",

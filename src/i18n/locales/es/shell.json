@@ -1263,7 +1263,6 @@
 		"outsideSpace": "Fuera de tu espacio",
 		"readOnly": "Solo lectura",
 		"openInGlyphHint": "Guardar y abrir esta nota en la ventana principal",
-		"closeFailed": "No se pudo guardar esta nota",
 		"discard": "Descartar cambios",
 		"unsavedTitle": "No se pudieron guardar algunos cambios",
 		"unsavedFiles": "Sin guardar: {{names}}. {{message}}",

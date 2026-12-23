@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::LazyLock};
+use std::sync::LazyLock;
 
 use gpui::SharedString;
 use serde::Deserialize;
@@ -33,7 +33,6 @@ pub struct EmojiGroup {
 pub struct AppearanceCatalog {
     pub categories: Vec<String>,
     pub icons: Vec<CatalogIcon>,
-    pub tag_aliases: HashMap<String, String>,
     pub emoji_groups: Vec<EmojiGroup>,
 }
 
@@ -87,9 +86,6 @@ mod tests {
         assert!(catalog.icons.len() > 100);
         for icon in &catalog.icons {
             assert!(embedded(&icon.name().path()).is_some(), "{}", icon.id);
-        }
-        for alias in catalog.tag_aliases.values() {
-            assert!(catalog.icon(alias).is_some(), "{alias}");
         }
         assert!(catalog.emoji("😀").is_some());
         assert!(matches!(appearance_glyph("🚀"), Some(Glyph::Emoji(_))));
