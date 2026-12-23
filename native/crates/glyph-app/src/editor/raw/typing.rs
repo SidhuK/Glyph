@@ -5,9 +5,8 @@ use markraft_gpui::{ActionHandler, EditorCx, Extension, Update};
 use crate::editor::text::raw_lines;
 
 use super::{
-    edits::{
-        closer, closes_after, continue_markup, delete_markup, indent, next_cell, set_task, wrap,
-    },
+    edits::{closer, closes_after, delete_markup, indent, next_cell, set_task, wrap},
+    lists::continue_markup,
     marks::RawLine,
     page::{Page, PageEdit, Spot, split_at},
     scan::Scan,
