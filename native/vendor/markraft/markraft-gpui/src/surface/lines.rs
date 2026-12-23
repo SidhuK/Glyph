@@ -584,12 +584,12 @@ impl Lines {
     }
 }
 
-/// What of the selection and the marked text a line's shaping reads: which
-/// delimiters they reveal, and which lines they touch.
 /// What the presenter stresses, the lines the selection touches and those the
 /// marked text does.
 type Focus = ((u64, u64), Range<usize>, Option<Range<usize>>);
 
+/// What of the selection and the marked text a line's shaping reads: which
+/// delimiters they reveal, and which lines they touch.
 fn focus_of(input: &ShapeInput<'_>) -> Focus {
     let lines = |range: &Range<usize>| {
         let line = |pos: usize| input.projection.line_at(pos).unwrap_or(0);

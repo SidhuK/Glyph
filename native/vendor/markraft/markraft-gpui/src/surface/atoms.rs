@@ -30,8 +30,6 @@ pub(super) fn place_atoms(layout: &mut LayoutLine, pending: Vec<PendingAtom>) {
     }
 }
 
-/// A line's display text, and whether it stands in for content the caret cannot
-/// enter.
 /// A stretch of a line with one mark set and one look, which is what a run of
 /// text is shaped from.
 pub(super) struct Piece {
@@ -46,17 +44,22 @@ pub(super) struct Piece {
 /// The runs of `line`, cut where one of `spans` starts or ends.
 pub(super) fn pieces_of(line: &Line, spans: &[crate::Span]) -> Vec<Piece> {
     let mut pieces = Vec::with_capacity(line.runs().len());
+    // Runs and spans are both in order, so neither is looked through again.
+    let mut ahead = spans;
     for (of, run) in line.runs().iter().enumerate() {
         let mut at = run.char_from;
         while at < run.char_to || (at == run.char_from && run.char_from == run.char_to) {
-            let inside = spans.iter().find(|span| span.range.contains(&at));
-            let end = match inside {
-                Some(span) => span.range.end.min(run.char_to),
-                None => spans
-                    .iter()
-                    .map(|span| span.range.start)
-                    .filter(|start| *start > at)
-                    .fold(run.char_to, usize::min),
+            while let [passed, rest @ ..] = ahead
+                && passed.range.end <= at
+            {
+                ahead = rest;
+            }
+            let next = ahead.first();
+            let inside = next.filter(|span| span.range.contains(&at));
+            let end = match (inside, next) {
+                (Some(span), _) => span.range.end.min(run.char_to),
+                (None, Some(span)) => span.range.start.min(run.char_to),
+                (None, None) => run.char_to,
             };
             let part = Run {
                 start: run.start + (at - run.char_from),
@@ -80,6 +83,8 @@ pub(super) fn pieces_of(line: &Line, spans: &[crate::Span]) -> Vec<Piece> {
     pieces
 }
 
+/// A line's display text, and whether it stands in for content the caret cannot
+/// enter.
 pub(super) struct DisplayText {
     pub(super) text: String,
     /// True when the text is a stand-in — a placeholder space for an empty line
@@ -505,7 +510,7 @@ pub(super) fn display_text_mode(
                     {
                         math_previews.push(MathPreview::Error(shape_source_label(
                             &input.messages.equation_diagnostic(diagnostic),
-                            font(UI_FONT),
+                            font(input.style.chrome_font.clone()),
                             font_size * 0.85,
                             input.style.muted_text,
                             text_system,
@@ -517,7 +522,7 @@ pub(super) fn display_text_mode(
                                 crate::EditorMessage::EquationError,
                                 &[("error", &error.localized(input.messages))],
                             ),
-                            font(UI_FONT),
+                            font(input.style.chrome_font.clone()),
                             font_size * 0.85,
                             input.style.muted_text,
                             text_system,
@@ -588,7 +593,7 @@ pub(super) fn display_text_mode(
                             .collect();
                         math_previews.push(MathPreview::Error(shape_source_label(
                             &message,
-                            font(UI_FONT),
+                            font(input.style.chrome_font.clone()),
                             font_size * 0.85,
                             input.style.muted_text,
                             text_system,
@@ -1179,7 +1184,7 @@ pub(super) fn atom_of(
     // sentence's own size, the one in the code font it is and the other in the
     // link colour, which is what says it can be followed.
     let (face, size) = match shape {
-        AtomShape::Pill => (font(UI_FONT), font_size * PILL_SCALE),
+        AtomShape::Pill => (font(input.style.chrome_font.clone()), font_size * PILL_SCALE),
         AtomShape::Source => (input.style.code_face(), font_size),
         // A wiki link's label and source shown as text are the row's own text,
         // so they are measured in the face the row sets them in.

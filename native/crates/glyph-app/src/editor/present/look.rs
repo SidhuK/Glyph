@@ -48,6 +48,7 @@ pub fn editor_style(theme: &Theme, metrics: &Metrics) -> EditorStyle {
         math_scale: MATH_SCALE,
         math_display: false,
         heading_font: theme.fonts.heading.clone(),
+        chrome_font: theme.fonts.ui.clone(),
         inline_code_scale: 0.9,
         caret: colors.interactive_accent,
         link_underline: Some(mix(colors.text_tertiary, 55., colors.bg_primary)),

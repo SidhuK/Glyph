@@ -308,8 +308,6 @@ pub(super) fn paint_atom(
     );
 }
 
-/// A picture glyph: a frame with a sun and a hill in it, drawn at [`PILL_ICON`]
-/// square from `origin`.
 /// Paint `chip` with its left edge's middle at `at`.
 fn paint_chip(
     shaped: &ShapedChip,
@@ -373,7 +371,15 @@ fn paint_chip(
 
 /// Paint the fills behind runs of `row`.
 pub(super) fn paint_fills(row: &LayoutLine, window: &mut Window) {
-    for (range, fill) in &row.fills {
+    if row.fills.is_empty() {
+        return;
+    }
+    let shown = row.chars_within(window.content_mask().bounds);
+    let from = row
+        .fills
+        .partition_point(|(range, _)| range.end < shown.start);
+    let fills = row.fills[from..].iter();
+    for (range, fill) in fills.take_while(|(range, _)| range.start <= shown.end) {
         let rectangles = row.rectangles(range.clone(), false);
         let last = rectangles.len().saturating_sub(1);
         for (index, mut bounds) in rectangles.into_iter().enumerate() {
@@ -440,6 +446,8 @@ pub(super) fn paint_labels(row: &LayoutLine, left: Pixels, window: &mut Window, 
     }
 }
 
+/// A picture glyph: a frame with a sun and a hill in it, drawn at [`PILL_ICON`]
+/// square from `origin`.
 pub(super) fn paint_picture(origin: Point<Pixels>, style: &EditorStyle, window: &mut Window) {
     let unit = PILL_ICON / 12.;
     let at = |x: f32, y: f32| origin + point(unit * x, unit * y);
