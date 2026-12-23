@@ -14,10 +14,11 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::note_mutation::{
-    commit_markdown, emit_changed, reindex_after_rename, unindex_path, CommitCtx, PersistMode,
-    SpaceChange,
+    commit_markdown, emit_changed, reindex_after_rename, replace_unchanged, unindex_path,
+    CommitCtx, PersistMode, SpaceChange,
 };
 use crate::space::state::{mark_recent_local_change, RecentLocalChanges};
+use crate::space_fs::read_write::trash::move_path_to_trash;
 use crate::{index::open_db, io_atomic, paths, utils};
 
 const MAX_READ_BYTES: u64 = 512 * 1024;
@@ -32,6 +33,31 @@ struct SpaceWriteCtx {
     recent: RecentLocalChanges,
 }
 
+impl SpaceWriteCtx {
+    fn while_no_note_is_written<T>(
+        &self,
+        work: impl FnOnce() -> Result<T, ToolError>,
+    ) -> Result<T, ToolError> {
+        let note_mutation_mutex = self.core.space().note_mutation_mutex();
+        let _guard = note_mutation_mutex
+            .lock()
+            .map_err(|_| ToolError("note mutation mutex poisoned".to_string()))?;
+        work()
+    }
+
+    fn move_to_trash(&self, root: &Path, rel: &str, abs: &Path) -> Result<(), ToolError> {
+        let is_dir = abs.is_dir();
+        move_path_to_trash(abs)?;
+        unindex_path(root, rel, abs, &self.recent, is_dir);
+        emit_changed(
+            &self.core,
+            &self.window_label,
+            &SpaceChange::remove(space_path(root), rel, is_dir),
+        );
+        Ok(())
+    }
+}
+
 fn space_path(root: &Path) -> String {
     root.to_string_lossy().into_owned()
 }
@@ -41,8 +67,9 @@ fn commit_markdown_tool(
     ctx: &SpaceWriteCtx,
     rel: &str,
     text: &str,
-    create_only: bool,
+    mode: PersistMode,
 ) -> Result<SpaceChange, ToolError> {
+    let create_only = matches!(mode, PersistMode::CreateNew);
     let committed = commit_markdown(
         &CommitCtx {
             root,
@@ -51,13 +78,7 @@ fn commit_markdown_tool(
         },
         rel,
         text,
-        if create_only {
-            PersistMode::CreateNew
-        } else {
-            PersistMode::Replace {
-                expected_mtime_ms: None,
-            }
-        },
+        mode,
     )?;
     if create_only && !committed.created {
         return Err(ToolError("file already exists".to_string()));
@@ -106,7 +127,29 @@ fn safe_join(root: &Path, rel: &str) -> Result<PathBuf, ToolError> {
     let normalized = normalize_rel_path(rel)?;
     let rel = PathBuf::from(normalized);
     deny_hidden_rel_path(&rel)?;
-    paths::join_under(root, &rel).map_err(ToolError)
+    let abs = paths::join_under(root, &rel).map_err(ToolError)?;
+    let nearest = abs
+        .ancestors()
+        .find(|path| path.symlink_metadata().is_ok())
+        .unwrap_or(root);
+    if nearest.canonicalize()?.starts_with(root.canonicalize()?) {
+        Ok(abs)
+    } else {
+        Err(ToolError("the path leads out of the space".to_string()))
+    }
+}
+
+fn safe_join_below(root: &Path, rel: &str) -> Result<PathBuf, ToolError> {
+    let abs = safe_join(root, rel)?;
+    if abs == root {
+        return Err(ToolError("a path inside the space is required".to_string()));
+    }
+    Ok(abs)
+}
+
+fn is_same_file(one: &Path, other: &Path) -> bool {
+    one.canonicalize()
+        .is_ok_and(|one| other.canonicalize().is_ok_and(|other| one == other))
 }
 
 fn normalize_rel_path(raw: &str) -> Result<String, ToolError> {
@@ -430,7 +473,7 @@ impl Tool for ReadFileTool {
         let start = args.offset.unwrap_or(0).min(text.len());
         let mut end = text.len();
         if let Some(len) = args.length {
-            end = (start + len).min(text.len());
+            end = start.saturating_add(len).min(text.len());
         }
         let window = text.get(start..end).unwrap_or("").to_string();
         let cap = args.max_chars.unwrap_or(MAX_READ_CHARS).min(MAX_READ_CHARS);
@@ -438,7 +481,7 @@ impl Tool for ReadFileTool {
         let mut total = 0usize;
         for ch in window.chars() {
             total += 1;
-            if out.chars().count() < cap {
+            if total <= cap {
                 out.push(ch);
             }
         }
@@ -523,13 +566,17 @@ impl Tool for WriteFileTool {
             return Ok(err_payload("file already exists"));
         }
         if utils::is_markdown_path(&abs) {
-            match commit_markdown_tool(
-                &self.root,
-                &self.ctx,
-                &rel,
-                &args.content,
-                mode == "create_only",
-            ) {
+            let persist = if mode == "create_only" {
+                PersistMode::CreateNew
+            } else {
+                PersistMode::Replace {
+                    expected_mtime_ms: None,
+                }
+            };
+            let committed = self.ctx.while_no_note_is_written(|| {
+                commit_markdown_tool(&self.root, &self.ctx, &rel, &args.content, persist)
+            });
+            match committed {
                 Ok(_) => {}
                 Err(error) if error.0.contains("already exists") => {
                     return Ok(err_payload("file already exists"));
@@ -576,7 +623,11 @@ impl Tool for ApplyPatchTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+        if args.find.is_empty() {
+            return Ok(err_payload("find is required"));
+        }
         let abs = safe_join(&self.root, &args.path)?;
+        let read_at = Some(mtime_ms(&fs::metadata(&abs)?));
         let text = fs::read_to_string(&abs).map_err(|e| ToolError(e.to_string()))?;
         let updated = if args.all.unwrap_or(false) {
             text.replace(&args.find, &args.replace)
@@ -587,17 +638,22 @@ impl Tool for ApplyPatchTool {
             return Ok(err_payload("no matching text for patch"));
         }
         let rel = normalize_rel_path(&args.path)?;
-        if utils::is_markdown_path(&abs) {
-            commit_markdown_tool(&self.root, &self.ctx, &rel, &updated, false)?;
-        } else {
-            io_atomic::write_atomic(&abs, updated.as_bytes())
-                .map_err(|e| ToolError(e.to_string()))?;
-            emit_changed(
-                &self.ctx.core,
-                &self.ctx.window_label,
-                &SpaceChange::content(space_path(&self.root), rel),
-            );
-        }
+        self.ctx.while_no_note_is_written(|| {
+            if utils::is_markdown_path(&abs) {
+                let mode = PersistMode::Replace {
+                    expected_mtime_ms: read_at,
+                };
+                commit_markdown_tool(&self.root, &self.ctx, &rel, &updated, mode)?;
+            } else {
+                replace_unchanged(&abs, updated.as_bytes(), read_at)?;
+                emit_changed(
+                    &self.ctx.core,
+                    &self.ctx.window_label,
+                    &SpaceChange::content(space_path(&self.root), rel),
+                );
+            }
+            Ok(())
+        })?;
         Ok(ok(json!({"path": args.path, "patched": true})))
     }
 }
@@ -625,25 +681,36 @@ impl Tool for MoveTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
-        let src = safe_join(&self.root, &args.src)?;
-        let dest = safe_join(&self.root, &args.dest)?;
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        if dest.exists() && args.confirm_token.as_deref() != Some(CONFIRM_TOKEN) {
+        let src = safe_join_below(&self.root, &args.src)?;
+        let dest = safe_join_below(&self.root, &args.dest)?;
+        let overwrites = dest.exists() && !is_same_file(&src, &dest);
+        if overwrites && args.confirm_token.as_deref() != Some(CONFIRM_TOKEN) {
             return Ok(json!({"ok": false, "requires_confirmation": true, "preview": {"src": args.src, "dest": args.dest, "action": "overwrite_move"}}).to_string());
         }
-        fs::rename(&src, &dest)?;
+        fs::symlink_metadata(&src)?;
+        if dest != src && dest.starts_with(&src) || overwrites && src.starts_with(&dest) {
+            return Ok(err_payload("a folder cannot be moved into or over itself"));
+        }
         let from = normalize_rel_path(&args.src)?;
         let to = normalize_rel_path(&args.dest)?;
-        reindex_after_rename(
-            &self.root,
-            &from,
-            &to,
-            &dest,
-            dest.is_dir(),
-            &self.ctx.recent,
-        );
+        self.ctx.while_no_note_is_written(|| {
+            if overwrites {
+                self.ctx.move_to_trash(&self.root, &to, &dest)?;
+            }
+            if let Some(parent) = dest.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::rename(&src, &dest)?;
+            reindex_after_rename(
+                &self.root,
+                &from,
+                &to,
+                &dest,
+                dest.is_dir(),
+                &self.ctx.recent,
+            );
+            Ok(())
+        })?;
         emit_changed(
             &self.ctx.core,
             &self.ctx.window_label,
@@ -704,30 +771,20 @@ impl Tool for DeleteTool {
         )
     }
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
-        let abs = safe_join(&self.root, &args.path)?;
+        let abs = safe_join_below(&self.root, &args.path)?;
         let recursive = args.recursive.unwrap_or(false);
         if (recursive || abs.is_dir()) && args.confirm_token.as_deref() != Some(CONFIRM_TOKEN) {
             return Ok(json!({"ok": false, "requires_confirmation": true, "preview": {"path": args.path, "recursive": recursive, "action": "delete"}}).to_string());
         }
-        let is_dir = abs.is_dir();
-        if abs.is_dir() {
-            if recursive {
-                fs::remove_dir_all(&abs)?;
-            } else {
-                fs::remove_dir(&abs)?;
-            }
-        } else if abs.exists() {
-            fs::remove_file(&abs)?;
-        } else {
+        if fs::symlink_metadata(&abs).is_err() {
             return Ok(err_payload("path not found"));
         }
+        if !recursive && abs.is_dir() && fs::read_dir(&abs)?.next().is_some() {
+            return Ok(err_payload("the directory is not empty"));
+        }
         let rel = normalize_rel_path(&args.path)?;
-        unindex_path(&self.root, &rel, &abs, &self.ctx.recent, is_dir);
-        emit_changed(
-            &self.ctx.core,
-            &self.ctx.window_label,
-            &SpaceChange::remove(space_path(&self.root), rel, is_dir),
-        );
+        self.ctx
+            .while_no_note_is_written(|| self.ctx.move_to_trash(&self.root, &rel, &abs))?;
         Ok(ok(json!({"path": args.path, "deleted": true})))
     }
 }
@@ -944,5 +1001,122 @@ impl ToolBundle {
             },
             delete: DeleteTool { root, ctx },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TestCore;
+
+    struct Space {
+        core: TestCore,
+        root: PathBuf,
+        tools: ToolBundle,
+    }
+
+    impl Space {
+        fn with(files: &[(&str, &str)]) -> Self {
+            let core = TestCore::new();
+            let root = core.open_space("main");
+            for (path, text) in files {
+                fs::write(root.join(path), text).unwrap();
+            }
+            let recent = core.space().recent_local_changes_for_window("main");
+            let tools = ToolBundle::new(root.clone(), core.clone(), "main".into(), recent);
+            Self { core, root, tools }
+        }
+
+        fn call<T: Tool>(&self, tool: &T, args: serde_json::Value) -> Result<String, String> {
+            let args = serde_json::from_value(args).unwrap_or_else(|_| panic!("valid arguments"));
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            let called = runtime.block_on(tool.call(args));
+            called
+                .map(|output| serde_json::to_value(output).unwrap().to_string())
+                .map_err(|error| error.to_string())
+        }
+
+        fn text(&self, path: &str) -> Option<String> {
+            fs::read_to_string(self.root.join(path)).ok()
+        }
+    }
+
+    fn take_from_trash(name: &str) -> Option<String> {
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap());
+        let trashed = home.join(".Trash").join(name);
+        let text = fs::read_to_string(&trashed).ok()?;
+        fs::remove_file(trashed).unwrap();
+        Some(text)
+    }
+
+    #[test]
+    fn deleted_and_replaced_notes_go_to_the_trash() {
+        let id = uuid::Uuid::new_v4();
+        let [gone, replaced] = ["gone", "replaced"].map(|name| format!("{name}-{id}.md"));
+        let space = Space::with(&[(&gone, "one"), (&replaced, "two"), ("new.md", "three")]);
+        space
+            .call(&space.tools.delete, json!({"path": gone}))
+            .unwrap();
+        assert_eq!(space.text(&gone), None);
+        assert_eq!(take_from_trash(&gone).as_deref(), Some("one"));
+        let args = json!({"src": "new.md", "dest": replaced, "confirm_token": CONFIRM_TOKEN});
+        space.call(&space.tools.move_path, args).unwrap();
+        assert_eq!(space.text(&replaced).as_deref(), Some("three"));
+        assert_eq!(take_from_trash(&replaced).as_deref(), Some("two"));
+        let args = json!({"src": replaced, "dest": replaced, "confirm_token": CONFIRM_TOKEN});
+        space.call(&space.tools.move_path, args).unwrap();
+        assert_eq!(space.text(&replaced).as_deref(), Some("three"));
+    }
+
+    #[test]
+    fn a_missing_file_moved_over_a_note_leaves_the_note() {
+        let space = Space::with(&[("a.md", "one")]);
+        let args = json!({"src": "none.md", "dest": "a.md", "confirm_token": CONFIRM_TOKEN});
+        assert!(space.call(&space.tools.move_path, args).is_err());
+        assert_eq!(space.text("a.md").as_deref(), Some("one"));
+    }
+
+    #[test]
+    fn a_patch_needs_text_to_find() {
+        let space = Space::with(&[("a.md", "one")]);
+        let args = json!({"path": "a.md", "find": "", "replace": "-", "all": true});
+        space.call(&space.tools.apply_patch, args).unwrap();
+        assert_eq!(space.text("a.md").as_deref(), Some("one"));
+    }
+
+    #[test]
+    fn links_never_lead_out_of_the_space() {
+        let space = Space::with(&[]);
+        let outside = space.core.dir.join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret.md"), "secret").unwrap();
+        std::os::unix::fs::symlink(&outside, space.root.join("folder")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.md"), space.root.join("b.md")).unwrap();
+        for path in ["folder/secret.md", "b.md"] {
+            let read = space.call(&space.tools.read_file, json!({"path": path}));
+            assert!(read.is_err(), "{path} was read");
+            let args = json!({"path": path, "content": "mine"});
+            assert!(space.call(&space.tools.write_file, args).is_err());
+        }
+        let args = json!({"path": "folder/new/a.md", "content": "mine"});
+        assert!(space.call(&space.tools.write_file, args).is_err());
+        assert_eq!(fs::read_dir(&outside).unwrap().count(), 1);
+        let args = json!({"path": "made/new.md", "content": "mine"});
+        space.call(&space.tools.write_file, args).unwrap();
+        assert_eq!(space.text("made/new.md").as_deref(), Some("mine"));
+        let kept = fs::read_to_string(outside.join("secret.md")).unwrap();
+        assert_eq!(kept, "secret");
+    }
+
+    #[test]
+    fn the_space_itself_is_never_deleted_or_moved() {
+        let space = Space::with(&[("a.md", "one")]);
+        for path in ["", ".", "./"] {
+            let args = json!({"path": path, "recursive": true, "confirm_token": CONFIRM_TOKEN});
+            assert!(space.call(&space.tools.delete, args).is_err());
+            let args = json!({"src": path, "dest": "b", "confirm_token": CONFIRM_TOKEN});
+            assert!(space.call(&space.tools.move_path, args).is_err());
+        }
+        assert_eq!(space.text("a.md").as_deref(), Some("one"));
     }
 }
