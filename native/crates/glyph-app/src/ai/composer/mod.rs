@@ -16,7 +16,6 @@ use gpui_component::input::{InputContent, InputEvent, InputState, TextareaState}
 use self::chips::file_name;
 use super::{assistant::Assistant, beam::Beam};
 use crate::{
-    i18n::Language,
     shell::{NavigationEvent, ShellContext},
     t,
     theme::ActiveTheme as _,
@@ -44,7 +43,7 @@ pub struct Composer {
     is_searching: bool,
     is_dismissed: bool,
     active_note: Option<SharedString>,
-    _subscriptions: [Subscription; 5],
+    _subscriptions: [Subscription; 4],
 }
 
 impl EventEmitter<ComposerEvent> for Composer {}
@@ -71,13 +70,10 @@ impl Composer {
                 }
             }),
             cx.observe(assistant, |_, _, cx| cx.notify()),
-            cx.observe_global_in::<Language>(window, Self::follow_active_note),
             cx.subscribe_in(
                 &context.navigation,
                 window,
-                |composer, _, _: &NavigationEvent, window, cx| {
-                    composer.follow_active_note(window, cx);
-                },
+                |composer, _, _: &NavigationEvent, _, cx| composer.follow_active_note(cx),
             ),
         ];
         assistant.update(cx, |assistant, cx| assistant.refresh_index(cx));
@@ -93,23 +89,16 @@ impl Composer {
             active_note: None,
             _subscriptions: subscriptions,
         };
-        composer.follow_active_note(window, cx);
+        composer.follow_active_note(cx);
         composer
     }
 
-    fn follow_active_note(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn follow_active_note(&mut self, cx: &mut Context<Self>) {
         self.active_note = self
             .context
             .open_path(cx)
             .filter(|path| glyph_core::rel_path::is_markdown_path(path))
             .map(SharedString::from);
-        let placeholder = match self.active_note {
-            Some(_) => SharedString::default(),
-            None => t!("ai.composer.placeholder"),
-        };
-        self.input.update(cx, |input, cx| {
-            input.set_placeholder(placeholder, window, cx);
-        });
         cx.notify();
     }
 
