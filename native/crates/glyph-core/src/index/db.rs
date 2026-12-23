@@ -225,18 +225,38 @@ fn configure_wal(conn: &rusqlite::Connection) -> Result<(), String> {
     Ok(())
 }
 
+fn is_damaged(path: &Path) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+
+    let checked = rusqlite::Connection::open(path)
+        .and_then(|conn| conn.query_row("PRAGMA schema_version", [], |row| row.get::<_, i64>(0)));
+    checked.is_err_and(|error| {
+        let code = error.sqlite_error_code();
+        matches!(code, Some(DatabaseCorrupt | NotADatabase))
+    })
+}
+
+fn connect(path: &Path) -> Result<rusqlite::Connection, String> {
+    let conn = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
+    configure_wal(&conn)?;
+    Ok(conn)
+}
+
 pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
     let path = db_path(space_root)?;
-    let conn = rusqlite::Connection::open(&path).map_err(|e| e.to_string())?;
-    configure_wal(&conn)?;
-
     let mut cache = schema_cache().lock().unwrap_or_else(|p| p.into_inner());
-    if !cache.contains(&path) {
-        ensure_schema(&conn)?;
-        migrate_if_needed(&conn)?;
-        cache.insert(path);
+    if cache.contains(&path) && path.exists() {
+        drop(cache);
+        return connect(&path);
     }
-
+    if is_damaged(&path) {
+        tracing::warn!(path = %path.display(), "the note index is damaged, building a new one");
+        path.parent().map(paths::remove_db_in);
+    }
+    let conn = connect(&path)?;
+    ensure_schema(&conn)?;
+    migrate_if_needed(&conn)?;
+    cache.insert(path);
     Ok(conn)
 }
 

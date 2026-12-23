@@ -55,14 +55,21 @@ fn manifest_lock() -> MutexGuard<'static, ()> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+fn empty_manifest() -> SpacesManifest {
+    SpacesManifest {
+        version: MANIFEST_VERSION,
+        spaces: HashMap::new(),
+    }
+}
+
 fn load_manifest_unlocked() -> Result<SpacesManifest, String> {
     let path = manifest_path()?;
     match std::fs::read(&path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(SpacesManifest {
-            version: MANIFEST_VERSION,
-            spaces: HashMap::new(),
-        }),
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+            tracing::warn!(%error, "the list of indexed spaces is damaged, starting a new one");
+            empty_manifest()
+        })),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(empty_manifest()),
         Err(error) => Err(error.to_string()),
     }
 }
@@ -195,21 +202,22 @@ pub fn ensure_index_dir(canonical_root: &Path) -> Result<PathBuf, String> {
     ensure_index_glyph_dir(&key)
 }
 
+pub(super) fn remove_db_in(glyph_dir: &Path) -> usize {
+    [
+        glyph_paths::GLYPH_DB_NAME,
+        GLYPH_DB_WAL_NAME,
+        GLYPH_DB_SHM_NAME,
+    ]
+    .iter()
+    .filter(|name| std::fs::remove_file(glyph_dir.join(name)).is_ok())
+    .count()
+}
+
 pub fn remove_stale_in_space_db(space_root: &Path) {
     let Ok(glyph_dir) = glyph_paths::glyph_dir(space_root) else {
         return;
     };
-    let mut removed = 0usize;
-    for name in [
-        glyph_paths::GLYPH_DB_NAME,
-        GLYPH_DB_WAL_NAME,
-        GLYPH_DB_SHM_NAME,
-    ] {
-        let path = glyph_dir.join(name);
-        if path.exists() && std::fs::remove_file(&path).is_ok() {
-            removed += 1;
-        }
-    }
+    let removed = remove_db_in(&glyph_dir);
     if removed > 0 {
         tracing::info!(
             space_root = %space_root.to_string_lossy(),
