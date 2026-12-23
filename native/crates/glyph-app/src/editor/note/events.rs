@@ -241,7 +241,8 @@ impl NoteEditor {
         style.trailing = self.options.surface.trailing();
         style.top_overlay = self.find_room();
         if self.find.is_some() {
-            style.selection_inactive = fade(theme.colors.interactive_accent, CURRENT_MATCH_STRENGTH);
+            style.selection_inactive =
+                fade(theme.colors.interactive_accent, CURRENT_MATCH_STRENGTH);
         }
         style.lead_in = self.options.surface.lead_in(height) + self.front_room();
         style.lead_out = self.options.surface.lead_out(height);
