@@ -23,7 +23,7 @@ use crate::{
     licensing::{License, LockScreen},
     sidebar::sidebar_without_space,
     theme::{
-        ActiveTheme as _,
+        ActiveTheme as _, SidebarColors as _, SidebarPalette,
         color::fade,
         motion::{Curve, SPRING_SNAPPY},
     },
@@ -231,7 +231,12 @@ impl Shell {
                 .overflow_hidden()
                 .opacity(shown.min(1.))
                 .bg(theme.sidebar_surface())
-                .child(div().w(width.max(width * shown)).h_full().child(sidebar))
+                .child(
+                    div()
+                        .w(width.max(width * shown))
+                        .h_full()
+                        .child(sidebar.in_sidebar_colors()),
+                )
                 .when(hairline, |sidebar| {
                     sidebar.child(
                         div()
@@ -264,7 +269,10 @@ impl Render for Shell {
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
-        let actions = (!zen).then(|| self.render_window_actions(window, cx));
+        let actions = (!zen).then(|| {
+            let _palette = (!collapsed).then(|| SidebarPalette::enter(cx));
+            self.render_window_actions(window, cx)
+        });
         let indexing = self.space.as_ref().filter(|_| !zen).and_then(|space| {
             let indexing = space.indexing.read(cx);
             indexing.is_running().then(|| IndexingNotice {

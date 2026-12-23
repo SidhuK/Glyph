@@ -1,3 +1,5 @@
+use std::{cell::Cell, rc::Rc};
+
 use gpui::{
     App, BorrowAppContext as _, Global, Hsla, Pixels, SharedString, Subscription, Window, px,
 };
@@ -29,6 +31,7 @@ pub struct Theme {
     pub label: SharedString,
     pub appearance: Appearance,
     pub colors: Colors,
+    sidebar_colors: Option<Colors>,
     pub sidebar_label: Hsla,
     pub window_frame_surface: Hsla,
     pub radius: Radii,
@@ -39,6 +42,8 @@ pub struct Theme {
 
 struct ActiveThemeState {
     theme: Theme,
+    sidebar: Option<Theme>,
+    is_sidebar: Rc<Cell<bool>>,
     system: Appearance,
     screen_width: f32,
 }
@@ -51,8 +56,16 @@ pub trait ActiveTheme {
 
 impl ActiveTheme for App {
     fn theme(&self) -> &Theme {
-        &self.global::<ActiveThemeState>().theme
+        let state = self.global::<ActiveThemeState>();
+        match &state.sidebar {
+            Some(sidebar) if state.is_sidebar.get() => sidebar,
+            _ => &state.theme,
+        }
     }
+}
+
+pub(super) fn sidebar_switch(cx: &App) -> Rc<Cell<bool>> {
+    cx.global::<ActiveThemeState>().is_sidebar.clone()
 }
 
 impl Theme {
@@ -63,7 +76,9 @@ impl Theme {
             .map_or(0., |display| f32::from(display.bounds().size.width));
         let theme = Self::resolve(settings, system, screen_width);
         cx.set_global(ActiveThemeState {
+            sidebar: theme.sidebar(),
             theme,
+            is_sidebar: Rc::default(),
             system,
             screen_width,
         });
@@ -124,11 +139,22 @@ impl Theme {
             .collect()
     }
 
+    fn sidebar(&self) -> Option<Self> {
+        let colors = self.sidebar_colors?;
+        Some(Self {
+            appearance: Appearance::Dark,
+            colors,
+            sidebar_label: colors.text_primary.opacity(self.sidebar_label.a),
+            ..self.clone()
+        })
+    }
+
     fn rebuild(cx: &mut App, change: impl FnOnce(&mut ActiveThemeState)) {
         cx.update_global(|state: &mut ActiveThemeState, _| {
             change(state);
             let settings = state.theme.settings.clone();
             state.theme = Self::resolve(settings, state.system, state.screen_width);
+            state.sidebar = state.theme.sidebar();
         });
         Self::apply(cx);
     }
@@ -159,6 +185,7 @@ impl Theme {
             label: definition.label,
             appearance,
             colors,
+            sidebar_colors: definition.sidebar_colors,
             sidebar_label: colors.text_primary.opacity(definition.sidebar_label_ink),
             window_frame_surface: frame_surface,
             radius: settings.corners.into(),
@@ -201,7 +228,7 @@ fn fonts(settings: &AppearanceSettings) -> Fonts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::CornerStyle;
+    use crate::theme::{CornerStyle, SidebarPalette};
 
     #[gpui::test]
     fn switching_settings_updates_both_themes(cx: &mut gpui::TestAppContext) {
@@ -221,6 +248,21 @@ mod tests {
             assert!(component.is_dark());
             assert_eq!(component.colors.background, theme.colors.bg_primary);
             assert_eq!(component.radius, px(0.));
+        });
+    }
+
+    #[gpui::test]
+    fn a_dark_sidebar_has_its_own_colors(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            Theme::init(AppearanceSettings::default(), cx);
+            Theme::update_settings(cx, |settings| settings.light_theme = "ursa".into());
+            let text = cx.theme().colors.text_primary;
+            {
+                let _palette = SidebarPalette::enter(cx);
+                assert!(cx.theme().colors.text_primary.l > 0.8);
+            }
+            assert_eq!(cx.theme().colors.text_primary, text);
         });
     }
 
