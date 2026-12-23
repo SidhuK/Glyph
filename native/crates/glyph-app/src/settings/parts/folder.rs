@@ -6,7 +6,7 @@ use super::{CONTROL_HEIGHT, SettingsButton, Tone, error_notice, pill};
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _},
 };
 
 const MAX_WIDTH: f32 = 236.;
@@ -100,7 +100,7 @@ impl RenderOnce for FolderBox {
             .items_center()
             .rounded(theme.radius.sm)
             .bg(pill.fill)
-            .hover(move |style| style.bg(pill.hovered))
+            .hover_fill(HoverFill::new(pill.hovered, theme.radius.sm))
             .text_size(theme.scale.text.xs)
             .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_primary)

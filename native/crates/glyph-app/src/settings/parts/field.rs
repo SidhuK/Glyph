@@ -9,7 +9,7 @@ use super::{CONTROL_HEIGHT, pill};
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{Icon, InputEvent, InputState, bare_input},
+    ui::{HoverFill, HoverFilled as _, Icon, InputEvent, InputState, bare_input},
 };
 
 const NUMBER_WIDTH: f32 = 64.;
@@ -144,7 +144,8 @@ impl NumberField {
                 .justify_center()
                 .rounded(px(3.))
                 .text_color(colors.text_tertiary)
-                .hover(move |arrow| arrow.bg(colors.bg_hover).text_color(colors.text_primary))
+                .hover_fill(HoverFill::new(colors.bg_hover, px(3.)))
+                .hover(move |arrow| arrow.text_color(colors.text_primary))
                 .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                 .on_click(cx.listener(move |field, _, window, cx| field.step(is_up, window, cx)))
                 .child(Icon::new(icon).size(px(STEP_HEIGHT)))

@@ -5,8 +5,12 @@ use gpui::{
     prelude::*, px, relative,
 };
 
-use super::{FocusRing as _, Named as _};
-use crate::theme::ActiveTheme as _;
+use super::{FocusRing as _, HoverFill, HoverFilled as _, Named as _, Pill, PillTrack, animate};
+use crate::theme::{
+    ActiveTheme as _,
+    color::mix,
+    motion::{Curve, FAST, SNAPPY},
+};
 
 type ChangeHandler<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
@@ -56,9 +60,22 @@ impl<T: Clone + PartialEq + 'static> SegmentedControl<T> {
 }
 
 impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let lit: Vec<f32> = self
+            .segments
+            .iter()
+            .enumerate()
+            .map(|(index, segment)| {
+                let target = if segment.value == self.value { 1. } else { 0. };
+                let id = (self.id.clone(), index.to_string());
+                animate(id, target, (FAST, Curve::Standard), window, cx)
+            })
+            .collect();
+        let track = PillTrack::default();
         let theme = cx.theme();
         let colors = theme.colors;
+        let pill = Pill::new(colors.bg_active, theme.radius.md, SNAPPY);
+        let slider = track.pill(pill);
         let segments = self
             .segments
             .into_iter()
@@ -68,6 +85,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                 let (value, on_change) = (segment.value, self.on_change.clone());
                 div()
                     .id(index)
+                    .relative()
                     .flex()
                     .items_center()
                     .justify_center()
@@ -79,9 +97,9 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .border_color(gpui::transparent_black())
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .when(selected, |item| item.bg(colors.bg_active))
+                    .when(selected, |item| item.child(track.mark()))
                     .when(!selected, |item| {
-                        item.hover(move |style| style.bg(colors.bg_hover))
+                        item.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
                     })
                     .role(Role::RadioButton)
                     .switched(selected)
@@ -90,11 +108,11 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                             .text_size(theme.scale.text.xs)
                             .line_height(relative(1.5))
                             .font_weight(FontWeight::MEDIUM)
-                            .text_color(if selected {
-                                colors.text_primary
-                            } else {
-                                colors.text_secondary
-                            })
+                            .text_color(mix(
+                                colors.text_primary,
+                                lit[index] * 100.,
+                                colors.text_secondary,
+                            ))
                             .child(segment.label.clone()),
                     )
                     .on_click(move |_, window, cx| {
@@ -107,9 +125,11 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
         div()
             .id(self.id)
             .role(Role::RadioGroup)
+            .relative()
             .flex()
             .flex_none()
             .gap(px(12.))
+            .child(slider)
             .children(segments)
     }
 }

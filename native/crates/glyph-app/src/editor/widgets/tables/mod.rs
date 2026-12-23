@@ -17,7 +17,7 @@ use crate::{
         Theme,
         color::{fade, mix},
     },
-    ui::{Hinted as _, Menu, show_context_menu},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Menu, show_context_menu},
 };
 use copy::copy_control;
 use menus::{column_menu, row_menu};
@@ -59,7 +59,8 @@ fn axis_button(
         .border_1()
         .border_color(fade(colors.border_light, 82.))
         .bg(ground(theme))
-        .hover(move |style| style.bg(hover).border_color(colors.border_default))
+        .hover_fill(HoverFill::new(hover, theme.radius.sm))
+        .hover(move |style| style.border_color(colors.border_default))
         .cursor_pointer()
         .block_mouse_except_scroll()
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

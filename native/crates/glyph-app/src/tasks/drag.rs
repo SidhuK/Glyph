@@ -5,8 +5,8 @@ use glyph_core::{
     tasks::{identity::TaskKey, priority::PriorityLevel},
 };
 use gpui::{
-    App, AppContext as _, Context, DragMoveEvent, Entity, IntoElement, Pixels, Render, Window, div,
-    prelude::*, px,
+    App, Context, DragMoveEvent, ElementId, Entity, IntoElement, Pixels, Point, Render, Window,
+    div, prelude::*, px,
 };
 
 use super::{
@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     theme::{ActiveTheme as _, ring},
-    ui::edge_step,
+    ui::{carry, edge_step},
 };
 
 pub const DRAGGED_OPACITY: f32 = 0.5;
@@ -114,12 +114,14 @@ impl TasksPane {
     pub fn start_drag(
         &mut self,
         dragged: &DraggedTask,
+        (key, grip): (ElementId, Point<Pixels>),
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Entity<TaskGhost> {
         self.drag_mut().held = Some(dragged.record.key());
         self.board_mut().aim_at(None);
         cx.notify();
-        cx.new(|_| TaskGhost(dragged.clone()))
+        carry(key, TaskGhost(dragged.clone()), grip, window, cx)
     }
 
     pub fn is_dragged(&self, record: &TaskRecord, cx: &App) -> bool {

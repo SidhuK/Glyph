@@ -10,7 +10,10 @@ use crate::{
         parts::{Tile, TilePicker, card_fill, pill},
     },
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, Picture, SelectTrigger, popover},
+    ui::{
+        FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Picture,
+        SelectTrigger, popover,
+    },
 };
 
 const LOGO: f32 = 20.;
@@ -126,7 +129,7 @@ pub(super) fn provider_menu(
     current: AiProviderKind,
     on_pick: impl Fn(AiProviderKind, &mut Window, &mut App) + Clone + 'static,
     cx: &App,
-) -> gpui_base::Popover {
+) -> crate::ui::Popover {
     let connection = Connection::of(current);
     let pill = pill(cx);
     let trigger = SelectTrigger::filled(provider_label(current), pill.fill, pill.hovered);
@@ -173,7 +176,7 @@ pub(super) fn provider_menu(
                     .rounded(theme.radius.md)
                     .text_size(theme.scale.text.sm)
                     .text_color(colors.text_primary)
-                    .hover(move |style| style.bg(colors.bg_hover))
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
                     .tab_index(0)
                     .inner_focus_ring(cx)
                     .child(

@@ -14,8 +14,8 @@ use crate::{
     t,
     theme::ActiveTheme as _,
     ui::{
-        DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Named as _, Picture,
-        Selectable,
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Menu,
+        MenuItem, Named as _, Picture, Selectable,
     },
 };
 
@@ -69,6 +69,7 @@ impl RenderOnce for ModelPill {
             .pl(px(5.))
             .pr(px(9.))
             .rounded_full()
+            .hover_fill(HoverFill::new(colors.bg_hover, px(999.)))
             .text_size(theme.scale.text.sm)
             .line_height(relative(1.4))
             .font_weight(FontWeight::MEDIUM)
@@ -85,7 +86,7 @@ impl RenderOnce for ModelPill {
             .when(self.is_open, |pill| {
                 pill.bg(colors.bg_hover).text_color(colors.text_primary)
             })
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+            .hover(move |style| style.text_color(colors.text_primary))
             .hinted(self.hint)
             .named_button(self.label)
     }

@@ -13,8 +13,8 @@ use crate::{
     t,
     theme::{ActiveTheme as _, TextColor},
     ui::{
-        ColorRibbon, DropdownMenu, FloatingSurface, FocusRing as _, Hinted as _, Icon, IconButton,
-        Menu, MenuItem, popover, show_context_menu,
+        ColorRibbon, DropdownMenu, FloatingSurface, FocusRing as _, Hinted as _, HoverFill,
+        HoverFilled as _, Icon, IconButton, Menu, MenuItem, popover, show_context_menu,
     },
 };
 
@@ -51,7 +51,7 @@ impl RenderOnce for LaneTitle {
             .px(px(6.))
             .rounded(theme.radius.md)
             .cursor_pointer()
-            .hover(move |style| style.bg(hover))
+            .hover_fill(HoverFill::new(hover, theme.radius.md))
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(self.content)

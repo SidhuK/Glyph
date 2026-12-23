@@ -10,6 +10,7 @@ use super::{
     boxes::{callout_accent, item_level},
     flow::{FlowLine, Level, Tint},
     html::HtmlBlock,
+    ink::InkColors,
     metrics::{FOOTNOTE_SCALE, Metrics, RAIL_GAP, leading},
 };
 use crate::{
@@ -21,6 +22,7 @@ use crate::{
     ui::tabular,
 };
 
+const DONE_STRIKE: f32 = 72.;
 const CODE_SCALE: f32 = 0.875;
 const CODE_LEADING: f32 = 1.55;
 const CALLOUT_ICON_SPACE: f32 = 1.5;
@@ -39,6 +41,19 @@ pub fn tint_ink(theme: &Theme, tint: Tint) -> Hsla {
         Tint::Body => colors.editor_body_color,
         Tint::Quiet => colors.text_secondary,
         Tint::Faded => colors.text_tertiary,
+    }
+}
+
+fn strike_ink(theme: &Theme, share: f32) -> Hsla {
+    let colors = &theme.colors;
+    mix(colors.text_tertiary, share, colors.bg_primary)
+}
+
+pub(super) fn task_ink(theme: &Theme) -> InkColors {
+    InkColors {
+        open: tint_ink(theme, Tint::Body),
+        closed: tint_ink(theme, Tint::Faded),
+        strike: strike_ink(theme, DONE_STRIKE),
     }
 }
 
@@ -62,12 +77,11 @@ impl LineRules<'_> {
             .find(|level| level.kind.is_item())?
             .kind
         {
-            BlockKind::Task(TaskMark::Done) => 72.,
+            BlockKind::Task(TaskMark::Done) => DONE_STRIKE,
             BlockKind::Task(TaskMark::Cancelled) => 45.,
             _ => return None,
         };
-        let colors = &self.theme.colors;
-        Some(mix(colors.text_tertiary, share, colors.bg_primary))
+        Some(strike_ink(self.theme, share))
     }
 
     fn text(&self, flow: &FlowLine) -> TextLook {

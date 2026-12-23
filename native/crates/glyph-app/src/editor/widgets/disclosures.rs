@@ -17,7 +17,7 @@ use crate::{
         color::fade,
         motion::{Curve, FAST},
     },
-    ui::{Hinted as _, Icon, animate},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Icon, animate},
 };
 
 const CHEVRON: Pixels = px(12.);
@@ -48,11 +48,11 @@ impl Toggle {
             .justify_center()
             .rounded(theme.radius.sm)
             .text_color(fade(colors.text_tertiary, 84.))
-            .hover(|style| {
-                style
-                    .bg(fade(colors.bg_secondary, 82.))
-                    .text_color(colors.text_secondary)
-            })
+            .hover_fill(HoverFill::new(
+                fade(colors.bg_secondary, 82.),
+                theme.radius.sm,
+            ))
+            .hover(|style| style.text_color(colors.text_secondary))
             .cursor_pointer()
             .block_mouse_except_scroll()
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

@@ -1,7 +1,8 @@
 use gpui::{App, Pixels, SharedString, px};
+use gpui_base::Easing;
 use gpui_component::theme::{Theme as ComponentTheme, ThemeColor, ThemeMode};
 
-use super::{Theme, color::fade};
+use super::{Theme, color::fade, motion::DIALOG};
 
 pub(super) fn apply(theme: &Theme, cx: &mut App) {
     let mode = if theme.is_dark() {
@@ -50,6 +51,8 @@ fn set_metrics(
     component.window_radius = px(0.);
     component.shadow = false;
     component.focus_ring = false;
+    component.motion.duration_normal = DIALOG;
+    component.motion.easing_enter = Easing::Ease;
 }
 
 fn colors(theme: &Theme, mut colors: ThemeColor) -> ThemeColor {

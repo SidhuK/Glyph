@@ -12,10 +12,10 @@ use crate::{
         state::Collections,
     },
     t,
-    theme::{ActiveTheme as _, motion},
+    theme::{ActiveTheme as _, color::mix, motion},
     ui::{
         DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton,
-        Named as _, animate,
+        Named as _, Pill, PillTrack, animate, hovering,
     },
 };
 
@@ -93,6 +93,7 @@ impl ViewTabs {
         &self,
         view: &DatabaseViewDefinition,
         selected: bool,
+        track: &PillTrack,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -108,16 +109,16 @@ impl ViewTabs {
             window,
             cx,
         );
+        let hover = hovering(format!("view-tab-{}", view.id), window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let icon = match view.layout.as_str() {
             BOARD => IconName::LayoutThreeColumnIcon,
             _ => IconName::TableIcon,
         };
-        let (icon_color, color) = match selected {
-            true => (colors.text_secondary, colors.text_primary),
-            false => (colors.text_tertiary, colors.text_secondary),
-        };
+        let lit = 100. * shown;
+        let icon_color = mix(colors.text_secondary, lit, colors.text_tertiary);
+        let color = mix(colors.text_primary, lit, colors.text_secondary);
         let (id, renamed) = (view.id.clone(), view.id.clone());
         let for_test = view.id.clone();
         div()
@@ -133,13 +134,16 @@ impl ViewTabs {
             .gap(px(6.))
             .px(px(8.))
             .rounded(theme.radius.md)
-            .bg(colors.state_on.opacity(shown))
-            .text_color(color)
-            .when(selected, |tab| tab.track_focus(&self.focus).tab_index(0))
+            .text_color(hover.ink(color, colors.text_primary))
+            .child(hover.marker())
+            .when(selected, |tab| {
+                tab.child(track.mark())
+                    .track_focus(&self.focus)
+                    .tab_index(0)
+            })
             .inner_focus_ring(cx)
             .when(!selected, |tab| {
                 tab.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
-                    .hover(move |style| style.text_color(colors.text_primary))
             })
             .child(Icon::new(icon).size(theme.scale.icon.sm).color(icon_color))
             .child(
@@ -189,11 +193,21 @@ impl Render for ViewTabs {
         };
         let selected = collections.selected_view().map(str::to_owned);
         let views = &active.document.database.views;
+        let track = PillTrack::default();
         let tabs: Vec<_> = views
             .iter()
-            .map(|view| self.render_tab(view, selected.as_ref() == Some(&view.id), window, cx))
+            .map(|view| {
+                let selected = selected.as_ref() == Some(&view.id);
+                self.render_tab(view, selected, &track, window, cx)
+            })
             .collect();
         let theme = cx.theme();
+        let pill = Pill::new(theme.colors.state_on, theme.radius.md, motion::GENTLE);
+        let slider = div()
+            .id(SharedString::from(active.document.database.id.clone()))
+            .absolute()
+            .inset_0()
+            .child(track.pill(pill));
         let quiet = theme.colors.text_tertiary;
         let shown = self.focus.contains_focused(window, cx);
         let (this, menu_for) = (cx.entity(), active.clone());
@@ -219,11 +233,13 @@ impl Render for ViewTabs {
             .child(
                 div()
                     .id("view-tabs")
+                    .relative()
                     .flex()
                     .min_w_0()
                     .items_center()
                     .gap(px(2.))
                     .overflow_x_scroll()
+                    .child(slider)
                     .children(tabs),
             )
             .child(

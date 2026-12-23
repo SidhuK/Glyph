@@ -1,5 +1,9 @@
+use std::time::Duration;
+
 use chrono::{Datelike as _, NaiveDate};
-use gpui::{Context, FontWeight, IntoElement, Role, SharedString, div, prelude::*, px, rems};
+use gpui::{
+    Context, FontWeight, IntoElement, Role, SharedString, Window, div, point, prelude::*, px, rems,
+};
 
 use super::{
     DatePicker,
@@ -9,15 +13,21 @@ use crate::{
     assets::IconName,
     i18n::{DateStyle, current_language, first_weekday, format_date},
     t,
-    theme::ActiveTheme as _,
-    ui::{Hint, IconButton, Named as _},
+    theme::{ActiveTheme as _, motion::Curve},
+    ui::{Hint, HoverFill, HoverFilled as _, IconButton, Named as _, drift, presence},
 };
 
 const DAY_SIZE_REMS: f32 = 1.5;
 const ROW_GAP: f32 = 6.;
+const SLIDE: Duration = Duration::from_millis(180);
+const SLIDE_SHIFT: f32 = 24.;
 
 impl DatePicker {
-    pub(super) fn render_calendar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn render_calendar(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let weeks = visible_weeks(self.view.month, first_weekday(current_language()));
         let headings: Vec<_> = weeks[0]
             .iter()
@@ -30,6 +40,21 @@ impl DatePicker {
                 div().flex().w_full().children(days)
             })
             .collect();
+        let (shown, side) = match self.turned {
+            Some(turned) => {
+                let id = ("month", turned.month.num_days_from_ce() as usize);
+                let slide = (SLIDE, Curve::OutQuint);
+                let shown = presence(id, true, slide, slide, window, cx);
+                (shown, if turned.forward { 1. } else { -1. })
+            }
+            None => (1., 0.),
+        };
+        let rows = div().flex().flex_col().children(rows);
+        let shift = point(px(side * SLIDE_SHIFT * (1. - shown)), px(0.));
+        let rows = div()
+            .w_full()
+            .overflow_hidden()
+            .child(drift(rows, shown, shift));
         div()
             .flex()
             .flex_col()
@@ -37,7 +62,7 @@ impl DatePicker {
             .px(px(4.))
             .child(self.render_header(cx))
             .child(div().flex().w_full().mt(px(2.)).children(headings))
-            .children(rows)
+            .child(rows)
     }
 
     fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -48,7 +73,7 @@ impl DatePicker {
                 .color(cx.theme().colors.text_tertiary)
                 .hint(Hint::new(hint))
                 .on_click(cx.listener(move |picker: &mut Self, _, _, cx| {
-                    picker.view.month = shift_month(picker.view.month, forward);
+                    picker.look_at(shift_month(picker.view.month, forward));
                     cx.notify();
                 }))
         };
@@ -134,7 +159,7 @@ impl DatePicker {
                     .when(selected, |day| day.bg(colors.text_primary))
                     .when(!selected && active, |day| day.bg(colors.bg_hover))
                     .when(!selected, |day| {
-                        day.hover(move |style| style.bg(colors.bg_active))
+                        day.hover_fill(HoverFill::new(colors.bg_active, theme.radius.md))
                     })
                     .child(date.day().to_string())
                     .on_mouse_move(cx.listener(move |picker, _, _, cx| {

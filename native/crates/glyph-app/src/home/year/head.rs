@@ -18,7 +18,7 @@ use crate::{
     i18n::app_language,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, tabular},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, tabular},
 };
 
 const HEIGHT: f32 = 38.;
@@ -56,6 +56,7 @@ impl YearTray {
             .items_center()
             .size(px(BUTTON))
             .rounded(theme.radius.r8)
+            .hover_fill(HoverFill::new(hovered, theme.radius.r8))
             .text_color(colors.text_secondary)
             .child(Icon::new(icon).size(theme.scale.icon.lg));
         match is_disabled {
@@ -65,7 +66,7 @@ impl YearTray {
                 .tab_index(0)
                 .inner_focus_ring(cx)
                 .role(Role::Button)
-                .hover(move |style| style.bg(hovered).text_color(colors.text_primary))
+                .hover(move |style| style.text_color(colors.text_primary))
                 .on_click(cx.listener(move |tray, _: &ClickEvent, window, cx| {
                     act(tray, window, cx);
                 }))

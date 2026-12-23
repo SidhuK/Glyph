@@ -17,7 +17,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Icon},
 };
 
 #[derive(Default)]
@@ -151,7 +151,8 @@ impl InfoPanel {
             .text_size(theme.scale.text.sm)
             .text_color(colors.text_primary)
             .cursor_pointer()
-            .hover(|style| style.bg(colors.bg_hover).border_color(colors.border_strong))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.border_color(colors.border_strong))
             .child(
                 Icon::new(IconName::WikiLinkFileIcon)
                     .size(theme.scale.icon.sm)

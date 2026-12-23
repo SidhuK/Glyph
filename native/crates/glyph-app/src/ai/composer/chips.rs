@@ -2,6 +2,7 @@ use glyph_core::{ai_chat::ContextKind, rel_path::basename};
 use gpui::{IntoElement, SharedString, div, prelude::*, px};
 use gpui_component::input::{InlineToken, InlineTokenContext};
 
+use crate::ui::{HoverFill, HoverFilled as _};
 use crate::{assets::IconName, t, theme::Theme, ui::Icon};
 
 const LABEL_LENGTH: usize = 28;
@@ -68,7 +69,7 @@ pub fn chip(token: &InlineTokenContext, theme: &Theme) -> impl IntoElement + use
         .bg(fill)
         .text_color(colors.text_primary)
         .cursor_pointer()
-        .hover(move |style| style.bg(colors.bg_active))
+        .hover_fill(HoverFill::new(colors.bg_active, theme.radius.sm))
         .child(
             Icon::new(icon)
                 .size(px(CHIP_ICON))

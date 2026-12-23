@@ -6,6 +6,7 @@ mod details;
 mod disclosures;
 mod embeds;
 mod excerpts;
+mod fresh;
 mod images;
 mod live;
 mod previews;
@@ -81,7 +82,7 @@ impl WidgetSource for NoteWidgets {
             view,
             note: &note,
         };
-        let mut widgets = tasks::checkboxes(&frame, cx);
+        let mut widgets = tasks::checkboxes(&frame, window, cx);
         widgets.extend(callouts::icons(&frame));
         widgets.extend(disclosures::toggles(&frame, window, cx));
         widgets.extend(contents::cards(&frame));
@@ -98,6 +99,11 @@ impl WidgetSource for NoteWidgets {
             window,
             cx,
         ));
+        let covers = fresh::covers(&frame, note.read(cx).fresh);
+        if !covers.is_empty() {
+            window.request_animation_frame();
+        }
+        widgets.extend(covers);
         widgets
     }
 }

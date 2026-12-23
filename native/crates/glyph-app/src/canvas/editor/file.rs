@@ -20,6 +20,7 @@ use crate::{
     sidebar::DraggedEntry,
     t,
     theme::{ActiveTheme as _, Theme},
+    ui::landed,
 };
 
 enum Content {
@@ -139,6 +140,7 @@ impl CanvasFile {
             .absolute()
             .inset_0()
             .on_drop(cx.listener(|file, entry: &DraggedEntry, window, cx| {
+                landed(cx);
                 file.takes_note = false;
                 let place = window.mouse_position() - file.bounds.get().origin;
                 if let Content::Open(canvas) = &file.content {

@@ -4,6 +4,7 @@ use gpui::{
 };
 
 use super::{CellEditor, Mode};
+use crate::ui::{HoverFill, HoverFilled as _};
 use crate::{databases::tag_name::tag_name, t, theme::ActiveTheme as _, ui::FloatingSurface};
 
 const LINKS_WIDTH: f32 = 280.;
@@ -55,7 +56,7 @@ impl CellEditor {
                 .items_center()
                 .px(px(8.))
                 .rounded(radius)
-                .hover(move |style| style.bg(colors.bg_hover))
+                .hover_fill(HoverFill::new(colors.bg_hover, radius))
                 .child(div().min_w_0().truncate().child(label))
                 .on_mouse_down(
                     MouseButton::Left,
@@ -72,6 +73,7 @@ impl CellEditor {
         let rows: Vec<_> = rows.collect();
         let (least, most) = PANEL_WIDTH;
         let panel = FloatingSurface::new()
+            .fades_in()
             .p(px(4.))
             .min_w(px(least))
             .max_w(px(most))
@@ -150,15 +152,19 @@ impl CellEditor {
                     )
             });
         let rows: Vec<_> = rows.collect();
-        let panel = FloatingSurface::new().p(px(4.)).w(px(LINKS_WIDTH)).child(
-            div()
-                .id("links")
-                .flex()
-                .flex_col()
-                .max_h(px(LINKS_HEIGHT))
-                .overflow_y_scroll()
-                .children(rows),
-        );
+        let panel = FloatingSurface::new()
+            .fades_in()
+            .p(px(4.))
+            .w(px(LINKS_WIDTH))
+            .child(
+                div()
+                    .id("links")
+                    .flex()
+                    .flex_col()
+                    .max_h(px(LINKS_HEIGHT))
+                    .overflow_y_scroll()
+                    .children(rows),
+            );
         Some(below(panel))
     }
 }

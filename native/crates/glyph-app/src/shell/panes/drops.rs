@@ -11,6 +11,7 @@ use super::PaneArea;
 use crate::{
     sidebar::DraggedEntry,
     theme::{ActiveTheme as _, color::fade, ring},
+    ui::landed,
 };
 
 const EDGE_ZONE: f32 = 0.3;
@@ -128,6 +129,7 @@ impl PaneArea {
             let Some(place) = area.take_place(&drop_tab, cx) else {
                 return;
             };
+            landed(cx);
             let drop = place.map_or(TabDrop::Center, TabDrop::Edge);
             area.context.navigation.update(cx, |navigation, cx| {
                 navigation.change(cx, |tabs| tabs.move_tab(tab.id, &drop_tab, drop));
@@ -137,6 +139,7 @@ impl PaneArea {
             let Some(place) = area.take_place(&drop_file, cx) else {
                 return;
             };
+            landed(cx);
             area.context.navigation.update(cx, |navigation, cx| {
                 navigation.change(cx, |tabs| match place {
                     Some(edge) => tabs.split_with_file(&drop_file, edge, &entry.path),

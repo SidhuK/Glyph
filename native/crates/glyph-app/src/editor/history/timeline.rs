@@ -17,7 +17,7 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hinted as _},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _},
 };
 
 const AUTO_SYNC_SUBJECT: &str = "Glyph sync";
@@ -52,7 +52,9 @@ fn row(id: SharedString, is_pressed: bool, theme: &Theme, cx: &App) -> Stateful<
         .when(is_pressed, |row| {
             row.bg(mix(colors.accent_color, 7., colors.bg_hover))
         })
-        .when(!is_pressed, |row| row.hover(move |style| style.bg(hover)))
+        .when(!is_pressed, |row| {
+            row.hover_fill(HoverFill::new(hover, theme.radius.md))
+        })
 }
 
 fn title(text: SharedString, is_quiet: bool, theme: &Theme) -> Div {

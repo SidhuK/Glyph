@@ -9,7 +9,7 @@ use gpui_base::Selectable;
 use super::window_drag::WindowDrag as _;
 use super::{
     FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _,
-    button::ClickHandler,
+    button::ClickHandler, hovering,
 };
 use crate::theme::ActiveTheme as _;
 
@@ -124,7 +124,8 @@ impl Selectable for IconButton {
 }
 
 impl RenderOnce for IconButton {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hover = hovering(self.id.clone(), window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let radius = if self.round {
@@ -143,13 +144,16 @@ impl RenderOnce for IconButton {
             .items_center()
             .justify_center()
             .rounded(radius)
-            .text_color(self.color.unwrap_or(colors.text_secondary))
+            .text_color(hover.ink(
+                self.color.unwrap_or(colors.text_secondary),
+                colors.text_primary,
+            ))
             .when(self.selected, |button| {
                 button.bg(colors.bg_active).text_color(colors.text_primary)
             })
             .when(!self.disabled && !self.selected, |button| {
                 let fill = HoverFill::new(colors.bg_hover, radius).pressed(colors.bg_active);
-                button.hover_fill(fill)
+                button.hover_fill(fill).child(hover.marker())
             })
             .child(
                 self.glyph
@@ -166,9 +170,6 @@ impl RenderOnce for IconButton {
                         button
                             .opacity(0.)
                             .group_hover(group, |style| style.opacity(1.))
-                    })
-                    .when(!self.selected, |button| {
-                        button.hover(move |style| style.text_color(colors.text_primary))
                     })
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                     .when_some(self.on_click, |button, handler| {

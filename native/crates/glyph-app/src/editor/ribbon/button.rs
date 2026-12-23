@@ -7,7 +7,7 @@ use gpui_base::Selectable;
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Icon},
 };
 
 const WIDTH: f32 = 30.;
@@ -110,7 +110,9 @@ impl RenderOnce for RibbonButton {
                 } else if self.open {
                     button.bg(colors.bg_hover).text_color(colors.text_primary)
                 } else {
-                    button.hover(|style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    button
+                        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                        .hover(move |style| style.text_color(colors.text_primary))
                 }
             })
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

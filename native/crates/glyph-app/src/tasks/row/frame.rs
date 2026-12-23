@@ -3,8 +3,8 @@ use glyph_core::{
     tasks::{held::COMPLETION_COLLAPSE, views::TaskItem},
 };
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, Role, SharedString, Window, div, prelude::*,
-    px,
+    AnyElement, App, Context, ElementId, FontWeight, IntoElement, Role, SharedString, Window, div,
+    prelude::*, px,
 };
 
 use super::expanded::render_expanded;
@@ -18,7 +18,9 @@ use crate::{
         },
     },
     theme::{ActiveTheme as _, color::fade, motion::Curve, ring},
-    ui::{FocusRing as _, HairlineTags, Named as _, animate},
+    ui::{
+        FocusRing as _, HairlineTags, Homes as _, HoverFill, HoverFilled as _, Named as _, animate,
+    },
 };
 
 pub const ROW_HEIGHT: f32 = 30.;
@@ -150,7 +152,7 @@ impl TasksPane {
             .pr(px(6.))
             .rounded(radius)
             .when(!is_expanded, |row| {
-                row.hover(move |style| style.bg(colors.bg_hover))
+                row.hover_fill(HoverFill::new(colors.bg_hover, radius))
             })
             .child(
                 div()
@@ -175,19 +177,22 @@ impl TasksPane {
             .relative()
             .child(row)
             .children(panel);
+        let key = ElementId::from(SharedString::from(item.id.clone()));
         div()
-            .id(SharedString::from(item.id.clone()))
+            .id(key.clone())
+            .relative()
             .when(share < 1., |frame| {
                 frame
                     .h(px(ROW_HEIGHT * share))
                     .opacity(share)
                     .overflow_hidden()
             })
-            .when(is_dragged, |frame| frame.opacity(DRAGGED_OPACITY))
+            .homes(&key, is_dragged, DRAGGED_OPACITY, cx)
             .when(can_drag, |frame| {
                 let dragged = DraggedTask::row(&record);
-                frame.on_drag(dragged, move |dragged, _, _, cx| {
-                    pane.update(cx, |pane, cx| pane.start_drag(dragged, cx))
+                frame.on_drag(dragged, move |dragged, grip, window, cx| {
+                    let from = (key.clone(), grip);
+                    pane.update(cx, |pane, cx| pane.start_drag(dragged, from, window, cx))
                 })
             })
             .child(body)

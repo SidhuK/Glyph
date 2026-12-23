@@ -19,6 +19,7 @@ use super::{
     pane::{PaneItem, TasksPane},
     state::Records,
 };
+use crate::ui::landed;
 
 const GAP: f32 = 12.;
 const CARD_ESTIMATE: f32 = 64.;
@@ -115,7 +116,8 @@ impl TasksPane {
     fn drop_card(&mut self, dragged: &DraggedTask, window: &mut Window, cx: &mut Context<Self>) {
         let aim = self.board_mut().aim.take();
         cx.notify();
-        if let Some(status) = aim {
+        if let Some(status) = aim.filter(|aim| *aim != dragged.record.status_kind) {
+            landed(cx);
             self.tasks().clone().update(cx, |tasks, cx| {
                 tasks.write_status(&dragged.record, status, window, cx);
             });

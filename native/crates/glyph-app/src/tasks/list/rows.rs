@@ -11,7 +11,7 @@ use crate::{
         ActiveTheme as _,
         motion::{BASE, Curve},
     },
-    ui::{FocusRing as _, Icon, Named as _, animate},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, animate},
 };
 
 const FOOTER: f32 = 38.;
@@ -54,7 +54,8 @@ impl TasksPane {
             .text_color(colors.text_tertiary)
             .tab_index(0)
             .inner_focus_ring(cx)
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_secondary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_secondary))
             .child(
                 div()
                     .flex()
@@ -106,7 +107,8 @@ impl TasksPane {
             .text_color(colors.text_tertiary)
             .tab_index(0)
             .inner_focus_ring(cx)
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_secondary))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+            .hover(move |style| style.text_color(colors.text_secondary))
             .child(
                 Icon::new(IconName::ArrowRight01Icon)
                     .size(theme.scale.icon.xs)

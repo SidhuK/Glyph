@@ -11,7 +11,7 @@ use crate::{
     settings::parts::ROW_GROUP,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, IconButton, Named as _},
 };
 
 const HEIGHT: f32 = 26.;
@@ -168,7 +168,8 @@ impl RenderOnce for BindingControls {
                     .text_size(theme.scale.text.sm)
                     .text_color(colors.text_tertiary)
                     .whitespace_nowrap()
-                    .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                    .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                    .hover(move |style| style.text_color(colors.text_primary))
                     .when(is_recording, |button| {
                         button.bg(colors.bg_active).text_color(colors.text_primary)
                     })

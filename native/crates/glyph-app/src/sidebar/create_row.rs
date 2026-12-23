@@ -93,8 +93,8 @@ impl RenderOnce for CreateMenuTrigger {
             .text_color(colors.text_secondary)
             .tab_index(0)
             .inner_focus_ring(cx)
-            .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
-            .active(move |style| style.bg(colors.bg_active))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.r8).pressed(colors.bg_active))
+            .hover(move |style| style.text_color(colors.text_primary))
             .when(self.open, |trigger| {
                 trigger.bg(colors.bg_active).text_color(colors.text_primary)
             })

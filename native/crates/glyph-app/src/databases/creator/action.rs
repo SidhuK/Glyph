@@ -2,7 +2,7 @@ use gpui::{App, FontWeight, Role, SharedString, div, prelude::*, px};
 
 use crate::{
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Named as _},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Named as _},
 };
 
 const CONTROL_HEIGHT: f32 = 32.;
@@ -63,7 +63,7 @@ pub fn action(
         .text_color(ink)
         .when(!disabled, |action| {
             action
-                .hover(move |style| style.bg(hovered))
+                .hover_fill(HoverFill::new(hovered, theme.radius.md))
                 .tab_index(0)
                 .focus_ring(cx)
         })

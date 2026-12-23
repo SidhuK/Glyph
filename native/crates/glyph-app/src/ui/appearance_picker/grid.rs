@@ -9,7 +9,7 @@ use super::{AppearancePicker, appearance_glyph, groups::PickerOption};
 use crate::{
     t,
     theme::{ActiveTheme as _, TextColor, ring},
-    ui::Hinted as _,
+    ui::{Hinted as _, HoverFill, HoverFilled as _},
 };
 
 const COLUMNS: usize = 8;
@@ -193,7 +193,7 @@ impl AppearancePicker {
                 cell.bg(colors.bg_active).text_color(colors.text_primary)
             })
             .when_some(tint, |cell, tint| cell.text_color(tint))
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .children(appearance_glyph(&option.id).map(|glyph| glyph.size(theme.scale.icon.lg)))
             .on_click(cx.listener(move |picker, _, _, cx| picker.select(id.clone(), cx)))
             .hinted(option.label.clone())
