@@ -12,7 +12,8 @@ use glyph_core::{
 use gpui::{App, AppContext as _, Entity, SharedString, Task, Window};
 
 use super::{
-    AppearanceHost, Location, Navigation, PageJump, ShellLayout, SpaceChanges, show_space_error,
+    AppearanceHost, Location, Navigation, PageJump, ShellLayout, SpaceChanges, open_outside,
+    show_space_error,
 };
 use crate::{
     app::{self, Leaving, Saves},
@@ -129,7 +130,7 @@ impl ShellContext {
     }
 
     pub fn open_externally(&self, path: &str, cx: &App) {
-        cx.open_with_system(&self.absolute(path));
+        open_outside(self.absolute(path), cx);
         self.remember_recent(path, cx);
     }
 

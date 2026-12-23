@@ -12,6 +12,7 @@ pub mod app_core;
 pub mod attachment_filters;
 pub mod attachment_storage;
 pub mod canvas;
+pub mod code_files;
 pub mod community_invite;
 pub mod connections;
 pub mod custom_theme;

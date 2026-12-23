@@ -15,6 +15,7 @@ pub use crate::ai_rig::types::{
     AiAssistantMode, AiChatRequest, AiChatStartResult, AiHeader, AiMessage, AiMessageContextItem,
     AiModel, AiProfile, AiProviderKind, AiReasoningEffortOption, AiStoredToolEvent,
 };
+pub use crate::code_files::runs_code;
 pub use crate::community_invite::{
     community_action_record, community_invite_claim, community_invite_state, CommunityAction,
     CommunityInviteState,
