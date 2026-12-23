@@ -67,7 +67,7 @@ impl ContextMenuHost {
 
 impl Render for ContextMenuHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div().children(self.open.as_ref().map(|open| {
+        div().size_full().children(self.open.as_ref().map(|open| {
             deferred(
                 div()
                     .absolute()
