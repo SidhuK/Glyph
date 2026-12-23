@@ -1133,7 +1133,14 @@
 		"pageLinkCopied": "Link zu Seite {{page}} kopiert",
 		"pageLinkCopyFailed": "Seitenlink konnte nicht kopiert werden",
 		"commentPlaceholder": "Kommentar zu dieser Markierung hinzufügen…",
-		"commentLabel": "Kommentar zur Markierung"
+		"commentLabel": "Kommentar zur Markierung",
+		"readOnlyProtected": "Schreibgeschützt: Dieses PDF ist geschützt",
+		"readOnlySigned": "Schreibgeschützt: Dieses PDF ist signiert",
+		"readOnlyDamaged": "Schreibgeschützt: Dieses PDF ist beschädigt",
+		"tooLarge": "Das PDF ist größer als 1 GB",
+		"notValid": "Die Datei ist kein gültiges PDF",
+		"needsPassword": "Das PDF benötigt ein Passwort",
+		"noPages": "Das PDF hat keine Seiten"
 	},
 	"license": {
 		"communityTitle": "Community-Build",

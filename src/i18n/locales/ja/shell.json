@@ -1139,7 +1139,14 @@
 		"pageLinkCopied": "{{page}} ページへのリンクをコピーしました",
 		"pageLinkCopyFailed": "ページリンクをコピーできませんでした",
 		"commentPlaceholder": "このハイライトにコメントを追加…",
-		"commentLabel": "ハイライトのコメント"
+		"commentLabel": "ハイライトのコメント",
+		"readOnlyProtected": "読み取り専用: この PDF は保護されています",
+		"readOnlySigned": "読み取り専用: この PDF は署名されています",
+		"readOnlyDamaged": "読み取り専用: この PDF は破損しています",
+		"tooLarge": "PDF が 1 GB を超えています",
+		"notValid": "有効な PDF ファイルではありません",
+		"needsPassword": "この PDF にはパスワードが必要です",
+		"noPages": "この PDF にはページがありません"
 	},
 	"license": {
 		"communityTitle": "コミュニティビルド",

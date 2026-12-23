@@ -1146,7 +1146,14 @@
 		"pageLinkCopied": "Link para a página {{page}} copiado",
 		"pageLinkCopyFailed": "Não foi possível copiar o link da página",
 		"commentPlaceholder": "Adicione um comentário a este destaque…",
-		"commentLabel": "Comentário do destaque"
+		"commentLabel": "Comentário do destaque",
+		"readOnlyProtected": "Somente leitura: este PDF está protegido",
+		"readOnlySigned": "Somente leitura: este PDF está assinado",
+		"readOnlyDamaged": "Somente leitura: este PDF está danificado",
+		"tooLarge": "O PDF tem mais de 1 GB",
+		"notValid": "o arquivo não é um PDF válido",
+		"needsPassword": "o PDF precisa de uma senha",
+		"noPages": "o PDF não tem páginas"
 	},
 	"license": {
 		"communityTitle": "Versão da comunidade",

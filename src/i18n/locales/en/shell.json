@@ -1177,7 +1177,14 @@
 		"pageLinkCopied": "Copied link to page {{page}}",
 		"pageLinkCopyFailed": "Could not copy page link",
 		"commentPlaceholder": "Add a comment to this highlight…",
-		"commentLabel": "Highlight comment"
+		"commentLabel": "Highlight comment",
+		"readOnlyProtected": "Read-only: this PDF is protected",
+		"readOnlySigned": "Read-only: this PDF is signed",
+		"readOnlyDamaged": "Read-only: this PDF is damaged",
+		"tooLarge": "The PDF is larger than 1 GB",
+		"notValid": "the file is not a valid PDF",
+		"needsPassword": "the PDF needs a password",
+		"noPages": "the PDF has no pages"
 	},
 	"license": {
 		"communityTitle": "Community Build",

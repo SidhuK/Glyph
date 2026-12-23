@@ -1144,7 +1144,14 @@
 		"pageLinkCopied": "Lien vers la page {{page}} copié",
 		"pageLinkCopyFailed": "Impossible de copier le lien de la page",
 		"commentPlaceholder": "Ajouter un commentaire à ce surlignage…",
-		"commentLabel": "Commentaire du surlignage"
+		"commentLabel": "Commentaire du surlignage",
+		"readOnlyProtected": "Lecture seule : ce PDF est protégé",
+		"readOnlySigned": "Lecture seule : ce PDF est signé",
+		"readOnlyDamaged": "Lecture seule : ce PDF est endommagé",
+		"tooLarge": "Le PDF dépasse 1 Go",
+		"notValid": "le fichier n’est pas un PDF valide",
+		"needsPassword": "le PDF nécessite un mot de passe",
+		"noPages": "le PDF n’a aucune page"
 	},
 	"license": {
 		"communityTitle": "Version communautaire",

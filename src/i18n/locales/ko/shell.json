@@ -1138,7 +1138,14 @@
 		"pageLinkCopied": "{{page}}페이지 링크를 복사했습니다",
 		"pageLinkCopyFailed": "페이지 링크를 복사할 수 없습니다",
 		"commentPlaceholder": "이 하이라이트에 댓글 추가…",
-		"commentLabel": "하이라이트 댓글"
+		"commentLabel": "하이라이트 댓글",
+		"readOnlyProtected": "읽기 전용: 보호된 PDF입니다",
+		"readOnlySigned": "읽기 전용: 서명된 PDF입니다",
+		"readOnlyDamaged": "읽기 전용: 손상된 PDF입니다",
+		"tooLarge": "PDF가 1GB를 초과합니다",
+		"notValid": "올바른 PDF 파일이 아닙니다",
+		"needsPassword": "이 PDF에는 암호가 필요합니다",
+		"noPages": "이 PDF에는 페이지가 없습니다"
 	},
 	"license": {
 		"communityTitle": "커뮤니티 빌드",
