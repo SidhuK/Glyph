@@ -44,3 +44,17 @@ fn spacing_after_an_edit_is_the_spacing_of_the_whole_note(cx: &mut TestAppContex
         }
     }
 }
+
+#[gpui::test]
+fn a_list_folds_from_the_item_that_holds_it(cx: &mut TestAppContext) {
+    let opened = Opened::new("- one\n- two\n  - inner\n    - deep\n- three\n", cx);
+    let branches = opened.note.update(opened.cx, |note, _| {
+        let presenter = note.presenter.clone().expect("the note is open");
+        let branches = presenter.facts().outline.branches.clone();
+        branches
+            .iter()
+            .map(|branch| (branch.line, branch.first, branch.end))
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(branches, [(1, 2, 4), (2, 3, 4)]);
+}

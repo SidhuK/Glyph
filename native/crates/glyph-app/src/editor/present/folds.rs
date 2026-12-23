@@ -105,7 +105,9 @@ fn branches(projection: &Projection, types: &DocTypes) -> Vec<Branch> {
             found.push(Branch {
                 key: format!("{name}:{}", path.join(".")),
                 before,
-                line: projection.line_at(before).unwrap_or(index),
+                line: projection
+                    .lines()
+                    .partition_point(|line| line.from() <= before),
                 first: index,
                 end: index + 1,
             });
