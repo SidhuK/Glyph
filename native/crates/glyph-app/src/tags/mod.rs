@@ -17,6 +17,7 @@ pub use rows::{TagRow, tag_rows};
 use crate::{
     app,
     shell::{ShellContext, SpaceAccess, SpaceChanges, SpaceEvent},
+    t,
     ui::{AppearancePicker, AppearancePickerEvent, report_error},
 };
 
@@ -144,7 +145,7 @@ impl ShellContext {
                 |context, saved, window, cx| match saved {
                     Ok(_) => context.tags.update(cx, |tags, cx| tags.load(cx)),
                     Err(error) => {
-                        report_error("Could not update tag icon", &error, window, cx);
+                        report_error(t!("tags.iconUpdateFailed"), &error, window, cx);
                     }
                 },
             );

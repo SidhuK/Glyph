@@ -1,7 +1,15 @@
 {
 	"linkRewrite": {
 		"incomplete": "Zmiana nazwy lub przeniesienie zakończone, ale nie udało się zaktualizować niektórych linków",
-		"skipped": "Nie udało się odczytać ani zapisać tych plików. Ich linki mogą wymagać ręcznej aktualizacji:\n{{paths}}"
+		"skipped": "Nie udało się odczytać ani zapisać tych plików. Ich linki mogą wymagać ręcznej aktualizacji:\n{{paths}}",
+		"updatedLinks_one": "Zaktualizowano 1 link",
+		"updatedLinks_other": "Zaktualizowano {{count}} linku",
+		"updatedLinks_few": "Zaktualizowano {{count}} linki",
+		"updatedLinks_many": "Zaktualizowano {{count}} linków",
+		"repairedFiles_one": "Naprawiono odwołania w 1 pliku.",
+		"repairedFiles_other": "Naprawiono odwołania w {{count}} pliku.",
+		"repairedFiles_few": "Naprawiono odwołania w {{count}} plikach.",
+		"repairedFiles_many": "Naprawiono odwołania w {{count}} plikach."
 	},
 	"sidebar": {
 		"collapse": "Zwiń pasek boczny",
@@ -44,7 +52,10 @@
 		"fileTreeOptions": "Opcje drzewa plików",
 		"inbox": "Skrzynka",
 		"archive": "Archiwum",
-		"tasks": "Zadania"
+		"tasks": "Zadania",
+		"noSpaceTitle": "Brak otwartej przestrzeni",
+		"noSpaceHint": "Otwórz lub utwórz przestrzeń, aby rozpocząć.",
+		"sortUpdateFailed": "Nie udało się zmienić sortowania drzewa plików"
 	},
 	"sort": {
 		"nameAsc": "Nazwa A–Z",
@@ -222,7 +233,17 @@
 				"thisWeek": "Ten tydzień",
 				"last7Days": "Ostatnie 7 dni",
 				"last30Days": "Ostatnie 30 dni"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "Status inny niż Done",
+				"dueOverdue": "Termin minął",
+				"dueThisWeek": "Termin w tym tygodniu",
+				"priorityHigh": "Wysoki priorytet",
+				"ownerMe": "Właściciel to „me”",
+				"blockedTasks": "Ma zablokowane zadania",
+				"projectActive": "Projekt jest aktywny"
+			},
+			"missingProperty": "Dodaj właściwość „{{property}}”, aby użyć tego ustawienia."
 		},
 		"source": {
 			"title": "Źródło",
@@ -310,7 +331,8 @@
 			"noFolders": "Kolekcje pokazują folder. Ta przestrzeń nie ma jeszcze folderów.",
 			"newFolder": "Nowy folder",
 			"loadFoldersFailed": "Nie udało się wczytać folderów: {{error}}"
-		}
+		},
+		"deleteQuestion": "Usunąć kolekcję „{{name}}”? Tej operacji nie można cofnąć."
 	},
 	"tags": {
 		"header": "Tagi",
@@ -371,7 +393,8 @@
 				"not_in_preview": "Otagowana po podglądzie",
 				"io": "Nie udało się odczytać ani zapisać notatki"
 			}
-		}
+		},
+		"iconUpdateFailed": "Nie udało się zmienić ikony tagu"
 	},
 	"fileTree": {
 		"open": "Otwórz",
@@ -403,7 +426,14 @@
 		"copyDeeplink": "Kopiuj bezpośredni link",
 		"deeplinkCopied": "Skopiowano bezpośredni link.",
 		"deeplinkCopyFailed": "Nie udało się skopiować bezpośredniego linku",
-		"invalidName": "Nazwa nie może zawierać „/”."
+		"invalidName": "Nazwa nie może zawierać „/”.",
+		"copiedRelativePath": "Skopiowano ścieżkę względną.",
+		"copiedAbsolutePath": "Skopiowano ścieżkę bezwzględną.",
+		"createFolderFailed": "Nie udało się utworzyć folderu",
+		"confirmDeleteFolder": "Usunąć ten folder?",
+		"addFileTo": "Dodaj plik do {{name}}",
+		"openItem": "Otwórz {{name}}",
+		"chooseInsideFolder": "Wybierz miejsce w folderze {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "Nie udało się otworzyć linku",
@@ -541,7 +571,11 @@
 		"currentLocation": "Bieżąca lokalizacja",
 		"current": "Bieżący",
 		"newFolder": "Nowy folder…",
-		"moveFoldersFailed": "Nie udało się wczytać folderów."
+		"moveFoldersFailed": "Nie udało się wczytać folderów.",
+		"copyCurrentRelativePath": "Kopiuj ścieżkę względną bieżącego pliku",
+		"copyCurrentAbsolutePath": "Kopiuj ścieżkę bezwzględną bieżącego pliku",
+		"openConnections": "Otwórz graf",
+		"openCalendar": "Otwórz kalendarz"
 	},
 	"calendar": {
 		"title": "Kalendarz",
@@ -1300,5 +1334,29 @@
 			"edited": "Edytowano",
 			"saved": "Zapisano"
 		}
+	},
+	"app": {
+		"quitFailed": "Nie udało się zakończyć Glyph",
+		"closeFailed": "Nie udało się zamknąć Glyph",
+		"saveFailed": "Nie udało się zapisać otwartych kart. Spróbuj ponownie.",
+		"restoreTabsFailed": "Nie udało się przywrócić otwartych kart"
+	},
+	"welcome": {
+		"tagline": "Pisz. Rozważaj. Odkrywaj.",
+		"openFolder": "Otwórz folder",
+		"opening": "Otwieranie…",
+		"intro": "Otwórz swój folder z notatkami lub utwórz nowy obszar roboczy.",
+		"promise": "Zwykły Markdown. Lokalne pliki.",
+		"selectSpace": "Wybierz folder przestrzeni"
+	},
+	"indexing": {
+		"title": "Indeksowanie przestrzeni",
+		"checking": "Sprawdzanie zmian w notatkach…",
+		"progress": "{{completed}} z {{total}} notatek"
+	},
+	"periodSetup": {
+		"title": "Ustaw folder, aby używać notatek z datą",
+		"description": "Glyph będzie tam tworzyć notatki z datą.",
+		"openSettings": "Otwórz ustawienia"
 	}
 }

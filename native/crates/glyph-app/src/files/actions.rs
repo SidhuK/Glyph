@@ -7,7 +7,6 @@ use glyph_core::{
         space_relativize_path,
     },
     file_tree::names::folder_location_label,
-    language::AppLanguage,
     rel_path::{basename, is_markdown_path, normalize_rel_path, parent_dir},
     space_changes::PathChange,
 };
@@ -22,11 +21,6 @@ use crate::{
 
 const NEW_FOLDER: &str = "New Folder";
 
-fn plural(count: usize, one: &str, many: &str) -> String {
-    let count_text = glyph_core::dates::localized::format_count(count as u64, AppLanguage::En);
-    format!("{count_text} {}", if count == 1 { one } else { many })
-}
-
 pub(super) fn show_link_result(links: &LinkRewriteResult, window: &mut Window, cx: &mut App) {
     if !links.skipped_files.is_empty() {
         let paths = links.skipped_files.join("\n");
@@ -35,10 +29,9 @@ pub(super) fn show_link_result(links: &LinkRewriteResult, window: &mut Window, c
             .show(window, cx);
     }
     if !links.changed_files.is_empty() {
-        let links_text = plural(links.changed_links, "link", "links");
-        let files_text = plural(links.changed_files.len(), "file", "files");
-        Toast::success(format!("Updated {links_text}"))
-            .description(format!("Repaired references in {files_text}."))
+        let files = links.changed_files.len();
+        Toast::success(t!("linkRewrite.updatedLinks", count = links.changed_links))
+            .description(t!("linkRewrite.repairedFiles", count = files))
             .show(window, cx);
     }
 }
@@ -126,7 +119,7 @@ impl ShellContext {
                 let chosen = path.to_string_lossy().into_owned();
                 let path = normalize_rel_path(&space_relativize_path(core, window, chosen)?);
                 if parent_dir(&path) != within {
-                    return Err(format!("Choose a location inside {label}."));
+                    return Err(t!("fileTree.chooseInsideFolder", folder = label).to_string());
                 }
                 folder_create(core, window, &within, basename(&path))
             });
@@ -143,7 +136,9 @@ impl ShellContext {
                         });
                         then(context, path, window, cx);
                     }
-                    Err(error) => report_error("Could not create folder", &error, window, cx),
+                    Err(error) => {
+                        report_error(t!("fileTree.createFolderFailed"), &error, window, cx)
+                    }
                 },
             );
         });
@@ -263,7 +258,7 @@ impl ShellContext {
 
     pub fn delete_path(&self, path: &str, is_folder: bool, window: &mut Window, cx: &mut App) {
         let question = match is_folder {
-            true => "Delete this folder?".into(),
+            true => t!("fileTree.confirmDeleteFolder"),
             false => t!("folio.delete.confirmFile"),
         };
         self.confirm_delete(path, is_folder, &question, window, cx);

@@ -1,7 +1,11 @@
 {
 	"linkRewrite": {
 		"incomplete": "Rename or move completed, but some links could not be updated",
-		"skipped": "Could not read or write these files. Their links may need manual updates:\n{{paths}}"
+		"skipped": "Could not read or write these files. Their links may need manual updates:\n{{paths}}",
+		"updatedLinks_one": "Updated 1 link",
+		"updatedLinks_other": "Updated {{count}} links",
+		"repairedFiles_one": "Repaired references in 1 file.",
+		"repairedFiles_other": "Repaired references in {{count}} files."
 	},
 	"sidebar": {
 		"collapse": "Collapse sidebar",
@@ -45,7 +49,10 @@
 		"fileTreeOptions": "File tree options",
 		"inbox": "Inbox",
 		"archive": "Archive",
-		"tasks": "Tasks"
+		"tasks": "Tasks",
+		"noSpaceTitle": "No space open",
+		"noSpaceHint": "Open or create a space to get started.",
+		"sortUpdateFailed": "Could not update file tree sorting"
 	},
 	"sort": {
 		"nameAsc": "Name A–Z",
@@ -226,7 +233,17 @@
 				"thisWeek": "This week",
 				"last7Days": "Last 7 days",
 				"last30Days": "Last 30 days"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "Status is not Done",
+				"dueOverdue": "Due date is overdue",
+				"dueThisWeek": "Due date is this week",
+				"priorityHigh": "Priority is High",
+				"ownerMe": "Owner is \"me\"",
+				"blockedTasks": "Has blocked tasks",
+				"projectActive": "Project is active"
+			},
+			"missingProperty": "Add the property “{{property}}” to use this preset."
 		},
 		"source": {
 			"title": "Source",
@@ -318,7 +335,8 @@
 			"noFolders": "Collections show a folder. This space has no folders yet.",
 			"newFolder": "New folder",
 			"loadFoldersFailed": "Couldn't load folders: {{error}}"
-		}
+		},
+		"deleteQuestion": "Delete collection \"{{name}}\"? This cannot be undone."
 	},
 	"tags": {
 		"header": "Tags",
@@ -369,7 +387,8 @@
 				"not_in_preview": "Tagged after the preview",
 				"io": "Could not read or write the note"
 			}
-		}
+		},
+		"iconUpdateFailed": "Could not update tag icon"
 	},
 	"fileTree": {
 		"open": "Open",
@@ -402,7 +421,14 @@
 		"copyDeeplink": "Copy deeplink",
 		"deeplinkCopied": "Copied deeplink.",
 		"deeplinkCopyFailed": "Could not copy deeplink",
-		"invalidName": "A name can’t contain “/”."
+		"invalidName": "A name can’t contain “/”.",
+		"copiedRelativePath": "Copied relative path.",
+		"copiedAbsolutePath": "Copied absolute path.",
+		"createFolderFailed": "Could not create folder",
+		"confirmDeleteFolder": "Delete this folder?",
+		"addFileTo": "Add file to {{name}}",
+		"openItem": "Open {{name}}",
+		"chooseInsideFolder": "Choose a location inside {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "Could not open link",
@@ -530,7 +556,11 @@
 		"currentLocation": "Current location",
 		"current": "Current",
 		"newFolder": "New folder…",
-		"moveFoldersFailed": "Could not list folders."
+		"moveFoldersFailed": "Could not list folders.",
+		"copyCurrentRelativePath": "Copy current file relative path",
+		"copyCurrentAbsolutePath": "Copy current file absolute path",
+		"openConnections": "Open Connections",
+		"openCalendar": "Open calendar"
 	},
 	"calendar": {
 		"title": "Calendar",
@@ -1256,5 +1286,29 @@
 			"edited": "Edited",
 			"saved": "Saved"
 		}
+	},
+	"app": {
+		"quitFailed": "Could not quit Glyph",
+		"closeFailed": "Could not close Glyph",
+		"saveFailed": "The open tabs could not be saved. Please try again.",
+		"restoreTabsFailed": "Could not restore the open tabs"
+	},
+	"welcome": {
+		"tagline": "Write. Reflect. Discover.",
+		"openFolder": "Open Folder",
+		"opening": "Opening...",
+		"intro": "Open your current notes folder or create a new workspace.",
+		"promise": "Plain Markdown. Local files.",
+		"selectSpace": "Select a space folder"
+	},
+	"indexing": {
+		"title": "Indexing your space",
+		"checking": "Checking for note changes…",
+		"progress": "{{completed}} of {{total}} notes"
+	},
+	"periodSetup": {
+		"title": "Set a folder to use dated notes",
+		"description": "Glyph will create dated notes there.",
+		"openSettings": "Open settings"
 	}
 }

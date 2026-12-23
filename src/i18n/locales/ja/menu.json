@@ -15,5 +15,20 @@
 	},
 	"recentSpaces": {
 		"empty": "スペースはありません"
+	},
+	"standard": {
+		"services": "サービス",
+		"hide": "Glyphを非表示",
+		"hideOthers": "ほかを非表示",
+		"quit": "Glyphを終了",
+		"undo": "取り消す",
+		"redo": "やり直す",
+		"cut": "カット",
+		"copy": "コピー",
+		"paste": "ペースト",
+		"selectAll": "すべてを選択",
+		"minimize": "しまう",
+		"zoom": "拡大／縮小",
+		"closeWindow": "ウインドウを閉じる"
 	}
 }

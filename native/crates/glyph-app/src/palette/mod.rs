@@ -111,6 +111,18 @@ pub fn init(cx: &mut App) {
     }
 }
 
+#[cfg(debug_assertions)]
+pub fn offered_commands(window: &Window, cx: &App) -> Vec<String> {
+    let context = context_in(window, cx);
+    let entries = catalog::entries(context.as_ref(), window, cx);
+    let describe = |entry: catalog::Entry| {
+        let keys = entry.runs().and_then(|run| catalog::shortcut_keys(run, cx));
+        let (id, label) = (&entry.item.id, &entry.item.label);
+        format!("{id}={label}={}", keys.unwrap_or_default())
+    };
+    entries.into_iter().map(describe).collect()
+}
+
 pub fn palette_in(window: &Window, cx: &App) -> Option<gpui::Entity<Palette>> {
     let id = window.window_handle().window_id();
     let palette = cx.global::<OpenPalettes>().0.get(&id)?.upgrade()?;

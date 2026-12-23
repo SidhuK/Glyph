@@ -1,7 +1,9 @@
 {
 	"linkRewrite": {
 		"incomplete": "名前の変更または移動は完了しましたが、一部のリンクを更新できませんでした",
-		"skipped": "これらのファイルを読み書きできませんでした。リンクを手動で更新する必要があるかもしれません:\n{{paths}}"
+		"skipped": "これらのファイルを読み書きできませんでした。リンクを手動で更新する必要があるかもしれません:\n{{paths}}",
+		"updatedLinks_other": "{{count}}件のリンクを更新しました",
+		"repairedFiles_other": "{{count}}件のファイルの参照を修正しました。"
 	},
 	"sidebar": {
 		"collapse": "サイドバーを折りたたむ",
@@ -45,7 +47,10 @@
 		"fileTreeOptions": "ファイルツリーのオプション",
 		"inbox": "インボックス",
 		"archive": "アーカイブ",
-		"tasks": "タスク"
+		"tasks": "タスク",
+		"noSpaceTitle": "スペースが開かれていません",
+		"noSpaceHint": "スペースを開くか作成して始めましょう。",
+		"sortUpdateFailed": "ファイルツリーの並び順を変更できませんでした"
 	},
 	"sort": {
 		"nameAsc": "名前 A–Z",
@@ -221,7 +226,17 @@
 				"thisWeek": "今週",
 				"last7Days": "過去 7 日間",
 				"last30Days": "過去 30 日間"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "ステータスがDone以外",
+				"dueOverdue": "期限切れ",
+				"dueThisWeek": "期限が今週",
+				"priorityHigh": "優先度が高",
+				"ownerMe": "担当者が「me」",
+				"blockedTasks": "ブロック中のタスクあり",
+				"projectActive": "プロジェクトが進行中"
+			},
+			"missingProperty": "このプリセットを使うにはプロパティ「{{property}}」を追加してください。"
 		},
 		"source": {
 			"title": "ソース",
@@ -313,7 +328,8 @@
 			"noFolders": "コレクションはフォルダを表示します。このスペースにはまだフォルダがありません。",
 			"newFolder": "新規フォルダ",
 			"loadFoldersFailed": "フォルダを読み込めませんでした: {{error}}"
-		}
+		},
+		"deleteQuestion": "コレクション「{{name}}」を削除しますか？この操作は取り消せません。"
 	},
 	"tags": {
 		"header": "タグ",
@@ -364,7 +380,8 @@
 				"not_in_preview": "プレビュー後にタグが付けられました",
 				"io": "ノートの読み込みまたは書き込みができませんでした"
 			}
-		}
+		},
+		"iconUpdateFailed": "タグのアイコンを変更できませんでした"
 	},
 	"fileTree": {
 		"open": "開く",
@@ -397,7 +414,14 @@
 		"copyDeeplink": "ディープリンクをコピー",
 		"deeplinkCopied": "ディープリンクをコピーしました。",
 		"deeplinkCopyFailed": "ディープリンクをコピーできませんでした",
-		"invalidName": "名前に「/」は使えません。"
+		"invalidName": "名前に「/」は使えません。",
+		"copiedRelativePath": "相対パスをコピーしました。",
+		"copiedAbsolutePath": "絶対パスをコピーしました。",
+		"createFolderFailed": "フォルダを作成できませんでした",
+		"confirmDeleteFolder": "このフォルダを削除しますか？",
+		"addFileTo": "{{name}}にファイルを追加",
+		"openItem": "{{name}}を開く",
+		"chooseInsideFolder": "{{folder}}の中の場所を選んでください。"
 	},
 	"deeplink": {
 		"openFailed": "リンクを開けませんでした",
@@ -520,7 +544,11 @@
 		"currentLocation": "現在の場所",
 		"current": "現在",
 		"newFolder": "新規フォルダ…",
-		"moveFoldersFailed": "フォルダを一覧表示できませんでした。"
+		"moveFoldersFailed": "フォルダを一覧表示できませんでした。",
+		"copyCurrentRelativePath": "現在のファイルの相対パスをコピー",
+		"copyCurrentAbsolutePath": "現在のファイルの絶対パスをコピー",
+		"openConnections": "接続を開く",
+		"openCalendar": "カレンダーを開く"
 	},
 	"calendar": {
 		"title": "カレンダー",
@@ -1215,5 +1243,29 @@
 			"edited": "編集済み",
 			"saved": "保存済み"
 		}
+	},
+	"app": {
+		"quitFailed": "Glyphを終了できませんでした",
+		"closeFailed": "Glyphを閉じられませんでした",
+		"saveFailed": "開いているタブを保存できませんでした。もう一度お試しください。",
+		"restoreTabsFailed": "開いていたタブを復元できませんでした"
+	},
+	"welcome": {
+		"tagline": "書く。振り返る。発見する。",
+		"openFolder": "フォルダを開く",
+		"opening": "開いています…",
+		"intro": "今のノートフォルダを開くか、新しいワークスペースを作成してください。",
+		"promise": "プレーンなMarkdown。ローカルファイル。",
+		"selectSpace": "スペースのフォルダを選択"
+	},
+	"indexing": {
+		"title": "スペースをインデックス中",
+		"checking": "ノートの変更を確認中…",
+		"progress": "{{total}}件中{{completed}}件のノート"
+	},
+	"periodSetup": {
+		"title": "日付ノートを使うにはフォルダを設定してください",
+		"description": "Glyphがそこに日付ノートを作成します。",
+		"openSettings": "設定を開く"
 	}
 }

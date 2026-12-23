@@ -8,6 +8,7 @@ use gpui::{
 
 use crate::{
     app::settings,
+    t,
     theme::{ActiveTheme as _, color::fade, motion::Curve},
     ui::animate,
 };
@@ -30,13 +31,12 @@ impl IndexingNotice {
         let language = settings(cx).ui.language;
         let count = |count: usize| format_count(count as u64, language);
         match &self.progress {
-            Some(progress) if progress.total > 0 => format!(
-                "{} of {} notes",
-                count(progress.completed),
-                count(progress.total)
-            )
-            .into(),
-            _ => "Checking for note changes…".into(),
+            Some(progress) if progress.total > 0 => t!(
+                "indexing.progress",
+                completed = count(progress.completed),
+                total = count(progress.total)
+            ),
+            _ => t!("indexing.checking"),
         }
     }
 }
@@ -92,7 +92,7 @@ impl RenderOnce for IndexingNotice {
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(colors.toast_text)
-                            .child("Indexing your space"),
+                            .child(t!("indexing.title")),
                     )
                     .child(div().text_color(colors.toast_muted).child(self.detail(cx))),
             )

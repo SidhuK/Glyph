@@ -1,7 +1,11 @@
 {
 	"linkRewrite": {
 		"incomplete": "Renommage ou déplacement terminé, mais certains liens n’ont pas pu être mis à jour",
-		"skipped": "Impossible de lire ou d’écrire ces fichiers. Leurs liens devront peut-être être mis à jour à la main :\n{{paths}}"
+		"skipped": "Impossible de lire ou d’écrire ces fichiers. Leurs liens devront peut-être être mis à jour à la main :\n{{paths}}",
+		"updatedLinks_one": "1 lien mis à jour",
+		"updatedLinks_other": "{{count}} liens mis à jour",
+		"repairedFiles_one": "Références réparées dans 1 fichier.",
+		"repairedFiles_other": "Références réparées dans {{count}} fichiers."
 	},
 	"sidebar": {
 		"collapse": "Réduire la barre latérale",
@@ -43,7 +47,10 @@
 		"fileTreeOptions": "Options de l’arborescence",
 		"inbox": "Boîte de réception",
 		"archive": "Archives",
-		"tasks": "Tâches"
+		"tasks": "Tâches",
+		"noSpaceTitle": "Aucun espace ouvert",
+		"noSpaceHint": "Ouvrez ou créez un espace pour commencer.",
+		"sortUpdateFailed": "Impossible de modifier le tri de l’arborescence"
 	},
 	"sort": {
 		"nameAsc": "Nom A–Z",
@@ -219,7 +226,17 @@
 				"thisWeek": "Cette semaine",
 				"last7Days": "7 derniers jours",
 				"last30Days": "30 derniers jours"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "Le statut n’est pas Done",
+				"dueOverdue": "L’échéance est dépassée",
+				"dueThisWeek": "L’échéance est cette semaine",
+				"priorityHigh": "La priorité est élevée",
+				"ownerMe": "Le responsable est « me »",
+				"blockedTasks": "Contient des tâches bloquées",
+				"projectActive": "Le projet est actif"
+			},
+			"missingProperty": "Ajoutez la propriété « {{property}} » pour utiliser ce préréglage."
 		},
 		"source": {
 			"hint": "Choisissez les notes affichées dans cette vue. Les modifications sont enregistrées automatiquement.",
@@ -308,7 +325,8 @@
 			"noFolders": "Les collections affichent un dossier. Cet espace n’a pas encore de dossier.",
 			"newFolder": "Nouveau dossier",
 			"loadFoldersFailed": "Impossible de charger les dossiers : {{error}}"
-		}
+		},
+		"deleteQuestion": "Supprimer la collection « {{name}} » ? Cette action est irréversible."
 	},
 	"tags": {
 		"header": "Étiquettes",
@@ -359,7 +377,8 @@
 				"not_in_preview": "Taguée après l’aperçu",
 				"io": "Impossible de lire ou d’écrire la note"
 			}
-		}
+		},
+		"iconUpdateFailed": "Impossible de modifier l’icône de l’étiquette"
 	},
 	"fileTree": {
 		"open": "Ouvrir",
@@ -392,7 +411,14 @@
 		"copyDeeplink": "Copier le lien profond",
 		"deeplinkCopied": "Lien profond copié.",
 		"deeplinkCopyFailed": "Impossible de copier le lien profond",
-		"invalidName": "Un nom ne peut pas contenir « / »."
+		"invalidName": "Un nom ne peut pas contenir « / ».",
+		"copiedRelativePath": "Chemin relatif copié.",
+		"copiedAbsolutePath": "Chemin absolu copié.",
+		"createFolderFailed": "Impossible de créer le dossier",
+		"confirmDeleteFolder": "Supprimer ce dossier ?",
+		"addFileTo": "Ajouter un fichier à {{name}}",
+		"openItem": "Ouvrir {{name}}",
+		"chooseInsideFolder": "Choisissez un emplacement dans {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "Impossible d’ouvrir le lien",
@@ -514,7 +540,11 @@
 		"currentLocation": "Emplacement actuel",
 		"current": "Actuel",
 		"newFolder": "Nouveau dossier…",
-		"moveFoldersFailed": "Impossible de lister les dossiers."
+		"moveFoldersFailed": "Impossible de lister les dossiers.",
+		"copyCurrentRelativePath": "Copier le chemin relatif du fichier actuel",
+		"copyCurrentAbsolutePath": "Copier le chemin absolu du fichier actuel",
+		"openConnections": "Ouvrir les connexions",
+		"openCalendar": "Ouvrir le calendrier"
 	},
 	"calendar": {
 		"title": "Calendrier",
@@ -1226,5 +1256,29 @@
 			"edited": "Modifié",
 			"saved": "Enregistré"
 		}
+	},
+	"app": {
+		"quitFailed": "Impossible de quitter Glyph",
+		"closeFailed": "Impossible de fermer Glyph",
+		"saveFailed": "Les onglets ouverts n’ont pas pu être enregistrés. Veuillez réessayer.",
+		"restoreTabsFailed": "Impossible de restaurer les onglets ouverts"
+	},
+	"welcome": {
+		"tagline": "Écrire. Réfléchir. Découvrir.",
+		"openFolder": "Ouvrir un dossier",
+		"opening": "Ouverture…",
+		"intro": "Ouvrez votre dossier de notes actuel ou créez un nouvel espace de travail.",
+		"promise": "Du Markdown simple. Des fichiers locaux.",
+		"selectSpace": "Sélectionner un dossier d’espace"
+	},
+	"indexing": {
+		"title": "Indexation de votre espace",
+		"checking": "Recherche de modifications dans les notes…",
+		"progress": "{{completed}} notes sur {{total}}"
+	},
+	"periodSetup": {
+		"title": "Choisissez un dossier pour utiliser les notes datées",
+		"description": "Glyph y créera les notes datées.",
+		"openSettings": "Ouvrir les réglages"
 	}
 }

@@ -6,7 +6,6 @@ use crate::{
     theme::ActiveTheme as _,
 };
 
-pub(super) const APP_TAGLINE: &str = "Write. Reflect. Discover.";
 const SHORTCUT_MARK: &str = "\u{0}";
 const BLOCK_WIDTH: f32 = 420.;
 const PROMPT_HEIGHT: f32 = 32.;
@@ -101,7 +100,7 @@ impl RenderOnce for MainEmptyState {
                                 .text_size(theme.scale.text.xs)
                                 .line_height(theme.scale.leading(theme.scale.text.xs, 1.5))
                                 .text_color(colors.text_tertiary)
-                                .child(APP_TAGLINE),
+                                .child(t!("welcome.tagline")),
                         ),
                 ),
         )

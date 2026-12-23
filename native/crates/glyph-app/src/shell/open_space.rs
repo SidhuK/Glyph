@@ -14,6 +14,7 @@ use crate::{
     files::Files,
     git::GitSync,
     sidebar::{Sidebar, SidebarState},
+    t,
     tags::Tags,
     ui::report_error,
 };
@@ -41,7 +42,7 @@ impl Shell {
         match opened.session {
             Ok(Some(session)) => tabs.restore(&session),
             Ok(None) => {}
-            Err(error) => report_error("Could not restore the open tabs", &error, window, cx),
+            Err(error) => report_error(t!("app.restoreTabsFailed"), &error, window, cx),
         }
         let navigation = cx.new(|_| tabs);
         let changes =

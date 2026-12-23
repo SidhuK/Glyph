@@ -16,7 +16,6 @@ string_enum! {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FilterPreset {
     pub id: FilterPresetId,
-    pub label: &'static str,
     pub missing_property: &'static str,
     pub target: Option<(DatabaseColumn, DatabaseFilter)>,
 }
@@ -137,15 +136,13 @@ fn filter_for(id: FilterPresetId, column: &DatabaseColumn) -> DatabaseFilter {
     }
 }
 
-fn wording(id: FilterPresetId) -> (&'static str, &'static str) {
+fn property_for(id: FilterPresetId) -> &'static str {
     match id {
-        FilterPresetId::StatusNotDone => ("Status is not Done", "Status"),
-        FilterPresetId::DueOverdue => ("Due date is overdue", "Due date"),
-        FilterPresetId::DueThisWeek => ("Due date is this week", "Due date"),
-        FilterPresetId::PriorityHigh => ("Priority is High", "Priority"),
-        FilterPresetId::OwnerMe => ("Owner is \"me\"", "Owner"),
-        FilterPresetId::HasBlockedTasks => ("Has blocked tasks", "Blocked tasks"),
-        FilterPresetId::ProjectActive => ("Project is active", "Status"),
+        FilterPresetId::StatusNotDone | FilterPresetId::ProjectActive => "Status",
+        FilterPresetId::DueOverdue | FilterPresetId::DueThisWeek => "Due date",
+        FilterPresetId::PriorityHigh => "Priority",
+        FilterPresetId::OwnerMe => "Owner",
+        FilterPresetId::HasBlockedTasks => "Blocked tasks",
     }
 }
 
@@ -156,17 +153,13 @@ pub fn filter_presets(
     let properties = Properties { columns, available };
     FilterPresetId::ALL
         .iter()
-        .map(|id| {
-            let (label, missing_property) = wording(*id);
-            FilterPreset {
-                id: *id,
-                label,
-                missing_property,
-                target: properties.column_for(*id).map(|column| {
-                    let filter = filter_for(*id, &column);
-                    (column, filter)
-                }),
-            }
+        .map(|id| FilterPreset {
+            id: *id,
+            missing_property: property_for(*id),
+            target: properties.column_for(*id).map(|column| {
+                let filter = filter_for(*id, &column);
+                (column, filter)
+            }),
         })
         .collect()
 }

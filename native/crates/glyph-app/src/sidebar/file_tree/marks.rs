@@ -12,6 +12,7 @@ use super::{
 use crate::{
     assets::IconName,
     files::{DROP_FLASH, TreeRow},
+    t,
     theme::{
         ActiveTheme as _,
         color::{fade, mix},
@@ -53,7 +54,7 @@ impl FileTree {
             .group_hover("tree-row", |style| style.visible())
             .child(
                 action("add", IconName::Add)
-                    .hinted(format!("Add file to {label}"))
+                    .hinted(t!("fileTree.addFileTo", name = label))
                     .on_click(cx.listener(move |tree, _, window, cx| {
                         cx.stop_propagation();
                         tree.context.create_note(&add, None, false, window, cx);
@@ -61,7 +62,7 @@ impl FileTree {
             )
             .child(
                 action("enter", IconName::ArrowRight02Icon)
-                    .hinted(format!("Open {label}"))
+                    .hinted(t!("fileTree.openItem", name = label))
                     .on_click(cx.listener(move |tree, _, _, cx| {
                         cx.stop_propagation();
                         tree.enter_dir(enter.clone(), cx);
@@ -121,14 +122,18 @@ impl FileTree {
 pub(super) fn display_label(row: &TreeRow) -> SharedString {
     let name = row.entry.name.trim();
     if row.is_dir() {
-        return if name.is_empty() { "New Folder" } else { name }
-            .to_owned()
-            .into();
+        return if name.is_empty() {
+            t!("collections.creator.newFolder")
+        } else {
+            name.to_owned().into()
+        };
     }
     let stem = split_editable_file_name(name).0.trim();
-    if stem.is_empty() { "Untitled" } else { stem }
-        .to_owned()
-        .into()
+    if stem.is_empty() {
+        t!("tabs.untitled")
+    } else {
+        stem.to_owned().into()
+    }
 }
 
 pub(super) fn guides(depth: usize, cx: &App) -> Vec<impl IntoElement + use<>> {

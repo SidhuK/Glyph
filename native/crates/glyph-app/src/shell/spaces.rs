@@ -45,7 +45,7 @@ pub fn choose_space(entry: SpaceEntry, window: &mut Window, cx: &mut App) {
         files: false,
         directories: true,
         multiple: false,
-        prompt: Some("Select a space folder".into()),
+        prompt: Some(t!("welcome.selectSpace")),
     });
     shell.update(cx, |shell, cx| shell.set_opening(true, cx));
     window

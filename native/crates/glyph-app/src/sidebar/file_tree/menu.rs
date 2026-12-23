@@ -53,7 +53,7 @@ fn sort_by(context: &ShellContext, mode: FileTreeSortMode, window: &mut Window, 
     });
     context.finish(saved, window, cx, |_, saved, window, cx| {
         if let Err(error) = saved {
-            report_error("Could not update file tree sorting", &error, window, cx);
+            report_error(t!("sidebar.sortUpdateFailed"), &error, window, cx);
         }
     });
 }

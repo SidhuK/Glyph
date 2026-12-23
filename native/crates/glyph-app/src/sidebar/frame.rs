@@ -1,7 +1,7 @@
 use gpui::{App, Div, FontWeight, IntoElement, div, prelude::*, px};
 
 use super::license_card::license_card;
-use crate::{theme::ActiveTheme as _, ui::WindowDrag as _};
+use crate::{t, theme::ActiveTheme as _, ui::WindowDrag as _};
 
 pub(super) fn sidebar_frame(content: impl IntoElement, cx: &App) -> Div {
     let theme = cx.theme();
@@ -36,14 +36,14 @@ pub(crate) fn sidebar_without_space(cx: &App) -> impl IntoElement + use<> {
                 .line_height(theme.scale.leading(theme.scale.text.base, 1.5))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(colors.text_primary)
-                .child("No space open"),
+                .child(t!("sidebar.noSpaceTitle")),
         )
         .child(
             div()
                 .text_size(theme.scale.text.sm)
                 .line_height(theme.scale.leading(theme.scale.text.sm, 1.5))
                 .text_color(colors.text_tertiary)
-                .child("Open or create a space to get started."),
+                .child(t!("sidebar.noSpaceHint")),
         );
     sidebar_frame(content, cx)
 }

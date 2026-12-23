@@ -34,7 +34,7 @@ pub(super) struct Entry {
 impl Entry {
     fn extra(
         id: &str,
-        label: &str,
+        label: SharedString,
         icon: IconName,
         action: EntryAction,
         search_terms: &[&str],
@@ -42,7 +42,7 @@ impl Entry {
         Self {
             item: PaletteCommand {
                 id: id.to_owned(),
-                label: label.to_owned(),
+                label: label.to_string(),
                 search_terms: search_terms.iter().map(ToString::to_string).collect(),
                 ..PaletteCommand::default()
             },
@@ -100,6 +100,9 @@ impl Place<'_> {
     }
 
     fn offers(&self, command: Command) -> bool {
+        if !self.suits_settings(command) {
+            return false;
+        }
         if command.is_enabled(self.window, self.cx) {
             return match (command, self.context) {
                 (Command::CloseActiveTab, Some(context)) => {
@@ -109,17 +112,20 @@ impl Place<'_> {
                 _ => true,
             };
         }
+        command.runs_in_view(self.cx) && self.open_note().is_some()
+    }
+
+    fn suits_settings(&self, command: Command) -> bool {
         let Some(context) = self.context else {
-            return false;
+            return true;
         };
         let editor = &context.settings(self.cx).editor;
         let headings = editor.show_collapsible_headings;
-        let suits = match command {
+        match command {
             Command::CollapseAllHeadings | Command::ExpandAllHeadings => headings,
             Command::ToggleHeadingOrListCollapse => headings || editor.show_collapsible_lists,
             _ => true,
-        };
-        suits && command.runs_in_view(self.cx) && self.open_note().is_some()
+        }
     }
 
     fn label(&self, command: Command) -> SharedString {
@@ -175,14 +181,14 @@ impl Place<'_> {
             Command::CopyNoteMarkdown if context.open_path(self.cx).is_some() => vec![
                 Entry::extra(
                     "copy-active-file-relative-path",
-                    "Copy current file relative path",
+                    t!("commandPalette.copyCurrentRelativePath"),
                     IconName::Link01Icon,
                     EntryAction::CopyRelativePath,
                     &["copy file path", "relative path"],
                 ),
                 Entry::extra(
                     "copy-active-file-absolute-path",
-                    "Copy current file absolute path",
+                    t!("commandPalette.copyCurrentAbsolutePath"),
                     IconName::Link01Icon,
                     EntryAction::CopyAbsolutePath,
                     &["copy file path", "absolute path", "full path"],
@@ -191,7 +197,7 @@ impl Place<'_> {
             Command::OpenTasks if has_section(Section::Connections, self.cx) => {
                 vec![Entry::extra(
                     "open-connections",
-                    "Open Connections",
+                    t!("commandPalette.openConnections"),
                     IconName::ChartRelationshipIcon,
                     EntryAction::OpenConnections,
                     &[],
@@ -199,7 +205,7 @@ impl Place<'_> {
             }
             Command::OpenDatabases if calendar_palette(self.cx).is_some() => vec![Entry::extra(
                 "open-calendar",
-                "Open calendar",
+                t!("commandPalette.openCalendar"),
                 IconName::Calendar03Icon,
                 EntryAction::OpenCalendar,
                 &[],

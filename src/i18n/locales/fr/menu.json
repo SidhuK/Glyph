@@ -16,5 +16,20 @@
 	},
 	"recentSpaces": {
 		"empty": "Aucun espace"
+	},
+	"standard": {
+		"services": "Services",
+		"hide": "Masquer Glyph",
+		"hideOthers": "Masquer les autres",
+		"quit": "Quitter Glyph",
+		"undo": "Annuler",
+		"redo": "Rétablir",
+		"cut": "Couper",
+		"copy": "Copier",
+		"paste": "Coller",
+		"selectAll": "Tout sélectionner",
+		"minimize": "Placer dans le Dock",
+		"zoom": "Réduire/agrandir",
+		"closeWindow": "Fermer la fenêtre"
 	}
 }

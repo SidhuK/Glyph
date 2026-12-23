@@ -15,6 +15,7 @@ use super::quiet;
 use crate::{
     editor::{HoveredLink, NoteEditor, NoteEvent, Surface, preview::fixed_note},
     shell::{NotePreview, ShellContext},
+    t,
     theme::{
         ActiveTheme as _,
         motion::{Curve, SPRING_SMOOTH},
@@ -88,7 +89,7 @@ impl LinkCard {
                 let target = link.target.to_string();
                 context.run(cx, move |core, window| {
                     let path = space_resolve_wikilink(core, window, target)?
-                        .ok_or_else(|| "Note not found".to_owned())?;
+                        .ok_or_else(|| t!("editor:embed.noteMissing").to_string())?;
                     space_read_text_preview(core, window, path, Some(MAX_BYTES))
                 })
             });
@@ -245,7 +246,7 @@ impl Render for LinkCard {
             Ok(note) => {
                 let content = match &note.editor {
                     Some(editor) => editor.clone().into_any_element(),
-                    None => quiet("Empty note".into(), cx).into_any_element(),
+                    None => quiet(t!("editor:embed.empty"), cx).into_any_element(),
                 };
                 panel
                     .child(Self::header(note, cx))

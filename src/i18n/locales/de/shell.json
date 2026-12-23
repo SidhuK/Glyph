@@ -1,7 +1,11 @@
 {
 	"linkRewrite": {
 		"incomplete": "Umbenennen oder Verschieben abgeschlossen, aber einige Links konnten nicht aktualisiert werden",
-		"skipped": "Diese Dateien konnten nicht gelesen oder geschrieben werden. Ihre Links müssen eventuell manuell aktualisiert werden:\n{{paths}}"
+		"skipped": "Diese Dateien konnten nicht gelesen oder geschrieben werden. Ihre Links müssen eventuell manuell aktualisiert werden:\n{{paths}}",
+		"updatedLinks_one": "1 Link aktualisiert",
+		"updatedLinks_other": "{{count}} Links aktualisiert",
+		"repairedFiles_one": "Verweise in 1 Datei repariert.",
+		"repairedFiles_other": "Verweise in {{count}} Dateien repariert."
 	},
 	"sidebar": {
 		"collapse": "Seitenleiste einklappen",
@@ -44,7 +48,10 @@
 		"fileTreeOptions": "Dateibaum-Optionen",
 		"inbox": "Eingang",
 		"archive": "Archiv",
-		"tasks": "Aufgaben"
+		"tasks": "Aufgaben",
+		"noSpaceTitle": "Kein Space geöffnet",
+		"noSpaceHint": "Öffne oder erstelle einen Space, um loszulegen.",
+		"sortUpdateFailed": "Die Sortierung des Dateibaums konnte nicht geändert werden"
 	},
 	"sort": {
 		"modifiedNewest": "Geändert (neueste)",
@@ -210,7 +217,17 @@
 				"thisWeek": "Diese Woche",
 				"last7Days": "Letzte 7 Tage",
 				"last30Days": "Letzte 30 Tage"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "Status ist nicht „Done“",
+				"dueOverdue": "Fälligkeit überschritten",
+				"dueThisWeek": "Diese Woche fällig",
+				"priorityHigh": "Priorität ist hoch",
+				"ownerMe": "Verantwortlich ist „me“",
+				"blockedTasks": "Hat blockierte Aufgaben",
+				"projectActive": "Projekt ist aktiv"
+			},
+			"missingProperty": "Füge die Eigenschaft „{{property}}“ hinzu, um diese Vorlage zu verwenden."
 		},
 		"source": {
 			"title": "Quelle",
@@ -299,7 +316,8 @@
 			"noFolders": "Sammlungen zeigen einen Ordner. Dieser Space hat noch keine Ordner.",
 			"newFolder": "Neuer Ordner",
 			"loadFoldersFailed": "Ordner konnten nicht geladen werden: {{error}}"
-		}
+		},
+		"deleteQuestion": "Sammlung „{{name}}“ löschen? Das kann nicht rückgängig gemacht werden."
 	},
 	"tags": {
 		"people": "Personen",
@@ -349,7 +367,8 @@
 				"not_in_preview": "Nach der Vorschau getaggt",
 				"io": "Die Notiz konnte nicht gelesen oder geschrieben werden"
 			}
-		}
+		},
+		"iconUpdateFailed": "Tag-Symbol konnte nicht geändert werden"
 	},
 	"fileTree": {
 		"open": "Öffnen",
@@ -381,7 +400,14 @@
 		"copyDeeplink": "Deeplink kopieren",
 		"deeplinkCopied": "Deeplink kopiert.",
 		"deeplinkCopyFailed": "Deeplink konnte nicht kopiert werden",
-		"invalidName": "Ein Name darf kein „/“ enthalten."
+		"invalidName": "Ein Name darf kein „/“ enthalten.",
+		"copiedRelativePath": "Relativer Pfad kopiert.",
+		"copiedAbsolutePath": "Absoluter Pfad kopiert.",
+		"createFolderFailed": "Ordner konnte nicht erstellt werden",
+		"confirmDeleteFolder": "Diesen Ordner löschen?",
+		"addFileTo": "Datei zu {{name}} hinzufügen",
+		"openItem": "{{name}} öffnen",
+		"chooseInsideFolder": "Wähle einen Ort innerhalb von {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "Link konnte nicht geöffnet werden",
@@ -507,7 +533,11 @@
 		"currentLocation": "Aktueller Ort",
 		"current": "Aktuell",
 		"newFolder": "Neuer Ordner…",
-		"moveFoldersFailed": "Ordner konnten nicht geladen werden."
+		"moveFoldersFailed": "Ordner konnten nicht geladen werden.",
+		"copyCurrentRelativePath": "Relativen Pfad der aktuellen Datei kopieren",
+		"copyCurrentAbsolutePath": "Absoluten Pfad der aktuellen Datei kopieren",
+		"openConnections": "Verbindungen öffnen",
+		"openCalendar": "Kalender öffnen"
 	},
 	"calendar": {
 		"title": "Kalender",
@@ -1211,5 +1241,29 @@
 			"edited": "Bearbeitet",
 			"saved": "Gesichert"
 		}
+	},
+	"app": {
+		"quitFailed": "Glyph konnte nicht beendet werden",
+		"closeFailed": "Glyph konnte nicht geschlossen werden",
+		"saveFailed": "Die offenen Tabs konnten nicht gespeichert werden. Bitte versuche es erneut.",
+		"restoreTabsFailed": "Die offenen Tabs konnten nicht wiederhergestellt werden"
+	},
+	"welcome": {
+		"tagline": "Schreiben. Nachdenken. Entdecken.",
+		"openFolder": "Ordner öffnen",
+		"opening": "Wird geöffnet …",
+		"intro": "Öffne deinen vorhandenen Notizordner oder erstelle einen neuen Arbeitsbereich.",
+		"promise": "Reines Markdown. Lokale Dateien.",
+		"selectSpace": "Ordner für den Space auswählen"
+	},
+	"indexing": {
+		"title": "Dein Space wird indexiert",
+		"checking": "Notizen werden auf Änderungen geprüft …",
+		"progress": "{{completed}} von {{total}} Notizen"
+	},
+	"periodSetup": {
+		"title": "Lege einen Ordner fest, um datierte Notizen zu verwenden",
+		"description": "Glyph erstellt die datierten Notizen dort.",
+		"openSettings": "Einstellungen öffnen"
 	}
 }
