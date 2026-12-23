@@ -137,7 +137,9 @@ pub fn report_error(
 ) {
     let title = title.into();
     tracing::error!(%error, %title, "action failed");
+    let key = format!("{title}\n{error}");
     Toast::error(title)
         .description(error.to_string())
+        .key(key)
         .show(window, cx);
 }
