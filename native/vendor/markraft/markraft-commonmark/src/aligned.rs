@@ -96,11 +96,7 @@ fn carry(
     for (n, line) in new.iter().enumerate() {
         let Some(o) = from[n] else {
             part(&mut out, newline);
-            let own = line.trim_start();
-            let depth = line.len() - own.len();
-            if own.is_empty() {
-                out.push_str(line);
-            } else if depth >= lead.0 {
+            if !line.trim().is_empty() && indent(line) >= lead.0 {
                 out.push_str(&lead.1);
                 out.push_str(&line[lead.0..]);
             } else {
@@ -127,9 +123,8 @@ fn carry(
         } else {
             respell(raws[r].0, old[o], line)
         };
-        let blank = |line: &str| line.len() - line.trim_start().len();
         if !line.trim().is_empty() {
-            lead = (blank(line), text[..blank(&text)].to_owned());
+            lead = (indent(line), text[..indent(&text)].to_owned());
         }
         out.push_str(&text);
         out.push_str(raws[r].1);
@@ -143,6 +138,11 @@ fn carry(
         out.truncate(end);
     }
     Some(out)
+}
+
+/// The bytes of the spaces and tabs `line` starts with. A wide space is text.
+fn indent(line: &str) -> usize {
+    line.len() - line.trim_start_matches([' ', '\t']).len()
 }
 
 /// A numbered line's marker, and what follows the room after it.
@@ -351,6 +351,15 @@ mod tests {
         assert_eq!(
             carry_edit(old, "- a\n- b\n- new\n- c\n", raw, "\n").as_deref(),
             Some("*  a\n*  b\n- new\n*  c\n")
+        );
+    }
+
+    #[test]
+    fn a_wide_space_is_text_rather_than_indentation() {
+        let new = "- a\n\n  b\n\u{3000}c\n\n  d\n";
+        assert_eq!(
+            carry_edit("- a\n\n  b\n\n  d\n", new, "* a\n\n  b\n\n  d\n", "\n").as_deref(),
+            Some("* a\n\n  b\n\u{3000}c\n\n  d\n")
         );
     }
 }

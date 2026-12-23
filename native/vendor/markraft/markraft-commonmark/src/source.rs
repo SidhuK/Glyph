@@ -45,6 +45,9 @@ pub struct SourceDocument {
     document: Node,
     /// The file's own reading, block for block with `blocks`.
     read: Node,
+    /// The document the file was written for, which `document` leaves out what
+    /// has no block in the file from.
+    written: Node,
     body_start: usize,
     blocks: Vec<Range<usize>>,
     mapped: bool,
@@ -132,6 +135,7 @@ impl SourceDocument {
         Ok(Self {
             source: source.to_owned(),
             read: document.clone(),
+            written: document.clone(),
             document,
             body_start,
             blocks,
@@ -189,6 +193,9 @@ impl SourceDocument {
         schema: &Schema,
         document: &'a Node,
     ) -> Result<(Cow<'a, Node>, String), SourceError> {
+        if *document == self.written {
+            return Ok((Cow::Borrowed(document), self.source.clone()));
+        }
         let error = match self.render_patched(schema, document) {
             Ok(rendered) => return Ok((Cow::Borrowed(document), rendered)),
             Err(error) => error,
@@ -395,6 +402,7 @@ impl SourceDocument {
         } else {
             self.read.clone()
         };
+        self.written = document.clone();
         self
     }
 
@@ -507,6 +515,7 @@ impl SourceDocument {
         Some(Self {
             source: rendered.to_owned(),
             document: read.clone(),
+            written: read.clone(),
             read,
             body_start: self.body_start,
             blocks,
@@ -2726,7 +2735,9 @@ fn block_lines<'a>(
         // comrak ends an indented code block after the blank lines that follow
         // it, which belong to the gap before the next block: a block respelled
         // over them would lose that gap and run into its neighbour.
-        let mut end = pos.end.line;
+        //
+        // It also ends a table that broke off a paragraph above its own start.
+        let mut end = pos.end.line.max(start);
         while end > start
             && lines
                 .get(end - 1)

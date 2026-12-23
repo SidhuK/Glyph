@@ -62,7 +62,7 @@ impl<'a> Walk<'a> {
                     pos.start.column,
                 ))],
             ),
-            NodeValue::TableCell => (BlockKind::TableCell, vec![self.cell_source(pos)]),
+            NodeValue::TableCell => (BlockKind::TableCell, vec![self.cell_source(node, pos)]),
             // A consumer's rule that sends something else to an inline type:
             // the text a reader sees there is all there is to go on.
             _ => (BlockKind::Paragraph, vec![self.cx.source(pos)]),
@@ -110,10 +110,21 @@ impl<'a> Walk<'a> {
 
     /// A table cell's source: what its position covers, trimmed. A cell a row
     /// was short of has the position of the row's closing pipe; it is empty.
-    fn cell_source(&self, pos: Sourcepos) -> String {
+    ///
+    /// comrak starts every row in the column the header starts in, so a row
+    /// indented otherwise — with a tab, under a list's marker — is read from
+    /// where its own text starts.
+    fn cell_source(&self, node: &'a AstNode<'a>, pos: Sourcepos) -> String {
         let line = self.cx.line(pos.start.line);
-        let from = pos.start.column.saturating_sub(1).min(line.len());
-        let to = pos.end.column.clamp(from, line.len());
+        let row = node.parent().filter(|row| row.previous_sibling().is_some());
+        let (counted, starts) = row.map_or((0, 0), |row| {
+            let text = line.trim_start_matches([' ', '\t', '>']);
+            let counted = self.target(row).sourcepos().start.column;
+            (counted, line.len() - text.len() + 1)
+        });
+        let at = |column: usize| (column + starts).saturating_sub(counted);
+        let from = at(pos.start.column).saturating_sub(1).min(line.len());
+        let to = at(pos.end.column).clamp(from, line.len());
         let text = line.get(from..to).unwrap_or_default().trim();
         if text == "|" {
             String::new()
@@ -145,19 +156,19 @@ impl<'a> Walk<'a> {
         to: usize,
     ) -> Vec<String> {
         let parent_pos = self.target(parent).sourcepos();
-        let item_padding = match &*self.value(parent) {
-            NodeValue::Item(list) => Some(list.padding),
-            _ => None,
-        };
+        let is_item = matches!(&*self.value(parent), NodeValue::Item(_));
         let mut runs: Vec<Vec<String>> = Vec::new();
         let mut current: Vec<String> = Vec::new();
         for number in from..to {
             let line = self.cx.line(number);
-            let content = match item_padding {
-                // An item's first line starts with its marker.
-                Some(padding) if number == parent_pos.start.line => {
-                    slice_from(line, parent_pos.start.column + padding).to_string()
-                }
+            let content = match is_item {
+                // An item's first line starts with its marker, and a tab after
+                // that is one byte whatever columns the item's padding counts.
+                true if number == parent_pos.start.line => slice_from(line, parent_pos.start.column)
+                    .trim_start_matches(|c: char| c.is_ascii_digit())
+                    .trim_start_matches(['-', '+', '*', '.', ')'])
+                    .trim_start_matches([' ', '\t'])
+                    .to_string(),
                 // A footnote definition's first line starts with its marker.
                 _ if number == parent_pos.start.line
                     && matches!(&*self.value(parent), NodeValue::FootnoteDefinition(_)) =>

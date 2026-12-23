@@ -413,7 +413,7 @@ fn a_source_ending_in_an_open_fence_keeps_its_definitions_as_source() {
     assert_eq!(round("[^a]: x\n\n```\ncode"), "[^a]: x\n\n```\ncode\n```");
     assert_eq!(
         shape("[^a]: x\n\n```\ncode"),
-        r#"doc(raw_block("[^a]: x"), code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("code"))"#
+        r#"doc(raw_block("[^a]: x"), code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("code"))"#
     );
 }
 
@@ -1192,7 +1192,7 @@ fn a_fence_outgrows_any_run_inside_the_block() {
     assert_eq!(round("`````\n````\n`````"), "`````\n````\n`````");
     assert_eq!(
         shape("```\nx\n```"),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("x"))"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("x"))"#
     );
 }
 
@@ -1201,7 +1201,7 @@ fn an_indented_code_block_is_written_back_fenced() {
     assert_eq!(round("    indented\n    more"), "```\nindented\nmore\n```");
     assert_eq!(
         shape("    indented"),
-        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),language=Str("")]("indented"))"#
+        r#"doc(code_block[fence_char=Str("`"),fence_length=Int(3),info=Str(""),language=Str("")]("indented"))"#
     );
 }
 

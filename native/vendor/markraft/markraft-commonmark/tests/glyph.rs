@@ -143,3 +143,54 @@ fn color_tags_are_never_entered_or_broken() {
     let twice = applied(&once, &backspace(&types)).expect("the last one takes the tags");
     assert_eq!(to_markdown(&schema, twice.doc()).trim_end(), "a  d");
 }
+
+#[test]
+fn a_fence_keeps_what_follows_its_language() {
+    let schema = commonmark_schema();
+    for source in ["```js title=\"a b\" {1,3}\nlet a\n```", "~~~ruby `x`\na\n~~~"] {
+        let doc = from_markdown(&schema, source).expect("valid Markdown");
+        assert_eq!(to_markdown(&schema, &doc), source);
+    }
+}
+
+/// comrak counts a row's columns from the header's, and an item's padding as
+/// columns a tab fills.
+#[test]
+fn a_tab_after_a_marker_hides_no_table_row_or_definition() {
+    let schema = commonmark_schema();
+    for (source, written) in [
+        (
+            "-\t|a|b|\n\t|-|-|\n\t|y|z|",
+            "- | a   | b   |\n  | --- | --- |\n  | y   | z   |",
+        ),
+        (
+            "a|b\n-|-\n  y|z",
+            "| a   | b   |\n| --- | --- |\n| y   | z   |",
+        ),
+        (
+            "- [ ] > a|b\n  > -|-\n  > y|z",
+            "- [ ] > | a   | b   |\n  > | --- | --- |\n  > | y   | z   |",
+        ),
+        ("-\t[a]: /b\n-\tc", "- [a]: /b\n- c"),
+    ] {
+        let doc = from_markdown(&schema, source).expect("valid Markdown");
+        assert_eq!(to_markdown(&schema, &doc), written);
+    }
+}
+
+#[test]
+fn a_table_right_under_a_paragraph_is_found_in_the_file() {
+    let schema = commonmark_schema();
+    let source = SourceDocument::parse(&schema, "\\![a]\nb\n| x |\n| --- |").expect("valid");
+    let doc = source.document().clone();
+    let edited = doc.copy(Fragment::from_nodes([doc.child(0).clone()]));
+    assert_eq!(source.render(&schema, &edited).as_deref(), Ok("\\![a]\nb"));
+}
+
+#[test]
+fn a_definition_ending_a_list_is_read_once() {
+    let schema = commonmark_schema();
+    let source = "- a\n\n  [1]: /u\n\n* b";
+    let doc = from_markdown(&schema, source).expect("valid Markdown");
+    assert_eq!(to_markdown(&schema, &doc).matches("[1]").count(), 1);
+}
