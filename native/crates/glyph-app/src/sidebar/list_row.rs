@@ -138,10 +138,13 @@ impl RenderOnce for ListRow {
                     act(event, window, cx);
                 })
             });
+        let for_test = self.id.clone();
         div()
             .id(self.id)
+            .debug_selector(move || format!("list-row:{for_test}"))
             .group("list-row")
             .flex()
+            .flex_none()
             .h(rems(ROW_HEIGHT))
             .items_center()
             .when(self.detail.is_some(), |row| {
