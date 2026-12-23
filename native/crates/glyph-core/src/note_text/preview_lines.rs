@@ -136,4 +136,10 @@ mod tests {
             .map(|(kind, text)| (kind, if text == "text" { "Body text" } else { text }))
         );
     }
+
+    #[test]
+    fn brackets_in_code_are_not_the_start_of_a_link() {
+        let lines = preview_lines("- [ ] Link by typing `[[`, like [[My First Note]] or [[A|b]]");
+        assert_eq!(lines[0].text, "Link by typing [[, like My First Note or b");
+    }
 }

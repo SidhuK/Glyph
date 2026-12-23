@@ -41,7 +41,7 @@ static INLINE_LINKS: LazyLock<Replacements> = LazyLock::new(|| {
 });
 
 static WIKI_LINK: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]").expect("wiki link pattern is valid")
+    Regex::new(r"!?\[\[([^\[\]|]+)(?:\|([^\]]+))?\]\]").expect("wiki link pattern is valid")
 });
 
 static INLINE_CODE: LazyLock<Regex> =
