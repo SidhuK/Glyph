@@ -118,7 +118,7 @@ fn run_target(
 }
 
 impl Palette {
-    pub(super) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.is_closed = true;
         self.keys = None;
         self.search = None;
