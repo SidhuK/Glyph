@@ -7,7 +7,7 @@ use super::{
     ActiveView, Collections,
     reading::{Loaded, Wanted},
 };
-use crate::app::update_interface_state;
+use crate::{app::update_interface_state, careful::unexpected_problem};
 
 impl Collections {
     pub fn open_database(&mut self, id: &str, cx: &mut Context<Self>) {
@@ -52,9 +52,7 @@ impl Collections {
             .writer
             .read(move |core, window| Loaded::read(core, window, wanted));
         self.load = Some(cx.spawn(async move |collections, cx| {
-            let Ok(loaded) = loaded.await else {
-                return;
-            };
+            let loaded = loaded.await.unwrap_or_else(|_| Err(unexpected_problem()));
             let shown = collections.update(cx, |collections, cx| {
                 collections.load = None;
                 match loaded {
@@ -166,9 +164,7 @@ impl Collections {
             databases_query_rows(core, window, database, view, Some(offset), None)
         });
         self.more = Some(cx.spawn(async move |collections, cx| {
-            let Ok(page) = page.await else {
-                return;
-            };
+            let page = page.await.unwrap_or_else(|_| Err(unexpected_problem()));
             let shown = collections.update(cx, |collections, cx| {
                 collections.more = None;
                 match page {

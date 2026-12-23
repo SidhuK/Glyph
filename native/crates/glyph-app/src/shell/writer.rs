@@ -5,7 +5,7 @@ use futures::{
         oneshot::{Receiver, channel},
     },
 };
-use glyph_core::Core;
+use glyph_core::{Core, diagnostics::contained};
 use gpui::App;
 
 use super::SpaceAccess;
@@ -21,7 +21,10 @@ impl Writer {
         cx.background_executor()
             .spawn(async move {
                 while let Some(job) = jobs.next().await {
-                    job(&access.core, &access.window);
+                    let done = contained(|| job(&access.core, &access.window));
+                    if done.is_err() {
+                        tracing::error!("a change of a view stopped, and the next ones go on");
+                    }
                 }
             })
             .detach();

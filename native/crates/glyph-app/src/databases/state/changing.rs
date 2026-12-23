@@ -10,6 +10,7 @@ use super::{
     ActiveView, Collections,
     signal::{CollectionChanged, CollectionSignal},
 };
+use crate::careful::unexpected_problem;
 
 pub(super) type Change = Arc<dyn Fn(&mut DatabaseDefinition) + Send + Sync>;
 
@@ -118,9 +119,7 @@ impl Collections {
     pub(super) fn reload_summaries(&mut self, cx: &mut Context<Self>) {
         let listed = self.writer.run(databases_list);
         cx.spawn(async move |collections, cx| {
-            let Ok(listed) = listed.await else {
-                return;
-            };
+            let listed = listed.await.unwrap_or_else(|_| Err(unexpected_problem()));
             let shown = collections.update(cx, |collections, cx| {
                 match listed {
                     Ok(summaries) => collections.summaries = Some(summaries.into()),

@@ -4,6 +4,7 @@ use glyph_core::api::{ImportConflictPolicy, SpaceImportResult, space_import_path
 use gpui::{App, PathPromptOptions, PromptButton, PromptLevel, Task, Window};
 
 use crate::{
+    careful::careful,
     platform::{FilePicker, MARKDOWN, Pick},
     shell::ShellContext,
     t,
@@ -82,7 +83,9 @@ impl ShellContext {
             .collect();
         let work = self.run(cx, {
             let target = target.clone();
-            move |core, window| space_import_paths(core, window, sources, target, policy)
+            move |core, window| {
+                careful(|| space_import_paths(core, window, sources, target, policy))
+            }
         });
         self.finish(
             work,

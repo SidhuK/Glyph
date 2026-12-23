@@ -23,6 +23,7 @@ use serde_json::Value;
 use super::{PaletteLaunch, state::Palette};
 use crate::{
     app,
+    careful::careful,
     i18n::{AppText, current_language},
     shell::{ShellContext, ShellSettings, ask_ai},
 };
@@ -210,7 +211,7 @@ impl Palette {
             cx.background_executor().timer(SEARCH_DEBOUNCE).await;
             let found = cx.update(|cx| {
                 context.run(cx, move |core, window| {
-                    palette_search(core, window, &text, has_people)
+                    careful(|| palette_search(core, window, &text, has_people))
                 })
             });
             let found = found.await;
