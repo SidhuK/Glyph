@@ -114,3 +114,11 @@ fn a_pane_without_a_note_offers_no_note_buttons(cx: &mut TestAppContext) {
     let button = space.cx.debug_bounds("archive-note").unwrap();
     assert!(note.contains(&button.center()));
 }
+
+#[gpui::test]
+fn an_inbox_without_a_folder_offers_to_set_one_up(cx: &mut TestAppContext) {
+    let mut space = OpenedSpace::with(NOTES, cx);
+    show(Section::Inbox, &mut space);
+    let setup = space.cx.debug_bounds("activity-setup").unwrap();
+    assert!(setup.size.width > gpui::px(200.));
+}
