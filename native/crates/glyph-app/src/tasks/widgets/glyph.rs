@@ -12,7 +12,7 @@ use crate::{
     t,
     tasks::{row::shown_title, state::Tasks},
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Named as _, show_context_menu},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Named as _, show_context_menu},
 };
 
 const VIEW_BOX: f32 = 16.;
@@ -213,7 +213,7 @@ pub fn status_circle(
         .rounded_full()
         .tab_index(0)
         .inner_focus_ring(cx)
-        .hover(move |style| style.bg(hover))
+        .hover_fill(HoverFill::new(hover, px(999.)))
         .child(glyph)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(move |_, window, cx| {

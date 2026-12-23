@@ -20,6 +20,7 @@ use crate::{
     },
     t,
     theme::{Theme, color::fade},
+    ui::{HoverFill, HoverFilled as _},
 };
 
 const KEPT: usize = 48;
@@ -185,7 +186,8 @@ fn button(
         .text_size(theme.scale.text.sm)
         .font_weight(FontWeight::MEDIUM)
         .text_color(colors.text_secondary)
-        .hover(|style| style.bg(hover).text_color(colors.text_primary))
+        .hover_fill(HoverFill::new(hover, theme.radius.md))
+        .hover(move |style| style.text_color(colors.text_primary))
         .cursor_pointer()
         .block_mouse_except_scroll()
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

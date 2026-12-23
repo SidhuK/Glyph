@@ -6,7 +6,7 @@ use gpui::{
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, Named as _, Select, SelectOption},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Select, SelectOption},
 };
 
 pub fn text_action(
@@ -52,7 +52,8 @@ pub fn wide_action(
         .tab_index(0)
         .inner_focus_ring(cx)
         .text_color(colors.text_secondary)
-        .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+        .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+        .hover(move |style| style.text_color(colors.text_primary))
         .on_click(on_click)
         .named(Role::Button, label.clone())
         .child(Icon::new(IconName::Add).size(theme.scale.icon.md))

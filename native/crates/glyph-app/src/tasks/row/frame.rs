@@ -18,7 +18,7 @@ use crate::{
         },
     },
     theme::{ActiveTheme as _, color::fade, motion::Curve, ring},
-    ui::{FocusRing as _, HairlineTags, Named as _, animate},
+    ui::{FocusRing as _, HairlineTags, HoverFill, HoverFilled as _, Named as _, animate},
 };
 
 pub const ROW_HEIGHT: f32 = 30.;
@@ -150,7 +150,7 @@ impl TasksPane {
             .pr(px(6.))
             .rounded(radius)
             .when(!is_expanded, |row| {
-                row.hover(move |style| style.bg(colors.bg_hover))
+                row.hover_fill(HoverFill::new(colors.bg_hover, radius))
             })
             .child(
                 div()

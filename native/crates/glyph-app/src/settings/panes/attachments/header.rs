@@ -17,7 +17,7 @@ use crate::{
     },
     t,
     theme::ActiveTheme as _,
-    ui::{Checkbox, FocusRing as _, Icon, Named as _, SelectOption},
+    ui::{Checkbox, FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, SelectOption},
 };
 
 impl AttachmentsPane {
@@ -45,7 +45,8 @@ impl AttachmentsPane {
                 if is_active {
                     return tab.bg(colors.bg_active).text_color(colors.text_primary);
                 }
-                tab.hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
+                tab.hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
+                    .hover(move |style| style.text_color(colors.text_primary))
             })
             .tab_index(0)
             .inner_focus_ring(cx)

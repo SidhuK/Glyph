@@ -9,7 +9,7 @@ use crate::{
     databases::tag_name::tag_name,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{FloatingSurface, Hinted as _, Icon, bare_input},
+    ui::{FloatingSurface, Hinted as _, HoverFill, HoverFilled as _, Icon, bare_input},
 };
 
 const FIELD_HEIGHT: f32 = 28.;
@@ -40,7 +40,7 @@ impl CellEditor {
             .px(px(6.))
             .rounded(theme.radius.sm)
             .bg(colors.bg_hover)
-            .hover(move |style| style.bg(colors.bg_active))
+            .hover_fill(HoverFill::new(colors.bg_active, theme.radius.sm))
             .text_size(theme.scale.text.xs2)
             .text_color(colors.text_primary)
             .child(div().min_w_0().truncate().child(label))
@@ -140,7 +140,7 @@ impl Render for CellEditor {
             .size_full()
             .on_click(|_, _, cx| cx.stop_propagation());
         if let Some(picker) = self.picker.clone() {
-            let panel = FloatingSurface::new().child(picker.clone());
+            let panel = FloatingSurface::new().fades_in().child(picker.clone());
             return frame
                 .on_key_down(cx.listener(move |editor, event: &KeyDownEvent, _, cx| {
                     let is_handled = picker.update(cx, |picker, cx| picker.key_down(event, cx));

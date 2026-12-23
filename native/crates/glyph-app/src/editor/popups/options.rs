@@ -119,14 +119,18 @@ impl Render for OptionMenu {
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(OptionChosen(id))))
         });
         let rows: Vec<_> = rows.collect();
-        FloatingSurface::new().p(px(4.)).min_w(px(MIN_WIDTH)).child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(1.))
-                .track_focus(&self.focus)
-                .on_key_down(cx.listener(Self::key))
-                .children(rows),
-        )
+        FloatingSurface::new()
+            .fades_in()
+            .p(px(4.))
+            .min_w(px(MIN_WIDTH))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(1.))
+                    .track_focus(&self.focus)
+                    .on_key_down(cx.listener(Self::key))
+                    .children(rows),
+            )
     }
 }

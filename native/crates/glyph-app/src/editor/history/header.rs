@@ -14,7 +14,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, Theme, color::fade},
-    ui::{FocusRing as _, Hinted as _, IconButton},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, IconButton},
 };
 
 const BUSY_OPACITY: f32 = 0.6;
@@ -95,7 +95,7 @@ impl VersionView {
                         true => item.bg(colors.bg_active).text_color(colors.text_primary),
                         false => item
                             .text_color(colors.text_secondary)
-                            .hover(move |style| style.bg(colors.bg_hover)),
+                            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.sm)),
                     })
                     .child(label)
                     .on_click(cx.listener(move |view, _, window, cx| {

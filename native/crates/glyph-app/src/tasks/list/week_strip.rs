@@ -20,7 +20,7 @@ use crate::{
         widgets::full_date,
     },
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, Named as _, Pressable, tabular},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon, Named as _, Pressable, tabular},
 };
 
 const STRIP_HEIGHT: f32 = 103.;
@@ -107,7 +107,7 @@ impl TasksPane {
             .when(is_today, |day| day.bg(fade(colors.palette_green, 8.)))
             .tab_index(0)
             .inner_focus_ring(cx)
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .drag_over::<DraggedTask>(move |style, _, _, _| {
                 style.border_color(target).bg(colors.state_selected)
             })

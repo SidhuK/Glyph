@@ -6,7 +6,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon},
+    ui::{FocusRing as _, HoverFill, HoverFilled as _, Icon},
 };
 
 type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -69,7 +69,7 @@ impl RenderOnce for FolderButton {
             } else {
                 colors.border_default
             })
-            .hover(|style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .tab_index(0)
             .inner_focus_ring(cx)
             .on_click(move |event, window, cx| (self.on_click)(event, window, cx))

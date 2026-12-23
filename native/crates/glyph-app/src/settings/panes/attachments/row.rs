@@ -15,7 +15,10 @@ use crate::{
     i18n::app_language,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{Checkbox, FloatingSurface, FocusRing as _, Icon, IconButton, Named as _, popover},
+    ui::{
+        Checkbox, FloatingSurface, FocusRing as _, HoverFill, HoverFilled as _, Icon, IconButton,
+        Named as _, popover,
+    },
 };
 
 pub(super) const HEIGHT: f32 = 52.;
@@ -72,7 +75,8 @@ impl RenderOnce for UsedIn {
             .when(self.open, |button| {
                 button.bg(colors.bg_active).text_color(colors.text_primary)
             })
-            .hover(move |style| style.bg(colors.bg_active).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(colors.bg_active, theme.radius.sm))
+            .hover(move |style| style.text_color(colors.text_primary))
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(self.label)
@@ -217,7 +221,7 @@ impl RenderOnce for AttachmentRow {
             .items_center()
             .gap(px(10.))
             .rounded(theme.radius.md)
-            .hover(move |style| style.bg(colors.bg_hover))
+            .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             .when(self.is_selected, |row| row.bg(colors.bg_active))
             .child(
                 div()

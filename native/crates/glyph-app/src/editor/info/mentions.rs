@@ -16,7 +16,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Hinted as _, Icon},
+    ui::{Hinted as _, HoverFill, HoverFilled as _, Icon},
 };
 
 #[derive(Default)]
@@ -152,7 +152,9 @@ impl InfoPanel {
             .text_color(theme.colors.interactive_accent)
             .when(self.mentions.linking, |button| button.opacity(0.5))
             .when(!self.mentions.linking, |button| {
-                button.cursor_pointer().hover(move |style| style.bg(hover))
+                button
+                    .cursor_pointer()
+                    .hover_fill(HoverFill::new(hover, px(4.)))
             })
     }
 

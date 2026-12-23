@@ -9,7 +9,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{Glyph, Hinted as _},
+    ui::{Glyph, Hinted as _, HoverFill, HoverFilled as _},
 };
 
 type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -92,7 +92,8 @@ impl RenderOnce for OverlayButton {
             .when(self.selected, |button| {
                 button.bg(hover).text_color(colors.text_primary)
             })
-            .hover(|style| style.bg(hover).text_color(colors.text_primary))
+            .hover_fill(HoverFill::new(hover, theme.radius.sm))
+            .hover(move |style| style.text_color(colors.text_primary))
             .cursor_pointer()
             .block_mouse_except_scroll()
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

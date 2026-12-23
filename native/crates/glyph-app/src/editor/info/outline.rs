@@ -7,6 +7,7 @@ use super::{panel::InfoPanel, parts::quiet_line};
 use crate::{
     t,
     theme::{ActiveTheme as _, color::fade},
+    ui::{HoverFill, HoverFilled as _},
 };
 
 const INDENTS: [f32; 4] = [0., 14., 26., 38.];
@@ -89,7 +90,8 @@ impl InfoPanel {
                 .when(strong, |row| row.font_weight(FontWeight::MEDIUM))
                 .when(on, |row| row.bg(surface))
                 .cursor_pointer()
-                .hover(|style| style.bg(surface).text_color(colors.text_primary))
+                .hover_fill(HoverFill::new(surface, theme.radius.md))
+                .hover(move |style| style.text_color(colors.text_primary))
                 .when(entry.level > 1, |row| {
                     row.child(
                         div()
