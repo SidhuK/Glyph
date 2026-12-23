@@ -59,8 +59,8 @@ fn read_langmap(text: &str) -> Vec<(char, char)> {
             }
             _ => {
                 let both = letters(part);
-                if both.len() % 2 == 0 {
-                    pairs.extend(both.chunks_exact(2).map(|pair| (pair[0], pair[1])));
+                if let (halves, []) = both.as_chunks::<2>() {
+                    pairs.extend(halves.iter().map(|[from, to]| (*from, *to)));
                 }
             }
         }
