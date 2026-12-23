@@ -27,7 +27,7 @@ use crate::{
         color::fade,
         motion::{Curve, SPRING_SNAPPY},
     },
-    ui::{ResizeHandle, ResizesPanes as _, animate},
+    ui::{FollowsDraggedFiles as _, ResizeHandle, ResizesPanes as _, animate},
 };
 
 const SIDEBAR_HANDLE: &str = "sidebar-resize";
@@ -281,6 +281,7 @@ impl Render for Shell {
                 "GlyphWelcome"
             })
             .track_focus(&self.focus)
+            .follows_dragged_files()
             .relative()
             .flex()
             .size_full()
