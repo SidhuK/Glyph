@@ -12,6 +12,7 @@ pub const SPRING_SNAPPY: Duration = Duration::from_millis(300);
 pub const SPRING_BOUNCY: Duration = Duration::from_millis(450);
 pub const TAB_LIT: Duration = Duration::from_millis(200);
 pub const DIALOG: Duration = Duration::from_millis(200);
+pub const UNFOLD: Duration = Duration::from_millis(350);
 pub const MENU_IN: Duration = Duration::from_millis(120);
 pub const MENU_OUT: Duration = Duration::from_millis(80);
 
@@ -23,7 +24,6 @@ pub const WELCOME: Spring = Spring::new(Duration::from_millis(390)).with_damping
 pub const ACTIVITY: Spring = Spring::new(Duration::from_millis(341)).with_damping(0.732);
 pub const UPDATE: Spring = Spring::new(Duration::from_millis(307)).with_damping(0.781);
 pub const CHIP_IN: Spring = Spring::new(Duration::from_millis(260)).with_damping(0.85);
-pub const UNFOLD: Spring = Spring::new(Duration::from_millis(513)).with_damping(0.898);
 pub const GLIDE: Spring = Spring::new(Duration::from_millis(281)).with_damping(0.894);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +33,7 @@ pub enum Curve {
     Ease,
     EaseIn,
     EaseOut,
+    Soft,
     Drawer,
     Morph,
     OutQuint,
@@ -50,6 +51,7 @@ impl Curve {
             Self::Ease => cubic_bezier(0.25, 0.1, 0.25, 1.)(progress),
             Self::EaseIn => cubic_bezier(0.42, 0., 1., 1.)(progress),
             Self::EaseOut => cubic_bezier(0., 0., 0.58, 1.)(progress),
+            Self::Soft => cubic_bezier(0.215, 0.61, 0.355, 1.)(progress),
             Self::Drawer => cubic_bezier(0.32, 0.72, 0., 1.)(progress),
             Self::Morph => cubic_bezier(0.19, 1., 0.22, 1.)(progress),
             Self::OutQuint => cubic_bezier(0.22, 1., 0.36, 1.)(progress),
