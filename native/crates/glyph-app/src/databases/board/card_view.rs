@@ -99,6 +99,8 @@ impl Board {
         };
         let board = cx.entity().downgrade();
         let (clicked, pressed) = (path.clone(), path.clone());
+        let held_in = lane.id.clone();
+        let settled = self.carry.focus_of(lane, &path).cloned();
         let (menu_lane, menu_face) = (lane.clone(), face.clone());
         let for_test = format!("card-{}-{path}", lane.id);
         div()
@@ -118,14 +120,20 @@ impl Board {
                     .shadow(vec![ring(1., colors.border_default)])
             })
             .tab_index(0)
+            .when_some(settled, |card, focus| {
+                card.track_focus(&focus.tab_index(0).tab_stop(true))
+            })
             .focus_ring(cx)
-            .on_key_down(cx.listener(move |board, event: &KeyDownEvent, _, cx| {
+            .on_key_down(cx.listener(move |board, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.modifiers.modified() {
                     return;
                 }
                 match event.keystroke.key.as_str() {
                     "enter" => board.open(&pressed, cx),
-                    "space" => board.select(&pressed, cx),
+                    "space" => {
+                        board.select(&pressed, cx);
+                        board.pick_up(&held_in, &pressed, window, cx);
+                    }
                     _ => return,
                 }
                 cx.stop_propagation();
