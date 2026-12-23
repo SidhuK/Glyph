@@ -884,7 +884,7 @@ impl Element for EditorSurface {
                     let run = TextRun {
                         len: text.len(),
                         font: face,
-                        color: style.muted_text,
+                        color: style.placeholder,
                         background_color: None,
                         underline: None,
                         strikethrough: None,
