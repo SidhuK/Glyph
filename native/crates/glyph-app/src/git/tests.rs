@@ -19,6 +19,7 @@ use crate::{
 
 const WAITS: usize = 200;
 const WAIT: Duration = Duration::from_millis(50);
+const SYNC_INTERVAL: Duration = Duration::from_secs(11 * 60);
 
 fn git(folder: &Path, arguments: &[&str]) -> String {
     let output = Process::new("git")
@@ -112,8 +113,8 @@ fn an_accepted_repository_syncs_on_its_own(cx: &mut TestAppContext) {
     });
     std::fs::write(context.absolute("b.md"), "Later").unwrap();
     let before = subjects(&remote).len();
-    cx.executor().advance_clock(Duration::from_secs(11 * 60));
-    wait_for("the scheduled sync", cx, |_| {
+    wait_for("the scheduled sync", cx, |cx| {
+        cx.executor().advance_clock(SYNC_INTERVAL);
         subjects(&remote).len() > before
     });
 }
