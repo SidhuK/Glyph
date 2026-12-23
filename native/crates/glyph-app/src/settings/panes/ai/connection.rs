@@ -1,14 +1,13 @@
 use glyph_core::api::AiProviderKind;
-use gpui::{
-    Anchor, App, FontWeight, IntoElement, SharedString, Window, div, img, prelude::*, px, relative,
-};
+use gpui::{Anchor, App, FontWeight, SharedString, Window, div, prelude::*, px, relative};
 
 use super::text;
 use crate::{
+    ai::provider_logo,
     assets::IconName,
     settings::parts::{Tile, TilePicker, card_fill, pill},
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{FloatingSurface, FocusRing as _, Icon, SelectTrigger, popover},
+    ui::{FloatingSurface, FocusRing as _, Icon, Picture, SelectTrigger, popover},
 };
 
 const LOGO: f32 = 20.;
@@ -79,42 +78,12 @@ fn provider_label(provider: AiProviderKind) -> &'static str {
     }
 }
 
-fn logo_file(provider: AiProviderKind, is_dark: bool) -> &'static str {
-    match (provider, is_dark) {
-        (AiProviderKind::Openai | AiProviderKind::OpenaiCompat, false) => "OpenAI_light",
-        (AiProviderKind::Openai | AiProviderKind::OpenaiCompat, true) => "openai-light",
-        (AiProviderKind::Openrouter, _) => "open-router",
-        (AiProviderKind::Anthropic | AiProviderKind::ClaudeCode, _) => "claude-ai",
-        (AiProviderKind::Gemini, _) => "google-gemini",
-        (AiProviderKind::Ollama, _) => "ollama",
-        (AiProviderKind::LlamaCpp, _) => "llamacpp",
-        (AiProviderKind::CodexChatgpt, _) => "codex-color",
-        (AiProviderKind::Cursor, false) => "cursor-light",
-        (AiProviderKind::Cursor, true) => "cursor-dark",
-        (AiProviderKind::Grok, false) => "grok-light",
-        (AiProviderKind::Grok, true) => "grok-dark",
-        (AiProviderKind::Opencode, false) => "opencode-light",
-        (AiProviderKind::Opencode, true) => "opencode-dark",
-        (AiProviderKind::Pi, false) => "pi-light",
-        (AiProviderKind::Pi, true) => "pi-dark",
-    }
-}
-
-fn logo(provider: AiProviderKind, cx: &App) -> gpui::AnyElement {
-    let is_dark = cx.theme().is_dark();
-    let path = format!("logos/{}.svg", logo_file(provider, is_dark));
-    if provider == AiProviderKind::Openrouter && is_dark {
-        return gpui::svg()
-            .path(path)
-            .size(px(LOGO))
-            .text_color(gpui::white())
-            .into_any_element();
-    }
+fn logo(provider: AiProviderKind, cx: &App) -> Picture {
     let width = match provider {
         AiProviderKind::Ollama => LOGO * OLLAMA_SCALE,
         _ => LOGO,
     };
-    img(path).w(px(width)).h(px(LOGO)).into_any_element()
+    provider_logo(provider, cx).sized(px(width), px(LOGO))
 }
 
 pub(super) fn connection_picker(
@@ -245,7 +214,7 @@ pub(super) fn provider_menu(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::assets::AppAssets;
+    use crate::{ai::logo_file, assets::AppAssets};
     use gpui::AssetSource as _;
 
     #[test]

@@ -4,11 +4,12 @@ use std::{
     time::Duration,
 };
 
-use glyph_core::api::ai_secret_status;
+use glyph_core::api::{ai_active_profile_get, ai_profiles_list, ai_secret_status};
 use gpui::{TestAppContext, VisualTestContext};
 
-use super::{provider::with_model, *};
+use super::*;
 use crate::{
+    ai::with_model,
     settings::pane::Rows,
     shell::tests::{open_files, open_shell},
 };

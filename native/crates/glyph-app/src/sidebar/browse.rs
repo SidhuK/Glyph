@@ -2,7 +2,7 @@ use glyph_core::{folio::FolioScope, workspace::is_notes_home};
 use gpui::App;
 
 use super::SidebarView;
-use crate::shell::{Location, Section, ShellContext};
+use crate::shell::{Location, PanelId, Section, ShellContext};
 
 impl ShellContext {
     pub fn open_path(&self, cx: &App) -> Option<String> {
@@ -59,6 +59,10 @@ impl ShellContext {
     pub fn open_section(&self, section: Section, cx: &mut App) {
         if section == Section::AllNotes {
             self.browse(FolioScope::All, cx);
+        }
+        if section == Section::Agent {
+            self.layout
+                .update(cx, |layout, cx| layout.close_panel(PanelId::Assistant, cx));
         }
         self.open(Location::Section(section), cx);
     }

@@ -7,6 +7,7 @@ use super::{
     text,
 };
 use crate::{
+    ai::{has_effort, with_model},
     i18n::translate_optional,
     settings::{
         pane::{SELECT_MAX_WIDTH, SELECT_MIN_WIDTH, settings_select},
@@ -26,13 +27,6 @@ pub(super) fn needs_api_key(provider: AiProviderKind) -> bool {
             | AiProviderKind::Gemini
             | AiProviderKind::Openrouter
             | AiProviderKind::OpenaiCompat
-    )
-}
-
-fn has_effort(provider: AiProviderKind) -> bool {
-    matches!(
-        provider,
-        AiProviderKind::CodexChatgpt | AiProviderKind::Pi | AiProviderKind::Grok
     )
 }
 
@@ -71,26 +65,6 @@ fn sentence_case(value: &str) -> String {
 fn effort_label(effort: &str) -> SharedString {
     translate_optional(&format!("settings.ai:reasoning.levels.{effort}"))
         .unwrap_or_else(|| sentence_case(effort).into())
-}
-
-pub(super) fn with_model(profile: &AiProfile, id: &str, models: &[AiModel]) -> AiProfile {
-    let model = models.iter().find(|model| model.id == id);
-    let current = profile.reasoning_effort.clone();
-    let offered = model.and_then(|model| model.reasoning_effort.as_deref());
-    let is_offered = offered
-        .unwrap_or_default()
-        .iter()
-        .any(|option| Some(&option.effort) == current.as_ref());
-    let fallback = model.and_then(|model| model.default_reasoning_effort.clone());
-    let effort = match is_offered {
-        true => current,
-        false => fallback.or(current),
-    };
-    AiProfile {
-        model: id.to_owned(),
-        reasoning_effort: effort.filter(|_| has_effort(profile.provider)),
-        ..profile.clone()
-    }
 }
 
 fn model_options(

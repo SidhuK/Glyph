@@ -662,7 +662,8 @@
 			"close": "Close AI panel",
 			"scrollToLatest": "Scroll to latest",
 			"untitledChat": "Untitled chat",
-			"noHistory": "No chat history yet"
+			"noHistory": "No chat history yet",
+			"retryWithoutPrompt": "No question was found to ask again."
 		},
 		"thread": {
 			"emptyTitle": "Talk to your notes",
@@ -675,7 +676,12 @@
 			"saveResponse": "Save response to file",
 			"citations": "Citations",
 			"footnotes": "Footnote citations",
-			"citedNotes": "Cited notes"
+			"citedNotes": "Cited notes",
+			"thinking": "Thinking…",
+			"stillThinking": "Still thinking…",
+			"working": "Working…",
+			"stillWorking": "Still working…",
+			"writing": "Writing response…"
 		},
 		"composer": {
 			"placeholder": "Ask about your notes · @ to add context",
@@ -687,6 +693,10 @@
 			"searchHint": "Type to search files & folders",
 			"noResults": "No results",
 			"space": "Space"
+		},
+		"context": {
+			"noOpenNote": "Open a Markdown note to attach it to AI.",
+			"noOpenNotes": "Open Markdown notes to attach them to AI."
 		}
 	},
 	"connections": {

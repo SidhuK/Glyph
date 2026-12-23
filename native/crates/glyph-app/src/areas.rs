@@ -8,6 +8,7 @@ use crate::{
 const AREAS: [fn(&mut App); 15] = [
     files::init,
     sidebar::init,
+    ai::init,
     editor::init,
     palette::init,
     databases::init,
@@ -16,7 +17,6 @@ const AREAS: [fn(&mut App); 15] = [
     home::init,
     settings::init,
     git::init,
-    ai::init,
     connections::init,
     preview::init,
     canvas::init,

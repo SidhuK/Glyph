@@ -573,7 +573,8 @@
 			"close": "KI-Bereich schließen",
 			"scrollToLatest": "Zum Neuesten scrollen",
 			"untitledChat": "Unbenannter Chat",
-			"noHistory": "Noch keine Chats"
+			"noHistory": "Noch keine Chats",
+			"retryWithoutPrompt": "Es wurde keine Frage gefunden, die erneut gestellt werden kann."
 		},
 		"thread": {
 			"emptyTitle": "Sprich mit deinen Notizen",
@@ -586,7 +587,12 @@
 			"saveResponse": "Antwort als Datei speichern",
 			"citations": "Quellen",
 			"footnotes": "Fußnotenverweise",
-			"citedNotes": "Zitierte Notizen"
+			"citedNotes": "Zitierte Notizen",
+			"thinking": "Denkt nach…",
+			"stillThinking": "Denkt noch nach…",
+			"working": "Arbeitet…",
+			"stillWorking": "Arbeitet noch…",
+			"writing": "Antwort wird geschrieben…"
 		},
 		"composer": {
 			"placeholder": "Frag zu deinen Notizen · @ für Kontext",
@@ -597,6 +603,10 @@
 			"searchContext": "Dateien & Ordner durchsuchen…",
 			"searchHint": "Tippe, um Dateien & Ordner zu suchen",
 			"noResults": "Keine Ergebnisse"
+		},
+		"context": {
+			"noOpenNote": "Öffne eine Markdown-Notiz, um sie an die KI anzuhängen.",
+			"noOpenNotes": "Öffne Markdown-Notizen, um sie an die KI anzuhängen."
 		}
 	},
 	"connections": {

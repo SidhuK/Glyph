@@ -7,7 +7,9 @@ pub mod prompt_context;
 pub mod timeline;
 
 pub use citations::Citation;
-pub use context::{AttachedContext, ContextKind, SelectedPassage};
+pub use context::{
+    context_suggestions, AttachedContext, ContextEntry, ContextKind, SelectedPassage,
+};
 pub use conversation::{
     Activity, ActivityKind, ChatPrompt, ChatSend, ChatStatus, Conversation, SendError, SendId,
     SLOW_REPLY_MS,

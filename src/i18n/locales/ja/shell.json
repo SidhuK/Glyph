@@ -586,7 +586,8 @@
 			"close": "AI パネルを閉じる",
 			"scrollToLatest": "最新までスクロール",
 			"untitledChat": "無題のチャット",
-			"noHistory": "チャット履歴はまだありません"
+			"noHistory": "チャット履歴はまだありません",
+			"retryWithoutPrompt": "もう一度送信できる質問が見つかりませんでした。"
 		},
 		"thread": {
 			"emptyTitle": "ノートと話そう",
@@ -599,7 +600,12 @@
 			"saveResponse": "応答をファイルに保存",
 			"citations": "引用",
 			"footnotes": "脚注の引用",
-			"citedNotes": "引用したノート"
+			"citedNotes": "引用したノート",
+			"thinking": "考え中…",
+			"stillThinking": "まだ考え中…",
+			"working": "作業中…",
+			"stillWorking": "まだ作業中…",
+			"writing": "回答を作成中…"
 		},
 		"composer": {
 			"placeholder": "ノートについて質問 · @ でコンテキストを追加",
@@ -611,6 +617,10 @@
 			"searchHint": "入力してファイルとフォルダを検索",
 			"noResults": "結果なし",
 			"space": "スペース"
+		},
+		"context": {
+			"noOpenNote": "AI に添付するには Markdown ノートを開いてください。",
+			"noOpenNotes": "AI に添付するには Markdown ノートを開いてください。"
 		}
 	},
 	"connections": {
