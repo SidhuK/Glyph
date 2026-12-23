@@ -194,7 +194,9 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		[sortedNotes],
 	);
 	const taskSummariesByPath = useTaskSummariesForPaths(taskSummaryPaths, true);
+	const showsList = !isLoading && !error && sortedNotes.length > 0;
 	const rowVirtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
+		enabled: showsList,
 		count: sortedNotes.length,
 		estimateSize: (index) => {
 			const note = sortedNotes[index];
@@ -208,16 +210,17 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		overscan: 4,
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
+	const hasDrawnRows = virtualItems.length > 0;
 	const browsedFolder = scope.kind === "folder" ? normalizeRelPath(scope.folderPrefix) : null;
 	const setListElement = useCallback(
 		(element: HTMLUListElement | null) => {
 			listRef.current = element;
 			navigationQueryIdentityRef.current = navigationQueryIdentity;
-			if (element && activeTabPath && selectedIndex >= 0) {
+			if (element && hasDrawnRows && activeTabPath && selectedIndex >= 0) {
 				rowVirtualizer.scrollToIndex(selectedIndex, { align: "auto" });
 			}
 		},
-		[activeTabPath, navigationQueryIdentity, rowVirtualizer, selectedIndex],
+		[activeTabPath, hasDrawnRows, navigationQueryIdentity, rowVirtualizer, selectedIndex],
 	);
 	const paginationBoundary = sortedNotes.reduce(
 		(boundary, note, index) => (note.is_markdown ? index + 1 : boundary),
