@@ -105,10 +105,16 @@ impl Render for TagPicker {
             },
             is_open: self.is_open,
         };
-        let (picker, changed) = (cx.entity(), cx.entity());
+        let (picker, changed, query) = (cx.entity(), cx.entity(), self.query.clone());
         popover("tag-picker")
             .open(self.is_open)
-            .on_open_change(move |open, _, cx| {
+            .on_open_change(move |open, window, cx| {
+                if *open {
+                    let query = query.clone();
+                    window.defer(cx, move |window, cx| {
+                        query.update(cx, |query, cx| query.focus(window, cx));
+                    });
+                }
                 changed.update(cx, |picker, cx| {
                     picker.is_open = *open;
                     cx.notify();
