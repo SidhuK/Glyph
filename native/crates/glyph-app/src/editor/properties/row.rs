@@ -11,8 +11,8 @@ use crate::{
     t,
     theme::{ActiveTheme as _, color::fade},
     ui::{
-        DropdownMenu, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton, Menu, MenuItem,
-        bare_input,
+        DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton,
+        Menu, MenuItem, bare_input,
     },
 };
 
@@ -36,6 +36,8 @@ impl PropertiesPanel {
             .h(px(20.))
             .rounded(theme.radius.md - px(1.))
             .text_color(colors.text_tertiary)
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .hover_fill(HoverFill::new(
                 fade(colors.interactive_accent, 6.),
                 theme.radius.md - px(1.),
@@ -93,6 +95,8 @@ impl PropertiesPanel {
                 false => colors.text_secondary,
             })
             .cursor_text()
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .hover(|style| style.text_color(colors.text_primary))
             .child(div().min_w_0().truncate().child(match blank {
                 true => t!("editor:properties.unnamed"),

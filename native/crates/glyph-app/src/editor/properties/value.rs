@@ -15,7 +15,8 @@ use crate::{
     t,
     theme::{ActiveTheme as _, color::fade},
     ui::{
-        DatePicker, DatePickerEvent, FloatingSurface, Icon, IconButton, Switch, bare_input, popover,
+        DatePicker, DatePickerEvent, FloatingSurface, FocusRing as _, Icon, IconButton, Switch,
+        bare_input, popover,
     },
 };
 
@@ -73,6 +74,7 @@ impl PropertiesPanel {
         let face = div()
             .id(("property-date", id))
             .flex()
+            .max_w_full()
             .items_center()
             .h(px(ROW))
             .text_color(match blank {
@@ -80,12 +82,15 @@ impl PropertiesPanel {
                 false => theme.colors.text_primary,
             })
             .cursor_pointer()
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .child(div().min_w_0().truncate().child(match blank {
                 true => EMPTY.to_owned(),
                 false => shown,
             }));
         let panel = cx.entity().downgrade();
         let picker = popover(("property-date-picker", id))
+            .max_w_full()
             .trigger(Trigger::new(face))
             .content(move |_, window, cx| {
                 let held = cx.entity().downgrade();
@@ -167,6 +172,8 @@ impl PropertiesPanel {
             .w_full()
             .h(px(ROW))
             .cursor_text()
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .when(blank, |cell| cell.text_color(theme.colors.text_tertiary))
             .child(div().min_w_0().truncate().child(match blank {
                 true => EMPTY.to_owned(),
