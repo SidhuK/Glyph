@@ -1,3 +1,4 @@
+pub(crate) mod backrefs;
 pub mod code_fence;
 pub mod diff;
 mod diff_words;

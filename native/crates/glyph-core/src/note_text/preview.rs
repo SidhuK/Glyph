@@ -3,6 +3,8 @@ use regex::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
+use super::backrefs::replace_each;
+
 const NOTE_PREVIEW_LINE_LIMIT: usize = 20;
 
 type Replacements = Vec<(Regex, &'static str)>;
@@ -155,11 +157,7 @@ pub fn inline_markdown_text(text: &str) -> String {
                 .unwrap_or_default()
         });
     let without_code = INLINE_CODE.replace_all(&without_wiki_links, "$1");
-    EMPHASIS
-        .iter()
-        .fold(without_code.into_owned(), |text, (pattern, replacement)| {
-            pattern.replace_all(&text, *replacement).into_owned()
-        })
+    replace_each(without_code.into_owned(), &EMPHASIS)
         .trim()
         .to_string()
 }
