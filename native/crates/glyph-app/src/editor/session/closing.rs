@@ -13,6 +13,23 @@ use crate::editor::host::{HostResult, SharedHost, StoredText};
 
 static PENDING: Mutex<Vec<(SharedString, JoinHandle<()>)>> = Mutex::new(Vec::new());
 
+pub struct LastEdits {
+    host: SharedHost,
+    pub text: String,
+    pub saved: StoredText,
+}
+
+impl LastEdits {
+    pub fn over(self, found: StoredText) -> (String, StoredText) {
+        match merge(&self.saved.text, &self.text, &found.text) {
+            Some(merged) => (merged, found),
+            None => (self.text, self.saved),
+        }
+    }
+}
+
+static HELD: Mutex<Vec<LastEdits>> = Mutex::new(Vec::new());
+
 fn join(wanted: impl Fn(&SharedString) -> bool) {
     let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
     let (taken, kept) = pending.drain(..).partition(|(id, _)| wanted(id));
@@ -45,7 +62,12 @@ pub fn write_last_edits(host: &SharedHost, text: String, saved: &StoredText) {
     };
     match host.keep_copy(&text) {
         Ok(copy) => tracing::warn!(note = %id, %copy, %refused, "kept the last edits in a copy"),
-        Err(error) => tracing::error!(note = %id, %refused, %error, "the last edits are lost"),
+        Err(error) => {
+            tracing::error!(note = %id, %refused, %error, "the last edits are only in memory");
+            let (host, saved) = (host.clone(), saved.clone());
+            let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+            held.push(LastEdits { host, text, saved });
+        }
     }
 }
 
@@ -57,10 +79,21 @@ pub fn write_in_background(host: SharedHost, text: String, saved: StoredText) {
     pending.push((id, handle));
 }
 
-pub fn wait_for(id: &SharedString) {
+fn take_held(wanted: impl Fn(&SharedString) -> bool) -> Vec<LastEdits> {
+    let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    let (taken, kept) = held.drain(..).partition(|edits| wanted(&edits.host.id()));
+    *held = kept;
+    taken
+}
+
+pub fn edits_left_by(id: &SharedString) -> Option<LastEdits> {
     join(|pending| pending == id);
+    take_held(|held| held == id).pop()
 }
 
 pub fn finish() {
     join(|_| true);
+    for LastEdits { host, text, saved } in take_held(|_| true) {
+        write_last_edits(&host, text, &saved);
+    }
 }

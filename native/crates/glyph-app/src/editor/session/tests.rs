@@ -18,7 +18,10 @@ struct Fixture {
 
 impl Fixture {
     fn open(text: &str, cx: &mut TestAppContext) -> Self {
-        let host = MemoryHost::new(text);
+        Self::on(MemoryHost::new(text), cx)
+    }
+
+    fn on(host: MemoryHost, cx: &mut TestAppContext) -> Self {
         let session = cx.new(|cx| NoteSession::new(Arc::new(host.clone()), EditorMode::Edit, cx));
         cx.run_until_parked();
         let doc = session.read_with(cx, |session, _| session.document().cloned());
@@ -196,4 +199,24 @@ fn closing_joins_the_last_edits_with_the_file(cx: &mut TestAppContext) {
     super::closing::finish();
     assert_eq!(host.text(), "- [x] task\n\none mine");
     assert!(host.copies().is_empty());
+}
+
+#[gpui::test]
+fn edits_nothing_could_hold_come_back_with_the_note(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one\n\ntwo", cx);
+    note.host.fail_with(Some("read-only"));
+    note.host.refuse_copies(true);
+    note.type_text(" mine", cx);
+    wait(AUTOSAVE_DELAY, cx);
+    let host = note.host.clone();
+    drop(note);
+    cx.update(|_| {});
+    cx.run_until_parked();
+    super::closing::finish();
+    assert_eq!(host.text(), "one\n\ntwo");
+    host.fail_with(None);
+    host.change_outside("ONE\n\ntwo");
+    let note = Fixture::on(host, cx);
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.host.text(), "ONE\n\ntwo mine");
 }

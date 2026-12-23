@@ -14,6 +14,7 @@ struct Disk {
     writes: Vec<String>,
     copies: Vec<String>,
     failure: Option<String>,
+    refuses_copies: bool,
     watchers: Vec<UnboundedSender<HostEvent>>,
 }
 
@@ -28,6 +29,7 @@ impl MemoryHost {
             writes: Vec::new(),
             copies: Vec::new(),
             failure: None,
+            refuses_copies: false,
             watchers: Vec::new(),
         })))
     }
@@ -54,6 +56,10 @@ impl MemoryHost {
         self.disk().failure = failure.map(str::to_owned);
     }
 
+    pub fn refuse_copies(&self, refuses: bool) {
+        self.disk().refuses_copies = refuses;
+    }
+
     pub fn change_outside(&self, text: &str) {
         let mut disk = self.disk();
         disk.text = text.into();
@@ -66,7 +72,7 @@ impl MemoryHost {
 
 impl DocumentHost for MemoryHost {
     fn id(&self) -> SharedString {
-        "note.md".into()
+        format!("note-{:p}.md", Arc::as_ptr(&self.0)).into()
     }
 
     fn read(&self) -> HostResult<StoredText> {
@@ -92,7 +98,11 @@ impl DocumentHost for MemoryHost {
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {
-        self.disk().copies.push(text.into());
+        let mut disk = self.disk();
+        if disk.refuses_copies {
+            return Err("the folder is read-only".into());
+        }
+        disk.copies.push(text.into());
         Ok("note (unsaved edits).md".into())
     }
 

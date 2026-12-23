@@ -53,18 +53,25 @@ impl NoteSession {
             raw_when_large: self.raw_when_large,
         };
         let work = cx.background_spawn(async move {
-            closing::wait_for(&host.id());
+            let left = closing::edits_left_by(&host.id());
             let stored = host.read()?;
-            let opened = open(open_as.mode_for(&stored.text), &stored.text)?;
-            Ok::<_, String>((stored, opened))
+            let (text, stored) = match left {
+                Some(left) => left.over(stored),
+                None => (stored.text.clone(), stored),
+            };
+            let opened = open(open_as.mode_for(&text), &text)?;
+            Ok::<_, String>((text != stored.text, stored, opened))
         });
         self.loading = Some(cx.spawn(async move |this, cx| {
             let result = work.await;
             this.update(cx, |session, cx| match result {
-                Ok((stored, opened)) => {
+                Ok((has_edits, stored, opened)) => {
                     session.saved = stored;
                     session.adopt(opened);
-                    session.settle(cx);
+                    match has_edits {
+                        true => session.touched(cx),
+                        false => session.settle(cx),
+                    }
                     cx.emit(SessionEvent::Opened);
                 }
                 Err(error) => session.set_state(SaveState::Unreadable(error), cx),
