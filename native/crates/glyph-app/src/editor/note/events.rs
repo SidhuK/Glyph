@@ -11,6 +11,7 @@ use super::{NoteEditor, NoteEvent, raw::RawView};
 use crate::{
     editor::{
         EditorMode,
+        messages::editor_messages,
         present::{GlyphPresenter, Metrics, editor_style},
         ribbon,
         session::{NoteSession, SessionEvent},
@@ -164,6 +165,7 @@ impl NoteEditor {
             };
             EditorView::new(setup.doc(doc), cx)
                 .with_style(editor_style(&theme, &metrics))
+                .with_messages(editor_messages())
                 .with_file_paste(true)
                 .with_placeholder(placeholder)
                 .with_transaction_guard(guard(buffer))
@@ -223,6 +225,12 @@ impl NoteEditor {
         self.show_front_matter(window, cx);
         self.apply_look(window, cx);
         cx.notify();
+    }
+
+    pub(super) fn language_changed(&mut self, cx: &mut Context<Self>) {
+        if let Some(view) = &self.view {
+            view.update(cx, |view, cx| view.set_messages(editor_messages(), cx));
+        }
     }
 
     pub(in crate::editor) fn apply_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -8,6 +8,7 @@ mod host;
 mod info;
 mod keys;
 mod languages;
+mod messages;
 mod mode;
 mod mode_switch;
 mod note;

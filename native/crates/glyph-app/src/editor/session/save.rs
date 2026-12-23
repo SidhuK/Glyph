@@ -8,9 +8,10 @@ use super::{
     closing::{self, LastEdits},
     settle,
 };
-use crate::editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome};
-
-const CHANGED_ON_DISK: &str = "the note changed on disk";
+use crate::{
+    editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome},
+    t,
+};
 
 pub(super) enum Written {
     Saved(StoredText),
@@ -184,7 +185,7 @@ impl NoteSession {
 
     pub fn flush(&mut self, cx: &mut Context<Self>) -> Task<Result<(), String>> {
         if self.state == SaveState::Conflict {
-            return Task::ready(Err(CHANGED_ON_DISK.into()));
+            return Task::ready(Err(t!("editor:conflict.title").to_string()));
         }
         self.save(cx);
         let saving = self.saving.clone();
@@ -195,7 +196,7 @@ impl NoteSession {
             let state = this.read_with(cx, |session, _| session.state.clone());
             match state {
                 Ok(SaveState::Failed(error)) => Err(error),
-                Ok(SaveState::Conflict) => Err(CHANGED_ON_DISK.into()),
+                Ok(SaveState::Conflict) => Err(t!("editor:conflict.title").to_string()),
                 Ok(SaveState::Unsaved | SaveState::Saving) => {
                     let again = this.update(cx, |session, cx| session.flush(cx));
                     match again {
