@@ -1248,7 +1248,6 @@
 		"outsideSpace": "Fora do seu espaço",
 		"readOnly": "Somente leitura",
 		"openInGlyphHint": "Salvar e abrir esta nota na janela principal",
-		"closeFailed": "Não foi possível salvar esta nota",
 		"discard": "Descartar alterações",
 		"unsavedTitle": "Não foi possível salvar algumas alterações",
 		"unsavedFiles": "Não salvo: {{names}}. {{message}}",

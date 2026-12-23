@@ -47,10 +47,6 @@ fn has_path(items: &[AiContextIndexItem], path: &str) -> bool {
 }
 
 impl AttachedContext {
-    pub fn entries(&self) -> &[ContextEntry] {
-        &self.entries
-    }
-
     pub fn contains(&self, kind: ContextKind, path: &str) -> bool {
         let path = normalize_rel_path(path);
         self.entries
@@ -193,7 +189,7 @@ mod tests {
         assert!(context.contains(ContextKind::File, "/Work/plan.md"));
         assert_eq!(context.build_request().attachments.len(), 2);
         context.detach(ContextKind::Folder, "Work");
-        assert_eq!(context.entries().len(), 1);
+        assert_eq!(context.build_request().attachments.len(), 1);
         assert_eq!(context_suggestions(&index(), "WORK").len(), 2);
     }
 

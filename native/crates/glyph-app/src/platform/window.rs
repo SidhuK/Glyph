@@ -33,13 +33,18 @@ pub fn window_options(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::Language;
 
     const BUNDLE: &str = include_str!("../../macos/Info.plist");
 
     #[test]
-    fn the_bundle_names_the_app_its_files_and_its_links() {
+    fn the_bundle_names_the_app_its_files_links_and_languages() {
         let is_listed = |text: &str| BUNDLE.contains(&format!("<string>{text}</string>"));
-        for text in [APP_ID, "md", "markdown", "mdown", "glyph"] {
+        let languages = Language::ALL.map(Language::id);
+        for text in [APP_ID, "md", "markdown", "mdown", "glyph"]
+            .into_iter()
+            .chain(languages)
+        {
             assert!(is_listed(text), "{text}");
         }
     }

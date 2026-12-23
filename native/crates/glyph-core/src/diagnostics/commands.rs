@@ -4,10 +4,6 @@ use super::export::{self, BundleInfo};
 use crate::space_fs::read_write::paths::reveal_file_manager_path;
 use crate::Core;
 
-pub fn diagnostics_sync_logging(core: &Core) -> Result<bool, String> {
-    super::sync_logging(core)
-}
-
 pub fn diagnostics_clear_logs() -> Result<(), String> {
     super::clear_logs()
 }

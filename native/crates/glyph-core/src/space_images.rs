@@ -23,10 +23,6 @@ pub fn space_read_image(
         .ok_or_else(|| "image not found".to_string())
 }
 
-pub(crate) fn read_space_image(root: &Path, rel: &Path) -> Option<(&'static str, Vec<u8>)> {
-    read_space_image_limited(root, rel, None)
-}
-
 fn read_space_image_limited(
     root: &Path,
     rel: &Path,

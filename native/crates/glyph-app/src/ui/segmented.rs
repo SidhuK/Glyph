@@ -1,49 +1,26 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
-    div, prelude::*, px, relative,
+    App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window, div,
+    prelude::*, px, relative,
 };
 
-use super::{FocusRing as _, Hint, Hinted as _, Named as _};
+use super::{FocusRing as _, Named as _};
 use crate::theme::ActiveTheme as _;
 
 type ChangeHandler<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 pub struct Segment<T> {
     value: T,
-    label: Option<SharedString>,
-    preview: Option<AnyElement>,
-    hint: Option<Hint>,
+    label: SharedString,
 }
 
 impl<T> Segment<T> {
     pub fn new(value: T, label: impl Into<SharedString>) -> Self {
         Self {
             value,
-            label: Some(label.into()),
-            preview: None,
-            hint: None,
+            label: label.into(),
         }
-    }
-
-    pub fn preview_only(value: T, preview: impl IntoElement, hint: impl Into<Hint>) -> Self {
-        Self {
-            value,
-            label: None,
-            preview: Some(preview.into_any_element()),
-            hint: Some(hint.into()),
-        }
-    }
-
-    pub fn preview(mut self, preview: impl IntoElement) -> Self {
-        self.preview = Some(preview.into_any_element());
-        self
-    }
-
-    pub fn hint(mut self, hint: impl Into<Hint>) -> Self {
-        self.hint = Some(hint.into());
-        self
     }
 }
 
@@ -92,10 +69,8 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                 div()
                     .id(index)
                     .flex()
-                    .flex_col()
                     .items_center()
                     .justify_center()
-                    .gap(px(8.))
                     .min_w_0()
                     .py(px(4.))
                     .px(px(self.padding))
@@ -110,8 +85,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     })
                     .role(Role::RadioButton)
                     .switched(selected)
-                    .children(segment.preview)
-                    .children(segment.label.clone().map(|label| {
+                    .child(
                         div()
                             .text_size(theme.scale.text.xs)
                             .line_height(relative(1.5))
@@ -121,15 +95,14 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                             } else {
                                 colors.text_secondary
                             })
-                            .child(label)
-                    }))
+                            .child(segment.label.clone()),
+                    )
                     .on_click(move |_, window, cx| {
                         if !selected {
                             on_change(value.clone(), window, cx);
                         }
                     })
-                    .when_some(segment.hint, |item, hint| item.hinted(hint))
-                    .when_some(segment.label, |item, label| item.aria_label(label))
+                    .aria_label(segment.label)
             });
         div()
             .id(self.id)

@@ -11,7 +11,7 @@ mod ui_text;
 
 pub use app_language::app_language;
 pub use dates::{DateStyle, first_weekday, format_date, format_date_in};
-pub use language::{Language, detect_system_language};
+pub use language::Language;
 pub use macros::TranslationValue;
 pub use relative::relative_time;
 pub use translate::{

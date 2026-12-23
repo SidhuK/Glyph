@@ -48,19 +48,6 @@ pub fn pdf_page_link(rel_path: &str, page: u32) -> String {
     format!("[[{rel_path}#page={page}]]")
 }
 
-pub fn tag_search_query(tag: &str, is_tag_only: bool) -> String {
-    let tag = tag.trim_start_matches('#');
-    if is_tag_only {
-        format!("#{tag} tag:only")
-    } else {
-        format!("#{tag}")
-    }
-}
-
-pub fn person_search_query(handle: &str) -> String {
-    format!("@{}", handle.trim_start_matches('@'))
-}
-
 fn existing(path: String, place: Option<LinkPlace>) -> LinkedFile {
     LinkedFile {
         path,
@@ -189,10 +176,8 @@ mod tests {
     }
 
     #[test]
-    fn pages_and_searches_from_links() {
+    fn reads_the_page_of_a_pdf_link() {
         assert_eq!(pdf_page_from_anchor(" Page=12 "), Some(12));
         assert_eq!(pdf_page_from_anchor("page=0"), None);
-        assert_eq!(tag_search_query("#work", true), "#work tag:only");
-        assert_eq!(person_search_query("ada"), "@ada");
     }
 }

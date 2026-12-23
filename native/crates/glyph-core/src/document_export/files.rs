@@ -1,24 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use serde::Serialize;
-
-use crate::{io_atomic, space_images::read_space_image, Core};
+use crate::{io_atomic, Core};
 
 const SPACE_CHANGED: &str = "The active space changed during document export.";
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DocumentImageData {
-    pub rel_path: String,
-    pub data_url: Option<String>,
-}
-
-fn read_image_data(root: &Path, rel_path: String) -> DocumentImageData {
-    let data_url = read_space_image(root, Path::new(&rel_path))
-        .map(|(mime, bytes)| format!("data:{mime};base64,{}", BASE64.encode(bytes)));
-    DocumentImageData { rel_path, data_url }
-}
 
 fn expected_root(core: &Core, window: &str, expected: &str) -> Result<PathBuf, String> {
     let root = core.space().root_for_window(window)?;
@@ -55,19 +39,4 @@ pub fn document_write_docx(
     }
     io_atomic::write_atomic(&destination, bytes).map_err(|error| error.to_string())?;
     Ok(destination)
-}
-
-pub fn document_read_images_batch(
-    core: &Core,
-    window: &str,
-    expected_space_path: &str,
-    paths: Vec<String>,
-) -> Result<Vec<DocumentImageData>, String> {
-    let root = expected_root(core, window, expected_space_path)?;
-    let images = paths
-        .into_iter()
-        .map(|path| read_image_data(&root, path))
-        .collect();
-    expected_root(core, window, expected_space_path)?;
-    Ok(images)
 }

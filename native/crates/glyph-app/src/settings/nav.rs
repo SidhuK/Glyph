@@ -15,7 +15,7 @@ use crate::{
     licensing::License,
     shell::shell_in,
     t,
-    theme::ActiveTheme as _,
+    theme::{ActiveTheme as _, SidebarColors as _, SidebarPalette},
     ui::{
         FocusRing as _, Icon, IconButton, KeyHint, Named as _, RevealsFocus as _, bare_input,
         follows_focus,
@@ -201,6 +201,7 @@ impl SettingsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let _palette = SidebarPalette::enter(cx);
         let shell = shell_in(window, cx);
         let space = shell.and_then(|shell| Some(shell.read(cx).context()?.space.clone()));
         let groups: Vec<_> = SETTINGS_TAB_GROUPS
@@ -236,6 +237,7 @@ impl SettingsDialog {
                     .child(follows_focus(&self.nav_scroll)),
             )
             .child(footer(cx))
+            .in_sidebar_colors()
     }
 }
 
@@ -270,7 +272,7 @@ fn footer(cx: &App) -> impl IntoElement + use<> {
                 .hover(move |style| style.text_color(colors.text_secondary).underline())
                 .tab_index(0)
                 .inner_focus_ring(cx)
-                .child(label)
+                .child(div().min_w_0().truncate().child(label))
                 .child(Icon::new(IconName::ArrowUpRight01Icon).size(theme.scale.icon.sm))
                 .on_click(move |_, window, cx| {
                     let command = if is_community {

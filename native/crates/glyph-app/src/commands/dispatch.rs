@@ -12,7 +12,6 @@ use crate::windows::{accepts_every_command, in_main_window, main_window};
 pub enum DispatchError {
     NoHandler(Command),
     NoWindow(Command),
-    OutsideItsView(Command),
 }
 
 impl fmt::Display for DispatchError {
@@ -20,13 +19,6 @@ impl fmt::Display for DispatchError {
         match self {
             Self::NoHandler(command) => write!(formatter, "{} has no handler", command.id()),
             Self::NoWindow(command) => write!(formatter, "{} needs a window", command.id()),
-            Self::OutsideItsView(command) => {
-                write!(
-                    formatter,
-                    "{} is only handled by a focused view",
-                    command.id()
-                )
-            }
         }
     }
 }
@@ -35,11 +27,7 @@ impl std::error::Error for DispatchError {}
 
 pub fn dispatch(command: Command, cx: &mut App) -> Result<(), DispatchError> {
     let Some(registration) = registry::registration(command, cx) else {
-        return Err(if registry::is_view_command(command, cx) {
-            DispatchError::OutsideItsView(command)
-        } else {
-            DispatchError::NoHandler(command)
-        });
+        return Err(DispatchError::NoHandler(command));
     };
     let focused = cx.active_window();
     let is_shared = |window: AnyWindowHandle| accepts_every_command(window.window_id(), cx);
@@ -80,10 +68,6 @@ impl Command {
             && registry::registration(self, cx)
                 .is_some_and(|registration| (registration.enabled)(window, cx))
     }
-
-    pub fn runs_in_view(self, cx: &App) -> bool {
-        registry::is_view_command(self, cx)
-    }
 }
 
 #[cfg(test)]
@@ -91,7 +75,7 @@ mod tests {
     use std::{cell::Cell, rc::Rc};
 
     use super::*;
-    use crate::commands::{register_in_view, register_when, unhandled_commands};
+    use crate::commands::{register_when, unhandled_commands};
 
     #[gpui::test]
     fn runs_only_enabled_handlers(cx: &mut gpui::TestAppContext) {
@@ -107,16 +91,11 @@ mod tests {
                 move |_, _| enabled.get(),
                 move |_, _| runs.set(runs.get() + 1),
             );
-            register_in_view(&[Command::Bold], cx);
-            assert_eq!(unhandled_commands(cx).len(), 125);
+            assert_eq!(unhandled_commands(cx).len(), 126);
         });
         cx.add_window(|_, _| gpui::Empty);
         cx.update(|cx| {
             assert_eq!(dispatch(Command::NewNote, cx), Ok(()));
-            assert_eq!(
-                dispatch(Command::Bold, cx),
-                Err(DispatchError::OutsideItsView(Command::Bold))
-            );
             assert_eq!(
                 dispatch(Command::Italic, cx),
                 Err(DispatchError::NoHandler(Command::Italic))

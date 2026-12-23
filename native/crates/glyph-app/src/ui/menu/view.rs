@@ -1,19 +1,20 @@
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, time::Instant};
 
 use gpui::{
     AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, FontWeight, IntoElement,
-    KeyDownEvent, Pixels, Render, Role, ScrollHandle, Subscription, Window, canvas, deferred, div,
-    prelude::*, px,
+    KeyDownEvent, Keystroke, Pixels, Render, Role, ScrollHandle, Subscription, Window, canvas,
+    deferred, div, prelude::*, px,
 };
 use gpui_base::{Align, Placement, Positioner};
 
 use super::{
     item::{Menu, MenuEntry, MenuItem},
     row,
+    typed::Typed,
 };
 use crate::ui::FloatingSurface;
 
-const MIN_WIDTH: f32 = 180.;
+pub(super) const MIN_WIDTH: f32 = 180.;
 const MAX_WIDTH: f32 = 320.;
 const EDGE_MARGIN: f32 = 8.;
 const SUBMENU_PRIORITY: usize = 3;
@@ -27,6 +28,13 @@ pub(super) enum MenuStart {
     CheckedOrFirst,
 }
 
+fn typed_letter(keystroke: &Keystroke) -> Option<&str> {
+    let held = keystroke.modifiers;
+    let letter = keystroke.key_char.as_deref().unwrap_or(&keystroke.key);
+    let is_command = held.control || held.platform || held.alt || held.function;
+    (!is_command && letter.chars().count() == 1).then_some(letter)
+}
+
 struct Submenu {
     index: usize,
     view: Entity<MenuView>,
@@ -35,6 +43,7 @@ struct Submenu {
 pub struct MenuView {
     menu: Menu,
     highlighted: Option<usize>,
+    typed: Typed,
     submenu: Option<Submenu>,
     min_width: Pixels,
     focus: FocusHandle,
@@ -61,6 +70,7 @@ impl MenuView {
         Self {
             menu,
             highlighted: None,
+            typed: Typed::default(),
             submenu: None,
             min_width: px(MIN_WIDTH),
             focus: cx.focus_handle(),
@@ -91,7 +101,7 @@ impl MenuView {
     }
 
     pub(super) fn min_width(mut self, width: Pixels) -> Self {
-        self.min_width = width.max(px(MIN_WIDTH));
+        self.min_width = width;
         self
     }
 
@@ -173,7 +183,9 @@ impl MenuView {
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let key = event.keystroke.key.as_str();
+        let now = Instant::now();
         match (key, self.highlighted) {
+            ("space", _) if self.typed.is_going_on(now) => self.find_typed(" ", now, cx),
             ("down", from) => self.move_to(self.menu.step(from, true), cx),
             ("up", from) => self.move_to(self.menu.step(from, false), cx),
             ("home", _) => self.move_to(self.menu.step(None, true), cx),
@@ -182,12 +194,18 @@ impl MenuView {
             ("right", Some(index)) => self.open_submenu(index, true, window, cx),
             ("left", _) => self.return_to_parent(window, cx),
             ("escape" | "tab", _) => (self.dismiss.clone())(window, cx),
-            (letter, _) if letter.chars().count() == 1 && !event.keystroke.modifiers.modified() => {
-                self.move_to(self.menu.find_prefix(letter), cx)
-            }
-            _ => return,
+            _ => match typed_letter(&event.keystroke) {
+                Some(letter) => self.find_typed(letter, now, cx),
+                None => return,
+            },
         }
         cx.stop_propagation();
+    }
+
+    fn find_typed(&mut self, letter: &str, now: Instant, cx: &mut Context<Self>) {
+        self.typed.push(letter, now);
+        let found = self.typed.find(self.menu.labels(), self.highlighted);
+        self.move_to(found, cx);
     }
 
     fn move_to(&mut self, index: Option<usize>, cx: &mut Context<Self>) {

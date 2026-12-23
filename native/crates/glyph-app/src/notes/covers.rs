@@ -34,7 +34,7 @@ pub struct Covers {
     turn: usize,
 }
 
-fn is_drawing(path: &Path) -> bool {
+pub fn is_drawing(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
 }
@@ -150,8 +150,7 @@ impl Covers {
         })
     }
 
-    #[cfg(test)]
-    pub(super) fn has_failed(&self, cover: &Cover) -> bool {
+    pub fn has_failed(&self, cover: &Cover) -> bool {
         let picture = self.pictures.get(cover);
         picture.is_some_and(|picture| picture.image.is_none())
     }

@@ -103,6 +103,7 @@ impl Board {
         let held_in = lane.id.clone();
         let settled = self.carry.focus_of(lane, &path).cloned();
         let focus = settled.unwrap_or_else(|| self.card_focus(lane, &path, window, cx));
+        self.focus_added(lane, &path, &focus, window, cx);
         let (menu_lane, menu_face) = (lane.clone(), face.clone());
         let for_test = format!("card-{}-{path}", lane.id);
         div()

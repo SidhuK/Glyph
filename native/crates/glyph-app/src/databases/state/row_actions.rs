@@ -100,9 +100,13 @@ impl Collections {
         cx.notify();
     }
 
-    pub fn create_row(&mut self, lane: Option<(DatabaseColumn, String)>, cx: &mut Context<Self>) {
+    pub fn create_row(
+        &mut self,
+        lane: Option<(DatabaseColumn, String)>,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<SharedString>> {
         let Some(id) = self.database_shown().cloned() else {
-            return;
+            return Task::ready(None);
         };
         let values = lane.and_then(|(column, lane)| {
             let value = column.value_for_new_card(&lane)?;
@@ -115,22 +119,27 @@ impl Collections {
         cx.spawn(async move |collections, cx| {
             let created = created.await.unwrap_or_else(|_| Err(STOPPED.to_owned()));
             let shown = collections.update(cx, |collections, cx| {
+                cx.notify();
                 match created {
                     Ok(created) if collections.epoch == epoch => {
+                        let path = SharedString::from(created.note_path);
                         collections.error = None;
-                        collections.selected_row = Some(created.note_path.into());
+                        collections.selected_row = Some(path.clone());
                         collections.rows.put_first(created.row);
+                        Some(path)
                     }
-                    Ok(_) => {}
-                    Err(error) => collections.error = Some(error.into()),
+                    Ok(_) => None,
+                    Err(error) => {
+                        collections.error = Some(error.into());
+                        None
+                    }
                 }
-                cx.notify();
             });
-            if let Err(error) = shown {
+            shown.unwrap_or_else(|error| {
                 tracing::debug!(%error, "the collection closed before the note was created");
-            }
+                None
+            })
         })
-        .detach();
     }
 
     pub fn set_status_color(

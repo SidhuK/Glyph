@@ -38,15 +38,6 @@ fn find_cursor_binary() -> Result<PathBuf, String> {
     )
 }
 
-fn model_entry(id: &str, name: &str) -> AiModel {
-    AiModel {
-        id: id.to_string(),
-        name: name.to_string(),
-        reasoning_effort: None,
-        default_reasoning_effort: None,
-    }
-}
-
 fn parse_model_line(line: &str) -> Option<(String, String)> {
     let line = line.trim();
     let (id, name) = line.split_once(" - ")?;
@@ -92,18 +83,18 @@ pub async fn list_models(profile: &AiProfile) -> Result<Vec<AiModel>, String> {
             continue;
         };
         if seen.insert(id.clone()) {
-            models.push(model_entry(&id, &name));
+            models.push(AiModel::named(&id, &name));
         }
     }
     if seen.insert(DEFAULT_MODEL_ID.to_string()) {
-        models.insert(0, model_entry(DEFAULT_MODEL_ID, "Auto"));
+        models.insert(0, AiModel::named(DEFAULT_MODEL_ID, "Auto"));
     }
     let selected = profile.model.trim();
     if !selected.is_empty() && seen.insert(selected.to_string()) {
-        models.push(model_entry(selected, selected));
+        models.push(AiModel::named(selected, selected));
     }
     if models.is_empty() {
-        models.push(model_entry(DEFAULT_MODEL_ID, "Auto"));
+        models.push(AiModel::named(DEFAULT_MODEL_ID, "Auto"));
     }
     Ok(models)
 }
@@ -247,7 +238,6 @@ fn handle_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_cursor(
     cancel: &CancellationToken,
     core: &Core,

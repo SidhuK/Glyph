@@ -1,12 +1,9 @@
-use std::collections::HashSet;
-
 use chrono::NaiveDate;
-use serde_yaml::{Mapping, Value};
+use serde_yaml::Value;
 
-use super::frontmatter::{
-    parse_frontmatter_mapping, render_frontmatter_mapping_yaml, split_frontmatter,
-};
+use super::frontmatter::{parse_frontmatter_mapping, split_frontmatter};
 use super::types::NoteProperty;
+use crate::utils::spaced_words;
 
 fn raw_yaml(frontmatter: Option<&str>) -> Option<&str> {
     let text = frontmatter?;
@@ -70,23 +67,13 @@ fn infer_string_kind(value: &str) -> &'static str {
     "text"
 }
 
-fn normalized_status_text(value: &str) -> String {
-    value
-        .trim()
-        .to_lowercase()
-        .replace(['_', '-'], " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 pub(crate) fn is_status_key(key: &str) -> bool {
-    let normalized = normalized_status_text(key);
+    let normalized = spaced_words(key);
     normalized == "status" || normalized.ends_with(" status")
 }
 
 pub(crate) fn is_priority_key(key: &str) -> bool {
-    let normalized = normalized_status_text(key);
+    let normalized = spaced_words(key);
     normalized == "priority" || normalized.ends_with(" priority")
 }
 
@@ -157,20 +144,6 @@ fn yaml_value_to_property(key: &str, value: &Value) -> NoteProperty {
     }
 }
 
-fn property_to_yaml_value(property: &NoteProperty) -> Value {
-    match property.kind.as_str() {
-        "checkbox" => Value::Bool(property.value_bool.unwrap_or(false)),
-        "tags" => Value::Sequence(
-            property
-                .value_list
-                .iter()
-                .map(|value| Value::String(value.clone()))
-                .collect(),
-        ),
-        _ => Value::String(property.value_text.clone().unwrap_or_default()),
-    }
-}
-
 pub fn note_frontmatter_parse_properties(
     frontmatter: Option<String>,
 ) -> Result<Vec<NoteProperty>, String> {
@@ -184,33 +157,6 @@ pub fn note_frontmatter_parse_properties(
             Ok(yaml_value_to_property(key, value))
         })
         .collect()
-}
-
-pub fn note_frontmatter_render_properties(
-    properties: Vec<NoteProperty>,
-) -> Result<Option<String>, String> {
-    let mut mapping = Mapping::new();
-    let mut seen = HashSet::<String>::new();
-
-    for property in properties {
-        let key = property.key.trim().to_string();
-        if key.is_empty() {
-            continue;
-        }
-        let normalized = key.to_lowercase();
-        if !seen.insert(normalized) {
-            return Err(format!("duplicate property key '{}'", key));
-        }
-        mapping.insert(Value::String(key), property_to_yaml_value(&property));
-    }
-
-    if mapping.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(format!(
-        "---\n{}---\n",
-        render_frontmatter_mapping_yaml(&mapping)?
-    )))
 }
 
 #[cfg(test)]

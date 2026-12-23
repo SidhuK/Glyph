@@ -1,7 +1,4 @@
-use std::{
-    collections::{HashMap, HashSet},
-    rc::Rc,
-};
+use std::{collections::HashMap, rc::Rc};
 
 use gpui::{App, Global, Window};
 
@@ -31,7 +28,6 @@ pub(super) struct Registration {
 #[derive(Default)]
 struct CommandRegistry {
     handlers: HashMap<Command, Registration>,
-    in_views: HashSet<Command>,
     is_locked: bool,
 }
 
@@ -79,12 +75,6 @@ fn insert(command: Command, registration: Registration, cx: &mut App) {
     assert!(previous.is_none(), "{} has two handlers", command.id());
 }
 
-pub fn register_in_view(commands: &[Command], cx: &mut App) {
-    cx.global_mut::<CommandRegistry>()
-        .in_views
-        .extend(commands.iter().copied());
-}
-
 pub(super) fn registration(command: Command, cx: &App) -> Option<Registration> {
     cx.global::<CommandRegistry>()
         .handlers
@@ -100,17 +90,11 @@ pub(super) fn is_allowed(command: Command, cx: &App) -> bool {
     !cx.global::<CommandRegistry>().is_locked || WHILE_LOCKED.contains(&command)
 }
 
-pub(super) fn is_view_command(command: Command, cx: &App) -> bool {
-    cx.global::<CommandRegistry>().in_views.contains(&command)
-}
-
 pub fn unhandled_commands(cx: &App) -> Vec<Command> {
     let registry = cx.global::<CommandRegistry>();
     COMMANDS
         .iter()
         .map(|info| info.command)
-        .filter(|command| {
-            !registry.handlers.contains_key(command) && !registry.in_views.contains(command)
-        })
+        .filter(|command| !registry.handlers.contains_key(command))
         .collect()
 }

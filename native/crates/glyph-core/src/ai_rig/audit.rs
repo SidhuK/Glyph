@@ -46,18 +46,17 @@ impl ChatLog {
     pub async fn save(self: &Arc<Self>, answer: Answer) {
         let log = self.clone();
         let saved = tokio::task::spawn_blocking(move || write_audit_log(&log, &answer)).await;
-        if let Err(error) = saved {
-            warn!(%error, "Chat history write failed");
+        match saved {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => warn!(%error, "Chat history write failed"),
+            Err(error) => warn!(%error, "Chat history write stopped"),
         }
     }
 }
 
-fn write_audit_log(log: &ChatLog, answer: &Answer) {
+fn write_audit_log(log: &ChatLog, answer: &Answer) -> Result<(), String> {
     let created_at_ms = now_ms();
-    let path = match audit_log_path(&log.space_root, &log.job_id) {
-        Ok(p) => p,
-        Err(_) => return,
-    };
+    let path = audit_log_path(&log.space_root, &log.job_id)?;
 
     let response_truncated = truncate(&answer.text, 80_000);
     let context_truncated = log.request.context.as_deref().map(|s| truncate(s, 30_000));
@@ -82,16 +81,22 @@ fn write_audit_log(log: &ChatLog, answer: &Answer) {
         "tool_events": answer.tool_events,
         "outcome": null
     });
-    let bytes = serde_json::to_vec_pretty(&payload).unwrap_or_default();
-    let _ = io_atomic::write_atomic(&path, &bytes);
-    write_chat_history(log, answer, &response_truncated, created_at_ms);
+    let audited = write_json(&path, &payload);
+    write_chat_history(log, answer, &response_truncated, created_at_ms).and(audited)
 }
 
-fn write_chat_history(log: &ChatLog, answer: &Answer, response: &str, created_at_ms: u64) {
-    let path = match history_log_path(&log.space_root, &log.history_id) {
-        Ok(p) => p,
-        Err(_) => return,
-    };
+fn write_json(path: &Path, payload: &serde_json::Value) -> Result<(), String> {
+    let bytes = serde_json::to_vec_pretty(payload).map_err(|error| error.to_string())?;
+    io_atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
+}
+
+fn write_chat_history(
+    log: &ChatLog,
+    answer: &Answer,
+    response: &str,
+    created_at_ms: u64,
+) -> Result<(), String> {
+    let path = history_log_path(&log.space_root, &log.history_id)?;
 
     let mut messages: Vec<AiMessage> = log
         .request
@@ -130,8 +135,7 @@ fn write_chat_history(log: &ChatLog, answer: &Answer, response: &str, created_at
         "messages": messages,
         "tool_events": answer.tool_events,
     });
-    let bytes = serde_json::to_vec_pretty(&payload).unwrap_or_default();
-    let _ = io_atomic::write_atomic(&path, &bytes);
+    write_json(&path, &payload)
 }
 
 #[cfg(test)]

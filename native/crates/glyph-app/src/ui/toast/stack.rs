@@ -3,15 +3,17 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use super::Toast;
+use super::{Toast, tab};
 use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade, motion},
-    ui::{FocusRing as _, Icon, Named as _},
+    ui::{FocusRing as _, Icon, Named as _, text_width},
 };
 
-const WIDTH: f32 = 350.;
+pub(super) const WIDTH: f32 = 350.;
+pub(super) const RADIUS: f32 = 14.;
+const BESIDE_TITLE: f32 = 78.;
 const WINDOW_GAP: f32 = 32.;
 const TOP: f32 = 10.;
 const RISE: f32 = 12.;
@@ -31,12 +33,6 @@ pub struct ToastStack {
 impl ToastStack {
     pub fn is_empty(&self) -> bool {
         self.toasts.is_empty()
-    }
-
-    pub(super) fn dismiss(&mut self, key: &str, cx: &mut Context<Self>) {
-        self.toasts
-            .retain(|shown| shown.toast.key.as_deref() != Some(key));
-        cx.notify();
     }
 
     pub(super) fn push(&mut self, toast: Toast, cx: &mut Context<Self>) {
@@ -64,7 +60,12 @@ impl ToastStack {
         cx.notify();
     }
 
-    fn render_toast(&self, shown: &ShownToast, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn render_toast(
+        &self,
+        shown: &ShownToast,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let colors = &theme.colors;
         let toast = &shown.toast;
@@ -72,6 +73,9 @@ impl ToastStack {
         let muted = colors.toast_muted;
         let (text, hover) = (colors.toast_text, fade(colors.toast_text, 10.));
         let detailed = toast.description.is_some() || toast.action.is_some();
+        let title_size = theme.scale.text.sm;
+        let title = text_width(&toast.title, title_size, FontWeight::SEMIBOLD, window, cx);
+        let is_tab = detailed && tab::fits(title + px(BESIDE_TITLE));
         div()
             .id(("toast", id))
             .named(Role::Status, toast.title.clone())
@@ -81,8 +85,10 @@ impl ToastStack {
             .flex_col()
             .max_w(px(WIDTH))
             .when(detailed, |surface| surface.w(px(WIDTH)))
-            .rounded(px(14.))
-            .bg(colors.toast_fill)
+            .items_center()
+            .when(!is_tab, |surface| {
+                surface.rounded(px(RADIUS)).bg(colors.toast_fill)
+            })
             .child(
                 div()
                     .flex()
@@ -91,6 +97,14 @@ impl ToastStack {
                     .justify_center()
                     .gap(px(8.))
                     .px(px(10.))
+                    .max_w_full()
+                    .when(is_tab, |header| {
+                        header
+                            .relative()
+                            .rounded_t(px(RADIUS))
+                            .bg(colors.toast_fill)
+                            .child(tab::fillets(colors.toast_fill))
+                    })
                     .child(
                         div()
                             .flex()
@@ -111,7 +125,7 @@ impl ToastStack {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(theme.scale.text.sm)
+                            .text_size(title_size)
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(text)
                             .child(toast.title.clone()),
@@ -139,9 +153,13 @@ impl ToastStack {
                     div()
                         .flex()
                         .flex_col()
-                        .gap(px(8.))
-                        .px(px(16.))
-                        .pb(px(14.))
+                        .w_full()
+                        .gap(px(12.))
+                        .p(px(16.))
+                        .when(is_tab, |body| {
+                            body.rounded(px(RADIUS)).bg(colors.toast_fill)
+                        })
+                        .when(!is_tab, |body| body.pt_0())
                         .text_size(theme.scale.text.sm)
                         .line_height(theme.scale.text.sm * 1.35)
                         .text_color(muted)
@@ -152,6 +170,10 @@ impl ToastStack {
                                 .named_button(label.clone())
                                 .tab_index(0)
                                 .inner_focus_ring(cx)
+                                .flex()
+                                .self_center()
+                                .items_center()
+                                .h(px(28.))
                                 .text_color(text)
                                 .underline()
                                 .child(label)
@@ -182,7 +204,7 @@ impl Render for ToastStack {
             .toasts
             .iter()
             .rev()
-            .map(|shown| self.render_toast(shown, cx).into_any_element())
+            .map(|shown| self.render_toast(shown, window, cx).into_any_element())
             .collect();
         div()
             .absolute()

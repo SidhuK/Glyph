@@ -11,7 +11,7 @@ mod status_colors;
 
 pub use age::NoteAge;
 pub use cover_picture::thumbnail;
-pub use covers::{Cover, Covers};
+pub use covers::{Cover, Covers, is_drawing};
 pub use extras::{Extra, Extras};
 pub use list::NoteList;
 pub use reading::{ListedFiles, NoteItems, NoteQuery};

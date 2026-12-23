@@ -98,7 +98,7 @@ fn providers_keys_and_models_are_saved(cx: &mut TestAppContext) {
 
     ai.update(cx, |ai, cx| ai.list_models(cx));
     wait_for(cx, |cx| {
-        ai.read_with(cx, |ai, _| !matches!(ai.models, Models::Loading(_)))
+        ai.read_with(cx, |ai, _| !matches!(ai.models, Models::Loading { .. }))
     });
     let models = ai.read_with(cx, |ai, _| match &ai.models {
         Models::Ready(models) => models.clone(),
@@ -106,6 +106,15 @@ fn providers_keys_and_models_are_saved(cx: &mut TestAppContext) {
         _ => Vec::new(),
     });
     assert_eq!(models[0].id, "local-model");
+
+    ai.update(cx, |ai, cx| {
+        ai.change(|draft| draft.allow_private_hosts = false, cx);
+        assert!(matches!(ai.models, Models::Unread));
+        ai.list_models(cx);
+        assert!(matches!(ai.models, Models::Unread));
+        ai.change(|draft| draft.allow_private_hosts = true, cx);
+    });
+    cx.run_until_parked();
 
     ai.update(cx, |ai, cx| {
         ai.change(

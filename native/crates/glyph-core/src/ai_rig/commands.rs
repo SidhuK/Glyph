@@ -8,9 +8,7 @@ use super::helpers::{parse_base_url, split_system_and_messages};
 use super::local_secrets;
 use super::outcome::{RunFailure, RunResult};
 use super::runtime;
-use super::store::{
-    ensure_default_profiles, read_store, store_path_for_space, write_store, AiStore,
-};
+use super::store::{read_with_default_profiles, store_path_for_space, write_store, AiStore};
 use super::types::{
     AiAssistantMode, AiChatRequest, AiChatStartResult, AiDoneEvent, AiErrorEvent, AiMessage,
     AiProfile,
@@ -35,11 +33,7 @@ fn normalized_store_for_space(
     core: &Core,
     space_root: Option<&std::path::Path>,
 ) -> Result<AiStore, String> {
-    let path = store_path_for_space(core, space_root)?;
-    let mut store = read_store(&path)?;
-    ensure_default_profiles(&mut store);
-    let _ = write_store(&path, &store);
-    Ok(store)
+    read_with_default_profiles(&store_path_for_space(core, space_root)?)
 }
 
 fn emit_profiles_updated(core: &Core) {
@@ -322,7 +316,6 @@ pub fn ai_chat_cancel(core: &Core, job_id: String) -> Result<(), String> {
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_request(
     cancel: &CancellationToken,
     core: &Core,

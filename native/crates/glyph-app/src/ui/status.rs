@@ -1,6 +1,5 @@
 use gpui::{
-    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*,
-    px,
+    App, FontWeight, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -10,7 +9,7 @@ use super::{
 use crate::{
     assets::IconName,
     i18n::translate,
-    theme::{ActiveTheme as _, TextColor, Theme, tone_text},
+    theme::{ActiveTheme as _, TextColor, tone_text},
 };
 
 const STATUS_STROKE: f32 = 1.8;
@@ -147,10 +146,6 @@ impl Status {
             Self::Waiting => TextColor::Orange,
             Self::Done => TextColor::Green,
         }
-    }
-
-    pub fn tone(self, theme: &Theme) -> Hsla {
-        self.color().resolve(theme)
     }
 }
 

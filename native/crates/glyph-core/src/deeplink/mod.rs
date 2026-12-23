@@ -71,22 +71,6 @@ fn drain<T>(queue: &Mutex<VecDeque<T>>) -> Vec<T> {
 }
 
 impl DeeplinkState {
-    pub(crate) fn has_pending(&self) -> bool {
-        if !self
-            .actions
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .is_empty()
-        {
-            return true;
-        }
-        !self
-            .errors
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .is_empty()
-    }
-
     fn next_id(&self) -> u64 {
         self.next_id.fetch_add(1, Ordering::Relaxed) + 1
     }
@@ -177,10 +161,6 @@ fn dispatch_error(core: &Core, error: &DeeplinkError) {
     };
     push_bounded(&state.errors, payload.clone());
     core.emit_to(MAIN_WINDOW_LABEL, payload);
-}
-
-pub fn deeplink_has_pending(core: &Core) -> bool {
-    core.deeplinks().has_pending()
 }
 
 pub fn deeplink_take_pending(core: &Core) -> PendingDeeplinks {

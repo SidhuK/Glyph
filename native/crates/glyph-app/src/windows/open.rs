@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use futures::{FutureExt as _, future::Shared};
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Entity, Global, Render, SharedString, Task, Window,
-    WindowBounds, WindowId, WindowOptions,
+    AnyView, AnyWindowHandle, App, AppContext as _, Entity, Global, Render, SharedString, Task,
+    Window, WindowBounds, WindowId, WindowOptions,
 };
 use gpui_base::Root;
 
@@ -81,7 +81,7 @@ pub fn open_window<V: Render>(
         cx.update(|cx| cx.global_mut::<OpenWindows>().opening.remove(&opened));
         if let (Ok(window), Some(WindowBounds::Windowed(bounds))) = (&window, wanted)
             && cfg!(target_os = "linux")
-            && let Err(error) = window.update(cx, |_, window, _| place_window(window, bounds))
+            && let Err(error) = window.update(cx, |_, window, cx| place_window(window, bounds, cx))
         {
             tracing::debug!(%error, "the window closed before it was placed");
         }
@@ -117,6 +117,11 @@ pub fn window_with(role: &WindowRole, cx: &App) -> Option<AnyWindowHandle> {
     Some(open.handle)
 }
 
+pub(super) fn view_in<V: 'static>(root: &AnyView, cx: &App) -> Option<Entity<V>> {
+    let root = root.clone().downcast::<Root>().ok()?;
+    root.read(cx).view().clone().downcast().ok()
+}
+
 pub fn change_role(window: &Window, role: WindowRole, cx: &mut App) {
     let id = window.window_handle().window_id();
     if let Some(open) = cx.global_mut::<OpenWindows>().shown.get_mut(&id) {
@@ -135,7 +140,7 @@ pub fn hide(window: &mut Window, cx: &mut App) {
     if is_hidden(id, cx) {
         return;
     }
-    if let Err(error) = hide_window(window) {
+    if let Err(error) = hide_window(window, cx) {
         tracing::error!(%error, "a window could not be hidden");
         Toast::error(crate::t!("windows.hideFailed"))
             .description(error)
@@ -149,7 +154,7 @@ pub fn hide(window: &mut Window, cx: &mut App) {
 pub fn reveal(window: &mut Window, cx: &mut App) {
     let id = window.window_handle().window_id();
     if is_hidden(id, cx) {
-        if let Err(error) = show_window(window) {
+        if let Err(error) = show_window(window, cx) {
             tracing::error!(%error, "a hidden window could not be shown");
         }
         set_hidden(id, false, cx);

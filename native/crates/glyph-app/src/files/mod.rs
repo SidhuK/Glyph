@@ -41,6 +41,7 @@ pub const DROP_FLASH: Duration = Duration::from_millis(300);
 pub struct Renaming {
     pub path: SharedString,
     pub opens: bool,
+    pub is_new: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -189,13 +190,23 @@ impl Files {
         self.renaming = Some(Renaming {
             path: path.to_owned().into(),
             opens,
+            is_new: false,
         });
         self.show(path, cx);
     }
 
-    pub fn end_rename(&mut self, cx: &mut Context<Self>) {
-        self.renaming = None;
+    pub fn name_new(&mut self, path: &str, cx: &mut Context<Self>) {
+        self.renaming = Some(Renaming {
+            path: path.to_owned().into(),
+            opens: true,
+            is_new: true,
+        });
+        self.show(path, cx);
+    }
+
+    pub fn end_rename(&mut self, cx: &mut Context<Self>) -> Option<Renaming> {
         cx.notify();
+        self.renaming.take()
     }
 
     pub fn show(&mut self, path: &str, cx: &mut Context<Self>) {

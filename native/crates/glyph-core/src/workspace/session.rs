@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use super::split_layout::{SplitNode, PRIMARY_EDITOR_PANE_ID};
 use super::ACTIVITY_TIMELINE_TAB_ID;
-use crate::rel_path::{is_markdown_path, is_workspace_document_path, normalize_rel_path};
+use crate::rel_path::{is_workspace_document_path, normalize_rel_path};
 use crate::space_fs::read_write::paths::space_existing_files;
 use crate::Core;
 
@@ -64,25 +64,7 @@ pub struct RestorableSession {
     pub is_full: bool,
 }
 
-impl RestorableSession {
-    pub fn visible_note_paths(&self) -> Vec<&str> {
-        let mut paths: Vec<&str> = Vec::new();
-        let targets = std::iter::once(&self.session.active_tab_target)
-            .chain(self.session.active_tab_target_by_pane.values())
-            .flatten();
-        for target in targets {
-            let is_open_note = is_markdown_path(target)
-                && self
-                    .tabs
-                    .iter()
-                    .any(|tab| tab.kind == SessionTabKind::File && tab.target == *target);
-            if is_open_note && !paths.contains(&target.as_str()) {
-                paths.push(target);
-            }
-        }
-        paths
-    }
-}
+impl RestorableSession {}
 
 fn special_target(target: &str) -> Option<&str> {
     match target {
@@ -335,7 +317,6 @@ mod tests {
         let full = restore(true);
         let targets: Vec<&str> = full.tabs.iter().map(|tab| tab.target.as_str()).collect();
         assert_eq!(targets, ["a.md", ACTIVITY_TIMELINE_TAB_ID]);
-        assert_eq!(full.visible_note_paths(), ["a.md"]);
         assert_eq!(restore(false).tabs.len(), 1);
     }
 }

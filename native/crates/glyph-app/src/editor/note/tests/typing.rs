@@ -155,3 +155,25 @@ fn the_find_previous_keys_reach_the_app_while_the_find_bar_is_closed(cx: &mut Te
     opened.cx.simulate_keystrokes("o n e cmd-shift-g");
     assert_eq!(heard.get(), 1);
 }
+
+#[gpui::test]
+fn writing_goes_on_below_an_added_picture(cx: &mut TestAppContext) {
+    let mut open = Opened::new("One\n", cx);
+    open.place("One");
+    open.cx.simulate_keystrokes("end enter");
+    open.note
+        .update(open.cx, |note, cx| note.insert_files("![a](a.png)", cx));
+    open.cx.simulate_input("below");
+    assert_eq!(open.saved(), "One\n\n![a](a.png)\n\nbelow\n");
+}
+
+#[gpui::test]
+fn writing_goes_on_beside_a_picture_added_to_a_sentence(cx: &mut TestAppContext) {
+    let mut open = Opened::new("One\n", cx);
+    open.place("One");
+    open.cx.simulate_keystrokes("end");
+    open.note
+        .update(open.cx, |note, cx| note.insert_files("![a](a.png)", cx));
+    open.cx.simulate_input(" two");
+    assert_eq!(open.saved(), "One![a](a.png) two\n");
+}

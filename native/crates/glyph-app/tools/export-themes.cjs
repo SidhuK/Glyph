@@ -65,19 +65,20 @@ function customThemeBundle() {
 	}).outputFiles[0].text;
 }
 
-async function resolveTheme(page, mode, id, names) {
+async function resolveTheme(page, mode, id, names, scope = "root") {
 	return page.evaluate(
-		({ mode, id, names }) => {
+		({ mode, id, names, scope }) => {
 			const root = document.documentElement;
 			root.className = mode;
 			root.dataset.lightTheme = mode === "light" ? id : "glyph-default";
 			root.dataset.darkTheme = mode === "dark" ? id : "glyph-default-dark";
 			root.dataset.translucentAppFrame = "false";
-			const probe = document.getElementById("probe");
+			const host = scope === "sidebar" ? document.querySelector(".sidebarContentRoot") : root;
+			const probe = host.querySelector(".probe");
 			const colors = {};
 			const percentages = {};
 			for (const name of names) {
-				const raw = getComputedStyle(root).getPropertyValue(name).trim();
+				const raw = getComputedStyle(host).getPropertyValue(name).trim();
 				if (/^\d+(\.\d+)?%$/.test(raw)) percentages[name.slice(2)] = Number.parseFloat(raw) / 100;
 				if (!raw || !CSS.supports("color", raw)) continue;
 				probe.style.backgroundColor = `color-mix(in srgb, var(${name}) 100%, var(${name}))`;
@@ -90,8 +91,14 @@ async function resolveTheme(page, mode, id, names) {
 			}
 			return { colors, percentages };
 		},
-		{ mode, id, names },
+		{ mode, id, names, scope },
 	);
+}
+
+async function sidebarColors(page, mode, id, names, colors) {
+	const sidebar = await resolveTheme(page, mode, id, names, "sidebar");
+	const isOwn = names.some((name) => String(sidebar.colors[name.slice(2)]) !== String(colors[name.slice(2)]));
+	return isOwn ? { sidebar: sidebar.colors } : {};
 }
 
 async function main() {
@@ -103,7 +110,7 @@ async function main() {
 	const links = [tokensCss, path.join(repo, "src/styles/app/04a-menu.css"), path.join(repo, "src/styles/app/03-app-shell.css")]
 		.map((file) => `<link rel="stylesheet" href="${pathToFileURL(file).href}">`)
 		.join("");
-	fs.writeFileSync(html, `<!doctype html><html><head>${links}</head><body><div id="probe"></div></body></html>`);
+	fs.writeFileSync(html, `<!doctype html><html><head>${links}</head><body><div class="probe"></div><div class="sidebarContentRoot"><div class="probe"></div></div></body></html>`);
 	await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
 	const bases = {};
 	for (const mode of ["light", "dark"]) bases[mode] = await resolveTheme(page, mode, "custom:none", names);
@@ -114,7 +121,8 @@ async function main() {
 	]) {
 		for (const option of readOptions(options, constant)) {
 			const resolved = await resolveTheme(page, mode, option.id, names);
-			themes.push({ id: option.id, label: option.label, mode, ...resolved });
+			const sidebar = await sidebarColors(page, mode, option.id, names, resolved.colors);
+			themes.push({ id: option.id, label: option.label, mode, ...resolved, ...sidebar });
 		}
 	}
 	await page.addScriptTag({ content: customThemeBundle() });

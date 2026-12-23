@@ -11,10 +11,6 @@ impl TaskStatusKind {
             Self::Cancelled => "-",
         }
     }
-
-    pub fn of_marker(marker: &str) -> Self {
-        marker.chars().next().map_or(Self::Todo, Self::from_status)
-    }
 }
 
 impl TaskRecord {

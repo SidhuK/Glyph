@@ -43,7 +43,7 @@ pub use shortcut_bindings::{
 pub use sidebar::{default_sidebar_order, SidebarCalendarSettings, SidebarItem, SidebarVisibility};
 pub use store::{SettingsEntries, SettingsStore};
 pub use write::{
-    setting_write, settings_reload, settings_set_templates_folder, settings_write_sidebar_layout,
+    setting_write, settings_set_templates_folder, settings_write_sidebar_layout,
     space_setting_write,
 };
 

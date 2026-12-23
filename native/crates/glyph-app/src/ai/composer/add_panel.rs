@@ -30,10 +30,35 @@ impl Composer {
         cx.notify();
     }
 
+    fn suggestions(&self, cx: &App) -> Vec<ContextEntry> {
+        let query = self.search.read(cx).value();
+        context_suggestions(self.assistant.read(cx).index(), &query)
+    }
+
+    fn has_query(&self, cx: &App) -> bool {
+        !self.search.read(cx).value().trim().is_empty()
+    }
+
+    pub(super) fn add_first_suggestion(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.shows_add_panel(cx) || !self.has_query(cx) {
+            return false;
+        }
+        let Some(first) = self.suggestions(cx).into_iter().next() else {
+            return false;
+        };
+        self.add_context(first.kind, &first.path, window, cx);
+        true
+    }
+
     fn suggestion_row(
         &self,
         index: usize,
         entry: ContextEntry,
+        is_next: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
@@ -59,6 +84,7 @@ impl Composer {
             .tab_index(0)
             .inner_focus_ring(cx)
             .font_weight(FontWeight::MEDIUM)
+            .when(is_next, |row| row.bg(colors.bg_hover))
             .hover(move |style| style.bg(colors.bg_hover))
             .child(div().min_w_0().truncate().child(label))
             .on_click(cx.listener(move |composer, _, window, cx| {
@@ -72,15 +98,14 @@ impl Composer {
         }
         let theme = cx.theme().clone();
         let colors = theme.colors;
-        let query = self.search.read(cx).value();
-        let assistant = self.assistant.read(cx);
-        let error = assistant.index_error().cloned();
-        let found = context_suggestions(assistant.index(), &query);
+        let has_query = self.has_query(cx);
+        let error = self.assistant.read(cx).index_error().cloned();
+        let found = self.suggestions(cx);
         let empty = found.is_empty().then(|| {
-            let text = if query.trim().is_empty() {
-                t!("ai.composer.searchHint")
-            } else {
+            let text = if has_query {
                 t!("ai.composer.noResults")
+            } else {
+                t!("ai.composer.searchHint")
             };
             div()
                 .p(px(8.))
@@ -92,7 +117,11 @@ impl Composer {
         let rows: Vec<_> = found
             .into_iter()
             .enumerate()
-            .map(|(index, entry)| self.suggestion_row(index, entry, cx).into_any_element())
+            .map(|(index, entry)| {
+                let is_next = has_query && index == 0;
+                self.suggestion_row(index, entry, is_next, cx)
+                    .into_any_element()
+            })
             .collect();
         let border = if self.search.focus_handle(cx).is_focused(window) {
             colors.border_strong

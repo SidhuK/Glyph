@@ -14,7 +14,6 @@ use crate::notes::frontmatter::{
 use crate::paths;
 use crate::space_fs::helpers::{deny_hidden_rel_path, file_mtime_ms};
 
-use super::change::{database_index, replace_database};
 use super::query::{load_database_document, query_database_rows, read_note_markdown, row_by_path};
 use super::store::{
     default_field_value, default_view, find_database_view, is_supported_view_layout,
@@ -598,24 +597,6 @@ pub fn databases_create(
     store.databases.push(database.clone());
     save_store(&root, &store)?;
     load_database_document(&root, &database)
-}
-
-pub fn databases_update(
-    core: &Core,
-    window: &str,
-    database: DatabaseDefinition,
-) -> Result<DatabaseDocument, String> {
-    let root = core.space().root_for_window(window)?;
-    let db_store_mutex = core.space().db_store_mutex();
-    let _guard = db_store_mutex
-        .lock()
-        .map_err(|_| "database store mutex poisoned".to_string())?;
-    let mut store = load_store(&root)?;
-    let index = database_index(&store, &database.id)?;
-    if store.databases[index].updated_at != database.updated_at {
-        return Err("collection changed since it was opened".to_string());
-    }
-    replace_database(&root, &mut store, index, database)
 }
 
 pub fn databases_set_pinned(
