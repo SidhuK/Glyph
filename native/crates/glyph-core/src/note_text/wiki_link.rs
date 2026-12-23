@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use regex::{Captures, Regex};
+use regex::Regex;
 
 use crate::rel_path::basename;
 
@@ -99,19 +99,6 @@ impl WikiLink {
             None => format!("{embed}[[{target}]]"),
         }
     }
-
-    fn to_standard_markdown(&self) -> String {
-        let destination = self.with_anchor(&self.target);
-        if self.is_embed {
-            let name = self.alias.as_deref().unwrap_or(basename(&self.target));
-            return format!("![{name}](<{destination}>)");
-        }
-        let name = self
-            .alias
-            .as_deref()
-            .unwrap_or_else(|| strip_extension(&self.target, &["md", "markdown"]));
-        format!("[{name}](<{destination}>)")
-    }
 }
 
 fn strip_extension<'a>(name: &'a str, extensions: &[&str]) -> &'a str {
@@ -142,15 +129,6 @@ pub fn wiki_link_spans(text: &str) -> impl Iterator<Item = (std::ops::Range<usiz
     WIKI_LINK
         .find_iter(text)
         .map(|found| (found.range(), found.as_str()))
-}
-
-pub fn wiki_links_to_standard_markdown(markdown: &str) -> String {
-    WIKI_LINK
-        .replace_all(markdown, |found: &Captures| {
-            WikiLink::parse(&found[0])
-                .map_or_else(|| found[0].to_string(), |link| link.to_standard_markdown())
-        })
-        .into_owned()
 }
 
 #[cfg(test)]
@@ -222,13 +200,9 @@ mod tests {
     }
 
     #[test]
-    fn finds_and_converts_every_link() {
+    fn finds_every_link() {
         let text = "A [[One]] and [[Two.md|2]] ![[a/b.png]]";
         assert_eq!(wiki_link_spans(text).count(), 3);
         assert_eq!(wiki_link_spans(text).next(), Some((2..9, "[[One]]")));
-        assert_eq!(
-            wiki_links_to_standard_markdown(text),
-            "A [One](<One>) and [2](<Two.md>) ![b.png](<a/b.png>)"
-        );
     }
 }

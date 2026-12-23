@@ -3,7 +3,7 @@ use super::super::{RestorableSession, PRIMARY_EDITOR_PANE_ID};
 use super::*;
 
 fn opened(paths: &[&str]) -> WorkspaceTabs {
-    let mut tabs = WorkspaceTabs::new();
+    let mut tabs = WorkspaceTabs::default();
     for path in paths {
         assert!(tabs.open_file(path));
     }
@@ -134,7 +134,7 @@ fn ignores_special_tabs_for_history() {
 #[test]
 fn removes_tab_history_on_close() {
     let mut tabs = opened(&["notes/a.md", "notes/b.md"]);
-    tabs.close_active();
+    tabs.close(tabs.active_tab().unwrap().id);
     assert!(tabs.tabs().is_empty());
     assert!(!tabs.can_go_back() && !tabs.can_go_forward());
 }
@@ -255,7 +255,7 @@ fn restores_its_own_session_only_into_an_untouched_workspace() {
         session,
         is_full: true,
     };
-    let mut restored = WorkspaceTabs::new();
+    let mut restored = WorkspaceTabs::default();
     assert!(restored.restore(&restorable));
     assert_eq!(targets(&restored), targets(&tabs));
     assert_eq!(restored.layout(), tabs.layout());

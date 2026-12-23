@@ -143,22 +143,6 @@ pub fn settings_write_sidebar_layout(
     Ok(())
 }
 
-pub fn settings_reload(core: &Core) -> Result<(), String> {
-    let before = core.settings().entries();
-    core.settings().reload()?;
-    let after = core.settings().entries();
-    let changed: Vec<&str> = before
-        .keys()
-        .chain(after.keys().filter(|key| !before.contains_key(*key)))
-        .filter(|key| before.get(*key) != after.get(*key))
-        .map(String::as_str)
-        .collect();
-    if !changed.is_empty() {
-        announce(core, &SettingsScope::Global, &changed);
-    }
-    Ok(())
-}
-
 pub(super) fn announce(core: &Core, scope: &SettingsScope, keys: &[&str]) {
     core.emit(SettingsChange {
         space_path: scope.space_path().map(str::to_string),

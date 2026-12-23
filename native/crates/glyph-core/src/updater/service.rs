@@ -6,7 +6,6 @@ use tokio::sync::Mutex;
 use super::source::UpdateSource;
 use super::{AvailableUpdate, ReadyUpdate};
 use crate::app_core::Core;
-use crate::events::CoreEvent;
 use crate::settings::options::ReleaseChannel;
 use crate::settings::{last_update_check_set, settings_load, SettingsScope};
 
@@ -38,15 +37,6 @@ async fn check(core: &Core, source: &UpdateSource) -> Result<Option<AvailableUpd
     Ok(update)
 }
 
-pub async fn update_check(core: &Core) -> Result<Option<AvailableUpdate>, String> {
-    let task_core = core.clone();
-    core.run(async move {
-        let source = source_for(&task_core, release_channel(&task_core));
-        check(&task_core, &source).await
-    })
-    .await
-}
-
 pub(super) async fn download_ready(
     core: &Core,
     channel: ReleaseChannel,
@@ -61,7 +51,6 @@ pub(super) async fn download_ready(
     };
     let update = Arc::new(source.download(update).await?);
     *ready = Some((channel, update.clone()));
-    core.emit(CoreEvent::UpdateReady(update.update.clone()));
     Ok(Some(update))
 }
 

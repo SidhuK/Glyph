@@ -52,12 +52,6 @@ impl WorkspaceTabs {
         self.commit(active);
     }
 
-    pub fn close_active(&mut self) {
-        if let Some(active) = self.active {
-            self.close(active);
-        }
-    }
-
     pub fn close_all(&mut self) {
         self.layout = SplitNode::default();
         self.tabs.retain(|tab| tab.is_pinned);

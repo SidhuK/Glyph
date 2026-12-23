@@ -107,7 +107,7 @@ fn unknown_keys_and_changes_made_by_another_process_survive_a_write() {
         "space.scopedSettings",
         json!({ "/spaces/work": { "futureField": 7 } }),
     );
-    let path = core.settings().path().to_path_buf();
+    let path = core.dir.join("settings.json");
     let mut on_disk: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     on_disk["other.process"] = json!("kept");
     std::fs::write(&path, on_disk.to_string()).unwrap();
@@ -128,30 +128,11 @@ fn unknown_keys_and_changes_made_by_another_process_survive_a_write() {
 #[test]
 fn an_unreadable_settings_file_is_kept_as_a_copy() {
     let core = TestCore::new();
-    let path = core.settings().path().to_path_buf();
+    let path = core.dir.join("settings.json");
     std::fs::write(&path, "{ not json").unwrap();
-    assert!(settings_reload(&core).is_err());
     setting_write(&core, &SHOW_TOC, &false).unwrap();
     let copy = std::fs::read_to_string(path.with_extension("unreadable.json")).unwrap();
     assert_eq!(copy, "{ not json");
-}
-
-#[test]
-fn reload_announces_only_what_changed_on_disk() {
-    let core = TestCore::new();
-    setting_write(&core, &SHOW_TOC, &false).unwrap();
-    let mut events = core.subscribe();
-    settings_reload(&core).unwrap();
-    assert!(events.try_next().is_none());
-    std::fs::write(
-        core.settings().path(),
-        r#"{"ui.showToc":false,"ui.theme":"dark"}"#,
-    )
-    .unwrap();
-    settings_reload(&core).unwrap();
-    assert_eq!(next_change(&mut events).keys, ["ui.theme"]);
-    let settings = settings_load(&core, &SettingsScope::Global);
-    assert_eq!(settings.ui.theme, ThemeMode::Dark);
 }
 
 #[test]

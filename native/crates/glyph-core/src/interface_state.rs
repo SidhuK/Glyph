@@ -11,7 +11,6 @@ use crate::Core;
 const INTERFACE_STATE_FILE: &str = "interface-state.json";
 const UNREADABLE_FILE: &str = "interface-state.unreadable.json";
 const INTERFACE_STATE_VERSION: u32 = 1;
-const MAX_RECENT_ICONS: usize = 16;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct WindowFrame {
@@ -79,12 +78,6 @@ impl Default for InterfaceState {
 }
 
 impl InterfaceState {
-    pub fn remember_icon(&mut self, icon_id: &str) {
-        self.recent_icon_ids.retain(|known| known != icon_id);
-        self.recent_icon_ids.insert(0, icon_id.to_string());
-        self.recent_icon_ids.truncate(MAX_RECENT_ICONS);
-    }
-
     pub fn hide_canvas_hint(&mut self, space: &str) {
         if !self
             .canvas_hint_seen_spaces
@@ -203,12 +196,8 @@ mod tests {
             interface_state_load(&core).unwrap(),
             InterfaceState::default()
         );
-        for icon in 0..20 {
-            interface_state_update(&core, |state| state.remember_icon(&format!("i{icon}")))
-                .unwrap();
-        }
         interface_state_update(&core, |state| {
-            state.remember_icon("i10");
+            state.recent_icon_ids = vec!["i10".into(), "i19".into()];
             state.select_view("db", Some("board"));
             state.panel_widths = Some(PanelWidths {
                 sidebar: 300.0,
@@ -217,8 +206,7 @@ mod tests {
         })
         .unwrap();
         let state = interface_state_load(&core).unwrap();
-        assert_eq!(state.recent_icon_ids.len(), MAX_RECENT_ICONS);
-        assert_eq!(state.recent_icon_ids[..2], ["i10", "i19"]);
+        assert_eq!(state.recent_icon_ids, ["i10", "i19"]);
         assert_eq!(state.selected_view_ids["db"], "board");
         assert_eq!(state.panel_widths.unwrap().sidebar, 300.0);
     }
@@ -253,11 +241,11 @@ mod tests {
         let core = TestCore::new();
         let path = core.config_dir().join(INTERFACE_STATE_FILE);
         std::fs::write(&path, r#"{"version":1,"later":{"a":1}}"#).unwrap();
-        interface_state_update(&core, |state| state.remember_icon("star")).unwrap();
+        interface_state_update(&core, |state| state.select_view("db", Some("star"))).unwrap();
         let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(saved["later"]["a"], 1);
         std::fs::write(&path, r#"{"version":2}"#).unwrap();
-        assert!(interface_state_update(&core, |state| state.remember_icon("x")).is_err());
+        assert!(interface_state_update(&core, |state| state.select_view("db", Some("x"))).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), r#"{"version":2}"#);
     }
 
@@ -268,10 +256,10 @@ mod tests {
         for broken in ["", "[]", r#"{"version":1,"panelWidths":{}}"#] {
             std::fs::write(&path, broken).unwrap();
             assert!(interface_state_load(&core).is_err());
-            interface_state_update(&core, |state| state.remember_icon("star")).unwrap();
+            interface_state_update(&core, |state| state.select_view("db", Some("star"))).unwrap();
             assert_eq!(
-                interface_state_load(&core).unwrap().recent_icon_ids,
-                ["star"]
+                interface_state_load(&core).unwrap().selected_view_ids["db"],
+                "star"
             );
             let aside = std::fs::read_to_string(path.with_file_name(UNREADABLE_FILE)).unwrap();
             assert_eq!(aside, broken);

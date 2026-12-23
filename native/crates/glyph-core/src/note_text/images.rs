@@ -7,7 +7,6 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-pub const NOTE_THUMBNAIL_MAX_BYTES: u64 = 4 * 1024 * 1024;
 const NOTE_SCAN_MAX_BYTES: u32 = 2 * 1024 * 1024;
 
 fn pattern(source: &str) -> Regex {

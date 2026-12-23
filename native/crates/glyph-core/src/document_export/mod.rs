@@ -19,8 +19,6 @@ mod xml;
 
 pub use document::ExportDocument;
 pub use docx::docx_bytes;
-pub use files::{
-    document_read_images_batch, document_write_docx, docx_file_name, DocumentImageData,
-};
+pub use files::{document_write_docx, docx_file_name};
 pub use picture::{ExportPicture, PictureFormat, PictureSource, Pictures};
 pub use print::print_html;
