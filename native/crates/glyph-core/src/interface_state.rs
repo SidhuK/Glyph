@@ -9,6 +9,7 @@ use crate::io_atomic::write_atomic;
 use crate::Core;
 
 const INTERFACE_STATE_FILE: &str = "interface-state.json";
+const UNREADABLE_FILE: &str = "interface-state.unreadable.json";
 const INTERFACE_STATE_VERSION: u32 = 1;
 const MAX_RECENT_ICONS: usize = 16;
 
@@ -107,6 +108,19 @@ impl InterfaceState {
     }
 }
 
+enum StateError {
+    Unreadable(String),
+    Refused(String),
+}
+
+impl From<StateError> for String {
+    fn from(error: StateError) -> Self {
+        match error {
+            StateError::Unreadable(message) | StateError::Refused(message) => message,
+        }
+    }
+}
+
 pub struct InterfaceStateStore {
     path: PathBuf,
     write_lock: Mutex<()>,
@@ -120,23 +134,34 @@ impl InterfaceStateStore {
         }
     }
 
-    fn read(&self) -> Result<InterfaceState, String> {
+    fn read(&self) -> Result<InterfaceState, StateError> {
         let bytes = match std::fs::read(&self.path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Ok(InterfaceState::default());
             }
-            Err(error) => return Err(error.to_string()),
+            Err(error) => return Err(StateError::Refused(error.to_string())),
         };
-        let state: InterfaceState =
-            serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+        let state: InterfaceState = serde_json::from_slice(&bytes)
+            .map_err(|error| StateError::Unreadable(error.to_string()))?;
         if state.version > INTERFACE_STATE_VERSION {
-            return Err(format!(
+            return Err(StateError::Refused(format!(
                 "unsupported interface state version {}",
                 state.version
-            ));
+            )));
         }
         Ok(state)
+    }
+
+    fn read_or_set_aside(&self) -> Result<InterfaceState, String> {
+        let error = match self.read() {
+            Err(StateError::Unreadable(error)) => error,
+            read => return read.map_err(String::from),
+        };
+        let aside = self.path.with_file_name(UNREADABLE_FILE);
+        tracing::warn!(%error, path = %aside.display(), "set an unreadable interface state aside");
+        std::fs::rename(&self.path, aside).map_err(|error| error.to_string())?;
+        Ok(InterfaceState::default())
     }
 
     fn update(&self, change: impl FnOnce(&mut InterfaceState)) -> Result<(), String> {
@@ -144,7 +169,7 @@ impl InterfaceStateStore {
             .write_lock
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let previous = self.read()?;
+        let previous = self.read_or_set_aside()?;
         let mut state = previous.clone();
         change(&mut state);
         if state == previous {
@@ -156,7 +181,7 @@ impl InterfaceStateStore {
 }
 
 pub fn interface_state_load(core: &Core) -> Result<InterfaceState, String> {
-    core.interface_state().read()
+    core.interface_state().read().map_err(String::from)
 }
 
 pub fn interface_state_update(
@@ -233,5 +258,23 @@ mod tests {
         assert_eq!(saved["later"]["a"], 1);
         std::fs::write(&path, r#"{"version":2}"#).unwrap();
         assert!(interface_state_update(&core, |state| state.remember_icon("x")).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), r#"{"version":2}"#);
+    }
+
+    #[test]
+    fn an_unreadable_file_is_set_aside_and_saving_goes_on() {
+        let core = TestCore::new();
+        let path = core.config_dir().join(INTERFACE_STATE_FILE);
+        for broken in ["", "[]", r#"{"version":1,"panelWidths":{}}"#] {
+            std::fs::write(&path, broken).unwrap();
+            assert!(interface_state_load(&core).is_err());
+            interface_state_update(&core, |state| state.remember_icon("star")).unwrap();
+            assert_eq!(
+                interface_state_load(&core).unwrap().recent_icon_ids,
+                ["star"]
+            );
+            let aside = std::fs::read_to_string(path.with_file_name(UNREADABLE_FILE)).unwrap();
+            assert_eq!(aside, broken);
+        }
     }
 }
