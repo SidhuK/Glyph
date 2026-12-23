@@ -30,7 +30,11 @@ cargo test -p glyph-app
 | `gallery/` | The window that shows every shared part |
 | `editor/` | The Markdown editor, its file view, note info panel and note preview. See [Editor](#editor) |
 | `databases/` | Collections: the pane, table and board. See [Collections](#collections) |
-| `tasks/ calendar/ home/ settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
+| `tasks/` | Today, Upcoming, All and Done, the board, quick add and filters. See [Tasks](#tasks) |
+| `calendar/` | The calendar under the sidebar and in the palette |
+| `notes/` | Lists of notes with their covers, dates and status colours, shared by the pages below. See [Lists of notes](#lists-of-notes) |
+| `home/ folio/ activity/` | All notes with its year of activity, the note list column, and the Inbox and Archive pages |
+| `settings/ ai/ connections/ preview/ canvas/ windows/` | One feature each. All empty except for `init` until a feature is added |
 
 ## Add an area
 
@@ -148,6 +152,25 @@ The title bar is transparent, so headers move the window: add `.drags_window()` 
 - `navigation.request_database(DatabaseRequest::Open(id) | Create, cx)` opens a collection or the creator from anywhere.
 - A collection cannot be embedded in a note, in this app or the old one, so there is no view for the editor to use.
 - In tests, `tests::open("table" | "board", cx)` opens a space with one collection. Cells, headers, lanes, cards and tabs are named `cell-PATH-COLUMN`, `head-COLUMN`, `lane-LANE`, `card-LANE-PATH` and `view-ID` for `cx.debug_bounds`.
+
+## Tasks
+
+`tasks/state/` holds the one entity all task views read. `list/`, `board/`, `row/`, `filters/` and `quick_add/` draw it.
+
+- A change saves the open editors first, then goes through `tasks_apply_changes` on a background thread, in order. Only the characters of that task change in the note.
+- Before writing, the core finds the task again in the newest index with `find_same_task`. It refuses the change with an error when the task is gone or the file is newer than its index.
+- An open note without edits reloads after the change. Edits typed meanwhile are joined line by line. When both sides changed the same line, the editor asks which one to keep.
+- `app::day(cx)` gives today's date and notifies at midnight, and `app::minute(cx)` does so every minute. Views with relative dates observe them.
+- In tests, rows are named `task-START` and their check marks `task-status-START`, where `START` is the task's position in its note.
+
+## Lists of notes
+
+- `NoteList` reads pages of a `NoteQuery` in the background, keeps the rows on screen while it reloads, and drops answers that arrive too late.
+- `Covers` loads pictures, and `Extras` loads tags and statuses for the visible rows only. Call `Extras::want` once per frame with the whole visible range, because it replaces the last one.
+- `context.browse(FolioScope, cx)` shows all notes, a folder, a tag or a person in the folio column and in home. `Location` stays what it was, so an open note is not closed.
+- Folio mode is on by default. The column is shown at the locations listed in `folio/`, and an empty pane then shows home.
+- Home computes the place of every card before it draws. `home/layout.rs` does that, and `home/flight.rs` moves cards and folders between two layouts. Folders are drawn as SVG in `home/folder_art.rs`.
+- `home/year/` paints the days of a year as one element, so it costs the same for any number of notes.
 
 ## Commands
 
