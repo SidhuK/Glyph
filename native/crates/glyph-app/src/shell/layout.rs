@@ -1,6 +1,6 @@
-use gpui::{Context, EventEmitter, Pixels, Window, px};
+use gpui::{App, Context, EventEmitter, Pixels, Window, px};
 
-use super::registry::PanelId;
+use super::{ShellSettings, registry::PanelId};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PaneSize {
@@ -83,8 +83,10 @@ impl ShellLayout {
         self.panel
     }
 
-    pub fn sidebar_hidden(&self, window: &Window) -> bool {
-        self.sidebar_collapsed || window.viewport_size().width <= COLLAPSE_BELOW
+    pub fn sidebar_hidden(&self, window: &Window, cx: &App) -> bool {
+        ShellSettings::get(cx).zen
+            || self.sidebar_collapsed
+            || window.viewport_size().width <= COLLAPSE_BELOW
     }
 
     fn change(&mut self, change: impl FnOnce(&mut LayoutSettings), cx: &mut Context<Self>) {

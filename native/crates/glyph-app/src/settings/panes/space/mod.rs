@@ -4,7 +4,7 @@ mod folders;
 mod search_index;
 mod templates;
 
-use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Window, prelude::*};
+use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Window};
 
 use self::{
     attachments::AttachmentLocation,

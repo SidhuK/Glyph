@@ -1,7 +1,13 @@
-use gpui::{AnyElement, App, IntoElement, Window, div, prelude::*};
+mod license;
+
+use gpui::{
+    App, AppContext as _, Context, Entity, IntoElement, Render, Subscription, Window, div,
+    prelude::*,
+};
 
 use crate::{
     commands::{Command, RunCommand},
+    licensing::Activation,
     settings::{pane::Pane, parts::Section},
     t,
     theme::ActiveTheme as _,
@@ -41,7 +47,34 @@ fn language_notice(cx: &App) -> impl IntoElement + use<> {
         .children(words(after))
 }
 
-pub(super) fn content(pane: &Pane, _: &mut Window, cx: &mut App) -> Vec<AnyElement> {
+pub(super) struct GeneralPane {
+    pane: Pane,
+    activation: Entity<Activation>,
+    _changes: Subscription,
+}
+
+impl GeneralPane {
+    pub fn new(pane: Pane, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let activation = cx.new(|cx| Activation::new(window, cx));
+        Self {
+            pane,
+            _changes: cx.observe(&activation, |_, _, cx| cx.notify()),
+            activation,
+        }
+    }
+}
+
+impl Render for GeneralPane {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let license = license::section(&self.activation, &self.pane, window, cx);
+        let [startup, tree, region] = sections(&self.pane, cx);
+        let content = [startup, tree, license, region];
+        let content = content.map(IntoElement::into_any_element);
+        super::frame(&self.pane, content.into(), cx)
+    }
+}
+
+fn sections(pane: &Pane, cx: &App) -> [Section; 3] {
     let startup = Section::new(t!("settings.general:startup.sectionTitle")).row(
         pane.toggle(
             "general-resume-last-session",
@@ -84,9 +117,5 @@ pub(super) fn content(pane: &Pane, _: &mut Window, cx: &mut App) -> Vec<AnyEleme
             )
             .help(t!("settings.general:dateTime.dateFormat.description")),
         );
-    vec![
-        startup.into_any_element(),
-        tree.into_any_element(),
-        region.into_any_element(),
-    ]
+    [startup, tree, region]
 }

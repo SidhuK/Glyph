@@ -49,7 +49,7 @@ impl PaneArea {
         let strip = self.render_strip(pane, window, cx);
         let history = self.render_history(pane, cx);
         let actions = self.render_actions(pane, window, cx);
-        let after_sidebar = self.context.layout.read(cx).sidebar_hidden(window)
+        let after_sidebar = self.context.layout.read(cx).sidebar_hidden(window, cx)
             && !registry::shows_list(&self.context, cx);
         let theme = cx.theme();
         let (height, top) = header_band(theme);

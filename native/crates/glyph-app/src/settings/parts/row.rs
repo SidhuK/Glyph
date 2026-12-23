@@ -68,7 +68,7 @@ pub(in crate::settings) struct SettingsRow {
     control: Vec<AnyElement>,
     toggle: Option<Toggle>,
     place: RowPlace,
-    is_stacked: bool,
+    is_full_width: bool,
     is_period: bool,
     is_nested: bool,
     is_last: bool,
@@ -84,7 +84,7 @@ impl SettingsRow {
             control: Vec::new(),
             toggle: None,
             place: RowPlace::default(),
-            is_stacked: false,
+            is_full_width: false,
             is_period: false,
             is_nested: false,
             is_last: false,
@@ -136,8 +136,8 @@ impl SettingsRow {
         self
     }
 
-    pub fn stacked(mut self) -> Self {
-        self.is_stacked = true;
+    pub fn full_width(mut self) -> Self {
+        self.is_full_width = true;
         self
     }
 
@@ -200,6 +200,7 @@ impl RenderOnce for SettingsRow {
         } else {
             Self::copy(self.label, self.beside_label, self.help, cx)
         };
+        let copy = copy.when(self.is_full_width, |copy| copy.w_full().flex_none());
         let (outline, marker) = (self.place.outline(cx), self.place.marker());
         let colors = cx.theme().colors;
         let flip = self.toggle.as_ref().filter(|toggle| !toggle.disabled);
@@ -221,9 +222,7 @@ impl RenderOnce for SettingsRow {
             .items_center()
             .justify_end()
             .gap(px(12.))
-            .when(self.is_stacked, |control| {
-                control.flex_col().items_stretch().gap(px(8.))
-            })
+            .when(self.is_full_width, |control| control.w_full())
             .children(self.control)
             .children(switch);
         div()

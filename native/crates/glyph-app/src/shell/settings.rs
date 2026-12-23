@@ -1,22 +1,10 @@
 use std::collections::BTreeSet;
 
 use glyph_core::settings::default_sidebar_order;
-use gpui::{App, Global, SharedString};
+use gpui::{App, Global};
 
 use super::layout::LayoutSettings;
 use crate::sidebar::SidebarItem;
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum LicenseNotice {
-    Community {
-        purchase_url: SharedString,
-    },
-    Trial {
-        purchase_url: SharedString,
-        remaining: SharedString,
-        urgent: bool,
-    },
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShellSettings {
@@ -28,7 +16,6 @@ pub struct ShellSettings {
     pub archive_enabled: bool,
     pub folio: bool,
     pub zen: bool,
-    pub license: Option<LicenseNotice>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -51,7 +38,6 @@ impl Default for ShellSettings {
             archive_enabled: true,
             folio: false,
             zen: false,
-            license: None,
         }
     }
 }

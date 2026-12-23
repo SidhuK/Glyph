@@ -1,4 +1,4 @@
-use gpui::{AnyWindowHandle, App, Global, Task, Window};
+use gpui::{AnyWindowHandle, App, Global, SharedString, Task, Window};
 
 use super::{geometry, saves::flush_window};
 use crate::{
@@ -44,8 +44,8 @@ pub(super) fn init(cx: &mut App) {
     .detach();
 }
 
-fn show_failure(window: AnyWindowHandle, title: &'static str, error: &str, cx: &mut App) {
-    tracing::error!(%error, title, "open notes could not be saved");
+fn show_failure(window: AnyWindowHandle, title: SharedString, error: &str, cx: &mut App) {
+    tracing::error!(%error, %title, "open notes could not be saved");
     let shown = window.update(cx, |_, window, cx| {
         window.activate_window();
         Toast::error(title)
@@ -59,6 +59,10 @@ fn show_failure(window: AnyWindowHandle, title: &'static str, error: &str, cx: &
 }
 
 pub fn quit(cx: &mut App) {
+    save_then("Could not quit Glyph".into(), cx, |cx| cx.quit());
+}
+
+pub fn save_then(title: SharedString, cx: &mut App, act: impl FnOnce(&mut App) + 'static) {
     if cx.global::<Quitting>().0.is_some() {
         return;
     }
@@ -77,10 +81,8 @@ pub fn quit(cx: &mut App) {
         cx.update(|cx| {
             cx.global_mut::<Quitting>().0 = None;
             match failure {
-                Some((window, error)) => {
-                    show_failure(window, "Could not quit Glyph", &error, cx);
-                }
-                None => cx.quit(),
+                Some((window, error)) => show_failure(window, title, &error, cx),
+                None => act(cx),
             }
         });
     });
@@ -99,7 +101,7 @@ pub fn close_window(window: &mut Window, cx: &mut App) {
                     tracing::warn!(%error, "the window was already closed");
                 }
             }
-            Err(error) => show_failure(handle, "Could not close Glyph", &error, cx),
+            Err(error) => show_failure(handle, "Could not close Glyph".into(), &error, cx),
         });
     })
     .detach();

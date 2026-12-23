@@ -23,6 +23,11 @@ fn release_channel(core: &Core) -> ReleaseChannel {
         .release_channel
 }
 
+fn source_for(core: &Core, channel: ReleaseChannel) -> UpdateSource {
+    let configured = core.update_source().cloned();
+    configured.unwrap_or_else(|| UpdateSource::for_channel(channel))
+}
+
 async fn check(core: &Core, source: &UpdateSource) -> Result<Option<AvailableUpdate>, String> {
     let update = source.check(&core.info().version).await?;
     let core = core.clone();
@@ -36,7 +41,7 @@ async fn check(core: &Core, source: &UpdateSource) -> Result<Option<AvailableUpd
 pub async fn update_check(core: &Core) -> Result<Option<AvailableUpdate>, String> {
     let task_core = core.clone();
     core.run(async move {
-        let source = UpdateSource::for_channel(release_channel(&task_core));
+        let source = source_for(&task_core, release_channel(&task_core));
         check(&task_core, &source).await
     })
     .await
@@ -64,7 +69,7 @@ pub async fn update_download_ready(core: &Core) -> Result<Option<Arc<ReadyUpdate
     let task_core = core.clone();
     core.run(async move {
         let channel = release_channel(&task_core);
-        download_ready(&task_core, channel, &UpdateSource::for_channel(channel)).await
+        download_ready(&task_core, channel, &source_for(&task_core, channel)).await
     })
     .await
 }

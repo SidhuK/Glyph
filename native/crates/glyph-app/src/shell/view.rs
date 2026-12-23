@@ -2,6 +2,7 @@ use gpui::{
     App, Context, Entity, FocusHandle, Focusable, IntoElement, Render, Subscription, Window, div,
     prelude::*, px,
 };
+use gpui_component::WindowExt as _;
 
 use super::{
     PanelId, ShellContext, ShellLayout, ShellSettings,
@@ -17,6 +18,7 @@ use crate::{
     app::follow_geometry,
     commands::SPACE_CONTEXT,
     community::offer_invite,
+    licensing::{License, LockScreen},
     sidebar::sidebar_without_space,
     theme::{
         ActiveTheme as _,
@@ -37,7 +39,8 @@ pub struct Shell {
     pub(super) list: ViewCache<()>,
     pub(super) panels: ViewCache<PanelId>,
     pub(super) last_panel: Option<PanelId>,
-    _changes: [Subscription; 5],
+    lock: Option<Entity<LockScreen>>,
+    _changes: [Subscription; 7],
 }
 
 impl Focusable for Shell {
@@ -70,6 +73,12 @@ impl Shell {
                 cx.subscribe(&layout, |_, layout, _, cx| {
                     save_layout(layout.read(cx).sizes(), cx);
                 }),
+                cx.observe_global_in::<License>(window, Self::follow_license),
+                cx.observe_window_activation(window, |_, window, cx| {
+                    if window.is_window_active() {
+                        License::refresh(cx);
+                    }
+                }),
                 cx.on_focus_lost(window, |shell, window, cx| shell.focus.focus(window, cx)),
             ],
             layout,
@@ -79,7 +88,27 @@ impl Shell {
             list: ViewCache::default(),
             panels: ViewCache::default(),
             last_panel: None,
+            lock: None,
         }
+    }
+
+    fn follow_license(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let is_locked = License::get(cx).is_locked();
+        if is_locked == self.lock.is_some() {
+            return;
+        }
+        self.lock = is_locked.then(|| cx.new(|cx| LockScreen::new(window, cx)));
+        let focus = match &self.lock {
+            Some(lock) => lock.focus_handle(cx),
+            None => self.focus.clone(),
+        };
+        window.defer(cx, move |window, cx| {
+            if is_locked {
+                window.close_all_dialogs(cx);
+            }
+            window.focus(&focus, cx);
+        });
+        cx.notify();
     }
 
     pub fn context(&self) -> Option<&ShellContext> {
@@ -184,7 +213,11 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let collapsed = self.layout.read(cx).sidebar_hidden(window);
+        if let Some(lock) = &self.lock {
+            return lock.clone().into_any_element();
+        }
+        let zen = ShellSettings::get(cx).zen;
+        let collapsed = self.layout.read(cx).sidebar_hidden(window, cx);
         let sidebar = self.render_sidebar(collapsed, window, cx);
         let context = self.context().cloned();
         let panes = self.space.as_ref().map(|space| space.panes.clone());
@@ -194,8 +227,7 @@ impl Render for Shell {
                 .into_any_element(),
             None => self.render_welcome(self.opening, cx).into_any_element(),
         };
-        let actions = self.render_window_actions(collapsed, cx);
-        let zen = ShellSettings::get(cx).zen;
+        let actions = (!zen).then(|| self.render_window_actions(collapsed, cx));
         let indexing = self.space.as_ref().filter(|_| !zen).and_then(|space| {
             let indexing = space.indexing.read(cx);
             indexing.is_running().then(|| IndexingNotice {
@@ -236,8 +268,9 @@ impl Render for Shell {
                 )
             })
             .child(main)
-            .child(actions)
+            .children(actions)
             .children(indexing)
             .children(context.map(|context| context.appearance.clone()))
+            .into_any_element()
     }
 }

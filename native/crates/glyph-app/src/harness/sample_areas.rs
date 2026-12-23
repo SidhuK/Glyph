@@ -5,9 +5,8 @@ use gpui::{
 use crate::{
     assets::IconName,
     shell::{
-        LicenseNotice, ListHeader, Location, Panel, PanelId, Section, ShellContext, ShellSettings,
-        has_list, has_panel, has_section, register_file_view, register_list, register_panel,
-        register_section,
+        ListHeader, Location, Panel, PanelId, Section, ShellContext, has_list, has_panel,
+        has_section, register_file_view, register_list, register_panel, register_section,
     },
     theme::ActiveTheme as _,
     ui::IconButton,
@@ -66,11 +65,6 @@ pub fn register_sample_areas(cx: &mut App) {
         register_sample_list(cx);
     }
     register_sample_panels(cx);
-    ShellSettings::update(cx, |settings| {
-        settings.license = Some(LicenseNotice::Community {
-            purchase_url: "https://glyphformac.com".into(),
-        });
-    });
 }
 
 fn register_sample_list(cx: &mut App) {

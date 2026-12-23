@@ -42,6 +42,7 @@ pub(super) fn config(home: Option<&Path>) -> Result<CoreConfig, String> {
         } else {
             logs.join("logs")
         },
+        update_source: None,
     })
 }
 

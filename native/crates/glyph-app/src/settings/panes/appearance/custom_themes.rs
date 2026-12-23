@@ -11,9 +11,7 @@ use glyph_core::{
         custom_theme_template_json, is_reserved_theme_name, parse_custom_theme_json,
     },
 };
-use gpui::{
-    AppContext as _, ClipboardItem, Context, IntoElement, Render, Task, Window, div, prelude::*, px,
-};
+use gpui::{ClipboardItem, Context, IntoElement, Render, Task, Window, div, prelude::*, px};
 
 use super::text;
 use crate::{

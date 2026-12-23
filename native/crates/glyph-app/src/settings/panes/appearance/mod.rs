@@ -7,9 +7,7 @@ mod theme_row;
 use glyph_core::settings::{
     CornerRadiusStyle, ThemeMode, WindowFrame, app_settings::CORNER_RADIUS_STYLE, setting_write,
 };
-use gpui::{
-    AppContext as _, Context, Entity, IntoElement, Render, SharedString, Window, prelude::*, px,
-};
+use gpui::{AppContext as _, Context, Entity, IntoElement, Render, SharedString, Window, px};
 use serde_json::json;
 
 use self::{

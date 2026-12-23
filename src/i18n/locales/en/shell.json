@@ -1178,5 +1178,44 @@
 		"pageLinkCopyFailed": "Could not copy page link",
 		"commentPlaceholder": "Add a comment to this highlight…",
 		"commentLabel": "Highlight comment"
+	},
+	"license": {
+		"communityTitle": "Community Build",
+		"communityThanks": "Thanks for downloading and building Glyph yourself.",
+		"communitySupport": "Support the project with the official license to get automatic updates and the official build.",
+		"communityUpdates": "Community builds do not include automatic updates.",
+		"buyOfficial": "Buy Official License",
+		"trial": "Trial",
+		"upgrade": "Upgrade",
+		"manage": "Manage license",
+		"readFailed": "Failed to load license status",
+		"remaining": {
+			"expired": "Trial expired",
+			"underAMinute": "Less than a minute left",
+			"minutes_one": "{{count}} minute left",
+			"minutes_other": "{{count}} minutes left",
+			"hours_one": "{{count}} hour left",
+			"hours_other": "{{count}} hours left",
+			"hoursMinutes": "{{hours}}h {{minutes}}m left",
+			"days_one": "{{count}} day left",
+			"days_other": "{{count}} days left",
+			"daysHours": "{{days}}d {{hours}}h left"
+		},
+		"lock": {
+			"eyebrow": "Official Release",
+			"title": "Glyph requires a license key",
+			"body": "This official build includes a 7-day free trial. After that, a lifetime Gumroad license unlocks Glyph forever on all of your devices.",
+			"trialEnded": "Trial Ended",
+			"activate": "Activate License",
+			"buy": "Buy on Gumroad",
+			"retry": "Retry Status Check",
+			"support": "Get Support"
+		}
+	},
+	"updates": {
+		"action": "Update",
+		"install": "Install update",
+		"installVersion": "Install update {{version}}",
+		"installFailed": "Could not install the update"
 	}
 }

@@ -1,5 +1,6 @@
-use glyph_core::settings::{
-    SETTINGS_TAB_GROUPS, SettingsTab, SettingsTabGroup, space_display_name,
+use glyph_core::{
+    api::LicenseMode,
+    settings::{SETTINGS_TAB_GROUPS, SettingsTab, SettingsTabGroup, space_display_name},
 };
 use gpui::{
     AnyElement, App, Context, FontWeight, IntoElement, MouseButton, SharedString, Window, div,
@@ -11,7 +12,8 @@ use crate::{
     assets::IconName,
     commands::{Command, RunCommand},
     i18n::AppText,
-    shell::{LicenseNotice, ShellSettings, shell_in},
+    licensing::License,
+    shell::shell_in,
     t,
     theme::ActiveTheme as _,
     ui::{FocusRing as _, Icon, IconButton, KeyHint, bare_input},
@@ -222,11 +224,9 @@ impl SettingsDialog {
 fn footer(cx: &App) -> impl IntoElement + use<> {
     let theme = cx.theme();
     let colors = theme.colors;
-    let purchase = match &ShellSettings::get(cx).license {
-        Some(LicenseNotice::Community { purchase_url }) => Some(purchase_url.clone()),
-        _ => None,
-    };
-    let label = if purchase.is_some() {
+    let is_community =
+        License::status(cx).is_some_and(|status| status.mode == LicenseMode::CommunityBuild);
+    let label = if is_community {
         t!("settings.general:nav.buyLicense")
     } else {
         t!("settings.general:nav.sendFeedback")
@@ -253,12 +253,13 @@ fn footer(cx: &App) -> impl IntoElement + use<> {
                 .focus_ring(cx)
                 .child(label)
                 .child(Icon::new(IconName::ArrowUpRight01Icon).size(theme.scale.icon.sm))
-                .on_click(move |_, window, cx| match &purchase {
-                    Some(url) => cx.open_url(url),
-                    None => {
-                        let discord = RunCommand(Command::OpenGlyphDiscord);
-                        window.dispatch_action(Box::new(discord), cx);
-                    }
+                .on_click(move |_, window, cx| {
+                    let command = if is_community {
+                        Command::BuyGlyphLicense
+                    } else {
+                        Command::OpenGlyphDiscord
+                    };
+                    window.dispatch_action(Box::new(RunCommand(command)), cx);
                 }),
         )
 }

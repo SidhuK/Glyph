@@ -14,7 +14,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Debug)]
-pub(super) struct UpdateSource {
+pub struct UpdateSource {
     pub endpoint: String,
     pub public_key: String,
     pub platforms: Vec<String>,

@@ -1,16 +1,15 @@
 use std::path::Path;
 
 use glyph_core::{
-    api::{SpaceEntry, license_bootstrap_status},
+    api::SpaceEntry,
     workspace::{SplitEdge, WorkspaceTabs},
 };
-use gpui::{App, AppContext as _, Window};
+use gpui::{App, Window};
 
 use super::{Section, ShellContext, choose_space, open_space, shell_in, show_space_error};
 use crate::{
-    app::{close_window, core},
+    app::close_window,
     commands::{Command, OpenSpaceAt, register, register_when},
-    ui::report_error,
 };
 
 const SECTIONS: [(Command, Section); 4] = [
@@ -76,7 +75,6 @@ pub(super) fn init(cx: &mut App) {
     for (command, url) in LINKS {
         register(command, cx, move |_, cx| cx.open_url(url));
     }
-    register(Command::BuyGlyphLicense, cx, buy_license);
     cx.on_action(|action: &OpenSpaceAt, cx| {
         let path = action.0.clone();
         let window = cx.active_window();
@@ -92,23 +90,6 @@ pub(super) fn init(cx: &mut App) {
             None => super::open_main_window(Some(path.as_ref().into()), cx),
         });
     });
-}
-
-fn buy_license(window: &mut Window, cx: &mut App) {
-    let core = core(cx).clone();
-    let status = cx.background_spawn(async move { license_bootstrap_status(&core) });
-    window
-        .spawn(cx, async move |cx| {
-            let status = status.await;
-            let shown = cx.update(|window, cx| match status {
-                Ok(status) => cx.open_url(&status.purchase_url),
-                Err(error) => report_error("Could not open the license page", &error, window, cx),
-            });
-            if let Err(error) = shown {
-                tracing::debug!(%error, "the window closed before the license page opened");
-            }
-        })
-        .detach();
 }
 
 const ACTIVATE_TAB: [Command; 9] = [

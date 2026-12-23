@@ -3,6 +3,7 @@ use gpui::{App, IntoElement, div, img, prelude::*, px};
 
 use super::text;
 use crate::{
+    app::icon_picture,
     settings::{
         pane::Pane,
         parts::{Section, hovered_ring, selected_ring},
@@ -12,13 +13,6 @@ use crate::{
 };
 
 const ID: &str = "appearance-app-icon";
-
-fn picture(icon: AppIcon) -> String {
-    match icon {
-        AppIcon::Default => "images/glyph-app-icon.png".to_owned(),
-        icon => format!("images/app-icons/{icon}.png"),
-    }
-}
 
 fn icon_tile(icon: AppIcon, pane: &Pane, cx: &App) -> impl IntoElement + use<> {
     let is_selected = pane.settings(cx).ui.app_icon == icon;
@@ -39,7 +33,7 @@ fn icon_tile(icon: AppIcon, pane: &Pane, cx: &App) -> impl IntoElement + use<> {
             }
             tile.hover(move |style| style.shadow(hovered))
         })
-        .child(img(picture(icon)).size(px(32.)))
+        .child(img(icon_picture(icon)).size(px(32.)))
         .on_click(move |_, _, cx| {
             if !is_selected {
                 pane.save(cx, move |core, _| setting_write(core, &APP_ICON, &icon));

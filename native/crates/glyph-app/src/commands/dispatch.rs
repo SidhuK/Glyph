@@ -43,7 +43,7 @@ pub fn dispatch(command: Command, cx: &mut App) -> Result<(), DispatchError> {
         .ok_or(DispatchError::NoWindow(command))?;
     cx.defer(move |cx| {
         let result = window.update(cx, |_, window, cx| {
-            if (registration.enabled)(window, cx) {
+            if registry::is_allowed(command, cx) && (registration.enabled)(window, cx) {
                 (registration.handler)(window, cx);
             }
         });
@@ -60,8 +60,9 @@ impl Command {
     }
 
     pub fn is_enabled(self, window: &gpui::Window, cx: &App) -> bool {
-        registry::registration(self, cx)
-            .is_some_and(|registration| (registration.enabled)(window, cx))
+        registry::is_allowed(self, cx)
+            && registry::registration(self, cx)
+                .is_some_and(|registration| (registration.enabled)(window, cx))
     }
 
     pub fn runs_in_view(self, cx: &App) -> bool {

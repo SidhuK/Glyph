@@ -169,7 +169,7 @@ fn commands_move_between_sections(cx: &mut TestAppContext) {
 fn the_sidebar_follows_the_command_and_the_window(cx: &mut TestAppContext) {
     let (app, shell, cx) = open_shell(cx);
     let hidden = |cx: &mut VisualTestContext| {
-        cx.update(|window, cx| shell.read(cx).layout().read(cx).sidebar_hidden(window))
+        cx.update(|window, cx| shell.read(cx).layout().read(cx).sidebar_hidden(window, cx))
     };
     assert!(hidden(cx));
     open_space(&app, &shell, cx);

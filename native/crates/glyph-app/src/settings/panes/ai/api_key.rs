@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use glyph_core::api::{ai_secret_clear, ai_secret_set};
-use gpui::{AppContext as _, Context, FontWeight, IntoElement, Window, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, Window, div, prelude::*, px};
 
 use super::{AiPane, text};
 use crate::{

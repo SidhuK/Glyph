@@ -1,3 +1,4 @@
+mod about;
 mod ai;
 mod appearance;
 mod attachments;
@@ -53,7 +54,10 @@ pub(super) fn open(tab: SettingsTab, pane: Pane, window: &mut Window, cx: &mut A
         .into()
     };
     match tab {
-        SettingsTab::General => simple(general::content, cx),
+        SettingsTab::About => cx.new(|cx| about::AboutPane::new(pane, cx)).into(),
+        SettingsTab::General => cx
+            .new(|cx| general::GeneralPane::new(pane, window, cx))
+            .into(),
         SettingsTab::Appearance => cx
             .new(|cx| appearance::AppearancePane::new(pane, cx))
             .into(),
@@ -73,6 +77,5 @@ pub(super) fn open(tab: SettingsTab, pane: Pane, window: &mut Window, cx: &mut A
         SettingsTab::Typography => cx
             .new(|cx| typography::Typography::new(pane, window, cx))
             .into(),
-        _ => simple(|_, _, _| Vec::new(), cx),
     }
 }
