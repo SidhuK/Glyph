@@ -241,6 +241,8 @@ impl Render for QuickAdd {
             )
             .child(
                 div()
+                    .flex()
+                    .items_center()
                     .h(px(DESCRIPTION_HEIGHT))
                     .line_height(px(DESCRIPTION_HEIGHT))
                     .text_color(colors.text_secondary)

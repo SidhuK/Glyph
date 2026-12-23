@@ -61,6 +61,8 @@ impl QuickAdd {
             },
         );
         div()
+            .flex()
+            .items_center()
             .size_full()
             .child(marks.absolute().inset_0())
             .child(bare_input(&self.title).text_size(cx.theme().scale.text.base))
