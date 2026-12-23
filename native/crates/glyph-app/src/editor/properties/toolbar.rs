@@ -5,7 +5,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, Appearance, Theme, color::mix, motion::GENTLE, ring},
-    ui::{Hinted as _, Icon, Pill, PillTrack, hovering},
+    ui::{FocusRing as _, Hinted as _, Icon, Pill, PillTrack, hovering},
 };
 
 impl PropertiesPanel {
@@ -56,7 +56,11 @@ impl PropertiesPanel {
             .when(active, |pill| pill.child(track.mark()))
             .when(disabled, |pill| pill.opacity(0.5))
             .when(!disabled, |pill| {
-                pill.cursor_pointer().child(hover.marker())
+                pill.cursor_pointer()
+                    .tab_index(0)
+                    .rounded(theme.radius.sm)
+                    .inner_focus_ring(cx)
+                    .child(hover.marker())
             })
             .child(Icon::new(icon).size(theme.scale.icon.sm))
             .hinted(label)
