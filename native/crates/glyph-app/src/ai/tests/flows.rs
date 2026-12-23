@@ -2,7 +2,7 @@ use gpui::TestAppContext;
 
 use super::{
     Chat,
-    server::{serve, serve_broken},
+    server::{serve, serve_broken, serve_failing},
 };
 use crate::{
     commands::{Command, unhandled_commands},
@@ -107,6 +107,19 @@ fn a_broken_answer_is_an_error(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn an_error_sent_after_some_words_is_shown(cx: &mut TestAppContext) {
+    let server = serve_failing(&["The first ", "words"], "internal server error");
+    let mut chat = Chat::open(&server.address, cx);
+    chat.type_in("Go on");
+    chat.press("enter");
+    chat.wait_for_reply();
+    assert!(chat.has_failed());
+    assert_eq!(chat.messages()[1], entry("assistant", "The first words"));
+    assert!(chat.is_saved("The first words"));
+    assert_eq!(server.requests.try_iter().count(), 1);
+}
+
+#[gpui::test]
 fn a_slow_answer_can_be_stopped(cx: &mut TestAppContext) {
     let server = serve(&["The first words"], false);
     let mut chat = Chat::open(&server.address, cx);
@@ -123,6 +136,7 @@ fn a_slow_answer_can_be_stopped(cx: &mut TestAppContext) {
     assert!(!chat.has_failed());
     assert_eq!(chat.messages()[1], entry("assistant", "The first words"));
     assert!(chat.is_shown("send"));
+    assert!(chat.is_saved("The first words"));
 }
 
 #[gpui::test]

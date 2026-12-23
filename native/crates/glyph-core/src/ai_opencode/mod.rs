@@ -15,10 +15,11 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use crate::ai_rig::{
+    events::emit_chunk,
     helpers::{emit_tool, find_cli_binary},
     providers::build_transcript,
     types::AiModel,
-    types::{AiAssistantMode, AiChunkEvent, AiMessage, AiProfile, AiStoredToolEvent},
+    types::{AiAssistantMode, AiMessage, AiProfile, AiStoredToolEvent},
 };
 
 const DEFAULT_MODEL_ID: &str = "opencode/default";
@@ -445,13 +446,7 @@ fn emit_response_part(
     tool_events: &mut Vec<AiStoredToolEvent>,
 ) {
     if let Some(text) = part_text(part) {
-        if !text.is_empty() {
-            full.push_str(text);
-            core.emit(AiChunkEvent {
-                job_id: job_id.to_string(),
-                delta: text.to_string(),
-            });
-        }
+        emit_chunk(core, job_id, full, text);
         return;
     }
 

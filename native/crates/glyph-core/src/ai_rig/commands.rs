@@ -3,18 +3,19 @@ use tracing::warn;
 
 use crate::space::SpaceState;
 
-use super::audit::{write_audit_log, AuditLogParams};
+use super::audit::{Answer, ChatLog};
 use super::helpers::{parse_base_url, split_system_and_messages};
 use super::local_secrets;
+use super::outcome::{RunFailure, RunResult};
 use super::runtime;
 use super::store::{
     ensure_default_profiles, read_store, store_path_for_space, write_store, AiStore,
 };
 use super::types::{
     AiAssistantMode, AiChatRequest, AiChatStartResult, AiDoneEvent, AiErrorEvent, AiMessage,
-    AiProfile, AiStoredToolEvent,
+    AiProfile,
 };
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 use tokio_util::sync::CancellationToken;
 
 const CHAT_NAMING_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
@@ -209,6 +210,13 @@ pub fn ai_chat_start(
         let api_key = local_secrets::secret_get(&space_root, &profile.id)
             .ok()
             .flatten();
+        let log = Arc::new(ChatLog {
+            space_root: space_root.clone(),
+            job_id: job_id_for_task.clone(),
+            history_id,
+            profile: profile.clone(),
+            request: request.clone(),
+        });
         let (system, messages) =
             split_system_and_messages(request.messages.clone(), request.context.clone());
 
@@ -226,8 +234,9 @@ pub fn ai_chat_start(
             request.thread_id.as_deref(),
         )
         .await;
-        if let Err(message) = &result {
-            if !cancel.is_cancelled() && is_transient_ai_error(message) {
+        if let Err(failure) = &result {
+            let has_output = failure.has_output() || ai_state_for_task.has_replied(&job_id_for_task);
+            if !cancel.is_cancelled() && !has_output && is_transient_ai_error(&failure.message) {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 result = run_request(
                     &cancel,
@@ -274,35 +283,33 @@ pub fn ai_chat_start(
                         }
                     }
                 };
-                let saved_job_id = job_id_for_task.clone();
-                let saved = tokio::task::spawn_blocking(move || {
-                    write_audit_log(&AuditLogParams {
-                        space_root: &space_root,
-                        job_id: &saved_job_id,
-                        history_id: &history_id,
-                        profile: &profile,
-                        request: &request,
-                        response: &full,
-                        title: title.as_deref(),
-                        cancelled,
-                        tool_events: &tool_events,
-                    });
-                })
-                .await;
-                if let Err(error) = saved {
-                    warn!(%error, "Chat history write failed");
-                }
+                let answer = Answer {
+                    text: full,
+                    title,
+                    is_cut_off: cancelled,
+                    tool_events,
+                };
+                log.save(answer).await;
                 task_core.emit(AiDoneEvent {
                         job_id: job_id_for_task.clone(),
                         cancelled,
                     });
                 ai_state_for_task.finish(&job_id_for_task);
             }
-            Err(message) => {
+            Err(failure) => {
+                if failure.has_output() {
+                    let answer = Answer {
+                        text: failure.reply,
+                        title: None,
+                        is_cut_off: true,
+                        tool_events: failure.tool_events,
+                    };
+                    log.save(answer).await;
+                }
                 task_core.emit(AiErrorEvent {
-                        job_id: job_id_for_task.clone(),
-                        message,
-                    });
+                    job_id: job_id_for_task.clone(),
+                    message: failure.message,
+                });
                 ai_state_for_task.finish(&job_id_for_task);
             }
         }
@@ -329,42 +336,48 @@ pub async fn run_request(
     space_root: Option<&std::path::Path>,
     window_label: &str,
     thread_id: Option<&str>,
-) -> Result<(String, bool, Vec<AiStoredToolEvent>), String> {
+) -> RunResult {
     if matches!(profile.provider, super::types::AiProviderKind::CodexChatgpt) {
         return crate::ai_codex::chat::run_with_codex(
             cancel, core, job_id, profile, system, messages, mode, space_root, thread_id,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
     if matches!(profile.provider, super::types::AiProviderKind::Opencode) {
         return crate::ai_opencode::run_with_opencode(
             cancel, core, job_id, profile, system, messages, mode, space_root,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
     if matches!(profile.provider, super::types::AiProviderKind::ClaudeCode) {
         return crate::ai_claude_code::run_with_claude_code(
             cancel, core, job_id, profile, system, messages, mode, space_root,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
     if matches!(profile.provider, super::types::AiProviderKind::Cursor) {
         return crate::ai_cursor::run_with_cursor(
             cancel, core, job_id, profile, system, messages, mode, space_root,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
     if matches!(profile.provider, super::types::AiProviderKind::Grok) {
         return crate::ai_grok::run_with_grok(
             cancel, core, job_id, profile, system, messages, mode, space_root,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
     if matches!(profile.provider, super::types::AiProviderKind::Pi) {
         return crate::ai_pi::run_with_pi(
             cancel, core, job_id, profile, system, messages, space_root,
         )
-        .await;
+        .await
+        .map_err(RunFailure::from);
     }
 
     runtime::run_with_rig(

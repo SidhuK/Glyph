@@ -12,6 +12,7 @@ enum Ending {
     Done,
     Waits,
     Breaks,
+    Reports(&'static str),
 }
 
 pub struct Server {
@@ -50,7 +51,7 @@ fn answer(mut stream: TcpStream, words: &[&str], ending: Ending, seen: &Sender<S
     }
     let length = match ending {
         Ending::Breaks => "content-length: 100000\r\n",
-        Ending::Done | Ending::Waits => "",
+        Ending::Done | Ending::Waits | Ending::Reports(_) => "",
     };
     write!(
         stream,
@@ -71,6 +72,10 @@ fn answer(mut stream: TcpStream, words: &[&str], ending: Ending, seen: &Sender<S
         Ending::Done => stream.write_all(b"data: [DONE]\n\n").unwrap(),
         Ending::Waits => std::thread::sleep(HOLD),
         Ending::Breaks => {}
+        Ending::Reports(message) => {
+            let error = serde_json::json!({"error": {"message": message, "type": "server_error"}});
+            write!(stream, "data: {error}\n\n").unwrap();
+        }
     }
 }
 
@@ -80,6 +85,10 @@ pub fn serve(words: &'static [&'static str], ends: bool) -> Server {
 
 pub fn serve_broken(words: &'static [&'static str]) -> Server {
     start(words, Ending::Breaks)
+}
+
+pub fn serve_failing(words: &'static [&'static str], message: &'static str) -> Server {
+    start(words, Ending::Reports(message))
 }
 
 fn start(words: &'static [&'static str], ending: Ending) -> Server {

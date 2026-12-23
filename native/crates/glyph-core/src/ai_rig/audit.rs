@@ -1,5 +1,9 @@
 use crate::{glyph_paths, io_atomic};
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+use tracing::warn;
 
 use super::helpers::{derive_chat_title, now_ms};
 use super::types::{AiChatRequest, AiMessage, AiProfile, AiStoredToolEvent};
@@ -23,64 +27,73 @@ fn truncate(s: &str, max: usize) -> String {
     format!("{}…(truncated)", &s[..s.floor_char_boundary(max)])
 }
 
-pub struct AuditLogParams<'a> {
-    pub space_root: &'a Path,
-    pub job_id: &'a str,
-    pub history_id: &'a str,
-    pub profile: &'a AiProfile,
-    pub request: &'a AiChatRequest,
-    pub response: &'a str,
-    pub title: Option<&'a str>,
-    pub cancelled: bool,
-    pub tool_events: &'a [AiStoredToolEvent],
+pub struct ChatLog {
+    pub space_root: PathBuf,
+    pub job_id: String,
+    pub history_id: String,
+    pub profile: AiProfile,
+    pub request: AiChatRequest,
 }
 
-pub fn write_audit_log(params: &AuditLogParams<'_>) {
+pub struct Answer {
+    pub text: String,
+    pub title: Option<String>,
+    pub is_cut_off: bool,
+    pub tool_events: Vec<AiStoredToolEvent>,
+}
+
+impl ChatLog {
+    pub async fn save(self: &Arc<Self>, answer: Answer) {
+        let log = self.clone();
+        let saved = tokio::task::spawn_blocking(move || write_audit_log(&log, &answer)).await;
+        if let Err(error) = saved {
+            warn!(%error, "Chat history write failed");
+        }
+    }
+}
+
+fn write_audit_log(log: &ChatLog, answer: &Answer) {
     let created_at_ms = now_ms();
-    let path = match audit_log_path(params.space_root, params.job_id) {
+    let path = match audit_log_path(&log.space_root, &log.job_id) {
         Ok(p) => p,
         Err(_) => return,
     };
 
-    let response_truncated = truncate(params.response, 80_000);
-    let context_truncated = params
-        .request
-        .context
-        .as_deref()
-        .map(|s| truncate(s, 30_000));
+    let response_truncated = truncate(&answer.text, 80_000);
+    let context_truncated = log.request.context.as_deref().map(|s| truncate(s, 30_000));
     let payload = serde_json::json!({
-        "job_id": params.job_id,
+        "job_id": log.job_id,
         "created_at_ms": created_at_ms,
         "profile": {
-            "id": params.profile.id,
-            "name": params.profile.name,
-            "provider": params.profile.provider,
-            "model": params.profile.model,
-            "base_url": params.profile.base_url,
+            "id": log.profile.id,
+            "name": log.profile.name,
+            "provider": log.profile.provider,
+            "model": log.profile.model,
+            "base_url": log.profile.base_url,
         },
         "request": {
-            "profile_id": params.request.profile_id,
-            "messages": params.request.messages,
-            "context_manifest": params.request.context_manifest,
+            "profile_id": log.request.profile_id,
+            "messages": log.request.messages,
+            "context_manifest": log.request.context_manifest,
             "context": context_truncated,
         },
         "response": response_truncated,
-        "cancelled": params.cancelled,
-        "tool_events": params.tool_events,
+        "cancelled": answer.is_cut_off,
+        "tool_events": answer.tool_events,
         "outcome": null
     });
     let bytes = serde_json::to_vec_pretty(&payload).unwrap_or_default();
     let _ = io_atomic::write_atomic(&path, &bytes);
-    write_chat_history(params, &response_truncated, created_at_ms);
+    write_chat_history(log, answer, &response_truncated, created_at_ms);
 }
 
-fn write_chat_history(params: &AuditLogParams<'_>, response: &str, created_at_ms: u64) {
-    let path = match history_log_path(params.space_root, params.history_id) {
+fn write_chat_history(log: &ChatLog, answer: &Answer, response: &str, created_at_ms: u64) {
+    let path = match history_log_path(&log.space_root, &log.history_id) {
         Ok(p) => p,
         Err(_) => return,
     };
 
-    let mut messages: Vec<AiMessage> = params
+    let mut messages: Vec<AiMessage> = log
         .request
         .messages
         .iter()
@@ -94,8 +107,9 @@ fn write_chat_history(params: &AuditLogParams<'_>, response: &str, created_at_ms
             context: None,
         });
     }
-    let title = params
+    let title = answer
         .title
+        .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(ToString::to_string)
@@ -103,18 +117,18 @@ fn write_chat_history(params: &AuditLogParams<'_>, response: &str, created_at_ms
 
     let payload = serde_json::json!({
         "version": 1,
-        "job_id": params.history_id,
+        "job_id": log.history_id,
         "title": title,
         "created_at_ms": created_at_ms,
-        "cancelled": params.cancelled,
+        "cancelled": answer.is_cut_off,
         "profile": {
-            "id": params.profile.id,
-            "name": params.profile.name,
-            "provider": params.profile.provider,
-            "model": params.profile.model,
+            "id": log.profile.id,
+            "name": log.profile.name,
+            "provider": log.profile.provider,
+            "model": log.profile.model,
         },
         "messages": messages,
-        "tool_events": params.tool_events,
+        "tool_events": answer.tool_events,
     });
     let bytes = serde_json::to_vec_pretty(&payload).unwrap_or_default();
     let _ = io_atomic::write_atomic(&path, &bytes);

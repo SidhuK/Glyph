@@ -20,10 +20,12 @@ base64 = "0.22"
 dirs = "6"
 notify = "6"
 regex = "1"
+bytes = "1"
 reqwest = { version = "0.12", default-features = false, features = [
 	"rustls-tls",
 	"rustls-tls-native-roots",
 	"json",
+	"multipart",
 	"stream",
 ] }
 rusqlite = { version = "0.31", features = ["bundled"] }
