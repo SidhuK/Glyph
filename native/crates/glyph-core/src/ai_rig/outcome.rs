@@ -59,6 +59,9 @@ pub fn tool_failure(output: &str) -> Option<String> {
     let Ok(answer) = serde_json::from_str::<serde_json::Value>(output.trim()) else {
         return Some(unwrapped(output, &TOOL_WRAPPERS).to_string());
     };
+    if let serde_json::Value::String(text) = &answer {
+        return tool_failure(text);
+    }
     if answer.get("ok").and_then(serde_json::Value::as_bool) == Some(true) {
         return None;
     }
@@ -81,6 +84,18 @@ mod tests {
         );
         let note = r#"{"ok":true,"payload":{"text":"{\"error\":\"in a note\"}"}}"#;
         assert_eq!(tool_failure(note), None);
+    }
+
+    #[test]
+    fn a_tool_answer_sent_as_text_is_read() {
+        let as_text = |answer: &str| serde_json::to_string(answer).unwrap();
+        let written = as_text(r#"{"ok":true,"payload":{"path":"Plan.md"}}"#);
+        assert_eq!(tool_failure(&written), None);
+        let refused = as_text(r#"{"ok":false,"error":"file already exists"}"#);
+        assert_eq!(
+            tool_failure(&refused).as_deref(),
+            Some("file already exists")
+        );
     }
 
     #[test]
