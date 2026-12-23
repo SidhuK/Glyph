@@ -48,7 +48,7 @@ pub use note::{
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
 pub use preview::{fixed_note, note_preview};
-pub use previews::Drawing;
+pub use previews::{DiagramPalette, Drawing, draw_diagram};
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;
