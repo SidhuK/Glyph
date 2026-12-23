@@ -1301,7 +1301,9 @@ impl EditorView {
             + self.shaping.lines().top(index)
     }
 
-    fn sync_presenter(&self) {
+    /// Hand the presenter the document as it stands now, as laying the lines
+    /// out does, for a host that reads the presenter before the view is drawn.
+    pub fn sync_presenter(&self) {
         let Some(presenter) = self.shaping.presenter() else {
             return;
         };
