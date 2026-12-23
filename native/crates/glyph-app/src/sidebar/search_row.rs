@@ -19,6 +19,7 @@ impl Sidebar {
         div()
             .id("sidebar-search")
             .flex()
+            .flex_none()
             .min_h(px(30.))
             .my(px(2.))
             .pl(px(9.))

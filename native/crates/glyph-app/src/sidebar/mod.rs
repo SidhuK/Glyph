@@ -67,6 +67,7 @@ pub fn init(cx: &mut App) {
 }
 
 const SLIDE_OFFSET: f32 = 12.;
+const LEAST_VIEW: f32 = 160.;
 
 pub struct Sidebar {
     context: ShellContext,
@@ -142,23 +143,20 @@ impl Sidebar {
         if navigation.is_at(section) && section != Section::AllNotes {
             return true;
         }
-        let sidebar = self.context.sidebar.read(cx);
+        let is_elsewhere = matches!(
+            navigation.current(),
+            Some(Location::Section(open)) if open != Section::AllNotes
+        );
+        let is_browsed = !is_elsewhere && self.context.sidebar.read(cx).browsed() == Some(section);
         let scope = self.context.shown_scope(cx);
         match section {
-            Section::AllNotes => {
-                let is_elsewhere = matches!(
-                    navigation.current(),
-                    Some(Location::Section(open)) if open != Section::AllNotes
-                );
-                !is_elsewhere && scope == Some(&FolioScope::All)
-            }
+            Section::AllNotes => !is_elsewhere && scope == Some(&FolioScope::All),
             Section::Inbox => {
                 let default = &self.context.settings(cx).note_creation.default_folder;
                 let shown = scope.and_then(FolioScope::folder);
-                sidebar.browsed() == Some(section)
-                    || shown.is_some_and(|shown| default.as_deref() == Some(shown.as_str()))
+                is_browsed || shown.is_some_and(|shown| default.as_deref() == Some(shown.as_str()))
             }
-            _ => sidebar.browsed() == Some(section),
+            _ => is_browsed,
         }
     }
 
@@ -220,10 +218,12 @@ impl Render for Sidebar {
             .contains(&SidebarItem::Calendar);
         let calendar = shows_calendar.then(|| self.calendar(window, cx)).flatten();
         let content = div()
+            .id("sidebar-content")
             .flex()
             .flex_col()
             .flex_1()
             .min_h_0()
+            .overflow_y_scroll()
             .child(
                 div()
                     .flex()
@@ -241,7 +241,7 @@ impl Render for Sidebar {
                     .flex()
                     .flex_col()
                     .flex_1()
-                    .min_h_0()
+                    .min_h(px(LEAST_VIEW))
                     .overflow_hidden()
                     .child(
                         div()
