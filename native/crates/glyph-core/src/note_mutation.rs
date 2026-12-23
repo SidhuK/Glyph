@@ -198,7 +198,7 @@ pub fn commit_markdown(
             if existed
                 || !io_atomic::write_atomic_create_new(&abs, bytes).map_err(|e| e.to_string())?
             {
-                let bytes = std::fs::read(&abs).unwrap_or_default();
+                let bytes = std::fs::read(&abs).map_err(|error| error.to_string())?;
                 return Ok(CommitResult {
                     etag: etag_for(&bytes),
                     mtime_ms: file_mtime_ms(&abs),
