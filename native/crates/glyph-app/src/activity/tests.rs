@@ -77,3 +77,22 @@ fn an_archived_note_moves_to_the_archive(cx: &mut TestAppContext) {
     show(Section::Archive, &mut space);
     assert!(space.is_shown(&card("Inbox/First.md")));
 }
+
+#[gpui::test]
+fn the_open_note_is_archived_from_its_header(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    let context = space.context.clone();
+    space
+        .cx
+        .update(|_, cx| context.open_file("Work/Other.md", cx));
+    space.wait();
+    for is_archived in [true, false] {
+        space.click("archive-note", 1);
+        space.wait();
+        let files = context.files.clone();
+        let archived = space
+            .cx
+            .read(|cx| files.read(cx).is_archived("Work/Other.md"));
+        assert_eq!(archived, is_archived);
+    }
+}

@@ -1,3 +1,4 @@
+mod archive_button;
 mod card;
 mod grid;
 mod pane;
@@ -17,6 +18,7 @@ const COLLECTIONS: [(Section, Collection); 2] = [
 ];
 
 pub fn init(cx: &mut App) {
+    archive_button::init(cx);
     for (section, collection) in COLLECTIONS {
         register_section(section, cx, move |context, window, cx| {
             let context = context.clone();
