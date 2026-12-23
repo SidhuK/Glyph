@@ -10,7 +10,8 @@ use glyph_core::{
     windows::MAIN_WINDOW_LABEL,
 };
 use gpui::{
-    App, Bounds, Context, ElementId, Entity, Pixels, SharedString, Styled as _, Window, px,
+    App, AppContext as _, Bounds, Context, ElementId, Entity, Pixels, SharedString, Styled as _,
+    Task, Window, px,
 };
 use serde_json::{Value, json};
 
@@ -132,6 +133,15 @@ impl Pane {
             SettingWrite::editable(self.window_label(), id, value),
             cx,
         );
+    }
+
+    pub fn in_background<T: Send + 'static>(
+        &self,
+        cx: &App,
+        work: impl FnOnce(&Core, &str) -> Result<T, String> + Send + 'static,
+    ) -> Task<Result<T, String>> {
+        let (core, window) = (app::core(cx).clone(), self.window_label());
+        cx.background_spawn(async move { work(&core, &window) })
     }
 
     pub fn save(

@@ -1,3 +1,4 @@
+mod ai;
 mod appearance;
 mod attachments;
 mod developer;
@@ -68,6 +69,7 @@ pub(super) fn open(tab: SettingsTab, pane: Pane, window: &mut Window, cx: &mut A
             .new(|cx| attachments::AttachmentsPane::new(pane, window, cx))
             .into(),
         SettingsTab::Git => cx.new(|cx| git::GitPane::new(pane, window, cx)).into(),
+        SettingsTab::Ai => cx.new(|cx| ai::AiPane::new(pane, window, cx)).into(),
         SettingsTab::Typography => cx
             .new(|cx| typography::Typography::new(pane, window, cx))
             .into(),

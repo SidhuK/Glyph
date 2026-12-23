@@ -66,5 +66,29 @@
 		"label": "Allow local network",
 		"descriptionLlama": "Enable to use localhost or private-network llama.cpp endpoints.",
 		"descriptionCustom": "Enable to use http:// endpoints on localhost or private networks (e.g. LM Studio, vLLM)."
+	},
+	"availability": {
+		"title": "Availability",
+		"features": "AI features",
+		"featuresHelp": "When off, AI panels and AI command-palette actions stay hidden.",
+		"tools": "AI chat has access to tools",
+		"toolsHelp": "When on, AI can use tools to create and take actions. When off, it stays in chat-only mode.",
+		"configuration": "Configuration",
+		"configurationHelp": "Turn AI back on to manage providers, models, and account access.",
+		"hidden": "AI configuration stays hidden until AI features are enabled."
+	},
+	"apiKey": {
+		"title": "API key",
+		"description": "Stored locally in the secure secret store used by Glyph.",
+		"active": "Active",
+		"missing": "Missing",
+		"unknown": "Unknown",
+		"set": "Set key",
+		"update": "Update key",
+		"help": "Paste a provider key, save it locally, or clear the current stored secret.",
+		"placeholder": "Paste key…",
+		"save": "Save",
+		"clear": "Clear",
+		"saved": "API key saved"
 	}
 }
