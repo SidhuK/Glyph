@@ -4,7 +4,7 @@ use glyph_core::{
     notes::frontmatter::split_frontmatter,
     templates::{template_from_picked_file, templates_list},
 };
-use gpui::{Context, PathPromptOptions, Window};
+use gpui::{Context, Window};
 
 use super::NoteEditor;
 use crate::{
@@ -13,6 +13,7 @@ use crate::{
         edits::{Blocks, Caret, retype},
         space::NoteSpace,
     },
+    platform::{FilePicker, MARKDOWN},
     t,
     ui::{Toast, report_error},
 };
@@ -71,22 +72,22 @@ impl NoteEditor {
                 }
             };
             let picked = cx.update(|_, cx| {
-                cx.prompt_for_paths(PathPromptOptions {
-                    files: true,
-                    directories: false,
+                FilePicker {
+                    prompt: t!("editor:slash.insertTemplate.title"),
+                    extensions: MARKDOWN,
+                    folder: Some(space.root().join(&folder)),
                     multiple: false,
-                    prompt: Some(t!("editor:slash.insertTemplate.title")),
-                })
+                }
+                .open(cx)
             })?;
             let picked = match picked.await {
-                Ok(Ok(picked)) => picked.and_then(|paths| paths.into_iter().next()),
-                Ok(Err(error)) => {
+                Ok(picked) => picked.into_iter().next(),
+                Err(error) => {
                     return note.update_in(cx, |note, window, cx| {
                         let title = t!("editor:slash.insertTemplate.loadFailed");
-                        note.refuse_template(Refusal::Failed(title, error.to_string()), window, cx);
+                        note.refuse_template(Refusal::Failed(title, error), window, cx);
                     });
                 }
-                Err(_) => None,
             };
             let Some(picked) = picked else {
                 return note.update_in(cx, |note, window, cx| note.focus_text(window, cx));
