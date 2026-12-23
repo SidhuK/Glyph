@@ -7,6 +7,7 @@ use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Window}
 use super::{
     AppearanceHost, Indexing, Location, Navigation, NavigationEvent, Shell, ShellContext,
     SpaceAccess, SpaceChanges, panes::PaneArea, session::SessionSaver, spaces::show_space_error,
+    steady::Steady,
 };
 use crate::{
     app::{core, saves_in, show_recent_spaces},
@@ -21,7 +22,7 @@ use crate::{
 
 pub(super) struct OpenSpace {
     pub context: ShellContext,
-    pub sidebar: Entity<Sidebar>,
+    pub sidebar: Entity<Steady>,
     pub panes: Entity<PaneArea>,
     pub indexing: Entity<Indexing>,
     _session: Entity<SessionSaver>,
@@ -86,6 +87,7 @@ impl Shell {
             cx.observe(&appearance, |_, _, cx| cx.notify()),
         ];
         let sidebar = cx.new(|cx| Sidebar::new(context.clone(), cx));
+        let sidebar = Steady::new(sidebar, &context, cx);
         let panes = cx.new(|cx| PaneArea::new(context.clone(), cx));
         let indexing = cx.new(|cx| Indexing::start(label, &changes, cx));
         cx.observe(&indexing, |_, _, cx| cx.notify()).detach();

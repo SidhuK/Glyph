@@ -21,6 +21,7 @@ mod session;
 mod settings;
 mod slots;
 mod spaces;
+mod steady;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
