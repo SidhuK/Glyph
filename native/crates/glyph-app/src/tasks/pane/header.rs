@@ -1,6 +1,6 @@
 use glyph_core::api::TaskView;
 use gpui::{
-    Context, FontWeight, IntoElement, KeyDownEvent, SharedString, Window, div, prelude::*, px,
+    Context, FontWeight, IntoElement, KeyDownEvent, Role, SharedString, Window, div, prelude::*, px,
 };
 
 use super::TasksPane;
@@ -10,7 +10,7 @@ use crate::{
     t,
     tasks::{state::slot, widgets::full_date},
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, Pressable},
+    ui::{FocusRing as _, Icon, Named as _, Pressable},
 };
 
 const VIEWS: [(TaskView, &str); 4] = [
@@ -63,6 +63,11 @@ impl TasksPane {
             div()
                 .id(SharedString::from(*id))
                 .debug_selector(move || selector)
+                .named(
+                    Role::Tab,
+                    translate(&format!("tasks.views.{id}.tab"), None, &[]),
+                )
+                .aria_selected(is_shown)
                 .track_focus(&self.tab_focus[index])
                 .tab_index(match is_shown {
                     true => 0,
@@ -117,7 +122,7 @@ impl TasksPane {
             .text_color(colors.text_primary)
             .hover_fill(colors.bg_hover)
             .child(Icon::new(IconName::PlusSignIcon).size(theme.scale.icon.sm))
-            .child(t!("tasks.newTask"))
+            .text(t!("tasks.newTask"))
             .on_click(move |_, _, cx| {
                 pane.update(cx, |pane, cx| {
                     pane.scroll_to_top();

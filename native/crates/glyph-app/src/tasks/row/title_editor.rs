@@ -7,6 +7,7 @@ use gpui::{
 };
 
 use crate::{
+    t,
     tasks::state::Tasks,
     theme::{ActiveTheme as _, color::fade},
     ui::{InputEvent, InputState, bare_input, input_keys},
@@ -148,6 +149,10 @@ impl Render for TitleEditor {
             .when(is_focused, |field| {
                 field.bg(fade(theme.colors.bg_primary, 70.))
             })
-            .child(bare_input(&self.input).text_size(text))
+            .child(
+                bare_input(&self.input)
+                    .aria_label(t!("tasks.properties.title"))
+                    .text_size(text),
+            )
     }
 }

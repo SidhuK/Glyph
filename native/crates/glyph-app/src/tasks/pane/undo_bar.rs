@@ -91,7 +91,7 @@ impl TasksPane {
             .rounded_full()
             .font_weight(FontWeight::SEMIBOLD)
             .hover_fill(fade(text, 12.))
-            .child(t!("tasks.undo"))
+            .text(t!("tasks.undo"))
             .on_click(move |_, window, cx| {
                 owner.update(cx, |tasks, cx| tasks.undo_notice(id, window, cx));
             });

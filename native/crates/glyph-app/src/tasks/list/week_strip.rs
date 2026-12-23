@@ -6,7 +6,7 @@ use glyph_core::{
         localized::{DateStyle, format_localized},
     },
 };
-use gpui::{Context, FontWeight, IntoElement, ListOffset, SharedString, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, ListOffset, Role, SharedString, div, prelude::*, px};
 
 use super::rows::row_above;
 use crate::{
@@ -17,9 +17,10 @@ use crate::{
         drag::DraggedTask,
         pane::{PaneItem, TasksPane},
         state::WEEK_DAYS,
+        widgets::full_date,
     },
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, Pressable, tabular},
+    ui::{FocusRing as _, Icon, Named as _, Pressable, tabular},
 };
 
 const STRIP_HEIGHT: f32 = 103.;
@@ -85,10 +86,13 @@ impl TasksPane {
         let dots = (0..count.min(MOST_DOTS)).map(|_| div().size(px(DOT)).rounded_full().bg(quiet));
         let name = format_localized(day, app_language(), DateStyle::ShortWeekday).to_uppercase();
         let target = fade(colors.interactive_accent, 45.);
+        let date = full_date(day, cx);
+        let spoken = t!("tasks.upcoming.dayLabel", count = count as i64, date = date);
         let selector = format!("week-day-{day}");
         div()
             .id(SharedString::from(iso_date(day)))
             .debug_selector(move || selector)
+            .named(Role::Button, spoken)
             .relative()
             .flex()
             .flex_1()
@@ -178,7 +182,7 @@ impl TasksPane {
                 button("this-week")
                     .px(px(8.))
                     .disabled(start == today)
-                    .child(t!("tasks.date.today"))
+                    .text(t!("tasks.date.today"))
                     .on_click(move |_, _, cx| {
                         current.update(cx, |pane, cx| {
                             pane.show_week(today, cx);

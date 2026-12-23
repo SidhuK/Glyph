@@ -11,7 +11,7 @@ use crate::{
     commands::Command,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Button, ButtonSize, ButtonVariant, measured},
+    ui::{Button, ButtonSize, ButtonVariant, followed_focus, measured, show_item},
 };
 
 const TOP: f32 = 26.;
@@ -124,7 +124,12 @@ impl ActivityPane {
                 .h(bottom_room(window.viewport_size().width))
                 .into_any_element(),
         };
+        let within = followed_focus(("activity-item", index), window, cx, move |pane, _, cx| {
+            show_item(&pane.list, index);
+            cx.notify();
+        });
         div()
+            .track_focus(&within)
             .flex()
             .w_full()
             .justify_center()

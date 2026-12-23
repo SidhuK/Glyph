@@ -62,7 +62,8 @@ impl DisplayPanel {
                     false => item.hover_fill(colors.bg_hover),
                 })
                 .child(Icon::new(icon).size(theme.scale.icon.sm))
-                .child(translate(
+                .toggled(is_shown)
+                .text(translate(
                     &format!("tasks.display.layouts.{layout}"),
                     None,
                     &[],
@@ -189,7 +190,7 @@ impl TasksPane {
         let trigger = tool_button("tasks-display", cx)
             .selector("tasks-display")
             .child(Icon::new(IconName::SlidersVerticalIcon).size(cx.theme().scale.icon.sm))
-            .child(t!("tasks.display.label"));
+            .text(t!("tasks.display.label"));
         let tasks = self.tasks().clone();
         popover("tasks-display-popover")
             .anchor(Anchor::TopRight)

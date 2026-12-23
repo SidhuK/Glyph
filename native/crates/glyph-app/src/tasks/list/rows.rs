@@ -1,6 +1,6 @@
 use chrono::NaiveDate;
 use glyph_core::{api::TaskView, tasks::views::TaskRow};
-use gpui::{AnyElement, Context, IntoElement, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, Role, SharedString, Window, div, prelude::*, px};
 
 use super::section::section_height;
 use crate::{
@@ -11,7 +11,7 @@ use crate::{
         ActiveTheme as _,
         motion::{BASE, Curve},
     },
-    ui::{FocusRing as _, Icon, animate},
+    ui::{FocusRing as _, Icon, Named as _, animate},
 };
 
 const FOOTER: f32 = 38.;
@@ -63,6 +63,7 @@ impl TasksPane {
                     .justify_center()
                     .child(Icon::new(IconName::PlusSignIcon).size(theme.scale.icon.sm)),
             )
+            .named(Role::Button, label.clone())
             .child(label)
             .on_click(cx.listener(move |pane, _, _, cx| {
                 let place = QuickAddPlace {
@@ -111,6 +112,7 @@ impl TasksPane {
                     .size(theme.scale.icon.xs)
                     .turn(turn),
             )
+            .named(Role::Button, t!("tasks.completedToday", count = count))
             .child(t!("tasks.completedToday", count = count))
             .on_click(cx.listener(|pane, _, _, cx| {
                 pane.tasks()

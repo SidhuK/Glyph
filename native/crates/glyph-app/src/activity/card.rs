@@ -7,7 +7,7 @@ use glyph_core::{
 };
 use gpui::{
     AnimationExt as _, AnyElement, App, BoxShadow, ClickEvent, Context, FontWeight, Hsla,
-    ImageSource, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ObjectFit, Pixels,
+    ImageSource, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ObjectFit, Pixels, Role,
     SharedString, Window, div, img, prelude::*, px,
 };
 
@@ -25,7 +25,7 @@ use crate::{
         ring,
     },
     ui::{
-        FocusRing as _, Hinted as _, Menu, MenuItem, TaskProgress, appearance_glyph,
+        FocusRing as _, Hinted as _, Menu, MenuItem, Named as _, TaskProgress, appearance_glyph,
         show_context_menu, tabular,
     },
 };
@@ -204,7 +204,9 @@ impl ActivityPane {
                     .then(|| self.render_picture(picture, cx)),
             )
             .child(Self::render_preview(&lines, preview_line, cx))
-            .hinted(t!("collections.boardCard.openHint"));
+            .hinted(t!("collections.boardCard.openHint"))
+            .named(Role::Button, note.title.clone())
+            .aria_selected(is_selected);
         self.rise(index, card, cx)
     }
 
