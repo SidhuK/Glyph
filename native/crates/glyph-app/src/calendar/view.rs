@@ -193,10 +193,7 @@ impl Render for Calendar {
         let shown = unfolding("calendar-grid", !is_folded, window, cx);
         let grid = (shown > 0.).then(|| {
             let grid = self.render_grid(cx).into_any_element();
-            match shown < 1. {
-                true => unfold("calendar-reveal", shown, grid),
-                false => grid,
-            }
+            unfold("calendar-reveal", shown, grid)
         });
         div()
             .flex()
