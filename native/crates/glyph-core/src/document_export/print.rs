@@ -34,7 +34,7 @@ fn text_direction(element: &Element) -> Option<&'static str> {
     }
 }
 
-fn rows<'a>(part: &'a Element) -> impl Iterator<Item = &'a Element> {
+fn rows(part: &Element) -> impl Iterator<Item = &Element> {
     part.elements().flat_map(|child| match child.tag {
         Tag::Tr => vec![child],
         _ => child.elements().filter(|row| row.tag == Tag::Tr).collect(),

@@ -81,7 +81,7 @@ impl Rgb {
                 .and_then(|x| u32::from_str_radix(x, 16).ok())
         };
         match hex.len() {
-            3 | 4 => (0..3).try_fold(0, |all, at| Some(all << 8 | digit(at)? * 17)),
+            3 | 4 => (0..3).try_fold(0, |all, at| Some((all << 8) | (digit(at)? * 17))),
             6 | 8 => (0..6).try_fold(0, |all, at| Some(all << 4 | digit(at)?)),
             _ => None,
         }
