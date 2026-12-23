@@ -32,7 +32,7 @@ const TOOLS_OFF: &str = "chat";
 
 enum Models {
     Unread,
-    Loading(#[expect(dead_code)] Task<()>),
+    Loading { _task: Task<()> },
     Ready(Vec<AiModel>),
     Failed(SharedString),
 }
@@ -267,7 +267,7 @@ impl AiPane {
         }
         let (id, provider) = (draft.id.clone(), draft.provider);
         let (core, window) = (core(cx).clone(), self.pane.window_label());
-        self.models = Models::Loading(cx.spawn(async move |ai, cx| {
+        let task = cx.spawn(async move |ai, cx| {
             let models = ai_models_list(&core, &window, id, Some(provider)).await;
             let shown = ai.update(cx, |ai, cx| {
                 ai.models = match models {
@@ -279,7 +279,8 @@ impl AiPane {
             if let Err(error) = shown {
                 tracing::debug!(%error, "settings closed before the models were listed");
             }
-        }));
+        });
+        self.models = Models::Loading { _task: task };
     }
 
     fn availability(&self, is_enabled: bool, cx: &Context<Self>) -> Section {

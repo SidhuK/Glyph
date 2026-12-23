@@ -98,7 +98,7 @@ fn providers_keys_and_models_are_saved(cx: &mut TestAppContext) {
 
     ai.update(cx, |ai, cx| ai.list_models(cx));
     wait_for(cx, |cx| {
-        ai.read_with(cx, |ai, _| !matches!(ai.models, Models::Loading(_)))
+        ai.read_with(cx, |ai, _| !matches!(ai.models, Models::Loading { .. }))
     });
     let models = ai.read_with(cx, |ai, _| match &ai.models {
         Models::Ready(models) => models.clone(),
