@@ -1,5 +1,5 @@
 use glyph_core::note_properties::tags::{normalize_tag_token, tag_label, tag_picker_options};
-use gpui::{AnyElement, Context, FontWeight, IntoElement, div, prelude::*, px};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, Role, div, prelude::*, px};
 use gpui_component::scroll::ScrollableElement as _;
 
 use super::TagPicker;
@@ -10,7 +10,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{FloatingSurface, FocusRing as _, Icon, bare_input},
+    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, bare_input},
 };
 
 const OPTION_LIMIT: usize = 200;
@@ -40,6 +40,10 @@ impl TagPicker {
         };
         div()
             .id(index)
+            .named(Role::ListBoxOption, label.clone())
+            .aria_selected(is_current)
+            .named(Role::ListBoxOption, label.clone())
+            .aria_selected(is_current)
             .flex()
             .flex_none()
             .w_full()

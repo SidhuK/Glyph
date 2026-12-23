@@ -1,7 +1,7 @@
 use glyph_core::api::DatabaseCellValue;
 use gpui::{
-    AnyElement, App, Context, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString,
-    Window, div, prelude::*, px,
+    AnyElement, App, Context, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, Role,
+    SharedString, Window, div, prelude::*, px,
 };
 use gpui_base::Selectable;
 
@@ -14,7 +14,10 @@ use crate::{
     },
     t,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon, Priority, PriorityGlyph, Status, WorkflowKind, WorkflowPicker},
+    ui::{
+        FocusRing as _, Hinted as _, Icon, Named as _, Priority, PriorityGlyph, Status,
+        WorkflowKind, WorkflowPicker,
+    },
 };
 
 const FAINT: f32 = 0.4;
@@ -26,6 +29,7 @@ struct OptionTrigger {
     value: SharedString,
     label: SharedString,
     hint: SharedString,
+    name: SharedString,
     tone: Hsla,
     size: Pixels,
     is_empty: bool,
@@ -96,6 +100,9 @@ impl RenderOnce for OptionTrigger {
                     }),
             )
             .hinted(self.hint)
+            .named(Role::Button, self.name)
+            .tab_index(0)
+            .revealing_focus_ring(cx)
     }
 }
 
@@ -139,6 +146,7 @@ impl Table {
                 false => theme.scale.icon.sm,
             },
             value: value.clone(),
+            name: format!("{}: {label}", input.column.column.display_label()).into(),
             label,
             hint,
             is_empty,

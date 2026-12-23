@@ -4,7 +4,7 @@ use glyph_core::{
     api::{DatabaseColumn, DatabaseSort},
     databases::columns::ensure_column,
 };
-use gpui::{AnyElement, App, Context, Div, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Div, IntoElement, Role, SharedString, div, prelude::*, px};
 
 use super::{DisplayPanel, Section, controls::outlined_select};
 use crate::{
@@ -12,7 +12,7 @@ use crate::{
     databases::{column_icon::icon_of, state::ActiveView},
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, SelectOption},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _, SelectOption},
 };
 
 const CONTROL_WIDTH: f32 = 184.;
@@ -116,7 +116,7 @@ impl DisplayPanel {
                 );
             });
         });
-        let select = select.w(px(CONTROL_WIDTH));
+        let select = select.name(label.clone()).w(px(CONTROL_WIDTH));
         option_row(IconName::LayerIcon, label, select, cx).into_any_element()
     }
 
@@ -162,13 +162,13 @@ impl DisplayPanel {
             Some(_) => SHARED_WIDTH,
             None => CONTROL_WIDTH,
         };
+        let label = t!("collections.viewOptions.ordering");
         let toggle = sort.map(|sort| self.render_direction(sort, active, cx));
         let control = div()
             .flex()
             .gap(px(4.))
-            .child(select.w(px(width)))
+            .child(select.name(label.clone()).w(px(width)))
             .children(toggle);
-        let label = t!("collections.viewOptions.ordering");
         option_row(IconName::ArrowUpDownIcon, label, control, cx).into_any_element()
     }
 
@@ -190,6 +190,7 @@ impl DisplayPanel {
         let colors = theme.colors;
         div()
             .id("sort-direction")
+            .named(Role::Button, t!("collections.sort.direction"))
             .relative()
             .flex()
             .flex_none()
@@ -236,6 +237,8 @@ impl DisplayPanel {
         let turn = if detail.is_some() { 0.5 } else { 0. };
         let button = div()
             .id(("disclosure", section as usize))
+            .named(Role::Button, format!("{label}: {value}"))
+            .aria_expanded(detail.is_some())
             .flex()
             .w(px(CONTROL_WIDTH))
             .h(px(26.))

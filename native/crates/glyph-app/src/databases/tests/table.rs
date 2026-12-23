@@ -78,3 +78,17 @@ fn a_picked_column_icon_is_saved_and_closes_the_picker(cx: &mut TestAppContext) 
     pick(&mut opened, "camera");
     assert_eq!(icon(&opened).as_deref(), Some("camera"));
 }
+
+#[gpui::test]
+fn a_cell_keeps_the_focus_after_an_edit_from_the_keyboard(cx: &mut TestAppContext) {
+    let mut opened = open("table", cx);
+    opened.click("cell-Work/First.md-property:owner", 2);
+    for name in ["Ada", "Kim"] {
+        opened.write_over(name);
+        opened.wait();
+        let owner = format!("owner: {name}\n");
+        assert!(opened.text("Work/First.md").contains(&owner));
+        opened.cx.simulate_keystrokes("enter");
+        opened.cx.run_until_parked();
+    }
+}

@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use glyph_core::databases::board::LaneState;
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, Pixels, SharedString, div, linear_color_stop,
-    linear_gradient, prelude::*, px,
+    AnyElement, Context, FontWeight, IntoElement, Pixels, Role, SharedString, Window, div,
+    linear_color_stop, linear_gradient, prelude::*, px,
 };
 
 use super::{
@@ -18,10 +18,10 @@ use crate::{
     databases::lane_icon::LaneKind,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
 };
 
-const LANE: &str = "board-lane";
+pub(super) const LANE: &str = "board-lane";
 const ARCHIVED_OPACITY: f32 = 0.82;
 const HEADER_FADE: f32 = 6.;
 
@@ -84,17 +84,12 @@ impl Board {
                             .child(count),
                     ),
             )
-            .children(handle.map(|handle| {
-                div()
-                    .flex_none()
-                    .opacity(0.)
-                    .group_hover(LANE, |style| style.opacity(1.))
-                    .child(handle)
-            }))
+            .children(handle)
             .into_any_element()
     }
 
-    fn render_add(&self, lane: &Lane, cx: &mut Context<Self>) -> AnyElement {
+    fn render_add(&self, lane: &Lane, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let focus = self.add_focus(lane, window, cx).tab_stop(true);
         let theme = cx.theme();
         let colors = theme.colors;
         let hint = t!(
@@ -104,6 +99,10 @@ impl Board {
         let id = lane.id.to_string();
         div()
             .id("add-card")
+            .named(
+                Role::Button,
+                t!("collections.laneMenu.addNote", lane = lane.label.clone()),
+            )
             .absolute()
             .top(lane.stack.end())
             .left_0()
@@ -118,7 +117,7 @@ impl Board {
             .text_color(colors.text_tertiary)
             .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_secondary))
             .cursor_pointer()
-            .tab_index(0)
+            .track_focus(&focus)
             .inner_focus_ring(cx)
             .child(Icon::new(IconName::Add).size(theme.scale.icon.sm))
             .child(t!("collections.board.newNote"))
@@ -165,6 +164,7 @@ impl Board {
         index: usize,
         height: Pixels,
         look: &CardLook,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let lane = self.lanes[index].clone();
@@ -172,19 +172,21 @@ impl Board {
             .stack
             .visible(-self.scroll.offset().y, self.viewport.height);
         let cards: Vec<_> = shown
-            .map(|card| self.render_card(&lane, card, look, cx))
+            .map(|card| self.render_card(&lane, card, look, window, cx))
             .collect();
         let empty = lane
             .faces
             .is_empty()
             .then(|| self.render_empty_lane(&lane, cx));
         let is_target = self.is_aimed_at_lane(&lane, cx);
+        let within = self.lane_focus(&lane, window, cx);
         let theme = cx.theme();
         let (tint, radius) = (theme.colors.text_primary.opacity(0.03), theme.radius.r8);
         let for_test = format!("lane-{}", lane.id);
         div()
             .id(SharedString::from(for_test.clone()))
             .debug_selector(move || for_test)
+            .track_focus(&within)
             .group(LANE)
             .absolute()
             .top(px(BOARD_TOP))
@@ -200,7 +202,7 @@ impl Board {
                     .opacity(lane_opacity(&lane))
                     .children(cards)
                     .children(empty)
-                    .child(self.render_add(&lane, cx)),
+                    .child(self.render_add(&lane, window, cx)),
             )
             .child(self.render_lane_header(&lane, cx))
             .into_any_element()

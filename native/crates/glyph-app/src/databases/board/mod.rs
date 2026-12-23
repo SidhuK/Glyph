@@ -5,6 +5,7 @@ mod carry;
 mod drag;
 mod empty;
 mod face;
+mod follow;
 mod geometry;
 mod glide;
 mod lane;

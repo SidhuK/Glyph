@@ -2,8 +2,8 @@ use std::{rc::Rc, time::Duration};
 
 use glyph_core::api::{DatabaseColumn, DatabaseRow};
 use gpui::{
-    AnimationExt as _, AnyElement, App, AppContext as _, Context, ElementId, Entity, IntoElement,
-    Subscription, Window, div, prelude::*, px,
+    AnimationExt as _, AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
+    IntoElement, Subscription, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -55,11 +55,14 @@ impl Table {
         };
         let collections = self.collections.clone();
         let editor = cx.new(|cx| CellEditor::new(collections, row, column, window, cx));
-        let finished = cx.subscribe(&editor, |table, editor, event, cx| {
-            let is_current = |editing: &Editing| editing.editor == editor;
+        let finished = cx.subscribe_in(&editor, window, |table, editor, event, window, cx| {
+            let is_current = |editing: &Editing| editing.editor == *editor;
             let Some(editing) = table.editing.take_if(|editing| is_current(editing)) else {
                 return;
             };
+            if editor.read(cx).holds_focus(window, cx) {
+                table.returning = Some(editing.place.clone());
+            }
             if *event == CellEditorEvent::Saved {
                 table.confirm(editing.place, cx);
             }
@@ -71,6 +74,27 @@ impl Table {
             _finished: finished,
         });
         cx.notify();
+    }
+
+    pub(super) fn return_focus(
+        &self,
+        row: &DatabaseRow,
+        column: &DatabaseColumn,
+        cell: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let returning = self.returning.as_ref();
+        if !returning.is_some_and(|place| place.is_at(row, column)) {
+            return;
+        }
+        let cell = cell.clone();
+        cx.defer_in(window, move |table, window, cx| {
+            if table.returning.take().is_some() {
+                cell.focus(window, cx);
+                window.focus_next(cx);
+            }
+        });
     }
 
     pub(super) fn confirm(&mut self, place: CellPlace, cx: &mut Context<Self>) {

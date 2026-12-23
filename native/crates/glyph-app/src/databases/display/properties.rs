@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use glyph_core::api::DatabaseColumn;
-use gpui::{AnyElement, App, Context, FontWeight, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, FontWeight, Role, SharedString, Window, div, prelude::*, px};
 
 use super::{
     DisplayPanel,
@@ -16,7 +16,7 @@ use crate::{
     databases::state::ActiveView,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
 };
 
 const PINNED_OPACITY: f32 = 0.5;
@@ -76,6 +76,8 @@ fn render_chip<T: Clone + 'static>(
         });
     let (enabled, value) = (chip.enabled, chip.value);
     row.id(("property", index))
+        .named(Role::CheckBox, chip.label.clone())
+        .switched(enabled)
         .relative()
         .child(check)
         .child(div().min_w_0().truncate().child(chip.label.clone()))

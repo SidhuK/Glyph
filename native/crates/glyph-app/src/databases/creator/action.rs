@@ -1,6 +1,9 @@
-use gpui::{App, FontWeight, SharedString, div, prelude::*, px};
+use gpui::{App, FontWeight, Role, SharedString, div, prelude::*, px};
 
-use crate::{theme::ActiveTheme as _, ui::FocusRing as _};
+use crate::{
+    theme::ActiveTheme as _,
+    ui::{FocusRing as _, Named as _},
+};
 
 const CONTROL_HEIGHT: f32 = 32.;
 
@@ -45,6 +48,7 @@ pub fn action(
     };
     div()
         .id(id)
+        .named(Role::Button, label.clone())
         .flex()
         .flex_none()
         .h(px(CONTROL_HEIGHT))

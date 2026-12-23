@@ -8,14 +8,18 @@ use glyph_core::{
         presets::{FilterPreset, filter_presets},
     },
 };
-use gpui::{AnyElement, App, Context, FontWeight, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, FontWeight, Role, SharedString, div, prelude::*, px};
 
 use super::{
     DisplayPanel, Section,
     controls::{hint, text_action, wide_action},
 };
 use crate::{
-    assets::IconName, databases::state::ActiveView, t, theme::ActiveTheme as _, ui::Hinted as _,
+    assets::IconName,
+    databases::state::ActiveView,
+    t,
+    theme::ActiveTheme as _,
+    ui::{FocusRing as _, Hinted as _, Named as _},
 };
 
 const DISABLED_OPACITY: f32 = 0.55;
@@ -229,10 +233,14 @@ impl DisplayPanel {
                 chip.bg(colors.bg_active).text_color(colors.text_primary)
             })
             .child(div().truncate().child(preset.label))
-            .hinted(title);
+            .hinted(title)
+            .named(Role::Button, preset.label)
+            .switched(applied);
         match target.filter(|_| !applied) {
             None => chip.opacity(DISABLED_OPACITY).into_any_element(),
             Some((column, filter)) => chip
+                .tab_index(0)
+                .focus_ring(cx)
                 .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
                 .on_click(cx.listener(move |panel, _, _, cx| {
                     let mut filters = filters.clone();

@@ -2,7 +2,9 @@ use chrono::Datelike as _;
 use glyph_core::dates::{
     format_date_text, format_date_time_text, localized::format_month_day, parse_display_date, today,
 };
-use gpui::{AnyElement, App, Context, FontWeight, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, Context, FontWeight, IntoElement, Role, SharedString, div, prelude::*, px,
+};
 
 use super::CellInput;
 use crate::{
@@ -11,7 +13,7 @@ use crate::{
     i18n::app_language,
     t,
     theme::{ActiveTheme as _, TextColor},
-    ui::{FocusRing as _, Hinted as _, Icon, appearance_glyph, one_line},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _, appearance_glyph, one_line},
 };
 
 impl Table {
@@ -64,6 +66,7 @@ impl Table {
             .child(
                 div()
                     .id("open-row")
+                    .named(Role::Button, t!("collections.open"))
                     .flex()
                     .h(px(22.))
                     .items_center()
