@@ -6,6 +6,7 @@ use gpui::{
 
 use super::{Activation, License, trial_remaining};
 use crate::{
+    commands::LOCKED_CONTEXT,
     t,
     theme::{
         ActiveTheme as _,
@@ -159,6 +160,7 @@ impl Render for LockScreen {
         let surface = mix(colors.bg_primary, 96., colors.bg_secondary);
         div()
             .id("license-lock")
+            .key_context(LOCKED_CONTEXT)
             .occlude()
             .flex()
             .size_full()

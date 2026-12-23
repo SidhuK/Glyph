@@ -10,7 +10,7 @@ use super::{
     Section, ShellContext, ShellSettings, choose_space, open_space, shell_in, show_space_error,
 };
 use crate::{
-    commands::{Command, OpenSpaceAt, register, register_when},
+    commands::{Command, OpenSpaceAt, register, register_in_any_window, register_when},
     windows::{close_window, in_main_window},
 };
 
@@ -165,13 +165,20 @@ fn tabs(cx: &mut App) {
         let navigation = context.navigation.read(cx);
         navigation.tabs().active_tab().cloned()
     };
-    register_for_space_when(
+    register_in_any_window(
         Command::CloseActiveTab,
         cx,
-        move |context, cx| active_tab(context, cx).is_none_or(|tab| !tab.is_pinned),
-        move |context, window, cx| match active_tab(context, cx) {
-            Some(tab) => context.close_tab(tab.id, window, cx),
-            None => close_window(window, cx),
+        move |window, cx| {
+            let tab = context_in(window, cx).and_then(|context| active_tab(&context, cx));
+            tab.is_none_or(|tab| !tab.is_pinned)
+        },
+        move |window, cx| {
+            let context = context_in(window, cx);
+            let tab = context.and_then(|context| Some((active_tab(&context, cx)?, context)));
+            match tab {
+                Some((tab, context)) => context.close_tab(tab.id, window, cx),
+                None => close_window(window, cx),
+            }
         },
     );
     register_for_space_when(

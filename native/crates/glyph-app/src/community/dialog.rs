@@ -200,6 +200,7 @@ impl Render for InviteDialog {
         let colors = cx.theme().colors;
         div()
             .id("community-invite")
+            .key_context("CommunityInvite")
             .track_focus(&self.focus)
             .flex()
             .flex_col()
