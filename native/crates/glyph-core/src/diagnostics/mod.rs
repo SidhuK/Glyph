@@ -43,7 +43,7 @@ impl Write for DiagnosticLogWriter {
 
 pub fn init_tracing() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,rig=warn"));
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,rig=off"));
 
     let _ = tracing_subscriber::registry()
         .with(filter)
