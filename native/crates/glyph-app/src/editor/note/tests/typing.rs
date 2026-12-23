@@ -137,7 +137,7 @@ fn typing_words_keeps_the_lines_around_them(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_find_previous_keys_reach_the_app_while_the_find_bar_is_closed(cx: &mut TestAppContext) {
-    let mut opened = Opened::new("one one\n", cx);
+    let opened = Opened::new("one one\n", cx);
     let heard = Rc::new(Cell::new(0));
     let listener = heard.clone();
     opened.cx.update(|_, cx| {
