@@ -1,5 +1,6 @@
 #[macro_use]
 pub mod i18n;
+pub mod activity;
 pub mod ai;
 pub mod app;
 mod areas;
