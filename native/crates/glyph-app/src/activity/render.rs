@@ -3,7 +3,10 @@ use gpui::{
     linear_color_stop, linear_gradient, list, prelude::*, px,
 };
 
-use super::pane::{ActivityPane, Collection, Item};
+use super::{
+    grid::bottom_room,
+    pane::{ActivityPane, Collection, Item},
+};
 use crate::{
     commands::Command,
     t,
@@ -117,12 +120,9 @@ impl ActivityPane {
             Item::Empty => self.render_empty(cx),
             Item::Cards(row) => self.render_cards(row, window, cx),
             Item::More => self.render_load_more(cx).into_any_element(),
-            Item::End => {
-                let width = window.viewport_size().width;
-                div()
-                    .h((width * 0.05).clamp(px(34.), px(64.)))
-                    .into_any_element()
-            }
+            Item::End => div()
+                .h(bottom_room(window.viewport_size().width))
+                .into_any_element(),
         };
         div()
             .flex()

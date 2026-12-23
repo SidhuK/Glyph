@@ -8,7 +8,7 @@ use gpui::{
 use super::nav_row::ROW_HEIGHT;
 use crate::{
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _},
+    ui::{FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, tabular},
 };
 
 const TWO_LINES: f32 = 39.;
@@ -188,6 +188,7 @@ impl RenderOnce for ListRow {
                     .text_size(theme.scale.text.xs2)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(colors.text_tertiary)
+                    .font_features(tabular())
                     .child(count)
             }))
             .on_click(move |event, window, cx| on_click(event, window, cx))

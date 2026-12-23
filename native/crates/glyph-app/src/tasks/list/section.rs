@@ -24,7 +24,7 @@ use crate::{
         },
     },
     theme::ActiveTheme as _,
-    ui::{Icon, Pressable},
+    ui::{Icon, Pressable, tabular},
 };
 
 const HEIGHT: f32 = 36.;
@@ -202,7 +202,11 @@ impl TasksPane {
                             .child(heading.label),
                     )
                     .children(heading.detail.map(quiet))
-                    .children(section.count.map(|count| quiet(count.to_string().into()))),
+                    .children(
+                        section
+                            .count
+                            .map(|count| quiet(count.to_string().into()).font_features(tabular())),
+                    ),
             )
             .children(reschedule)
     }

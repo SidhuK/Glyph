@@ -7,7 +7,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon},
+    ui::{Hinted as _, Icon, tabular},
 };
 
 const NOTE_SHARE: f32 = 0.32;
@@ -22,6 +22,7 @@ fn chip(icon: Option<IconName>, ink: Hsla, cx: &App) -> Div {
         .text_size(theme.scale.text.xs)
         .line_height(theme.scale.leading(theme.scale.text.xs, 1.5))
         .text_color(ink)
+        .font_features(tabular())
         .whitespace_nowrap()
         .children(icon.map(|icon| Icon::new(icon).size(theme.scale.icon.xs).color(ink)))
 }

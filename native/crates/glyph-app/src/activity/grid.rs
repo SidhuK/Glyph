@@ -25,14 +25,28 @@ fn least_card(window: Pixels) -> f32 {
     }
 }
 
+fn side_room(window: Pixels) -> Pixels {
+    match window <= px(COMPACT_WINDOW) {
+        true => px(COMPACT_SIDE),
+        false => (window * 0.04).clamp(px(40.), px(56.)),
+    }
+}
+
+pub fn content_width(pane: Pixels, window: Pixels) -> Pixels {
+    (pane - side_room(window) * 2.).clamp(px(0.), px(CONTENT_WIDTH))
+}
+
+pub fn bottom_room(window: Pixels) -> Pixels {
+    (window * 0.05).clamp(px(34.), px(64.))
+}
+
 impl Grid {
     pub fn fit(pane: Pixels, window: Pixels) -> Self {
-        let is_compact = window <= px(COMPACT_WINDOW);
-        let (side, bleed) = match is_compact {
-            true => (px(COMPACT_SIDE), px(0.)),
-            false => ((window * 0.04).clamp(px(40.), px(56.)), px(FEED_BLEED)),
+        let bleed = match window <= px(COMPACT_WINDOW) {
+            true => px(0.),
+            false => px(FEED_BLEED),
         };
-        let content = (pane - side * 2.).clamp(px(0.), px(CONTENT_WIDTH));
+        let content = content_width(pane, window);
         let feed = content + bleed;
         let columns = ((feed + px(GAP)) / px(least_card(window) + GAP)).floor() as usize;
         let columns = columns.max(1);

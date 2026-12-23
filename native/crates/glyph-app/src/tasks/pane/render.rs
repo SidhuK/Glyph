@@ -5,28 +5,19 @@ use gpui::{
 
 use super::{PaneItem, TasksPane};
 use crate::{
+    activity::{bottom_room, content_width},
     t,
     tasks::{drag::DraggedTask, state::NEW_TASK},
     theme::{ActiveTheme as _, color::fade},
     ui::{Pressable, measured},
 };
 
-const CONTENT_WIDTH: f32 = 860.;
 const LOADING_HEIGHT: f32 = 120.;
 const FADE: f32 = 12.;
 
-pub fn side_padding(width: Pixels) -> Pixels {
-    (width * 0.04).clamp(px(40.), px(56.))
-}
-
-pub fn bottom_padding(width: Pixels) -> Pixels {
-    (width * 0.05).clamp(px(34.), px(64.))
-}
-
 impl TasksPane {
-    fn content_width(&self) -> Pixels {
-        let width = self.viewport.width;
-        (width - side_padding(width) * 2.).clamp(px(0.), px(CONTENT_WIDTH))
+    fn content_width(&self, window: &Window) -> Pixels {
+        content_width(self.viewport.width, window.viewport_size().width)
     }
 
     fn render_status(&self, cx: &Context<Self>) -> AnyElement {
@@ -67,7 +58,7 @@ impl TasksPane {
         let Some(item) = self.items.get(index).copied() else {
             return div().into_any_element();
         };
-        let width = self.content_width();
+        let width = self.content_width(window);
         let content = match item {
             PaneItem::Header => self.render_header(cx).into_any_element(),
             PaneItem::NewTask => div()
@@ -83,7 +74,7 @@ impl TasksPane {
             PaneItem::Board => self.render_board(width, window, cx),
             PaneItem::Row(row) => self.render_row(row, window, cx),
             PaneItem::End => div()
-                .h(bottom_padding(self.viewport.width))
+                .h(bottom_room(window.viewport_size().width))
                 .into_any_element(),
         };
         div()
@@ -94,7 +85,7 @@ impl TasksPane {
             .into_any_element()
     }
 
-    fn render_sticky_week(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_sticky_week(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         (self.scrolled_past(PaneItem::WeekStrip) > px(0.)).then(|| {
             div()
                 .absolute()
@@ -105,7 +96,7 @@ impl TasksPane {
                 .justify_center()
                 .child(
                     div()
-                        .w(self.content_width())
+                        .w(self.content_width(window))
                         .occlude()
                         .child(self.render_week_strip(cx)),
                 )
@@ -120,7 +111,7 @@ impl Render for TasksPane {
         self.sync_items(cx);
         self.scrolled = self.list.logical_scroll_top();
         let rows = list(self.list.clone(), cx.processor(Self::render_item));
-        let sticky = self.render_sticky_week(cx);
+        let sticky = self.render_sticky_week(window, cx);
         let undo = self.render_undo(window, cx);
         let background = cx.theme().colors.bg_primary;
         let fade = linear_gradient(

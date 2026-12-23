@@ -101,6 +101,7 @@ impl RenderOnce for Pressable {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let (fill, ink) = (self.hover_fill, self.hover_ink);
         let radius = cx.theme().radius.md;
+        let resting_ink = cx.theme().colors.text_quaternary;
         let selector = self.selector;
         div()
             .id(self.id)
@@ -122,7 +123,7 @@ impl RenderOnce for Pressable {
             .children(self.children)
             .map(|button| {
                 if self.is_disabled {
-                    return button.opacity(DISABLED_OPACITY);
+                    return button.text_color(resting_ink).opacity(DISABLED_OPACITY);
                 }
                 button
                     .tab_index(0)

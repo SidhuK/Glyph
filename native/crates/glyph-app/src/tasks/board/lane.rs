@@ -18,7 +18,7 @@ use crate::{
         motion::{Curve, SPRING_SMOOTH},
         ring,
     },
-    ui::animate,
+    ui::{animate, tabular},
 };
 
 const SLOT_HEIGHT: f32 = 62.;
@@ -57,6 +57,7 @@ impl TasksPane {
             .child(
                 div()
                     .text_color(colors.text_tertiary)
+                    .font_features(tabular())
                     .child(lane.records.len().to_string()),
             )
     }

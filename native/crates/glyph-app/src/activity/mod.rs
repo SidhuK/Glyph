@@ -9,6 +9,7 @@ mod tests;
 
 use gpui::{App, AppContext as _};
 
+pub use self::grid::{bottom_room, content_width};
 use self::pane::{ActivityPane, Collection};
 use crate::shell::{Section, register_section};
 

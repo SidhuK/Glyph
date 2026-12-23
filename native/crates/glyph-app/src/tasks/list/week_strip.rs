@@ -19,7 +19,7 @@ use crate::{
         state::WEEK_DAYS,
     },
     theme::{ActiveTheme as _, color::fade},
-    ui::{FocusRing as _, Icon, Pressable},
+    ui::{FocusRing as _, Icon, Pressable, tabular},
 };
 
 const STRIP_HEIGHT: f32 = 103.;
@@ -128,6 +128,7 @@ impl TasksPane {
                         false => FontWeight::MEDIUM,
                     })
                     .text_color(strong)
+                    .font_features(tabular())
                     .child(day.day().to_string()),
             )
             .child(
