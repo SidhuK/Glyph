@@ -103,20 +103,6 @@ pub fn format_weekday_short_date(date: NaiveDate, language: AppLanguage) -> Stri
     written(DateStyle::LongWeekdayMonthDay).replace(&written(DateStyle::LongMonthDay), &short_date)
 }
 
-pub fn narrow_weekday(date: NaiveDate, language: AppLanguage) -> char {
-    let days = match language {
-        AppLanguage::En => ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
-        AppLanguage::De => ['S', 'M', 'D', 'M', 'D', 'F', 'S'],
-        AppLanguage::Es => ['D', 'L', 'M', 'X', 'J', 'V', 'S'],
-        AppLanguage::Ja => ['日', '月', '火', '水', '木', '金', '土'],
-        AppLanguage::Fr => ['D', 'L', 'M', 'M', 'J', 'V', 'S'],
-        AppLanguage::Ko => ['일', '월', '화', '수', '목', '금', '토'],
-        AppLanguage::PtBr => ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'],
-        AppLanguage::Pl => ['N', 'P', 'W', 'Ś', 'C', 'P', 'S'],
-    };
-    days[date.weekday().num_days_from_sunday() as usize]
-}
-
 pub fn format_month_day(date: NaiveDate, language: AppLanguage, current_year: i32) -> String {
     let style = if date.year() == current_year {
         DateStyle::MonthDay
@@ -187,7 +173,6 @@ mod tests {
             formatted(AppLanguage::En, DateStyle::LongMonthYear),
             "October 2026"
         );
-        assert_eq!(narrow_weekday(date, AppLanguage::Fr), 'S');
         assert_eq!(
             format_month_day(date, AppLanguage::En, 2025),
             "Oct 17, 2026"

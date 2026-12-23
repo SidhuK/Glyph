@@ -1276,7 +1276,6 @@
 		"outsideSpace": "Outside your space",
 		"readOnly": "Read-only",
 		"openInGlyphHint": "Save and open this note in the main window",
-		"closeFailed": "This note could not be saved",
 		"discard": "Discard changes",
 		"unsavedTitle": "Some changes could not be saved",
 		"unsavedFiles": "Not saved: {{names}}. {{message}}",

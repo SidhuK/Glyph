@@ -56,7 +56,6 @@ pub fn init(cx: &mut App) {
         let context = context.clone();
         cx.new(|cx| DatabasesView::new(context, window, cx))
     });
-    register_badge(Section::Databases, cx, |context, cx| database_count(context, cx));
     commands::register_when(
         Command::NewDatabase,
         cx,
@@ -72,7 +71,6 @@ pub fn init(cx: &mut App) {
 | Main area for a file | `register_file_view(\|path\| path.ends_with(".md"), …)`. The first match wins |
 | Sidebar body for Files, Pinned, Tags or Recents | `register_sidebar_view(SidebarView, …)` |
 | The `…` menu beside those tabs | `register_sidebar_menu(SidebarView, …)`. The button only shows when a menu is registered |
-| Count beside a navigation row | `register_badge(Section, …)` |
 | Column between the sidebar and main area | `register_list(shown, build)`. There is one, and `shown` says at which locations it appears |
 | Right-hand panel and its header button | `register_panel(Panel { id, icon, label, command, shown_at }, …)` |
 | Extra header button | `register_header_item(order, …)`. Return `None` to hide it |
@@ -136,7 +134,7 @@ let saves = context.saves.register(move |cx| {
 });
 ```
 
-Keep the returned `SaveRegistration` in the view. Quit, closing the window, and opening or closing a space wait for all of them, and stop with an error message if one fails. A file view is dropped when its last tab closes, so an editor must also save in `cx.on_release`. Call `navigation.set_dirty(…)` for the mark on the tab.
+Keep the returned `SaveRegistration` in the view. Quit, closing the window, and opening or closing a space wait for all of them, and ask what to do if one fails. A file view is dropped when its last tab closes, so an editor must also save in `cx.on_release`. Call `navigation.set_dirty(…)` for the mark on the tab.
 
 Start a list column with `ListHeader::new(title, &context)`. It lines up with the main header and leaves room for the traffic lights when the sidebar is hidden.
 
@@ -248,7 +246,6 @@ Scripts and styles are stored compressed, and `licenses.md` lists the licences o
 - `commands::register(command, cx, handler)` handles a command in any window.
 - `commands::register_when(command, cx, enabled, handler)` also greys out the menu item when `enabled` is false.
 - `commands::register_in_any_window(command, cx, enabled, handler)` is for commands that also run while a quick note, quick search or note window is in front. All other commands bring the main window forward first and run there.
-- `commands::register_in_view(&[Command::Bold], cx)` marks commands that a focused view handles itself, with `.on_action(cx.listener(|view, action: &RunCommand, window, cx| …))`. Call `cx.propagate()` for commands the view does not handle.
 - `window.dispatch_action(Box::new(command.action()), cx)` runs one from a button.
 - `commands::set_shortcuts(overrides, cx)` applies the user's shortcuts live. `shortcut_for(command, cx)` gives the current one.
 - `commands::update_menu_state(cx, …)` updates check marks and recent spaces in the menu bar.
@@ -300,7 +297,7 @@ Look in the gallery first, then in `gallery/` for how each is called.
 - Community tiles: `CommunityTiles::new(TileLayout::Card, cx)` is the layout for the About page.
 - Errors from something the user did: `report_error(title, &error, window, cx)`.
 - Long lists: `virtual_rows(id, count, &scroll, render)`.
-- Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container. `Split` does both.
+- Resizing: put a `ResizeHandle` between two panes, and `.on_pane_resize(…)` on their container.
 
 ## Editor
 
@@ -387,9 +384,9 @@ A pane builds rows from its `Pane`:
 
 There is one main window, as in the old app. Closing it hides it, and `windows::show_main_window` brings it back.
 
-- `windows::open_window(WindowRole, options, cx, build)` opens every other window and keeps one per role. `hide`, `reveal` and `close_window` go with it. `on_close_refused` says what to do when a window cannot save.
+- `windows::open_window(WindowRole, options, cx, build)` opens every other window and keeps one per role. `hide`, `reveal` and `close_window` go with it.
 - `windows::in_main_window(cx, …)` runs something in the main window and brings it forward, or opens it again.
-- `saves_in(window, cx)` registers what a window must write. Quit waits for the saves of all windows, and stops with a message when one fails.
+- `saves_in(window, cx)` registers what a window must write. Quit waits for the saves of all windows. When one fails, `app/leaving` asks whether to try again, save a copy or discard the changes.
 - `windows/quick_note/` keeps unsaved text in `quick_note_draft` of the interface state, so it is there after a restart. A `DraftHost` stores the text while the editor edits it.
 - `windows/note_window/` shows a note of the open space or any Markdown file. A note of the space is saved in that space even after another one was opened.
 - `windows/opened.rs` takes files and `glyph://` links from the command line and from macOS. `links.rs` keeps them until the licence is known. `glyph_core::deeplink` checks them.
@@ -444,17 +441,6 @@ quit                    save everything and quit
 ```
 
 `ok` for a command means that it was sent. A command that is not enabled at that moment does nothing.
-
-## Compare with the old app
-
-The port's scratch folder has two scripts, in `tools/` beside `old-app.sh`. They are not part of the repository.
-
-```bash
-SPACE=/path/to/space tools/new-app.sh 92 --sample-areas
-tools/glyph-command.py 92 open-all-docs
-```
-
-`new-app.sh DISPLAY [flags]` starts Xvfb, a window manager and the debug build on that display. It reads `SPACE`, `BIN`, `SOCKET` and `SIZE` from the environment, and `SPACE=` with no value shows the welcome screen.
 
 ## Check for macOS from Linux
 

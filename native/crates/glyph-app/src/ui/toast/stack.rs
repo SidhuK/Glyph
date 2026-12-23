@@ -33,12 +33,6 @@ impl ToastStack {
         self.toasts.is_empty()
     }
 
-    pub(super) fn dismiss(&mut self, key: &str, cx: &mut Context<Self>) {
-        self.toasts
-            .retain(|shown| shown.toast.key.as_deref() != Some(key));
-        cx.notify();
-    }
-
     pub(super) fn push(&mut self, toast: Toast, cx: &mut Context<Self>) {
         let id = self.next_id;
         self.next_id += 1;

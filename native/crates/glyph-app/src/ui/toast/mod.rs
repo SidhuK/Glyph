@@ -17,7 +17,6 @@ pub enum ToastKind {
     Error,
     Info,
     Warning,
-    Action,
 }
 
 impl ToastKind {
@@ -28,7 +27,6 @@ impl ToastKind {
             Self::Error => colors.toast_error,
             Self::Info => colors.toast_info,
             Self::Warning => colors.toast_warning,
-            Self::Action => colors.toast_action,
         }
     }
 
@@ -38,7 +36,6 @@ impl ToastKind {
             Self::Error => IconName::Cancel01Icon,
             Self::Info => IconName::InformationCircleIcon,
             Self::Warning => IconName::Alert02Icon,
-            Self::Action => IconName::ArrowRight01Icon,
         }
     }
 }
@@ -102,11 +99,6 @@ impl Toast {
         self
     }
 
-    pub fn persistent(mut self) -> Self {
-        self.duration = None;
-        self
-    }
-
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
         self
@@ -117,14 +109,6 @@ impl Toast {
             Some(stack) => stack.update(cx, |stack, cx| stack.push(self, cx)),
             None => tracing::error!(title = %self.title, "toasts need a window with the ui layer"),
         }
-    }
-}
-
-pub fn dismiss_toast(key: &str, window: &mut Window, cx: &mut App) {
-    if let Some(stack) = UiLayer::toasts(window, cx) {
-        stack.update(cx, |stack, cx| {
-            stack.dismiss(key, cx);
-        });
     }
 }
 

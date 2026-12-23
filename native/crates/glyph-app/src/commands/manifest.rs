@@ -40,7 +40,6 @@ pub struct CommandInfo {
     pub context: CommandContext,
     pub default_shortcut: Option<DefaultShortcut>,
     pub allow_in_editable: bool,
-    pub in_palette: bool,
     pub menu_id: Option<&'static str>,
 }
 

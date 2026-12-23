@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use glyph_core::folio::FolioScope;
 use gpui::{
     AnimationExt as _, AnyElement, AnyView, App, Context, Entity, IntoElement, Render,
-    ScrollHandle, SharedString, Subscription, Window, div, prelude::*, px,
+    ScrollHandle, Subscription, Window, div, prelude::*, px,
 };
 
 pub use empty_state::SidebarEmptyState;
@@ -46,8 +46,8 @@ use self::{
 use crate::{
     commands::RunCommand,
     shell::{
-        Location, Section, ShellContext, ShellSettings, badge, register_sidebar_view,
-        sidebar_calendar, sidebar_view,
+        Location, Section, ShellContext, ShellSettings, register_sidebar_view, sidebar_calendar,
+        sidebar_view,
     },
     theme::motion::{Curve, PANE_SLIDE},
 };
@@ -138,15 +138,10 @@ impl Sidebar {
                     context.open_section(section, cx)
                 })
                 .active(self.is_active(section, cx))
-                .badge(self.badge(section, cx), badge_style(section))
+                .badge(self.counts.read(cx).label(section), badge_style(section))
                 .into_any_element()
             }
         }
-    }
-
-    fn badge(&self, section: Section, cx: &App) -> Option<SharedString> {
-        let counted = self.counts.read(cx).label(section);
-        counted.or_else(|| badge(section, &self.context, cx))
     }
 
     fn is_active(&self, section: Section, cx: &Context<Self>) -> bool {

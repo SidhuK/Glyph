@@ -60,8 +60,6 @@ function loadModule(contents) {
 }
 
 async function exportCatalog() {
-	const source = fs.readFileSync(path.join(repo, "src/lib/tagIcons.ts"), "utf8");
-	const aliases = source.match(/PREDEFINED_TAG_ICON_ALIASES = (\{[\s\S]*?\n\})/)[1];
 	const catalog = loadModule(`
 		import { DATABASE_COLUMN_ICON_OPTIONS, ICON_CATEGORIES } from "./src/lib/database/columnIcons";
 		import { loadAppearanceEmojiGroups } from "./src/lib/appearanceEmoji";
@@ -70,7 +68,6 @@ async function exportCatalog() {
 	const data = {
 		categories: catalog.categories,
 		icons: catalog.icons.map(({ id, label, iconKey, category }) => ({ id, label, icon: iconKey, category })),
-		tagAliases: new Function(`return ${aliases}`)(),
 		emojiGroups: await catalog.loadAppearanceEmojiGroups(),
 	};
 	fs.writeFileSync(path.join(assetsDir, "icon-catalog.json"), `${JSON.stringify(data)}\n`);

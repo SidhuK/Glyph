@@ -261,17 +261,6 @@ pub(crate) fn reveal_file_manager_path(_abs: &Path) -> Result<(), String> {
     Err("revealing paths in Finder is only available on macOS".to_string())
 }
 
-pub fn space_reveal_path(core: &Core, window: &str, path: String) -> Result<(), String> {
-    let root = core.space().root_for_window(window)?;
-    let rel = PathBuf::from(&path);
-    deny_hidden_rel_path(&rel)?;
-    let abs = paths::join_under(&root, &rel)?;
-    if !abs.exists() {
-        return Err("path does not exist".to_string());
-    }
-    reveal_file_manager_path(&abs)
-}
-
 pub fn space_rename_path(
     core: &Core,
     window: &str,

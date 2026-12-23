@@ -134,7 +134,6 @@ fn with_derived(appearance: Appearance, colors: Colors) -> Colors {
         toast_error: colors.status_danger_fg,
         toast_warning: colors.status_warning_fg,
         toast_info: colors.status_info_fg,
-        toast_action: interactive_accent,
         ..colors
     }
 }

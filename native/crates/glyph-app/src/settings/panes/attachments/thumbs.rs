@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::Path, sync::Arc};
 
 use gpui::{App, AppContext as _, Context, ImageSource, RenderImage, Task};
 
-use crate::notes::thumbnail;
+use crate::notes::{is_drawing, thumbnail};
 
 pub(super) const SIZE: f32 = 36.;
 const KEPT: usize = 400;
@@ -15,11 +15,6 @@ enum Thumb {
 
 #[derive(Default)]
 pub(super) struct Thumbs(HashMap<Arc<Path>, Thumb>);
-
-fn is_drawing(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
-}
 
 impl Thumbs {
     pub fn release(&mut self, cx: &mut App) {

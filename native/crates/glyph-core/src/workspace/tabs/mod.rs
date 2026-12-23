@@ -67,10 +67,6 @@ pub struct WorkspaceTabs {
 }
 
 impl WorkspaceTabs {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     pub fn tabs(&self) -> &[WorkspaceTab] {
         &self.tabs
     }
@@ -125,10 +121,6 @@ impl WorkspaceTabs {
 
     pub fn is_dirty(&self, path: &str) -> bool {
         self.dirty.contains(path)
-    }
-
-    pub fn dirty_paths(&self) -> impl Iterator<Item = &str> {
-        self.dirty.iter().map(String::as_str)
     }
 
     pub fn set_dirty(&mut self, path: &str, is_dirty: bool) {

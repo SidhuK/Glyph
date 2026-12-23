@@ -7,8 +7,6 @@ use super::types::{
     DatabaseDefinition, DatabaseSummary, DatabaseViewDefinition, DatabaseViewGrouping,
 };
 
-pub const DATABASES_TAB_ID: &str = "__glyph_databases__";
-
 impl DatabaseViewDefinition {
     pub fn from_template(name: &str, template: &Self) -> Self {
         let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);

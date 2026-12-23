@@ -1,12 +1,12 @@
-use glyph_core::{CoreEvent, api::forget_external_markdown_window, windows::MAIN_WINDOW_LABEL};
+use glyph_core::{CoreEvent, windows::MAIN_WINDOW_LABEL};
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, IntoElement, Render,
-    SharedString, Subscription, Task, Window, div, prelude::*,
+    Subscription, Task, Window, div, prelude::*,
 };
 
 use super::{NoteTarget, header::header, status::status_bar};
 use crate::{
-    app::{SaveRegistration, core, core_events, saves_in},
+    app::{SaveRegistration, core_events, saves_in},
     editor::{
         ActiveSettings, EditorOptions, ModeSwitch, NoteEditor, NoteSession, SaveState, Surface,
     },
@@ -51,7 +51,7 @@ impl NoteWindow {
                     {
                         note.follow_change(change, window, cx);
                     }
-                    CoreEvent::SpaceSession { .. } => cx.notify(),
+                    CoreEvent::SpaceSession => cx.notify(),
                     _ => {}
                 }
             }),
@@ -62,8 +62,6 @@ impl NoteWindow {
                 }
             }),
         ];
-        cx.on_release(|note, cx| forget(note.target.label.clone(), cx))
-            .detach();
         Self {
             modes: cx.new(|cx| ModeSwitch::new(editor.clone(), cx).at_end()),
             target,
@@ -87,12 +85,6 @@ impl NoteWindow {
     pub(super) fn is_inside(&self) -> bool {
         let space = self.target.inside.as_ref();
         space.is_some_and(|space| space.is_open())
-    }
-}
-
-pub(super) fn forget(label: SharedString, cx: &App) {
-    if let Err(error) = forget_external_markdown_window(core(cx), &label) {
-        tracing::error!(%error, "a closed note window is still registered");
     }
 }
 

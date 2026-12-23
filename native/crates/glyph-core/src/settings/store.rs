@@ -35,10 +35,6 @@ impl SettingsStore {
         }
     }
 
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
     pub fn entries(&self) -> SettingsEntries {
         self.lock().clone()
     }
@@ -49,14 +45,6 @@ impl SettingsStore {
 
     pub fn is_on(&self, key: &str) -> bool {
         self.lock().get(key).and_then(Value::as_bool) == Some(true)
-    }
-
-    pub fn reload(&self) -> Result<(), String> {
-        let mut entries = self.lock();
-        if let Some(next) = read_entries(&self.path)? {
-            *entries = next;
-        }
-        Ok(())
     }
 
     pub(crate) fn update<T>(

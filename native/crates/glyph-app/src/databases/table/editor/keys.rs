@@ -1,10 +1,7 @@
 use gpui::{Context, Focusable as _, Keystroke, Subscription, Window};
 
 use super::{CellEditor, links::LinkMenu};
-
-fn is_composing(key: &Keystroke) -> bool {
-    key.is_ime_in_progress() && !matches!(key.key.as_str(), "enter" | "tab")
-}
+use crate::ui::is_composing;
 
 impl CellEditor {
     pub(super) fn listen_for_keys(window: &Window, cx: &mut Context<Self>) -> Subscription {

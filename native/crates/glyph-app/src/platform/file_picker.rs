@@ -6,6 +6,7 @@ pub const PICTURES: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "tif", "tiff",
 ];
 pub const MARKDOWN: &[&str] = &["md", "markdown"];
+pub const JSON: &[&str] = &["json"];
 
 #[derive(Clone, Debug)]
 pub struct FilePicker {

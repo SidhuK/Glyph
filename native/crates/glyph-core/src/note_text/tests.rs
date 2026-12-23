@@ -41,16 +41,12 @@ fn truncates_preview_content_to_the_first_twenty_lines() {
 }
 
 #[test]
-fn splits_and_joins_yaml_frontmatter_consistently() {
+fn splits_yaml_frontmatter_from_the_body() {
     let markdown = "---\ntitle: X\n---\n\nBody";
     let (frontmatter, body) = split_yaml_frontmatter(markdown);
     assert!(frontmatter.as_deref().unwrap().contains("title: X"));
     assert_eq!(body, "\nBody");
-    assert_eq!(
-        join_yaml_frontmatter(frontmatter.as_deref(), &body),
-        markdown
-    );
-    assert_eq!(join_yaml_frontmatter(None, "Body"), "Body");
+    assert_eq!(split_yaml_frontmatter("Body"), (None, "Body".into()));
 }
 
 #[test]

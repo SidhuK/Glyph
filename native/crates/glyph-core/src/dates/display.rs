@@ -47,10 +47,6 @@ pub fn today() -> NaiveDate {
     Local::now().date_naive()
 }
 
-pub fn today_iso() -> String {
-    iso_date(today())
-}
-
 pub fn parse_timestamp(text: &str) -> Option<DateTime<Local>> {
     let trimmed = text.trim();
     if let Ok(instant) = DateTime::parse_from_rfc3339(trimmed) {
@@ -123,10 +119,6 @@ pub fn format_clock_12h(time: DateTime<Local>) -> String {
     let (is_afternoon, hour) = time.hour12();
     let suffix = if is_afternoon { "PM" } else { "AM" };
     format!("{hour}:{:02} {suffix}", time.minute())
-}
-
-pub fn format_clock_24h(time: DateTime<Local>) -> String {
-    format!("{:02}:{:02}", time.hour(), time.minute())
 }
 
 #[cfg(test)]

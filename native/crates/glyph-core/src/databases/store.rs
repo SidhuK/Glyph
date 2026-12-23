@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use crate::glyph_paths::ensure_glyph_dir;
-use crate::io_atomic;
+use crate::{io_atomic, utils::spaced_words};
 
 use super::types::{
     DatabaseCellValue, DatabaseDefinition, DatabaseStore, DatabaseSummary, DatabaseViewDefinition,
@@ -74,25 +74,15 @@ fn normalize_frontmatter_property_kind(kind: &mut String) {
     *kind = "text".to_string();
 }
 
-fn normalized_field_name(value: &str) -> String {
-    value
-        .trim()
-        .to_lowercase()
-        .replace(['_', '-'], " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn matches_field_name(label: &str, property_key: Option<&str>, names: &[&str]) -> bool {
     let normalized_names = names
         .iter()
-        .map(|name| normalized_field_name(name))
+        .map(|name| spaced_words(name))
         .collect::<Vec<_>>();
     [Some(label), property_key]
         .into_iter()
         .flatten()
-        .map(normalized_field_name)
+        .map(spaced_words)
         .any(|value| normalized_names.iter().any(|name| name == &value))
 }
 
@@ -101,8 +91,8 @@ pub(crate) fn default_field_value(
     kind: &str,
     property_key: Option<&str>,
 ) -> Option<DatabaseCellValue> {
-    let normalized_key = property_key.map(normalized_field_name).unwrap_or_default();
-    let normalized_label = normalized_field_name(label);
+    let normalized_key = property_key.map(spaced_words).unwrap_or_default();
+    let normalized_label = spaced_words(label);
     let is_status = kind == "status"
         || normalized_key == "status"
         || normalized_key.ends_with(" status")

@@ -6,6 +6,7 @@ mod appkit {
         rc::Rc,
     };
 
+    use gpui::App;
     use objc2::{
         MainThreadMarker,
         ffi::class_addMethod,
@@ -67,14 +68,15 @@ mod appkit {
         IS_ALLOWED.set(true);
     }
 
-    pub fn answer(may_quit: bool) -> bool {
+    pub fn answer(may_quit: bool, cx: &App) -> bool {
         IS_ALLOWED.set(may_quit);
-        if !IS_WAITING.replace(false) {
+        let Some(thread) = MainThreadMarker::new().filter(|_| IS_WAITING.replace(false)) else {
             return false;
-        }
-        if let Some(thread) = MainThreadMarker::new() {
+        };
+        let reply = async move {
             NSApplication::sharedApplication(thread).replyToApplicationShouldTerminate(may_quit);
-        }
+        };
+        cx.foreground_executor().spawn(reply).detach();
         true
     }
 }
@@ -89,7 +91,7 @@ pub fn allow_quitting() {
 
 pub fn finish_quitting(may_quit: bool, cx: &gpui::App) {
     #[cfg(target_os = "macos")]
-    if appkit::answer(may_quit) {
+    if appkit::answer(may_quit, cx) {
         return;
     }
     if may_quit {

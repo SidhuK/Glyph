@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
-use futures_util::{FutureExt, StreamExt};
 use serde_json::json;
 
 use super::install::install_into;
@@ -14,7 +13,6 @@ use super::service::download_ready;
 use super::signature::verify;
 use super::source::UpdateSource;
 use super::{AvailableUpdate, ReadyUpdate};
-use crate::events::CoreEvent;
 use crate::settings::last_update_check;
 use crate::settings::options::ReleaseChannel;
 use crate::test_support::TestCore;
@@ -80,7 +78,6 @@ fn accepts_only_files_signed_with_the_release_key() {
 #[test]
 fn downloads_a_signed_update_once_per_channel() {
     let core = TestCore::new();
-    let mut events = core.subscribe();
     let server = serve("9.0.0", b"test");
     let source = source(&server);
     let runtime = tokio::runtime::Runtime::new().unwrap();
@@ -98,8 +95,6 @@ fn downloads_a_signed_update_once_per_channel() {
     assert!(Arc::ptr_eq(&update, &again));
     assert_eq!(server.requests.load(Ordering::SeqCst), 2);
     assert!(super::update_ready(&core).is_some());
-    let event = events.next().now_or_never().flatten().unwrap();
-    assert!(matches!(event.event, CoreEvent::UpdateReady(_)));
 }
 
 fn app_archive(entries: &[(&str, &str)]) -> Vec<u8> {

@@ -192,11 +192,6 @@ impl SelectTrigger {
             open: false,
         }
     }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
 }
 
 impl Selectable for SelectTrigger {

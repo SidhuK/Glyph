@@ -1324,7 +1324,6 @@
 		"outsideSpace": "Poza twoją przestrzenią",
 		"readOnly": "Tylko do odczytu",
 		"openInGlyphHint": "Zapisz i otwórz tę notatkę w głównym oknie",
-		"closeFailed": "Nie udało się zapisać tej notatki",
 		"discard": "Odrzuć zmiany",
 		"unsavedTitle": "Nie udało się zapisać części zmian",
 		"unsavedFiles": "Niezapisane: {{names}}. {{message}}",

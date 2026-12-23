@@ -41,13 +41,6 @@ fn install_window_session(
     state.set_window_session(window_label, root, watcher, recent_local_changes)
 }
 
-fn emit_session(core: &Core, window: &str) {
-    core.emit(CoreEvent::SpaceSession {
-        window: window.to_string(),
-        root: space_get_current(core, window),
-    });
-}
-
 pub fn space_create(core: &Core, window: &str, path: String) -> Result<SpaceInfo, String> {
     let root = PathBuf::from(path);
     let (info, welcome_note_created) = {
@@ -64,7 +57,7 @@ pub fn space_create(core: &Core, window: &str, path: String) -> Result<SpaceInfo
         PathBuf::from(&info.root),
     )?;
     emit_welcome_note_created(core, window, &info, welcome_note_created);
-    emit_session(core, window);
+    core.emit(CoreEvent::SpaceSession);
     Ok(info)
 }
 
@@ -83,7 +76,7 @@ pub fn space_open(core: &Core, window: &str, path: String) -> Result<SpaceInfo, 
         PathBuf::from(&info.root),
     )?;
     emit_welcome_note_created(core, window, &info, welcome_note_created);
-    emit_session(core, window);
+    core.emit(CoreEvent::SpaceSession);
     Ok(info)
 }
 
@@ -106,6 +99,6 @@ pub fn space_get_current_info(core: &Core, window: &str) -> Result<Option<SpaceI
 pub fn space_close(core: &Core, window: &str) -> Result<(), String> {
     core.space().remove_window_session(window)?;
     reset_schema_cache();
-    emit_session(core, window);
+    core.emit(CoreEvent::SpaceSession);
     Ok(())
 }

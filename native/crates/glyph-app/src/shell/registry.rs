@@ -8,7 +8,6 @@ use crate::{assets::IconName, commands::Command, sidebar::SidebarView, ui::Menu}
 type ViewBuilder = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> AnyView>;
 type HeaderBuilder = Rc<dyn Fn(&AnyView, &App) -> Option<AnyView>>;
 type FileBuilder = Rc<dyn Fn(&ShellContext, SharedString, &mut Window, &mut App) -> AnyView>;
-type Badge = Rc<dyn Fn(&ShellContext, &App) -> Option<SharedString>>;
 type HeaderItem =
     Rc<dyn Fn(&ShellContext, &SharedString, &mut Window, &mut App) -> Option<AnyElement>>;
 pub(crate) type SidebarMenu = Rc<dyn Fn(&ShellContext, &mut Window, &mut App) -> Menu>;
@@ -19,7 +18,6 @@ type Shown = Rc<dyn Fn(Option<&Location>, &App) -> bool>;
 pub enum PanelId {
     Assistant,
     NoteInfo,
-    Details,
 }
 
 #[derive(Clone)]
@@ -62,7 +60,6 @@ struct AreaRegistry {
     files: Vec<FileKind>,
     sidebar: HashMap<SidebarView, ViewBuilder>,
     sidebar_menus: HashMap<SidebarView, SidebarMenu>,
-    badges: HashMap<Section, Badge>,
     list: Option<List>,
     panels: Vec<(Panel, ViewBuilder)>,
     header: Vec<(i32, HeaderItem)>,
@@ -149,15 +146,6 @@ pub(crate) fn sidebar_menu(view: SidebarView, cx: &App) -> Option<SidebarMenu> {
         .sidebar_menus
         .get(&view)
         .cloned()
-}
-
-pub fn register_badge(
-    section: Section,
-    cx: &mut App,
-    badge: impl Fn(&ShellContext, &App) -> Option<SharedString> + 'static,
-) {
-    let badges = &mut cx.global_mut::<AreaRegistry>().badges;
-    badges.insert(section, Rc::new(badge));
 }
 
 pub fn register_list<V: Render>(
@@ -332,11 +320,6 @@ pub(crate) fn sidebar_view(
 ) -> Option<AnyView> {
     let build = cx.global::<AreaRegistry>().sidebar.get(&view)?.clone();
     Some(build(context, window, cx))
-}
-
-pub(crate) fn badge(section: Section, context: &ShellContext, cx: &App) -> Option<SharedString> {
-    let badge = cx.global::<AreaRegistry>().badges.get(&section)?;
-    badge(context, cx)
 }
 
 pub(super) fn list(cx: &App) -> Option<List> {

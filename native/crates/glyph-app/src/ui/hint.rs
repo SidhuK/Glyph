@@ -21,7 +21,6 @@ pub struct Hint {
     label: SharedString,
     command: Option<Command>,
     keys: Vec<SharedString>,
-    placement: Placement,
 }
 
 impl<T: Into<SharedString>> From<T> for Hint {
@@ -36,7 +35,6 @@ impl Hint {
             label: label.into(),
             command: None,
             keys: Vec::new(),
-            placement: Placement::Bottom,
         }
     }
 
@@ -51,11 +49,6 @@ impl Hint {
 
     pub fn with_keys(mut self, keys: Vec<SharedString>) -> Self {
         self.keys = keys;
-        self
-    }
-
-    pub fn placement(mut self, placement: Placement) -> Self {
-        self.placement = placement;
         self
     }
 
@@ -121,12 +114,9 @@ pub trait Hinted: StatefulInteractiveElement + ParentElement + Sized {
             };
             if *hovered {
                 let hint = hint.clone();
-                let request = TooltipRequest::new(bounds.get(), {
-                    let hint = hint.clone();
-                    move |_, cx| hint.view(cx)
-                })
-                .with_placement(hint.placement)
-                .with_offset(px(TRIGGER_GAP));
+                let request = TooltipRequest::new(bounds.get(), move |_, cx| hint.view(cx))
+                    .with_placement(Placement::Bottom)
+                    .with_offset(px(TRIGGER_GAP));
                 tooltips.update(cx, |tooltips, cx| {
                     tooltips.request_show(request, window, cx)
                 });

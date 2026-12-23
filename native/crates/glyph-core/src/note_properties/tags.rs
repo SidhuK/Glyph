@@ -13,7 +13,6 @@ static UNSUPPORTED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[^\p{L}\p{M}\p{N}_/-]").expect("unsupported tag character pattern is valid")
 });
 
-const TAG_COLOR_SLOTS: [&str; 7] = ["red", "orange", "yellow", "green", "cyan", "blue", "purple"];
 const MIN_SUGGESTION_LENGTH: usize = 2;
 
 pub fn is_hex_color_code(name: &str) -> bool {
@@ -21,15 +20,6 @@ pub fn is_hex_color_code(name: &str) -> bool {
         && name.chars().all(|digit| digit.is_ascii_hexdigit())
         && name.contains(|digit: char| digit.is_ascii_digit())
         && name.contains(|digit: char| digit.is_ascii_alphabetic())
-}
-
-pub fn tag_color_slot(name: &str) -> &'static str {
-    let key = name.trim().trim_start_matches('#').to_lowercase();
-    let hash = key.encode_utf16().fold(0f64, |hash, unit| {
-        let shifted = (hash as i64 as i32) << 5;
-        f64::from(unit) + (f64::from(shifted) - hash)
-    });
-    TAG_COLOR_SLOTS[(hash.abs() % TAG_COLOR_SLOTS.len() as f64) as usize]
 }
 
 fn sanitized(value: &str) -> String {
@@ -225,22 +215,4 @@ mod tests {
         assert_eq!(picker(&many, "", usize::MAX), names);
         assert_eq!(picker(&many, "", 8).len(), 8);
     }
-
-    #[test]
-    fn color_slots_match_the_previous_app() {
-        for (name, slot) in SLOTS {
-            assert_eq!(tag_color_slot(name), *slot, "{name}");
-        }
-        assert_eq!(tag_color_slot("#Work"), tag_color_slot("work"));
-    }
-
-    const SLOTS: &[(&str, &str)] = &[
-        ("work", "purple"),
-        ("design", "red"),
-        ("project/glyph", "green"),
-        ("a-rather-long-tag-name-that-overflows", "orange"),
-        ("næring", "red"),
-        ("日本語", "blue"),
-        ("todo", "purple"),
-    ];
 }

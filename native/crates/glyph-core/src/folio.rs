@@ -9,12 +9,10 @@ use crate::settings::FileTreeSortMode;
 use crate::space_fs::list::space_list_non_markdown_files;
 use crate::space_fs::types::FsEntry;
 use crate::templates::is_in_templates_folder;
-use crate::workspace::{is_notes_home, ARCHIVE_TAB_ID, INBOX_TAB_ID};
 use crate::Core;
 
 pub const FOLIO_PAGE_SIZE: usize = 200;
 pub const FOLIO_FILE_LIMIT: u32 = 5_000;
-const COUNT_LABEL_LIMIT: u32 = 2_000;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum FolioScope {
@@ -254,26 +252,6 @@ pub fn folio_items(
         .collect()
 }
 
-pub fn note_count_label(count: u32) -> Option<String> {
-    match count {
-        0 => None,
-        count if count > COUNT_LABEL_LIMIT => Some(format!("{COUNT_LABEL_LIMIT}+")),
-        count => Some(count.to_string()),
-    }
-}
-
-pub fn folio_collection_for_tab(
-    tab_target: Option<&str>,
-    previous: Option<FolioCollection>,
-) -> Option<FolioCollection> {
-    match tab_target {
-        Some(INBOX_TAB_ID) => Some(FolioCollection::Inbox),
-        Some(ARCHIVE_TAB_ID) => Some(FolioCollection::Archive),
-        target if is_notes_home(target, true) => None,
-        _ => previous,
-    }
-}
-
 pub fn folio_list_scope(
     scope: &FolioScope,
     collection: Option<FolioCollection>,
@@ -296,7 +274,7 @@ mod tests {
     use crate::test_support::TestCore;
 
     #[test]
-    fn names_scopes_and_picks_the_browsed_collection() {
+    fn names_scopes_and_picks_the_listed_one() {
         assert_eq!(FolioScope::Folder("A/B".into()).name(), Some("B".into()));
         assert_eq!(
             FolioScope::Person("@ada".into()).name(),
@@ -304,9 +282,7 @@ mod tests {
         );
         assert_eq!(FolioScope::Tag("work".into()).name(), Some("#work".into()));
         assert_eq!(FolioScope::All.name(), None);
-        let inbox = folio_collection_for_tab(Some(INBOX_TAB_ID), None);
-        assert_eq!(folio_collection_for_tab(Some("a.md"), inbox), inbox);
-        assert_eq!(folio_collection_for_tab(None, inbox), None);
+        let inbox = Some(FolioCollection::Inbox);
         let scope = |collection, enabled| {
             folio_list_scope(&FolioScope::All, collection, Some("Inbox"), enabled)
         };
@@ -314,7 +290,6 @@ mod tests {
         let archive = Some(FolioCollection::Archive);
         assert_eq!(scope(archive, true), FolioScope::Archive);
         assert_eq!(scope(archive, false), FolioScope::All);
-        assert_eq!(note_count_label(2_001), Some("2000+".into()));
     }
 
     #[test]

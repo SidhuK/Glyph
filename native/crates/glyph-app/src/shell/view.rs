@@ -23,7 +23,7 @@ use crate::{
     licensing::{License, LockScreen},
     sidebar::sidebar_without_space,
     theme::{
-        ActiveTheme as _,
+        ActiveTheme as _, Theme,
         color::fade,
         motion::{Curve, SPRING_SNAPPY},
     },
@@ -53,6 +53,12 @@ impl Focusable for Shell {
     }
 }
 
+fn follow_screen(window: &Window, cx: &mut App) {
+    if let Some(screen) = window.display(cx) {
+        Theme::set_screen_width(screen.bounds().size.width.into(), cx);
+    }
+}
+
 impl Shell {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         remember_shell(window, cx.weak_entity(), cx);
@@ -60,6 +66,7 @@ impl Shell {
         let layout = cx.new(|_| ShellLayout::new(sizes));
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
+        follow_screen(window, cx);
         Self {
             focus,
             _changes: [
@@ -69,7 +76,10 @@ impl Shell {
                         window.defer(cx, offer_invite);
                     }
                 }),
-                cx.observe_window_bounds(window, |_, window, cx| follow_geometry(window, cx)),
+                cx.observe_window_bounds(window, |_, window, cx| {
+                    follow_geometry(window, cx);
+                    follow_screen(window, cx);
+                }),
                 cx.subscribe(&layout, |_, layout, _, cx| {
                     save_layout(layout.read(cx).sizes(), cx);
                 }),

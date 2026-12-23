@@ -87,7 +87,6 @@ pub struct Button {
     size: ButtonSize,
     disabled: bool,
     selected: bool,
-    full_width: bool,
     hint: Option<Hint>,
     on_click: Option<ClickHandler>,
 }
@@ -102,7 +101,6 @@ impl Button {
             size: ButtonSize::default(),
             disabled: false,
             selected: false,
-            full_width: false,
             hint: None,
             on_click: None,
         }
@@ -125,11 +123,6 @@ impl Button {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
-        self
-    }
-
-    pub fn full_width(mut self) -> Self {
-        self.full_width = true;
         self
     }
 
@@ -182,7 +175,6 @@ impl RenderOnce for Button {
             .gap(px(8.))
             .h(rems(height))
             .px(rems(padding))
-            .when(self.full_width, |button| button.w_full())
             .rounded(theme.radius.md)
             .border_1()
             .border_color(colors.border)

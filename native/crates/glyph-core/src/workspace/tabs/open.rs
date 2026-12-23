@@ -105,19 +105,6 @@ impl WorkspaceTabs {
         self.commit(Some(id));
     }
 
-    pub fn replace_active_with_blank(&mut self) {
-        let active = self.active_tab().cloned();
-        if let Some(tab) = &active {
-            if tab.content == TabContent::Blank {
-                return;
-            }
-            if !tab.is_pinned {
-                self.history.remove(&tab.id);
-            }
-        }
-        self.show(TabContent::Blank);
-    }
-
     pub fn toggle_pinned(&mut self, id: TabId) {
         let Some(index) = self.index_of(id) else {
             return;

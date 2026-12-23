@@ -64,7 +64,6 @@ fn events_before_the_job_id_is_known_are_kept() {
         contents(chat.messages()),
         [("user", "Hi"), ("assistant", "Hello")]
     );
-    assert_eq!(chat.thread_id(), Some("job"));
 
     let next = chat.send(prompt("More"), 4).unwrap();
     assert_eq!(next.request.thread_id.as_deref(), Some("job"));

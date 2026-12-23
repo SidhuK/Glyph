@@ -9,13 +9,14 @@ use objc2::{
     runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject},
     sel,
 };
-use objc2_app_kit::{NSPrintInfo, NSPrintOperation, NSView, NSWindow};
+use objc2_app_kit::{NSPrintInfo, NSPrintOperation, NSWindow};
 use objc2_foundation::{NSCopying as _, NSError, NSPoint, NSRect, NSSize, NSString};
 use objc2_web_kit::{
     WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate, WKWebView,
     WKWebViewConfiguration, WKWebsiteDataStore,
 };
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+use crate::platform::appkit_window::native;
 
 const MARGIN: f64 = 54.;
 const PAGE: NSRect = NSRect::new(NSPoint::ZERO, NSSize::new(612., 792.));
@@ -117,16 +118,6 @@ impl PrintDelegate {
     }
 }
 
-fn native_window(window: &Window) -> Result<Retained<NSWindow>, String> {
-    let handle = HasWindowHandle::window_handle(window).map_err(|error| error.to_string())?;
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return Err("the window is not a Mac window".to_owned());
-    };
-    let view = unsafe { handle.ns_view.cast::<NSView>().as_ref() };
-    view.window()
-        .ok_or_else(|| "the window is closed".to_owned())
-}
-
 pub struct PrintJob {
     web: Retained<WKWebView>,
     _delegate: Retained<PrintDelegate>,
@@ -139,7 +130,7 @@ impl PrintJob {
         let (sender, done) = oneshot::channel();
         let delegate = PrintDelegate::alloc(main).set_ivars(Printing {
             title: title.to_owned(),
-            window: native_window(window)?,
+            window: native(window)?,
             has_started: Cell::new(false),
             done: Cell::new(Some(sender)),
         });

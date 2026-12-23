@@ -31,8 +31,8 @@ pub use crate::databases::change::databases_change;
 pub use crate::databases::commands::{
     databases_create, databases_create_row, databases_delete, databases_get, databases_list,
     databases_preview_context, databases_query_rows, databases_set_pinned,
-    databases_status_color_set, databases_status_colors_get, databases_update,
-    databases_update_cell, DatabaseCreateRowInitialValue, NewDatabaseView, ROW_PAGE_SIZE,
+    databases_status_color_set, databases_status_colors_get, databases_update_cell,
+    DatabaseCreateRowInitialValue, NewDatabaseView, ROW_PAGE_SIZE,
 };
 pub use crate::databases::lanes::{
     databases_lane_values, databases_rename_lane, DatabaseLaneRenameRequest,
@@ -46,22 +46,17 @@ pub use crate::databases::types::{
 pub use crate::dates::periods::Period;
 pub use crate::deeplink::parse::DeeplinkAction;
 pub use crate::deeplink::{
-    deeplink_has_pending, deeplink_open, deeplink_take_pending, DeeplinkErrorPayload,
-    DeeplinkEvent, PendingDeeplinks,
+    deeplink_open, deeplink_take_pending, DeeplinkErrorPayload, DeeplinkEvent, PendingDeeplinks,
 };
 pub use crate::diagnostics::commands::{
     diagnostics_clear_logs, diagnostics_default_file_name, diagnostics_export_logs,
-    diagnostics_sync_logging,
 };
 pub use crate::document_export::{
-    document_read_images_batch, document_write_docx, docx_bytes, docx_file_name, print_html,
-    DocumentImageData, ExportDocument, ExportPicture, PictureFormat, PictureSource, Pictures,
+    document_write_docx, docx_bytes, docx_file_name, print_html, ExportDocument, ExportPicture,
+    PictureFormat, PictureSource, Pictures,
 };
 pub use crate::external_markdown::{
-    external_markdown_read, external_markdown_reveal, external_markdown_window_path,
-    external_markdown_window_rel_path, external_markdown_write, forget_external_markdown_window,
-    open_external_markdown_path, register_external_markdown, ExternalMarkdownDoc,
-    ExternalMarkdownWindow, ExternalMarkdownWriteResult,
+    external_markdown_path_in_space, external_markdown_window_label,
 };
 pub use crate::file_tree::actions::{
     canvas_create, file_tree_delete, file_tree_move, file_tree_rename, folder_create, note_create,
@@ -98,10 +93,10 @@ pub use crate::index::checklists::api::{
 pub use crate::index::checklists::commands::{tasks_create, tasks_query, tasks_update_batch};
 pub use crate::index::checklists::types::{NoteTaskSummaryItem, TaskFieldKey, TaskStatusKind};
 pub use crate::index::commands::{
-    all_docs_activity, all_docs_count, all_docs_list, backlinks, index_rebuild,
-    index_set_people_mentions_as_tags_enabled, index_sync, note_local_connections,
-    note_relationships, people_list, search_advanced, search_parse_and_run, space_connections,
-    tags_list, task_summaries_for_paths, unlinked_mentions, AllDocsItem, AllDocsRequest,
+    all_docs_activity, all_docs_count, all_docs_list, backlinks, index_rebuild, index_sync,
+    note_local_connections, note_relationships, people_list, search_advanced, search_parse_and_run,
+    space_connections, tags_list, task_summaries_for_paths, unlinked_mentions, AllDocsItem,
+    AllDocsRequest,
 };
 pub use crate::index::relationships::NoteRelationship;
 pub use crate::index::search_advanced::SearchAdvancedRequest;
@@ -128,16 +123,13 @@ pub use crate::license::commands::{
 pub use crate::license::types::{LicenseActivateResult, LicenseMode, LicenseStatus};
 pub use crate::list_collapse_state::{list_collapse_state_get, list_collapse_state_set};
 pub use crate::note_mutation::SpaceChange;
-pub use crate::note_session::{note_save, NoteSave, NoteSaveResult};
 pub use crate::note_text::images::{note_thumbnails, NoteThumbnail};
 pub use crate::note_text::wiki_link::{WikiLink, WikiLinkAnchor};
 pub use crate::notes::archive::{
     notes_archived_paths, notes_set_archived, NoteBatchFailure, NoteBatchResult,
 };
 pub use crate::notes::inbox::note_send_to_inbox;
-pub use crate::notes::properties::{
-    note_frontmatter_parse_properties, note_frontmatter_render_properties,
-};
+pub use crate::notes::properties::note_frontmatter_parse_properties;
 pub use crate::notes::types::NoteProperty;
 pub use crate::open_edits::{file_copy_write, unsaved_copy_beside, unsaved_copy_names, SaveReply};
 pub use crate::pdf_notes::{
@@ -173,7 +165,7 @@ pub use crate::settings::shortcut_bindings::{
 };
 pub use crate::settings::sidebar::{SidebarCalendarSettings, SidebarVisibility};
 pub use crate::settings::write::{
-    setting_write, settings_reload, settings_set_templates_folder, settings_write_sidebar_layout,
+    setting_write, settings_set_templates_folder, settings_write_sidebar_layout,
     space_setting_write,
 };
 pub use crate::shortcuts::Shortcut;
@@ -212,7 +204,7 @@ pub use crate::space_fs::read_write::import::{
 };
 pub use crate::space_fs::read_write::paths::{
     space_create_dir, space_delete_path, space_duplicate_path, space_existing_files,
-    space_relativize_path, space_rename_path, space_resolve_abs_path, space_reveal_path,
+    space_relativize_path, space_rename_path, space_resolve_abs_path,
 };
 pub use crate::space_fs::read_write::pdf::{space_read_pdf, space_write_pdf};
 pub use crate::space_fs::read_write::preview::{
@@ -246,7 +238,7 @@ pub use crate::tasks::view_state::{task_view_state, task_view_state_save, TaskVi
 pub use crate::templates::{template_from_picked_file, templates_list, TemplateEntry};
 pub use crate::themes::custom::{CustomTheme, CustomThemeColors, CustomThemePalette};
 pub use crate::updater::install::update_install;
-pub use crate::updater::service::{update_check, update_download_ready, update_ready};
+pub use crate::updater::service::{update_download_ready, update_ready};
 pub use crate::updater::{AvailableUpdate, ReadyUpdate, UpdateSource, UPDATE_CHECK_INTERVAL};
 pub use crate::window_geometry::types::WindowGeometryRecord;
 pub use crate::window_geometry::{window_geometry_load, window_geometry_save};

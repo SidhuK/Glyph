@@ -129,10 +129,6 @@ mod tests {
         let themes = BuiltinThemes::get();
         assert_eq!(themes.list(Appearance::Light).count(), 20);
         assert_eq!(themes.list(Appearance::Dark).count(), 22);
-        let nord = themes.find(Appearance::Dark, "nord-dark").unwrap();
-        assert_eq!(
-            nord.colors.token("bg-primary"),
-            Some(nord.colors.bg_primary)
-        );
+        assert!(themes.find(Appearance::Dark, "nord-dark").is_some());
     }
 }

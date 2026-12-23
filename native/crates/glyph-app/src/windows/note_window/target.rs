@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use glyph_core::{
     Core,
     api::{
-        ExternalMarkdownWindow, open_external_markdown_path, register_external_markdown,
-        space_get_current, space_relativize_path,
+        external_markdown_path_in_space, external_markdown_window_label, space_get_current,
+        space_relativize_path,
     },
     rel_path::{display_name_from_path, is_same_or_inside},
     windows::MAIN_WINDOW_LABEL,
@@ -37,26 +37,19 @@ fn inside_space(core: &Core, label: &str, path: &Path) -> Option<NoteSpace> {
 }
 
 impl NoteTarget {
-    fn new(core: &Core, registered: ExternalMarkdownWindow, path: PathBuf) -> Result<Self, String> {
-        let file = path.metadata().map_err(|error| error.to_string())?;
-        Ok(Self {
-            inside: inside_space(core, &registered.label, &path),
-            is_read_only: is_read_only(&file),
-            label: registered.label.into(),
-            path,
-        })
-    }
-
-    pub fn in_space(core: &Core, window: &str, path: String) -> Result<Self, String> {
-        let root = space_get_current(core, window).ok_or("no space is open")?;
-        let absolute = Path::new(&root).join(&path);
-        let registered = open_external_markdown_path(core, window, path)?;
-        Self::new(core, registered, absolute)
+    pub fn in_space(core: &Core, window: &str, path: &str) -> Result<Self, String> {
+        Self::outside(core, external_markdown_path_in_space(core, window, path)?)
     }
 
     pub fn outside(core: &Core, path: PathBuf) -> Result<Self, String> {
-        let registered = register_external_markdown(core, path.clone(), None)?;
-        Self::new(core, registered, path)
+        let label = external_markdown_window_label(&path)?;
+        let file = path.metadata().map_err(|error| error.to_string())?;
+        Ok(Self {
+            inside: inside_space(core, &label, &path),
+            is_read_only: is_read_only(&file),
+            label: label.into(),
+            path,
+        })
     }
 
     pub fn host(&self) -> SharedHost {

@@ -56,13 +56,13 @@ impl AiProviderKind {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct AiHeader {
     pub key: String,
     pub value: String,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct AiProfile {
     pub id: String,
     pub name: String,
@@ -130,6 +130,17 @@ pub struct AiModel {
     pub reasoning_effort: Option<Vec<AiReasoningEffortOption>>,
     #[serde(default)]
     pub default_reasoning_effort: Option<String>,
+}
+
+impl AiModel {
+    pub fn named(id: &str, name: &str) -> Self {
+        Self {
+            id: id.to_string(),
+            name: name.to_string(),
+            reasoning_effort: None,
+            default_reasoning_effort: None,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]

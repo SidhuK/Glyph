@@ -112,10 +112,6 @@ impl Conversation {
         &self.timeline
     }
 
-    pub fn thread_id(&self) -> Option<&str> {
-        self.thread_id.as_deref()
-    }
-
     pub fn is_awaiting_reply(&self) -> bool {
         matches!(self.status, ChatStatus::Submitted | ChatStatus::Streaming)
     }

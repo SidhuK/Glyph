@@ -34,7 +34,7 @@ pub struct Covers {
     turn: usize,
 }
 
-fn is_drawing(path: &Path) -> bool {
+pub fn is_drawing(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
 }

@@ -88,16 +88,6 @@ pub fn split_yaml_frontmatter(markdown: &str) -> (Option<String>, String) {
     }
 }
 
-pub fn join_yaml_frontmatter(frontmatter: Option<&str>, body: &str) -> String {
-    let frontmatter = frontmatter.map(str::trim_end).unwrap_or_default();
-    if frontmatter.is_empty() {
-        return body.to_string();
-    }
-    let content = body.trim_start_matches('\n');
-    let gap = if content.len() < body.len() { "\n" } else { "" };
-    format!("{frontmatter}\n{gap}{content}")
-}
-
 pub fn note_preview_content(text: &str) -> String {
     let (frontmatter, body) = split_yaml_frontmatter(text);
     let content = if frontmatter.is_some() {
