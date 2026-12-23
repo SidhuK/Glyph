@@ -60,11 +60,24 @@ fn swap_app(archive: &[u8], app: &Path) -> io::Result<()> {
     Err(error)
 }
 
+#[cfg(any(target_os = "macos", test))]
+const SWAP: &str = r#"
+previous="$1.previous"
+/bin/rm -rf "$previous" && /bin/mv -f "$1" "$previous" || exit 1
+if /bin/mv -f "$2" "$1"; then
+  /bin/rm -rf "$previous"
+  exit 0
+fi
+/bin/rm -rf "$1"
+/bin/mv -f "$previous" "$1"
+exit 1
+"#;
+
 #[cfg(target_os = "macos")]
 fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
     const SCRIPT: [&str; 3] = [
-        "on run {currentApp, newApp}",
-        "do shell script \"/bin/rm -rf \" & quoted form of currentApp & \" && /bin/mv -f \" & quoted form of newApp & \" \" & quoted form of currentApp with administrator privileges",
+        "on run {swap, currentApp, newApp}",
+        "do shell script \"/bin/sh -c \" & quoted form of swap & \" swap \" & quoted form of currentApp & \" \" & quoted form of newApp with administrator privileges",
         "end run",
     ];
     let staging = Staging::in_dir(&std::env::temp_dir()).map_err(|error| error.to_string())?;
@@ -72,6 +85,7 @@ fn swap_app_as_administrator(archive: &[u8], app: &Path) -> Result<(), String> {
     extract_app(archive, &new_app).map_err(|error| error.to_string())?;
     let output = std::process::Command::new("/usr/bin/osascript")
         .args(SCRIPT.iter().flat_map(|line| ["-e", line]))
+        .arg(SWAP)
         .arg(app)
         .arg(&new_app)
         .output()
@@ -126,5 +140,28 @@ mod tests {
         let app = app_bundle_of(Path::new("/Applications/Glyph.app/Contents/MacOS/glyph"));
         assert_eq!(app, Ok(PathBuf::from("/Applications/Glyph.app")));
         assert!(app_bundle_of(Path::new("/usr/bin/glyph")).is_err());
+    }
+
+    #[test]
+    fn a_swap_as_administrator_that_fails_keeps_the_old_app() {
+        let dir = std::env::temp_dir().join(format!("glyph-swap-{}", uuid::Uuid::new_v4()));
+        let (app, new_app) = (dir.join("Glyph's.app"), dir.join("new.app"));
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::write(app.join("version"), "1").unwrap();
+        let swap = || {
+            let mut shell = std::process::Command::new("/bin/sh");
+            shell.args(["-c", SWAP, "swap"]).arg(&app).arg(&new_app);
+            let succeeded = shell.output().unwrap().status.success();
+            (
+                succeeded,
+                std::fs::read_to_string(app.join("version")).unwrap(),
+            )
+        };
+        assert_eq!(swap(), (false, "1".into()));
+        std::fs::create_dir_all(&new_app).unwrap();
+        std::fs::write(new_app.join("version"), "2").unwrap();
+        assert_eq!(swap(), (true, "2".into()));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
