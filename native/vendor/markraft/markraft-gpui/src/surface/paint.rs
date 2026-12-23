@@ -253,10 +253,7 @@ pub(super) fn paint_atom(
         return;
     }
     if let Some(chip) = &atom.chip {
-        let middle = row.origin.y
-            + row.visual_top(atom.visual_row)
-            + row.visual_height(atom.visual_row) * 0.5;
-        paint_chip(chip, point(left, middle), row.line_height, window, cx);
+        paint_chip(chip, point(left, top + row.line_height * 0.5), row.line_height, window, cx);
         return;
     }
     if let Some(frame) = atom.frame {
