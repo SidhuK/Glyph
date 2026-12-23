@@ -84,11 +84,11 @@ impl Palette {
         let is_busy = self.sources.databases.is_none() || self.sources.is_saving_search;
         Some(
             IconButton::new("save-search", Icon::new(icon).color(color))
-            .size(px(28.))
-            .icon_size(theme.scale.icon.md)
-            .disabled(is_busy || is_saved)
-            .hint(hint)
-            .on_click(cx.listener(|palette, _, window, cx| palette.save_search(window, cx))),
+                .size(px(28.))
+                .icon_size(theme.scale.icon.md)
+                .disabled(is_busy || is_saved)
+                .hint(hint)
+                .on_click(cx.listener(|palette, _, window, cx| palette.save_search(window, cx))),
         )
     }
 
