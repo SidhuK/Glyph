@@ -194,7 +194,9 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 		[sortedNotes],
 	);
 	const taskSummariesByPath = useTaskSummariesForPaths(taskSummaryPaths, true);
+	const showsList = !isLoading && !error && sortedNotes.length > 0;
 	const rowVirtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
+		enabled: showsList,
 		count: sortedNotes.length,
 		estimateSize: (index) => {
 			const note = sortedNotes[index];
