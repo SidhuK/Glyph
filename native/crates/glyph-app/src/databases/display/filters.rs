@@ -248,7 +248,10 @@ impl DisplayPanel {
             .named(Role::Button, name)
             .switched(applied);
         match target.filter(|_| !applied) {
-            None => chip.opacity(DISABLED_OPACITY).into_any_element(),
+            None => chip
+                .when(applied, |chip| chip.tab_index(0).focus_ring(cx))
+                .opacity(DISABLED_OPACITY)
+                .into_any_element(),
             Some((column, filter)) => chip
                 .tab_index(0)
                 .focus_ring(cx)
