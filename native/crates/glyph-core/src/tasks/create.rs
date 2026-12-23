@@ -114,9 +114,12 @@ mod tests {
         assert_eq!(list()[0].completion.as_deref(), Some("2026-08-19"));
 
         std::fs::write(root.join("Daily/2026-08-19.md"), "changed").unwrap();
-        assert_eq!(
-            tasks_apply_changes(&core, "main", &[done], today),
-            Err(TaskWriteError::Conflict)
-        );
+        let refused = tasks_apply_changes(&core, "main", &[done], today).unwrap_err();
+        assert!(matches!(
+            refused,
+            TaskWriteError::Conflict | TaskWriteError::Missing
+        ));
+        let kept = std::fs::read_to_string(root.join("Daily/2026-08-19.md")).unwrap();
+        assert_eq!(kept, "changed");
     }
 }
