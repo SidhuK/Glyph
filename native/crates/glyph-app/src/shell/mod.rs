@@ -31,7 +31,7 @@ use gpui::{App, AppContext as _};
 
 pub use appearance::AppearanceHost;
 pub use changes::{SpaceChanges, SpaceEvent};
-pub use commands::{register_for_space, register_for_space_when};
+pub use commands::{context_in, register_for_space, register_for_space_when};
 pub use context::{ShellContext, SpaceAccess};
 pub use indexing::Indexing;
 pub use layout::{LayoutEvent, LayoutSettings, PaneSize, ShellLayout};

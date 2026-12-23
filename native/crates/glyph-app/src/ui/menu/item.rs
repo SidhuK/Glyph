@@ -25,6 +25,8 @@ pub struct MenuItem {
     pub(super) checked: bool,
     pub(super) disabled: bool,
     pub(super) destructive: bool,
+    pub(super) stays_open: bool,
+    pub(super) hint: Option<SharedString>,
     pub(super) submenu: Option<Menu>,
     pub(super) on_select: Option<SelectHandler>,
 }
@@ -70,6 +72,8 @@ impl MenuItem {
             checked: false,
             disabled: false,
             destructive: false,
+            stays_open: false,
+            hint: None,
             submenu: None,
             on_select: None,
         }
@@ -92,6 +96,16 @@ impl MenuItem {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub fn stays_open(mut self) -> Self {
+        self.stays_open = true;
+        self
+    }
+
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
         self
     }
 

@@ -143,6 +143,12 @@ impl MenuView {
         if item.submenu.is_some() {
             return self.open_submenu(index, true, window, cx);
         }
+        if item.stays_open {
+            if let Some(select) = item.on_select {
+                window.defer(cx, move |window, cx| select(window, cx));
+            }
+            return;
+        }
         let dismiss = self.dismiss.clone();
         window.defer(cx, move |window, cx| {
             dismiss(window, cx);

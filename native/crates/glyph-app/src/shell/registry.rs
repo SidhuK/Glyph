@@ -27,7 +27,8 @@ pub struct Panel {
     pub icon: IconName,
     pub label: fn() -> SharedString,
     pub command: Option<Command>,
-    pub shown_at: fn(Option<&Location>) -> bool,
+    pub shown_at: fn(Option<&Location>, &App) -> bool,
+    pub button_at: fn(Option<&Location>) -> bool,
 }
 
 #[derive(Clone)]
@@ -328,7 +329,7 @@ pub(super) fn panels(location: Option<&Location>, cx: &App) -> Vec<Panel> {
     let panels = cx.global::<AreaRegistry>().panels.iter();
     panels
         .map(|(panel, _)| panel.clone())
-        .filter(|panel| (panel.shown_at)(location))
+        .filter(|panel| (panel.shown_at)(location, cx))
         .collect()
 }
 

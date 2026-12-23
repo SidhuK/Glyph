@@ -181,6 +181,7 @@ impl PaneArea {
         let open = self.context.layout.read(cx).panel();
         let panels = registry::panels(pane.location.as_ref(), cx)
             .into_iter()
+            .filter(|panel| (panel.button_at)(pane.location.as_ref()))
             .map(|panel| {
                 let layout = self.context.layout.clone();
                 let hint = Hint::new((panel.label)());

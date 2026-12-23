@@ -21,7 +21,7 @@ pub use panel::InfoPanel;
 pub(super) use parts::quiet_line;
 pub(super) use text::grouped;
 
-fn shown_at(location: Option<&Location>) -> bool {
+fn has_note(location: Option<&Location>) -> bool {
     let path = location.and_then(Location::file);
     path.is_some_and(|path| glyph_core::rel_path::is_markdown_path(path))
 }
@@ -32,7 +32,8 @@ pub fn init(cx: &mut App) {
         icon: IconName::LayoutAlignRightIcon,
         label: || t!("editor:toolbar.info"),
         command: Some(Command::ToggleNoteInfoSidebar),
-        shown_at,
+        shown_at: |location, _| has_note(location),
+        button_at: has_note,
     };
     register_panel(panel, cx, |context, window, cx| {
         let context = context.clone();
