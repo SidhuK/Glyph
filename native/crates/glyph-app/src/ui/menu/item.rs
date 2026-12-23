@@ -220,8 +220,8 @@ impl Menu {
 
     #[cfg(test)]
     pub fn choose(&self, label: &str, window: &mut Window, cx: &mut App) {
-        let index = self.find_prefix(&label.to_lowercase());
-        let item = index.and_then(|index| self.selectable(index));
+        let found = self.labels().find(|(_, held)| *held == label);
+        let item = found.and_then(|(index, _)| self.selectable(index));
         let select = item.and_then(|item| item.on_select.clone());
         select.expect("the menu has this item")(window, cx);
     }
