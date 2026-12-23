@@ -3,11 +3,10 @@ use markraft_core::{AttrValue, NodeTypeId, kind::DocTypes, projection::Ancestor}
 
 use super::metrics::Metrics;
 
-const NUMBER_INSET: Pixels = px(22.);
+const NUMBER_INSET: f32 = 20.;
 const BULLET_INSET: f32 = 1.05;
 pub const TASK_GAP: f32 = 0.55;
 pub const TASK_NUMBER_WIDTH: f32 = 1.2;
-const DETAILS_INSET: Pixels = px(17.);
 pub const TOGGLE_SCALE: f32 = 0.8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -171,9 +170,10 @@ impl BlockKind {
 
     pub fn layout(self, metrics: &Metrics) -> BlockBox {
         let plain = BlockBox::default();
+        let space = |size| metrics.scale.px(size);
         match self {
             Self::Paragraph => BlockBox {
-                margin_bottom: px(16.),
+                margin_bottom: space(16.),
                 ..plain
             },
             Self::Heading(_) => BlockBox {
@@ -181,18 +181,18 @@ impl BlockKind {
                 margin_bottom: metrics.heading_below,
                 ..plain
             },
-            Self::Quote => padded(px(10.), px(13.)),
-            Self::Callout(_) => padded(px(13.), px(13.)),
+            Self::Quote => padded(space(12.), space(8.) + px(1.), space(12.)),
+            Self::Callout(_) => padded(space(12.), space(12.), space(12.)),
             Self::Code | Self::Html => BlockBox {
-                pad_top: px(25.),
-                pad_bottom: px(17.),
-                pad_left: px(17.),
-                pad_right: px(17.),
+                pad_top: space(24.),
+                pad_bottom: space(16.),
+                pad_left: space(16.),
+                pad_right: space(16.),
                 isolates: true,
                 ..plain
             },
             Self::Bullets | Self::Numbers => BlockBox {
-                margin_bottom: px(12.),
+                margin_bottom: space(12.),
                 ..plain
             },
             Self::Task(_) => BlockBox {
@@ -200,8 +200,8 @@ impl BlockKind {
                 ..plain
             },
             Self::Rule => BlockBox {
-                margin_top: px(16.),
-                margin_bottom: px(16.),
+                margin_top: space(16.),
+                margin_bottom: space(16.),
                 ..plain
             },
             Self::Table => BlockBox {
@@ -210,37 +210,37 @@ impl BlockKind {
                 ..plain
             },
             Self::Details | Self::WholeDetails => BlockBox {
-                pad_left: DETAILS_INSET + metrics.size * TOGGLE_SCALE,
-                ..padded(px(12.), px(13.))
+                pad_left: space(12.) + space(4.) + metrics.size * TOGGLE_SCALE,
+                ..padded(space(12.), space(8.) + px(3.), space(12.) + px(1.))
             },
             Self::Summary => BlockBox {
-                margin_bottom: px(8.),
+                margin_bottom: space(8.),
                 ..plain
             },
             Self::Toc => BlockBox {
-                margin_top: px(12.),
-                margin_bottom: px(16.),
+                margin_top: space(12.),
+                margin_bottom: space(16.),
                 isolates: true,
                 ..plain
             },
             Self::Embed => BlockBox {
-                margin_bottom: px(16.),
+                margin_bottom: space(16.),
                 pad_top: px(8.),
                 pad_bottom: px(8.),
                 isolates: true,
                 ..plain
             },
             Self::Footnote => BlockBox {
-                margin_bottom: px(16.),
+                margin_bottom: space(16.),
                 ..plain
             },
             Self::Math => BlockBox {
-                margin_top: px(16.),
-                margin_bottom: px(16.),
-                pad_top: px(12.),
-                pad_bottom: px(12.),
-                pad_left: px(16.),
-                pad_right: px(16.),
+                margin_top: space(16.),
+                margin_bottom: space(16.),
+                pad_top: space(12.),
+                pad_bottom: space(12.),
+                pad_left: space(16.),
+                pad_right: space(16.),
                 isolates: true,
             },
             Self::DetailsEnd | Self::Comment => plain,
@@ -250,7 +250,7 @@ impl BlockKind {
 
     pub fn item_inset(self, list: Self, metrics: &Metrics, size: Pixels) -> Pixels {
         match (self, list) {
-            (Self::Item, Self::Numbers) => NUMBER_INSET,
+            (Self::Item, Self::Numbers) => metrics.scale.px(NUMBER_INSET),
             (Self::Item, _) => size * BULLET_INSET,
             (Self::Task(_), Self::Numbers) => {
                 metrics.size + size * (TASK_GAP * 2. + TASK_NUMBER_WIDTH)
@@ -265,17 +265,17 @@ impl BlockKind {
             (Self::Task(_), Self::Task(_)) => Some(px(0.)),
             (Self::Item | Self::Task(_), Self::Item | Self::Task(_)) => Some(px(4.)),
             (previous, Self::Heading(_)) if !metrics.narrow && previous.precedes_wide_heading() => {
-                Some(px(32.))
+                Some(metrics.scale.px(32.))
             }
             _ => None,
         }
     }
 }
 
-fn padded(vertical: Pixels, horizontal: Pixels) -> BlockBox {
+fn padded(margin: Pixels, vertical: Pixels, horizontal: Pixels) -> BlockBox {
     BlockBox {
-        margin_top: px(12.),
-        margin_bottom: px(12.),
+        margin_top: margin,
+        margin_bottom: margin,
         pad_top: vertical,
         pad_bottom: vertical,
         pad_left: horizontal,

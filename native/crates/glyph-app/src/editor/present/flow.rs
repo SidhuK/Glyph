@@ -15,8 +15,7 @@ use super::{
 
 const NESTED_TASK_SCALE: f32 = 0.92;
 const NESTED_TASK_LEADING: f32 = 1.5;
-const TASK_CHILD_GAP: Pixels = px(4.);
-const CALLOUT_TITLE_GAP: Pixels = px(4.);
+const SMALL_GAP: f32 = 4.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tint {
@@ -101,7 +100,7 @@ fn frames(path: &Path, next: Option<&Path>, metrics: &Metrics) -> (Vec<Frame>, T
             layout.pad_left = kind.item_inset(list, metrics, size);
         }
         if in_task && step.index > 0 {
-            layout.margin_top = TASK_CHILD_GAP;
+            layout.margin_top = metrics.scale.px(SMALL_GAP);
         }
         let sibling = next.and_then(|next| next.get(depth));
         let last_child = shared < depth
@@ -131,7 +130,7 @@ fn frames(path: &Path, next: Option<&Path>, metrics: &Metrics) -> (Vec<Frame>, T
             _ => tint,
         };
         if let BlockKind::Callout(_) = kind {
-            layout.pad_top += line_height + CALLOUT_TITLE_GAP;
+            layout.pad_top += line_height + metrics.scale.px(SMALL_GAP);
         }
         let level = Level {
             kind,

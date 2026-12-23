@@ -7,7 +7,7 @@ use crate::{
         EditorMode,
         options::{EditorSettings, WidthMode},
     },
-    theme::Theme,
+    theme::{Scale, Theme},
 };
 
 const NARROW_WINDOW: Pixels = px(760.);
@@ -41,6 +41,7 @@ pub struct Metrics {
     pub line_ratio: f32,
     pub font: SharedString,
     pub headings: [HeadingLook; 6],
+    pub scale: Scale,
     pub heading_above: Pixels,
     pub heading_below: Pixels,
     pub column: Option<Pixels>,
@@ -171,8 +172,9 @@ impl Metrics {
             line_ratio: BODY_LEADING,
             font: theme.fonts.editor.clone(),
             headings,
-            heading_above: if narrow { px(16.) } else { px(18.) },
-            heading_below: if narrow { px(8.) } else { px(10.) },
+            scale: theme.scale,
+            heading_above: theme.scale.px(16.) + if narrow { px(0.) } else { px(2.) },
+            heading_below: theme.scale.px(8.) + if narrow { px(0.) } else { px(2.) },
             column,
             gutter,
             left: match (railed, editing) {

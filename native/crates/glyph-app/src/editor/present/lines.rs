@@ -187,7 +187,7 @@ impl LineRules<'_> {
             "" => capitalized(text_attr(ancestor, "callout")),
             title => title.to_owned(),
         };
-        let top = level.top.unwrap_or_default() + px(13.);
+        let top = level.top.unwrap_or_default() + self.theme.scale.px(12.);
         let ink = match kind {
             CalloutKind::Other => self.theme.colors.text_secondary,
             kind => callout_accent(kind, self.theme),

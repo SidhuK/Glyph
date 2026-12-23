@@ -1,4 +1,4 @@
-use gpui::{Bounds, IntoElement as _, point, px, size};
+use gpui::{Bounds, IntoElement as _, point, size};
 use markraft_gpui::Widget;
 
 use super::Frame;
@@ -32,7 +32,7 @@ pub fn icons(frame: &Frame<'_>) -> Vec<Widget> {
                 continue;
             };
             let side = level.size * ICON_SCALE;
-            let row = line.bounds.top() + top + px(13.);
+            let row = line.bounds.top() + top + frame.facts.theme.scale.px(12.);
             let origin = point(
                 frame.column.left() + level.text_left,
                 row + (level.line_height - side) / 2.,
