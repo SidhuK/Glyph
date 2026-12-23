@@ -72,3 +72,18 @@ fn a_card_moves_with_the_keyboard(cx: &mut TestAppContext) {
     let done = &view.board_card_order["property:status"]["Done"];
     assert_eq!(done, &["Work/Third.md", "Work/First.md"]);
 }
+
+#[gpui::test]
+fn a_card_added_to_a_lane_gets_the_focus(cx: &mut TestAppContext) {
+    let mut opened = open("board", cx);
+    opened.click("add-card-Done", 1);
+    opened.wait();
+    opened.middle("card-Done-Work/Untitled.md");
+    opened.cx.simulate_keystrokes("space down enter");
+    opened.wait();
+    let second = opened.context.absolute("Work/Untitled 2.md");
+    assert!(!second.exists());
+    let view = saved(&opened).views.remove(0);
+    let done = &view.board_card_order["property:status"]["Done"];
+    assert_eq!(done.last().unwrap(), "Work/Untitled.md");
+}
