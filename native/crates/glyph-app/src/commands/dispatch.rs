@@ -64,6 +64,7 @@ pub fn dispatch(command: Command, cx: &mut App) -> Result<(), DispatchError> {
 impl Registration {
     fn run(&self, command: Command, window: &mut Window, cx: &mut App) {
         if registry::is_allowed(command, cx) && (self.enabled)(window, cx) {
+            tracing::debug!(command = command.id(), "running a command");
             (self.handler)(window, cx);
         }
     }

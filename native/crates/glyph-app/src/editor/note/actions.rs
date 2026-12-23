@@ -33,6 +33,11 @@ impl NoteEditor {
         self.view.is_some()
     }
 
+    pub fn is_measured(&self, cx: &App) -> bool {
+        let view = self.view.as_ref();
+        view.is_some_and(|view| view.read(cx).content_height().is_some())
+    }
+
     pub fn can_edit(&self) -> bool {
         !self.options.read_only && self.mode != EditorMode::Preview && self.view.is_some()
     }

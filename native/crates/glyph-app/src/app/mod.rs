@@ -27,7 +27,7 @@ pub use geometry::{follow_geometry, keep_geometry, saved_bounds};
 pub use interface::update_interface_state;
 pub use minute::minute;
 pub use preferences::Preferences;
-pub use quit::{SAVE_FAILED, quit, save_then, save_window, show_save_failure};
+pub use quit::{quit, save_then, save_window, show_save_failure};
 pub use save_setting::save_setting;
 pub use saves::{SaveRegistration, Saves, saves_in};
 pub(crate) use settings::show_recent_spaces;

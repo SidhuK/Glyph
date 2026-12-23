@@ -9,15 +9,16 @@ use gpui::{App, Window};
 use crate::{
     commands::{Command, RunCommand},
     shell::ShellContext,
+    t,
     ui::Toast,
 };
 
 const SETUP_TOAST: Duration = Duration::from_millis(7200);
 
 pub fn show_period_setup(window: &mut Window, cx: &mut App) {
-    Toast::info("Set a folder to use dated notes")
-        .description("Glyph will create dated notes there.")
-        .action("Open settings", |window, cx| {
+    Toast::info(t!("periodSetup.title"))
+        .description(t!("periodSetup.description"))
+        .action(t!("periodSetup.openSettings"), |window, cx| {
             window.dispatch_action(Box::new(RunCommand(Command::OpenSpaceSettings)), cx);
         })
         .duration(SETUP_TOAST)

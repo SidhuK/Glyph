@@ -33,6 +33,10 @@ impl Label {
         }
     }
 
+    pub fn text(&self) -> SharedString {
+        self.text.clone()
+    }
+
     pub fn matching(mut self, tokens: &[String]) -> Self {
         self.marked = Some(first_match(&self.text, tokens));
         self

@@ -1,7 +1,7 @@
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled, Window, div, prelude::FluentBuilder as _, px,
+    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
@@ -105,6 +105,7 @@ impl RenderOnce for Pressable {
         let selector = self.selector;
         div()
             .id(self.id)
+            .role(Role::Button)
             .flex()
             .flex_none()
             .items_center()

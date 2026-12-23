@@ -17,7 +17,7 @@ use crate::{
     },
     t,
     theme::ActiveTheme as _,
-    ui::{Checkbox, FocusRing as _, Icon, SelectOption},
+    ui::{Checkbox, FocusRing as _, Icon, Named as _, SelectOption},
 };
 
 impl AttachmentsPane {
@@ -32,6 +32,7 @@ impl AttachmentsPane {
         let colors = theme.colors;
         div()
             .id(name)
+            .named_choice(text(&format!("usage.{name}")), is_active)
             .flex()
             .h(px(26.))
             .px(px(8.))

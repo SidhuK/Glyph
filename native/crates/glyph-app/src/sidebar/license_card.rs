@@ -30,7 +30,7 @@ fn action(label: SharedString, cx: &App) -> Stateful<Div> {
         .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
         .child(label)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .on_click(|_, _, cx| License::buy(cx))
 }
 

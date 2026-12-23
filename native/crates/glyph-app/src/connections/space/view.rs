@@ -22,7 +22,7 @@ use crate::{
     shell::ShellContext,
     t,
     theme::ActiveTheme as _,
-    ui::{InputEvent, InputState},
+    ui::{InputEvent, InputState, translated_input},
 };
 
 pub struct SpaceView {
@@ -56,8 +56,7 @@ impl SpaceView {
             view.set_display(display(&shown), shown.label_zoom_threshold, cx);
             view
         });
-        let search = cx
-            .new(|cx| InputState::new(window, cx).placeholder(t!("connections.searchPlaceholder")));
+        let search = translated_input(|| t!("connections.searchPlaceholder"), window, cx);
         let changes = [
             cx.observe(&data, |_, _, cx| cx.notify()),
             cx.subscribe(&data, |view, _, event, cx| match event {

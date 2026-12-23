@@ -1,13 +1,14 @@
 use gpui::{
-    Animation, AnimationExt as _, Context, FontWeight, IntoElement, Render, Task, Window, div,
-    prelude::*, px,
+    Animation, AnimationExt as _, Context, FontWeight, IntoElement, Render, Role, Task, Window,
+    div, prelude::*, px,
 };
 
 use super::Toast;
 use crate::{
     assets::IconName,
+    t,
     theme::{ActiveTheme as _, color::fade, motion},
-    ui::Icon,
+    ui::{FocusRing as _, Icon, Named as _},
 };
 
 const WIDTH: f32 = 350.;
@@ -73,6 +74,8 @@ impl ToastStack {
         let detailed = toast.description.is_some() || toast.action.is_some();
         div()
             .id(("toast", id))
+            .named(Role::Status, toast.title.clone())
+            .aria_description(toast.description.clone().unwrap_or_default())
             .occlude()
             .flex()
             .flex_col()
@@ -116,6 +119,9 @@ impl ToastStack {
                     .child(
                         div()
                             .id("dismiss")
+                            .named_button(t!("commandPalette.footer.dismiss"))
+                            .tab_index(0)
+                            .inner_focus_ring(cx)
                             .flex()
                             .flex_none()
                             .size(px(18.))
@@ -143,6 +149,9 @@ impl ToastStack {
                         .children(toast.action.clone().map(|(label, run)| {
                             div()
                                 .id("toast-action")
+                                .named_button(label.clone())
+                                .tab_index(0)
+                                .inner_focus_ring(cx)
                                 .text_color(text)
                                 .underline()
                                 .child(label)

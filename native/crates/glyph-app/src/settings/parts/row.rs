@@ -1,14 +1,14 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use gpui::{
-    AnyElement, App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Window, canvas, div,
+    AnyElement, App, Bounds, ElementId, IntoElement, Pixels, RenderOnce, Role, Window, canvas, div,
     prelude::*, px,
 };
 
 use super::{Label, ROW_INSET, help_text};
 use crate::{
     theme::{ActiveTheme as _, color::fade},
-    ui::Switch,
+    ui::{Named as _, RevealsFocus as _, Switch},
 };
 
 pub(in crate::settings) const ROW_GROUP: &str = "settings-row";
@@ -193,8 +193,9 @@ impl SettingsRow {
 }
 
 impl RenderOnce for SettingsRow {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let has_help = self.help.is_some();
+        let name = self.label.text();
         let copy = if self.is_period {
             Self::period_copy(self.label, self.help, cx)
         } else {
@@ -212,6 +213,7 @@ impl RenderOnce for SettingsRow {
                 on_change(checked, window, cx);
             })
             .slim()
+            .named(name.clone())
             .disabled(toggle.disabled)
         });
         let control = div()
@@ -226,9 +228,10 @@ impl RenderOnce for SettingsRow {
             .children(self.control)
             .children(switch);
         div()
-            .id(self.id)
+            .id(self.id.clone())
             .group(ROW_GROUP)
-            .relative()
+            .named(Role::Group, name)
+            .reveals_focus(self.id, window, cx)
             .flex()
             .flex_none()
             .items_center()

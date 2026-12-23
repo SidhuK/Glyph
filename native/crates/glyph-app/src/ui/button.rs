@@ -7,7 +7,7 @@ use gpui::{
 use gpui_base::Selectable;
 
 use super::window_drag::WindowDrag as _;
-use super::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _};
+use super::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _};
 use crate::theme::{ActiveTheme as _, Theme, color::fade};
 
 const DISABLED_OPACITY: f32 = 0.5;
@@ -172,6 +172,7 @@ impl RenderOnce for Button {
             ButtonSize::ExtraSmall => theme.scale.text.xs,
             _ => theme.scale.text.sm,
         };
+        let label = self.label.clone();
         let underlined = self.variant == ButtonVariant::Link;
         div()
             .id(self.id)
@@ -220,5 +221,6 @@ impl RenderOnce for Button {
                     })
             })
             .when_some(self.hint, |button, hint| button.hinted(hint))
+            .named_button(label)
     }
 }

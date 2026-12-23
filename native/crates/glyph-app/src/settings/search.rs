@@ -1,9 +1,10 @@
 use std::time::Duration;
 
-use glyph_core::settings::{SettingsSearchEntry, SettingsSearchFilter};
+use glyph_core::settings::{SettingsSearchEntry, SettingsSearchFilter, settings_search_entries};
 use gpui::{Context, Focusable as _, Keystroke, SharedString, Subscription, Window, point, px};
 
 use super::dialog::SettingsDialog;
+use crate::i18n::AppText;
 
 const HIGHLIGHT: Duration = Duration::from_millis(1600);
 
@@ -71,9 +72,10 @@ impl SettingsDialog {
     }
 
     pub(super) fn typed(&mut self, cx: &mut Context<Self>) {
-        let filter = SettingsSearchFilter::new(&self.entries, &self.query(cx), |tab| {
-            Self::is_visible(tab, cx)
-        });
+        let filter =
+            SettingsSearchFilter::new(&settings_search_entries(&AppText), &self.query(cx), |tab| {
+                Self::is_visible(tab, cx)
+            });
         let active = self.active_tab(cx);
         if let Some(filter) = &filter
             && let (Some(first), false) = (filter.matches.first(), filter.has_tab(active))

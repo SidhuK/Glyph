@@ -1,9 +1,10 @@
-use gpui::App;
+use gpui::{App, Window};
 
 use crate::{
     app,
-    commands::{Command, dispatch, unhandled_commands},
+    commands::{COMMANDS, Command, dispatch, unhandled_commands},
     i18n::Language,
+    palette::offered_commands,
     platform::SystemRequest,
     shell::{Location, main_context},
     theme::{Appearance, CornerStyle, Theme, ThemeMode, WindowFrameStyle},
@@ -33,6 +34,20 @@ fn run(line: &str, cx: &mut App) -> Result<String, String> {
             let ids: Vec<_> = commands.into_iter().map(Command::id).collect();
             return Ok(ids.join(" "));
         }
+        ["offered"] => return in_main(cx, |window, cx| offered_commands(window, cx).join("|")),
+        ["enabled"] => {
+            return in_main(cx, |window, cx| {
+                let commands = COMMANDS.iter().map(|info| info.command);
+                let enabled = commands.filter(|command| command.is_enabled(window, cx));
+                enabled.map(Command::id).collect::<Vec<_>>().join(" ")
+            });
+        }
+        ["press", id] => {
+            let command = Command::from_id(id).ok_or("unknown command")?;
+            in_main(cx, |window, cx| {
+                window.dispatch_action(Box::new(command.action()), cx);
+            })?;
+        }
         ["quit"] => windows::follow_request(SystemRequest::Quit, cx),
         ["reopen"] => windows::show_main_window(cx),
         ["theme", id] => set_theme(id, cx)?,
@@ -59,6 +74,12 @@ fn run(line: &str, cx: &mut App) -> Result<String, String> {
         _ => return Err("unknown request".into()),
     }
     Ok("ok".into())
+}
+
+fn in_main<R>(cx: &mut App, act: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, String> {
+    let window = windows::main_window(cx).ok_or("no main window")?;
+    let done = window.update(cx, |_, window, cx| act(window, cx));
+    done.map_err(|error| error.to_string())
 }
 
 fn set_theme(id: &str, cx: &mut App) -> Result<(), String> {

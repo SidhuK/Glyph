@@ -14,6 +14,10 @@ pub const SPACE_CONTEXT: &str = "GlyphSpace";
 pub const EDITOR_CONTEXT: &str = "GlyphNote";
 pub const EDITABLE_CONTEXTS: [&str; 2] = ["Input", "GlyphEditable"];
 
+pub const MODAL_CONTEXTS: [&str; 3] = ["CommandPalette", "SettingsDialog", "CommunityInvite"];
+
+pub const LOCKED_CONTEXT: &str = "GlyphLocked";
+
 pub type ShortcutOverrides = HashMap<Command, Option<Shortcut>>;
 
 #[derive(Default)]
@@ -92,16 +96,38 @@ fn command_bindings(info: &CommandInfo, cx: &App) -> Vec<KeyBinding> {
         .collect()
 }
 
-fn predicate(info: &CommandInfo) -> Option<KeyBindingContextPredicate> {
-    let context = match info.context {
+fn opens_palette(command: Command) -> bool {
+    matches!(
+        command,
+        Command::OpenCommandPalette | Command::OpenSearchPalette
+    )
+}
+
+fn anywhere(contexts: &str) -> String {
+    format!("!!({contexts})")
+}
+
+fn place(info: &CommandInfo) -> Option<String> {
+    match info.command {
+        Command::CloseActiveTab => return Some(format!("!{LOCKED_CONTEXT}")),
+        Command::PasteWithoutFormatting => return Some(EDITOR_CONTEXT.to_owned()),
+        _ => {}
+    }
+    match info.context {
         CommandContext::Global => None,
+        CommandContext::Space if info.allow_in_editable => Some(anywhere(SPACE_CONTEXT)),
         CommandContext::Space => Some(SPACE_CONTEXT.to_owned()),
-        CommandContext::Editor => Some(EDITOR_CONTEXT.to_owned()),
-    };
-    let works_while_typing = info.allow_in_editable || info.menu_id.is_some();
-    let exclusions = EDITABLE_CONTEXTS.map(|context| format!("!{context}"));
-    let exclusions = exclusions.into_iter().filter(|_| !works_while_typing);
-    let conditions: Vec<String> = context.into_iter().chain(exclusions).collect();
+        CommandContext::Editor => Some(anywhere(&format!("{SPACE_CONTEXT} || {EDITOR_CONTEXT}"))),
+    }
+}
+
+fn predicate(info: &CommandInfo) -> Option<KeyBindingContextPredicate> {
+    let is_in_menu = info.menu_id.is_some();
+    let works_while_typing = info.allow_in_editable || is_in_menu || opens_palette(info.command);
+    let modals = MODAL_CONTEXTS.iter().filter(|_| !is_in_menu);
+    let fields = EDITABLE_CONTEXTS.iter().filter(|_| !works_while_typing);
+    let exclusions = modals.chain(fields).map(|context| format!("!{context}"));
+    let conditions: Vec<String> = place(info).into_iter().chain(exclusions).collect();
     if conditions.is_empty() {
         return None;
     }
@@ -112,6 +138,35 @@ fn predicate(info: &CommandInfo) -> Option<KeyBindingContextPredicate> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcuts_work_where_the_command_can_run() {
+        let depth = |command: Command, places: &[&str]| {
+            let places = places.iter().map(|place| (*place).try_into().unwrap());
+            let places: Vec<gpui::KeyContext> = places.collect();
+            let predicate = predicate(command.info());
+            predicate.map_or(Some(places.len()), |predicate| predicate.depth_of(&places))
+        };
+        let field = [SPACE_CONTEXT, "Input"];
+        assert_eq!(depth(Command::OpenCommandPalette, &field), Some(2));
+        assert_eq!(depth(Command::OpenSearchPalette, &field), Some(2));
+        assert_eq!(depth(Command::GoBackNote, &field), Some(2));
+        assert_eq!(depth(Command::ToggleNoteInfoSidebar, &field), Some(2));
+        assert_eq!(depth(Command::CloseActiveTab, &field), Some(2));
+        assert_eq!(depth(Command::ToggleSidebar, &field), None);
+        assert_eq!(depth(Command::PasteWithoutFormatting, &field), None);
+        let note = [SPACE_CONTEXT, EDITOR_CONTEXT, "Editor"];
+        assert_eq!(depth(Command::ActivateTab1, &note), Some(1));
+        assert_eq!(depth(Command::PasteWithoutFormatting, &note), Some(2));
+        assert_eq!(
+            depth(Command::OpenCommandPalette, &["SettingsDialog"]),
+            None
+        );
+        assert_eq!(depth(Command::GoBackNote, &["Root"]), None);
+        assert_eq!(depth(Command::CloseActiveTab, &[LOCKED_CONTEXT]), None);
+        let palette = ["CommandPalette", "Input"];
+        assert_eq!(depth(Command::OpenSettings, &palette), Some(2));
+    }
 
     #[gpui::test]
     fn overrides_replace_and_remove_shortcuts(cx: &mut gpui::TestAppContext) {

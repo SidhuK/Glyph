@@ -1,8 +1,11 @@
 use std::io::Read;
 use std::path::{Component, Path};
 use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 use std::thread;
 use std::time::{Duration, Instant};
+
+use regex::Regex;
 
 use super::types::{AttachmentStorageMode, GitSyncContext, GitSyncInclusionSettings};
 use crate::io_atomic;
@@ -93,8 +96,14 @@ fn run_command_raw(mut command: Command) -> Result<(bool, Vec<u8>, String), Stri
     Ok((
         status.success(),
         stdout,
-        String::from_utf8_lossy(&stderr).trim().to_string(),
+        without_credentials(String::from_utf8_lossy(&stderr).trim()),
     ))
+}
+
+fn without_credentials(message: &str) -> String {
+    static LOGIN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"://[^\s/]+@").expect("a valid pattern"));
+    LOGIN.replace_all(message, "://").into_owned()
 }
 
 pub fn git_is_installed() -> bool {
@@ -609,7 +618,16 @@ pub fn file_at_commit(space_root: &Path, commit: &str, rel_path: &str) -> Result
 mod tests {
     use crate::git_sync::types::{AttachmentStorageMode, GitSyncInclusionSettings};
 
-    use super::{inspect_repo, render_managed_gitignore, RepoInspection};
+    use super::{inspect_repo, render_managed_gitignore, without_credentials, RepoInspection};
+
+    #[test]
+    fn a_login_in_the_remote_address_is_left_out_of_errors() {
+        let message = "fatal: unable to access 'https://me:secret@example.com/notes.git/': 403";
+        assert_eq!(
+            without_credentials(message),
+            "fatal: unable to access 'https://example.com/notes.git/': 403"
+        );
+    }
 
     #[test]
     fn gitignore_for_markdown_only_excludes_other_files() {

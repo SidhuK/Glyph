@@ -6,7 +6,7 @@ use super::{CONTROL_HEIGHT, SettingsButton, Tone, error_notice, pill};
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon},
+    ui::{FocusRing as _, Icon, Named as _},
 };
 
 const MAX_WIDTH: f32 = 236.;
@@ -106,6 +106,7 @@ impl RenderOnce for FolderBox {
             .text_color(colors.text_primary)
             .tab_index(0)
             .focus_ring(cx)
+            .named_button(format!("{}: {}", self.browse, self.path))
             .child(self.browse)
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();

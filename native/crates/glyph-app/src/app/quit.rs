@@ -4,11 +4,10 @@ use super::{keep_geometry, saves::flush_window};
 use crate::{
     commands::{CloseWindow, Quit},
     platform::finish_quitting,
+    t,
     ui::Toast,
     windows::{close_window, reveal},
 };
-
-pub const SAVE_FAILED: &str = "The open tabs could not be saved. Please try again.";
 
 #[derive(Default)]
 struct Quitting(Option<Task<()>>);
@@ -52,7 +51,7 @@ pub fn show_save_failure(window: AnyWindowHandle, title: SharedString, error: &s
         reveal(window, cx);
         Toast::error(title)
             .key("glyph-save-before-close")
-            .description(SAVE_FAILED)
+            .description(t!("app.saveFailed"))
             .show(window, cx);
     });
     if let Err(error) = shown {
@@ -62,7 +61,7 @@ pub fn show_save_failure(window: AnyWindowHandle, title: SharedString, error: &s
 
 pub fn quit(cx: &mut App) {
     keep_geometry(cx);
-    let title = "Could not quit Glyph".into();
+    let title = t!("app.quitFailed");
     save_or(
         title,
         cx,

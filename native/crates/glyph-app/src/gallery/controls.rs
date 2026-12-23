@@ -131,8 +131,7 @@ impl Render for Controls {
             ))
             .child(section(
                 "Segmented control",
-                SegmentedControl::new("segments", self.choice, segments.collect(), choose)
-                    .compact(),
+                SegmentedControl::new("segments", self.choice, segments.collect(), choose).roomy(),
                 cx,
             ))
             .child(section(

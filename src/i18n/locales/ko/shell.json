@@ -1,7 +1,9 @@
 {
 	"linkRewrite": {
 		"incomplete": "이름 변경 또는 이동은 완료되었지만 일부 링크를 업데이트하지 못했습니다",
-		"skipped": "다음 파일을 읽거나 쓸 수 없습니다. 링크를 직접 업데이트해야 할 수 있습니다:\n{{paths}}"
+		"skipped": "다음 파일을 읽거나 쓸 수 없습니다. 링크를 직접 업데이트해야 할 수 있습니다:\n{{paths}}",
+		"updatedLinks_other": "링크 {{count}}개를 업데이트했습니다",
+		"repairedFiles_other": "파일 {{count}}개의 참조를 복구했습니다."
 	},
 	"sidebar": {
 		"collapse": "사이드바 접기",
@@ -45,7 +47,10 @@
 		"fileTreeOptions": "파일 트리 옵션",
 		"inbox": "인박스",
 		"archive": "보관함",
-		"tasks": "작업"
+		"tasks": "작업",
+		"noSpaceTitle": "열린 스페이스 없음",
+		"noSpaceHint": "스페이스를 열거나 만들어 시작하세요.",
+		"sortUpdateFailed": "파일 트리 정렬을 변경할 수 없습니다"
 	},
 	"sort": {
 		"nameAsc": "이름 A–Z",
@@ -221,7 +226,17 @@
 				"thisWeek": "이번 주",
 				"last7Days": "최근 7일",
 				"last30Days": "최근 30일"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "상태가 Done이 아님",
+				"dueOverdue": "마감일이 지남",
+				"dueThisWeek": "마감일이 이번 주",
+				"priorityHigh": "우선순위가 높음",
+				"ownerMe": "담당자가 “me”",
+				"blockedTasks": "차단된 작업 있음",
+				"projectActive": "프로젝트가 활성 상태"
+			},
+			"missingProperty": "이 프리셋을 사용하려면 “{{property}}” 속성을 추가하세요."
 		},
 		"source": {
 			"title": "소스",
@@ -313,7 +328,8 @@
 			"noFolders": "컬렉션은 폴더를 보여 줍니다. 이 스페이스에는 아직 폴더가 없습니다.",
 			"newFolder": "새 폴더",
 			"loadFoldersFailed": "폴더를 불러오지 못했습니다: {{error}}"
-		}
+		},
+		"deleteQuestion": "컬렉션 “{{name}}”을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다."
 	},
 	"tags": {
 		"header": "태그",
@@ -364,7 +380,8 @@
 				"not_in_preview": "미리보기 이후 태그가 추가됨",
 				"io": "노트를 읽거나 쓸 수 없습니다"
 			}
-		}
+		},
+		"iconUpdateFailed": "태그 아이콘을 변경할 수 없습니다"
 	},
 	"fileTree": {
 		"open": "열기",
@@ -397,7 +414,14 @@
 		"copyDeeplink": "딥링크 복사",
 		"deeplinkCopied": "딥링크를 복사했습니다.",
 		"deeplinkCopyFailed": "딥링크를 복사할 수 없습니다",
-		"invalidName": "이름에 \"/\"를 포함할 수 없습니다."
+		"invalidName": "이름에 \"/\"를 포함할 수 없습니다.",
+		"copiedRelativePath": "상대 경로를 복사했습니다.",
+		"copiedAbsolutePath": "절대 경로를 복사했습니다.",
+		"createFolderFailed": "폴더를 만들 수 없습니다",
+		"confirmDeleteFolder": "이 폴더를 삭제할까요?",
+		"addFileTo": "{{name}}에 파일 추가",
+		"openItem": "{{name}} 열기",
+		"chooseInsideFolder": "{{folder}} 안의 위치를 선택하세요."
 	},
 	"deeplink": {
 		"openFailed": "링크를 열 수 없습니다",
@@ -520,7 +544,11 @@
 		"currentLocation": "현재 위치",
 		"current": "현재",
 		"newFolder": "새 폴더…",
-		"moveFoldersFailed": "폴더 목록을 불러올 수 없습니다."
+		"moveFoldersFailed": "폴더 목록을 불러올 수 없습니다.",
+		"copyCurrentRelativePath": "현재 파일의 상대 경로 복사",
+		"copyCurrentAbsolutePath": "현재 파일의 절대 경로 복사",
+		"openConnections": "연결 열기",
+		"openCalendar": "캘린더 열기"
 	},
 	"calendar": {
 		"title": "캘린더",
@@ -1215,5 +1243,29 @@
 			"edited": "편집됨",
 			"saved": "저장됨"
 		}
+	},
+	"app": {
+		"quitFailed": "Glyph을 종료할 수 없습니다",
+		"closeFailed": "Glyph을 닫을 수 없습니다",
+		"saveFailed": "열려 있는 탭을 저장할 수 없습니다. 다시 시도하세요.",
+		"restoreTabsFailed": "열려 있던 탭을 복원할 수 없습니다"
+	},
+	"welcome": {
+		"tagline": "쓰고, 돌아보고, 발견하세요.",
+		"openFolder": "폴더 열기",
+		"opening": "여는 중…",
+		"intro": "현재 노트 폴더를 열거나 새 작업 공간을 만드세요.",
+		"promise": "순수한 Markdown. 로컬 파일.",
+		"selectSpace": "스페이스 폴더 선택"
+	},
+	"indexing": {
+		"title": "스페이스 색인 생성 중",
+		"checking": "노트 변경 사항 확인 중…",
+		"progress": "노트 {{total}}개 중 {{completed}}개"
+	},
+	"periodSetup": {
+		"title": "날짜 노트를 사용하려면 폴더를 설정하세요",
+		"description": "Glyph이 그곳에 날짜 노트를 만듭니다.",
+		"openSettings": "설정 열기"
 	}
 }

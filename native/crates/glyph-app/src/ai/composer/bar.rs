@@ -64,13 +64,14 @@ impl Composer {
             )
             .child(Icon::new(IconName::Add).size(icon_size))
             .hinted(t!("ai.addToContext", name = path))
+            .role(gpui::Role::Button)
             .map(|chip| {
                 if is_locked {
                     return chip.opacity(LOCKED_OPACITY);
                 }
                 chip.cursor_pointer()
                     .tab_index(0)
-                    .focus_ring(cx)
+                    .inner_focus_ring(cx)
                     .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
                     .on_click(cx.listener(move |composer, _, window, cx| {
                         composer.attach_files(std::slice::from_ref(&path), window, cx);
@@ -109,6 +110,7 @@ impl Composer {
             .text_color(ink)
             .child(Icon::new(icon).size(theme.scale.icon.md))
             .hinted(label)
+            .role(gpui::Role::Button)
             .when(is_enabled, |button| {
                 button
                     .cursor_pointer()

@@ -1,7 +1,11 @@
 {
 	"linkRewrite": {
 		"incomplete": "Se completó el cambio de nombre o el traslado, pero algunos enlaces no se pudieron actualizar",
-		"skipped": "No se pudieron leer ni escribir estos archivos. Puede que sus enlaces deban actualizarse a mano:\n{{paths}}"
+		"skipped": "No se pudieron leer ni escribir estos archivos. Puede que sus enlaces deban actualizarse a mano:\n{{paths}}",
+		"updatedLinks_one": "1 enlace actualizado",
+		"updatedLinks_other": "{{count}} enlaces actualizados",
+		"repairedFiles_one": "Referencias corregidas en 1 archivo.",
+		"repairedFiles_other": "Referencias corregidas en {{count}} archivos."
 	},
 	"sidebar": {
 		"collapse": "Contraer barra lateral",
@@ -45,7 +49,10 @@
 		"fileTreeOptions": "Opciones del árbol de archivos",
 		"inbox": "Bandeja de entrada",
 		"archive": "Archivo",
-		"tasks": "Tareas"
+		"tasks": "Tareas",
+		"noSpaceTitle": "Ningún espacio abierto",
+		"noSpaceHint": "Abre o crea un espacio para empezar.",
+		"sortUpdateFailed": "No se pudo cambiar el orden del árbol de archivos"
 	},
 	"sort": {
 		"nameAsc": "Nombre A–Z",
@@ -222,7 +229,17 @@
 				"thisWeek": "Esta semana",
 				"last7Days": "Últimos 7 días",
 				"last30Days": "Últimos 30 días"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "El estado no es Done",
+				"dueOverdue": "La fecha límite ha vencido",
+				"dueThisWeek": "La fecha límite es esta semana",
+				"priorityHigh": "La prioridad es alta",
+				"ownerMe": "El responsable es «me»",
+				"blockedTasks": "Tiene tareas bloqueadas",
+				"projectActive": "El proyecto está activo"
+			},
+			"missingProperty": "Añade la propiedad «{{property}}» para usar este preajuste."
 		},
 		"source": {
 			"title": "Origen",
@@ -314,7 +331,8 @@
 			"noFolders": "Las colecciones muestran una carpeta. Este espacio aún no tiene carpetas.",
 			"newFolder": "Nueva carpeta",
 			"loadFoldersFailed": "No se pudieron cargar las carpetas: {{error}}"
-		}
+		},
+		"deleteQuestion": "¿Eliminar la colección «{{name}}»? Esta acción no se puede deshacer."
 	},
 	"tags": {
 		"header": "Etiquetas",
@@ -365,7 +383,8 @@
 				"not_in_preview": "Etiquetada después de la vista previa",
 				"io": "No se pudo leer ni escribir la nota"
 			}
-		}
+		},
+		"iconUpdateFailed": "No se pudo cambiar el icono de la etiqueta"
 	},
 	"fileTree": {
 		"open": "Abrir",
@@ -398,7 +417,14 @@
 		"copyDeeplink": "Copiar enlace profundo",
 		"deeplinkCopied": "Enlace profundo copiado.",
 		"deeplinkCopyFailed": "No se pudo copiar el enlace profundo",
-		"invalidName": "Un nombre no puede contener «/»."
+		"invalidName": "Un nombre no puede contener «/».",
+		"copiedRelativePath": "Ruta relativa copiada.",
+		"copiedAbsolutePath": "Ruta absoluta copiada.",
+		"createFolderFailed": "No se pudo crear la carpeta",
+		"confirmDeleteFolder": "¿Eliminar esta carpeta?",
+		"addFileTo": "Añadir archivo a {{name}}",
+		"openItem": "Abrir {{name}}",
+		"chooseInsideFolder": "Elige una ubicación dentro de {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "No se pudo abrir el enlace",
@@ -523,7 +549,11 @@
 		"currentLocation": "Ubicación actual",
 		"current": "Actual",
 		"newFolder": "Nueva carpeta…",
-		"moveFoldersFailed": "No se pudieron listar las carpetas."
+		"moveFoldersFailed": "No se pudieron listar las carpetas.",
+		"copyCurrentRelativePath": "Copiar la ruta relativa del archivo actual",
+		"copyCurrentAbsolutePath": "Copiar la ruta absoluta del archivo actual",
+		"openConnections": "Abrir conexiones",
+		"openCalendar": "Abrir calendario"
 	},
 	"calendar": {
 		"title": "Calendario",
@@ -1244,5 +1274,29 @@
 			"edited": "Editado",
 			"saved": "Guardado"
 		}
+	},
+	"app": {
+		"quitFailed": "No se pudo salir de Glyph",
+		"closeFailed": "No se pudo cerrar Glyph",
+		"saveFailed": "No se pudieron guardar las pestañas abiertas. Inténtalo de nuevo.",
+		"restoreTabsFailed": "No se pudieron restaurar las pestañas abiertas"
+	},
+	"welcome": {
+		"tagline": "Escribe. Reflexiona. Descubre.",
+		"openFolder": "Abrir carpeta",
+		"opening": "Abriendo…",
+		"intro": "Abre tu carpeta de notas actual o crea un nuevo espacio de trabajo.",
+		"promise": "Markdown puro. Archivos locales.",
+		"selectSpace": "Selecciona una carpeta para el espacio"
+	},
+	"indexing": {
+		"title": "Indexando tu espacio",
+		"checking": "Buscando cambios en las notas…",
+		"progress": "{{completed}} de {{total}} notas"
+	},
+	"periodSetup": {
+		"title": "Define una carpeta para usar notas con fecha",
+		"description": "Glyph creará allí las notas con fecha.",
+		"openSettings": "Abrir ajustes"
 	}
 }

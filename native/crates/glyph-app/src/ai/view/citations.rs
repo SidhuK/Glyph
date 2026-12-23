@@ -7,7 +7,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _},
 };
 
 impl AssistantView {
@@ -32,9 +32,10 @@ impl AssistantView {
                 .relative()
                 .cursor_pointer()
                 .tab_index(0)
-                .focus_ring(cx)
-                .child(label)
+                .inner_focus_ring(cx)
                 .hinted(hint)
+                .named_link(label.clone())
+                .child(label)
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.context.open_file(path.clone(), cx);
                 }))
@@ -47,13 +48,15 @@ impl AssistantView {
         let is_open = self.are_citations_open;
         let toggle = div()
             .id("cited-notes")
+            .named_button(t!("ai.thread.citedNotes"))
+            .aria_expanded(is_open)
             .debug_selector(|| "cited-notes".into())
             .flex()
             .items_center()
             .gap(px(6.))
             .cursor_pointer()
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .child(t!("ai.thread.citedNotes"))
             .child(
                 Icon::new(IconName::ArrowDown)

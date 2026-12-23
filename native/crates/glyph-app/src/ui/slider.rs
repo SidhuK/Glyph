@@ -2,7 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     App, Bounds, DragMoveEvent, ElementId, EntityId, IntoElement, KeyDownEvent, MouseButton,
-    Pixels, RenderOnce, Window, canvas, div, prelude::*, px, relative,
+    Pixels, RenderOnce, Role, SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
 use super::FocusRing as _;
@@ -52,6 +52,7 @@ pub struct Slider {
     value: f32,
     range: SliderRange,
     is_slim: bool,
+    name: SharedString,
     on_change: ChangeHandler,
 }
 
@@ -67,8 +68,14 @@ impl Slider {
             value,
             range,
             is_slim: false,
+            name: SharedString::default(),
             on_change: Rc::new(on_change),
         }
+    }
+
+    pub fn named(mut self, name: SharedString) -> Self {
+        self.name = name;
+        self
     }
 
     pub fn slim(mut self) -> Self {
@@ -111,6 +118,11 @@ impl RenderOnce for Slider {
         let (pressed, dragged, keyed) = (change.clone(), change.clone(), change);
         div()
             .id(self.id)
+            .role(Role::Slider)
+            .aria_label(self.name)
+            .aria_numeric_value(value.into())
+            .aria_min_numeric_value(range.min.into())
+            .aria_max_numeric_value(range.max.into())
             .relative()
             .flex()
             .w_full()

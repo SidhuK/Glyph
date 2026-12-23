@@ -16,5 +16,20 @@
 	},
 	"recentSpaces": {
 		"empty": "Nenhum espaço"
+	},
+	"standard": {
+		"services": "Serviços",
+		"hide": "Ocultar Glyph",
+		"hideOthers": "Ocultar Outros",
+		"quit": "Encerrar Glyph",
+		"undo": "Desfazer",
+		"redo": "Refazer",
+		"cut": "Recortar",
+		"copy": "Copiar",
+		"paste": "Colar",
+		"selectAll": "Selecionar Tudo",
+		"minimize": "Minimizar",
+		"zoom": "Zoom",
+		"closeWindow": "Fechar Janela"
 	}
 }

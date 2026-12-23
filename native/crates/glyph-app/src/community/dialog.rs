@@ -21,7 +21,7 @@ use crate::{
         ActiveTheme as _,
         color::{hex, mix},
     },
-    ui::{Button, ButtonSize, ButtonVariant},
+    ui::{Button, ButtonSize, ButtonVariant, FocusRing as _, Named as _},
 };
 
 const SUCCESS_HOLD: Duration = Duration::from_millis(1200);
@@ -152,6 +152,10 @@ impl InviteDialog {
             .child(
                 div()
                     .id("stop-inviting")
+                    .named_button(t!("community.dontAskAgain"))
+                    .tab_index(0)
+                    .rounded(cx.theme().radius.sm)
+                    .inner_focus_ring(cx)
                     .py(px(4.))
                     .text_size(px(12.))
                     .text_color(colors.text_tertiary)
@@ -200,6 +204,7 @@ impl Render for InviteDialog {
         let colors = cx.theme().colors;
         div()
             .id("community-invite")
+            .key_context("CommunityInvite")
             .track_focus(&self.focus)
             .flex()
             .flex_col()

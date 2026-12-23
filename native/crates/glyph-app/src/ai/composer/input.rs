@@ -150,9 +150,22 @@ impl Composer {
                     tracing::debug!(%error, "the composer closed before its chip was removed");
                 }
             });
+        let is_empty = self.input.read(cx).value().is_empty();
+        let hint = (is_empty && self.active_note.is_none()).then(|| {
+            div()
+                .absolute()
+                .top(px(11.))
+                .left(px(SIDE_PADDING))
+                .right(px(SIDE_PADDING))
+                .text_size(size)
+                .line_height(theme.scale.leading(size, LEADING))
+                .text_color(theme.colors.text_tertiary)
+                .child(t!("ai.composer.placeholder"))
+        });
         div()
             .id("composer-input")
             .debug_selector(|| "composer-input".into())
+            .relative()
             .min_h(px(MIN_HEIGHT))
             .max_h(px(MAX_HEIGHT))
             .py(px(11.))
@@ -177,6 +190,7 @@ impl Composer {
                 }
             }))
             .on_click(cx.listener(|composer, _, window, cx| composer.focus(window, cx)))
+            .children(hint)
             .child(area)
     }
 }

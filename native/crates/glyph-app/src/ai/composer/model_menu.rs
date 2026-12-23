@@ -13,7 +13,10 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Picture, Selectable},
+    ui::{
+        DropdownMenu, FocusRing as _, Hinted as _, Icon, Menu, MenuItem, Named as _, Picture,
+        Selectable,
+    },
 };
 
 const PILL_HEIGHT: f32 = 26.;
@@ -55,6 +58,7 @@ impl RenderOnce for ModelPill {
         });
         let pill: Stateful<Div> = div()
             .id("model-pill")
+            .aria_expanded(self.is_open)
             .debug_selector(|| "model-pill".into())
             .flex()
             .max_w_full()
@@ -70,7 +74,7 @@ impl RenderOnce for ModelPill {
             .font_weight(FontWeight::MEDIUM)
             .text_color(colors.text_secondary)
             .children(logo)
-            .child(div().min_w_0().truncate().child(self.label))
+            .child(div().min_w_0().truncate().child(self.label.clone()))
             .child(Icon::new(IconName::ArrowDown).size(icon.sm));
         if !has_profile {
             return pill.opacity(DISABLED_OPACITY);
@@ -83,6 +87,7 @@ impl RenderOnce for ModelPill {
             })
             .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
             .hinted(self.hint)
+            .named_button(self.label)
     }
 }
 

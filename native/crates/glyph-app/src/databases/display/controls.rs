@@ -22,7 +22,7 @@ pub fn text_action(
         .flex_none()
         .rounded(theme.radius.sm)
         .tab_index(0)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .text_size(theme.scale.text.xs)
         .font_weight(FontWeight::MEDIUM)
         .text_color(theme.colors.text_tertiary)

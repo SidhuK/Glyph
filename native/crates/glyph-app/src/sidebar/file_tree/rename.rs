@@ -2,7 +2,10 @@ use glyph_core::rel_path::{basename, split_editable_file_name};
 use gpui::{Context, Entity, SharedString, Subscription, Window, prelude::*};
 
 use super::FileTree;
-use crate::ui::{InlineRename, InlineRenameEvent};
+use crate::{
+    t,
+    ui::{InlineRename, InlineRenameEvent},
+};
 
 pub(super) struct ActiveRename {
     pub path: SharedString,
@@ -30,9 +33,12 @@ impl FileTree {
         let is_dir = row.is_dir();
         let name = basename(&renaming.path).to_owned();
         let (value, placeholder) = if is_dir {
-            (name, "New Folder")
+            (name, t!("collections.creator.newFolder"))
         } else {
-            (split_editable_file_name(&name).0.to_owned(), "Untitled")
+            (
+                split_editable_file_name(&name).0.to_owned(),
+                t!("tabs.untitled"),
+            )
         };
         let input = cx.new(|cx| InlineRename::new(value, placeholder, window, cx));
         let events = cx.subscribe_in(

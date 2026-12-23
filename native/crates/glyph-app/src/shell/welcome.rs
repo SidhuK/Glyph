@@ -1,9 +1,10 @@
 use glyph_core::api::SpaceEntry;
 use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
 
-use super::{Shell, choose_space, empty_state::APP_TAGLINE};
+use super::{Shell, choose_space};
 use crate::{
     commands::APP_NAME,
+    t,
     theme::ActiveTheme as _,
     ui::{FocusRing as _, WindowDrag as _},
 };
@@ -21,7 +22,10 @@ impl Shell {
         let colors = theme.colors;
         let scale = theme.scale;
         let text = scale.text;
-        let label = if opening { "Opening..." } else { "Open Folder" };
+        let label = match opening {
+            true => t!("welcome.opening"),
+            false => t!("welcome.openFolder"),
+        };
         let button = div()
             .id("open-folder")
             .flex()
@@ -80,14 +84,14 @@ impl Shell {
                             .mb(px(16.))
                             .text_size(text.md)
                             .line_height(scale.leading(text.md, 1.15))
-                            .child(APP_TAGLINE),
+                            .child(t!("welcome.tagline")),
                     )
                     .child(
                         div()
                             .mb(px(32.))
                             .text_size(text.base)
                             .line_height(scale.leading(text.base, 1.5))
-                            .child("Open your current notes folder or create a new workspace."),
+                            .child(t!("welcome.intro")),
                     )
                     .child(button)
                     .child(
@@ -95,7 +99,7 @@ impl Shell {
                             .mt(px(20.))
                             .text_size(text.xs)
                             .font_weight(FontWeight::MEDIUM)
-                            .child("Plain Markdown. Local files."),
+                            .child(t!("welcome.promise")),
                     ),
             )
     }

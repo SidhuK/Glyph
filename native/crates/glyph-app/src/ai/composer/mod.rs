@@ -19,6 +19,7 @@ use crate::{
     shell::{NavigationEvent, ShellContext},
     t,
     theme::ActiveTheme as _,
+    ui::translated_input,
 };
 
 const PANEL_GAP: f32 = 6.;
@@ -59,8 +60,7 @@ impl Composer {
                 .auto_grow(LINES.0, LINES.1)
                 .submit_on_enter(true)
         });
-        let search =
-            cx.new(|cx| InputState::new(window, cx).placeholder(t!("ai.composer.searchContext")));
+        let search = translated_input(|| t!("ai.composer.searchContext"), window, cx);
         let subscriptions = [
             cx.subscribe_in(&input, window, Self::follow_input),
             cx.subscribe_in(&search, window, |composer, _, event, _, cx| {
@@ -73,9 +73,7 @@ impl Composer {
             cx.subscribe_in(
                 &context.navigation,
                 window,
-                |composer, _, _: &NavigationEvent, window, cx| {
-                    composer.follow_active_note(window, cx);
-                },
+                |composer, _, _: &NavigationEvent, _, cx| composer.follow_active_note(cx),
             ),
         ];
         assistant.update(cx, |assistant, cx| assistant.refresh_index(cx));
@@ -91,23 +89,16 @@ impl Composer {
             active_note: None,
             _subscriptions: subscriptions,
         };
-        composer.follow_active_note(window, cx);
+        composer.follow_active_note(cx);
         composer
     }
 
-    fn follow_active_note(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn follow_active_note(&mut self, cx: &mut Context<Self>) {
         self.active_note = self
             .context
             .open_path(cx)
             .filter(|path| glyph_core::rel_path::is_markdown_path(path))
             .map(SharedString::from);
-        let placeholder = match self.active_note {
-            Some(_) => SharedString::default(),
-            None => t!("ai.composer.placeholder"),
-        };
-        self.input.update(cx, |input, cx| {
-            input.set_placeholder(placeholder, window, cx);
-        });
         cx.notify();
     }
 

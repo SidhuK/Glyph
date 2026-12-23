@@ -11,7 +11,7 @@ use crate::{
     settings::parts::{Label, ROW_INSET, RowPlace},
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{Hint, Hinted as _, Icon, Switch},
+    ui::{Hint, Hinted as _, Icon, RevealsFocus as _, Switch},
 };
 
 const HEIGHT: f32 = 37.;
@@ -153,7 +153,8 @@ impl ItemRow {
 }
 
 impl RenderOnce for ItemRow {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let row_focus = div().reveals_focus("switch", window, cx);
         let handle = self.is_draggable.then(|| self.handle(cx));
         let (marker, outline) = (self.place.marker(), self.place.outline(cx));
         let theme = cx.theme();
@@ -189,11 +190,11 @@ impl RenderOnce for ItemRow {
                 Switch::new("shown", self.is_visible, move |checked, window, cx| {
                     on_show(checked, window, cx);
                 })
-                .slim(),
+                .slim()
+                .named(self.label.clone()),
             );
-        div()
+        row_focus
             .id(self.item.as_str())
-            .relative()
             .flex()
             .flex_col()
             .when(self.is_held, |row| row.opacity(PLACEHOLDER_OPACITY))

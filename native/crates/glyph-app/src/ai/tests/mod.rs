@@ -87,6 +87,14 @@ impl<'a> Chat<'a> {
             .collect()
     }
 
+    fn is_saved(&self, words: &str) -> bool {
+        let folder = self.context.absolute(HISTORY);
+        (0..WAITS).any(|_| {
+            std::thread::sleep(WAIT);
+            folder.is_dir() && self.history_files().iter().any(|text| text.contains(words))
+        })
+    }
+
     fn click(&mut self, selector: &'static str) {
         let bounds = self.cx.debug_bounds(selector);
         let center = bounds

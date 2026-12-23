@@ -60,15 +60,15 @@ fn confirm_delete(collections: &Entity<Collections>, window: &mut Window, cx: &m
     let Some(active) = collections.read(cx).active().cloned() else {
         return;
     };
-    let question = format!(
-        "Delete collection \"{}\"? This cannot be undone.",
-        active.name()
-    );
+    let question = t!("collections.deleteQuestion", name = active.name());
     let answer = window.prompt(
         PromptLevel::Warning,
-        "Delete collection",
+        &t!("collections.delete"),
         Some(&question),
-        &[PromptButton::ok("Delete"), PromptButton::cancel("Cancel")],
+        &[
+            PromptButton::ok(t!("folio.delete.confirm")),
+            PromptButton::cancel(t!("folio.delete.cancel")),
+        ],
         cx,
     );
     let collections = collections.downgrade();

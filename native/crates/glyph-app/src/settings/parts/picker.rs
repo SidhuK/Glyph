@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, BoxShadow, ElementId, FontWeight, Hsla, IntoElement, Pixels, RenderOnce,
+    AnyElement, App, BoxShadow, ElementId, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, Role,
     SharedString, Window, div, prelude::*, px,
 };
 
 use crate::{
     theme::{ActiveTheme as _, ring},
-    ui::{FocusRing as _, Hint, Hinted as _},
+    ui::{FocusRing as _, Hint, Hinted as _, Named as _},
 };
 
 pub(in crate::settings) const TILE_WIDTH: f32 = 68.;
@@ -91,6 +91,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for TilePicker<T> {
             let is_selected = self.value.as_ref() == Some(&tile.value);
             let (value, on_pick) = (tile.value, self.on_pick.clone());
             let hovered = hovered.clone();
+            let name = tile.label.clone();
             let group = SharedString::from(format!("settings-tile-{index}"));
             div()
                 .id(index)
@@ -136,10 +137,13 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for TilePicker<T> {
                         on_pick(value.clone(), window, cx);
                     }
                 })
-                .hinted(Hint::new(tile.hint))
+                .hinted(Hint::new(tile.hint.clone()))
+                .named_choice(name, is_selected)
+                .aria_description(tile.hint)
         });
         div()
             .id(self.id)
+            .role(Role::RadioGroup)
             .flex()
             .flex_none()
             .gap(px(12.))

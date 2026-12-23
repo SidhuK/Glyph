@@ -1,6 +1,6 @@
 use gpui::{
-    BoxShadow, ClipboardItem, Context, FontWeight, Hsla, IntoElement, SharedString, Stateful, div,
-    img, point, prelude::*, px, relative,
+    BoxShadow, ClipboardItem, Context, FontWeight, Hsla, IntoElement, Role, SharedString, Stateful,
+    Window, div, img, point, prelude::*, px, relative,
 };
 
 use super::{AboutPane, developer_card::developer_card};
@@ -13,7 +13,7 @@ use crate::{
         ActiveTheme as _, Theme,
         color::{fade, hex, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _, Icon, Toast},
+    ui::{FocusRing as _, Hint, Hinted as _, Icon, Named as _, RevealsFocus as _, Toast},
 };
 
 const BRAND: u32 = 0x3d6df2;
@@ -140,6 +140,7 @@ impl AboutPane {
         let link = |id, label: SharedString, command: Command| {
             footer_button(id, theme)
                 .inner_focus_ring(cx)
+                .named_link(label.clone())
                 .child(label)
                 .on_click(move |_, window, cx| {
                     window.dispatch_action(Box::new(RunCommand(command)), cx);
@@ -148,6 +149,7 @@ impl AboutPane {
         let named = |id, name, label: SharedString, command: Command| {
             footer_button(id, theme)
                 .inner_focus_ring(cx)
+                .named_link(label.clone())
                 .child(icon(name))
                 .child(label)
                 .on_click(move |_, window, cx| {
@@ -200,13 +202,16 @@ impl AboutPane {
     fn credit(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let colors = theme.colors;
+        let made_by = t!("settings.general:about.developer.madeBy");
         footer_button("about-credit", theme)
             .gap(px(4.))
             .ml(px(-8.))
             .text_color(colors.text_tertiary)
             .when(self.shows_developer, |credit| credit.bg(colors.bg_hover))
             .inner_focus_ring(cx)
-            .child(t!("settings.general:about.developer.madeBy"))
+            .named_button(format!("{made_by} {DEVELOPER}"))
+            .aria_expanded(self.shows_developer)
+            .child(made_by)
             .child(div().text_color(colors.text_primary).child(DEVELOPER))
             .on_click(cx.listener(|about, _, _, cx| {
                 about.shows_developer = !about.shows_developer;
@@ -214,7 +219,13 @@ impl AboutPane {
             }))
     }
 
-    pub(super) fn hero(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn hero(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let body = div().reveals_focus("about-top", window, cx);
+        let footer = div().reveals_focus("about-links", window, cx);
         let theme = cx.theme();
         let colors = theme.colors;
         let brand = hex(BRAND);
@@ -232,8 +243,7 @@ impl AboutPane {
             ],
             cx,
         );
-        let body = div()
-            .relative()
+        let body = body
             .flex()
             .flex_col()
             .items_center()
@@ -257,6 +267,7 @@ impl AboutPane {
                 version_chip(version, theme)
                     .inner_focus_ring(cx)
                     .hinted(Hint::new(t!("settings.general:about.copyVersion")))
+                    .role(Role::Button)
                     .on_click(move |_, window, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copied.to_string()));
                         Toast::success(t!("settings.general:about.versionCopied")).show(window, cx);
@@ -274,7 +285,7 @@ impl AboutPane {
                     .child(t!("settings.general:about.tagline.first"))
                     .child(t!("settings.general:about.tagline.second")),
             );
-        let footer = div()
+        let footer = footer
             .flex()
             .flex_wrap()
             .items_center()

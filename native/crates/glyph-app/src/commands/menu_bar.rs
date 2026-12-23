@@ -28,24 +28,6 @@ pub struct MenuState {
 
 impl Global for MenuState {}
 
-pub struct MenuText;
-
-impl MenuText {
-    pub const HIDE: &'static str = "Hide Glyph";
-    pub const HIDE_OTHERS: &'static str = "Hide Others";
-    pub const QUIT: &'static str = "Quit Glyph";
-    pub const SERVICES: &'static str = "Services";
-    pub const UNDO: &'static str = "Undo";
-    pub const REDO: &'static str = "Redo";
-    pub const CUT: &'static str = "Cut";
-    pub const COPY: &'static str = "Copy";
-    pub const PASTE: &'static str = "Paste";
-    pub const SELECT_ALL: &'static str = "Select All";
-    pub const MINIMIZE: &'static str = "Minimize";
-    pub const ZOOM: &'static str = "Zoom";
-    pub const CLOSE_WINDOW: &'static str = "Close Window";
-}
-
 impl RecentSpace {
     fn label(&self) -> SharedString {
         let trimmed = self.path.trim_end_matches('/');
@@ -118,10 +100,10 @@ impl MenuState {
             Menu::new(t!("menu:submenus.ai")).items(self.items(menu_layout::AI)),
             Menu::new(t!("menu:submenus.space")).items(self.items(menu_layout::SPACE)),
             Menu::new(t!("menu:submenus.window")).items([
-                MenuItem::action(MenuText::MINIMIZE, Minimize),
-                MenuItem::action(MenuText::ZOOM, Zoom),
+                MenuItem::action(t!("menu:standard.minimize"), Minimize),
+                MenuItem::action(t!("menu:standard.zoom"), Zoom),
                 MenuItem::separator(),
-                MenuItem::action(MenuText::CLOSE_WINDOW, CloseWindow),
+                MenuItem::action(t!("menu:standard.closeWindow"), CloseWindow),
             ]),
             Menu::new(t!("menu:submenus.help")).items(self.items(menu_layout::HELP)),
         ]);
@@ -134,26 +116,30 @@ fn app_items() -> [MenuItem; 9] {
         MenuItem::action(t!("menu:app.about"), Command::OpenAbout.action()),
         MenuItem::action(t!("menu:app.settings"), Command::OpenSettings.action()),
         MenuItem::separator(),
-        MenuItem::os_submenu(MenuText::SERVICES, SystemMenuType::Services),
+        MenuItem::os_submenu(t!("menu:standard.services"), SystemMenuType::Services),
         MenuItem::separator(),
-        MenuItem::action(MenuText::HIDE, Hide),
-        MenuItem::action(MenuText::HIDE_OTHERS, HideOthers),
+        MenuItem::action(t!("menu:standard.hide"), Hide),
+        MenuItem::action(t!("menu:standard.hideOthers"), HideOthers),
         MenuItem::separator(),
-        MenuItem::action(MenuText::QUIT, Quit),
+        MenuItem::action(t!("menu:standard.quit"), Quit),
     ]
 }
 
 fn edit_items() -> [MenuItem; 8] {
     let paste_plain = Command::PasteWithoutFormatting;
     [
-        MenuItem::os_action(MenuText::UNDO, Undo, OsAction::Undo),
-        MenuItem::os_action(MenuText::REDO, Redo, OsAction::Redo),
+        MenuItem::os_action(t!("menu:standard.undo"), Undo, OsAction::Undo),
+        MenuItem::os_action(t!("menu:standard.redo"), Redo, OsAction::Redo),
         MenuItem::separator(),
-        MenuItem::os_action(MenuText::CUT, Cut, OsAction::Cut),
-        MenuItem::os_action(MenuText::COPY, Copy, OsAction::Copy),
-        MenuItem::os_action(MenuText::PASTE, Paste, OsAction::Paste),
+        MenuItem::os_action(t!("menu:standard.cut"), Cut, OsAction::Cut),
+        MenuItem::os_action(t!("menu:standard.copy"), Copy, OsAction::Copy),
+        MenuItem::os_action(t!("menu:standard.paste"), Paste, OsAction::Paste),
         MenuItem::action(paste_plain.menu_label(), paste_plain.action()),
-        MenuItem::os_action(MenuText::SELECT_ALL, SelectAll, OsAction::SelectAll),
+        MenuItem::os_action(
+            t!("menu:standard.selectAll"),
+            SelectAll,
+            OsAction::SelectAll,
+        ),
     ]
 }
 

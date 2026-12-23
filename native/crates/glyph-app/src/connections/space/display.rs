@@ -12,8 +12,8 @@ use crate::{
     t,
     theme::ActiveTheme as _,
     ui::{
-        FloatingSurface, FocusRing as _, Icon, InputEvent, InputState, Slider, SliderRange,
-        bare_input, tabular,
+        FloatingSurface, FocusRing as _, Icon, InputEvent, InputState, Named as _, Slider,
+        SliderRange, bare_input, tabular,
     },
 };
 
@@ -210,7 +210,8 @@ impl DisplayPanel {
                         panel.change(field, value as u32, window, cx);
                     }),
                 )
-                .slim(),
+                .slim()
+                .named(field.label()),
             )
     }
 }
@@ -222,6 +223,7 @@ impl Render for DisplayPanel {
         let colors = theme.colors;
         let reset = div()
             .id("reset-connections")
+            .named_button(t!("connections.resetDefaults"))
             .debug_selector(|| "reset-connections".into())
             .flex()
             .h(px(28.))

@@ -3,10 +3,10 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
+use crate::ai_rig::events::emit_chunk;
 use crate::ai_rig::providers::build_transcript;
 use crate::ai_rig::types::{
-    AiAssistantMode, AiChunkEvent, AiErrorEvent, AiMessage, AiProfile, AiStoredToolEvent,
-    AiToolEvent,
+    AiAssistantMode, AiErrorEvent, AiMessage, AiProfile, AiStoredToolEvent, AiToolEvent,
 };
 
 use super::transport::{latest_seq, rpc_call, wait_notification_after};
@@ -327,13 +327,7 @@ pub async fn run_with_codex(
 
         if method == "item/agentMessage/delta" {
             if let Some(delta) = extract_delta(params) {
-                if !delta.is_empty() {
-                    full.push_str(&delta);
-                    core.emit(AiChunkEvent {
-                        job_id: job_id.to_string(),
-                        delta,
-                    });
-                }
+                emit_chunk(core, job_id, &mut full, &delta);
             }
             continue;
         }
@@ -369,7 +363,7 @@ pub async fn run_with_codex(
                                 .map(|s| s.to_string())
                         })
                     {
-                        full = text;
+                        emit_chunk(core, job_id, &mut full, &text);
                     }
                 }
                 if is_tool_type(&item_type) {

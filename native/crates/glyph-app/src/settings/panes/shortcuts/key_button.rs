@@ -11,7 +11,7 @@ use crate::{
     settings::parts::ROW_GROUP,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton},
+    ui::{FocusRing as _, IconButton, Named as _},
 };
 
 const HEIGHT: f32 = 26.;
@@ -123,7 +123,7 @@ impl RenderOnce for BindingControls {
         let is_recording = self.key.is_recording();
         let face = self.key.face(cx);
         let theme = cx.theme();
-        let (colors, icon_size) = (theme.colors, theme.scale.icon.md);
+        let (colors, icon_size) = (theme.colors, theme.scale.icon.lg);
         let action = |id: &'static str, icon, hint: &str, on_click: Handler| {
             IconButton::new(id, icon)
                 .size(px(ACTION_SIZE))
@@ -174,7 +174,7 @@ impl RenderOnce for BindingControls {
                     })
                     .tab_index(0)
                     .inner_focus_ring(cx)
-                    .aria_label(t!(
+                    .named_button(t!(
                         "settings.general:shortcuts.record",
                         action = self.action
                     ))

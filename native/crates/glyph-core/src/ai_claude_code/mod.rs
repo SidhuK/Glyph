@@ -528,7 +528,7 @@ pub async fn run_with_claude_code(
         tokio::select! {
             _ = cancel.cancelled() => {
                 stop_child(&mut child).await;
-                return Ok((String::new(), true, tool_events));
+                return Ok((full, true, tool_events));
             }
             _ = &mut timeout => {
                 stop_child(&mut child).await;

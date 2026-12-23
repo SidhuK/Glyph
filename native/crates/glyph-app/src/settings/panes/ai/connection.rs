@@ -5,14 +5,16 @@ use super::text;
 use crate::{
     ai::provider_logo,
     assets::IconName,
-    settings::parts::{Tile, TilePicker, card_fill, pill},
+    settings::{
+        pane::{SELECT_MAX_WIDTH, SELECT_MIN_WIDTH},
+        parts::{Tile, TilePicker, card_fill, pill},
+    },
     theme::{ActiveTheme as _, color::fade, ring},
-    ui::{FloatingSurface, FocusRing as _, Icon, Picture, SelectTrigger, popover},
+    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, Picture, SelectTrigger, popover},
 };
 
 const LOGO: f32 = 20.;
 const OLLAMA_SCALE: f32 = 0.72;
-const MENU_WIDTH: f32 = 160.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Connection {
@@ -131,7 +133,8 @@ pub(super) fn provider_menu(
     popover("ai-provider")
         .anchor(Anchor::TopRight)
         .trigger(trigger)
-        .w(px(MENU_WIDTH))
+        .min_w(px(SELECT_MIN_WIDTH))
+        .max_w(px(SELECT_MAX_WIDTH))
         .content(move |_, _, cx| {
             let theme = cx.theme();
             let colors = theme.colors;
@@ -161,6 +164,7 @@ pub(super) fn provider_menu(
                 let (on_pick, menu) = (on_pick.clone(), menu.clone());
                 div()
                     .id(provider.key())
+                    .named_choice(provider_label(provider), provider == current)
                     .flex()
                     .items_center()
                     .gap(px(10.))

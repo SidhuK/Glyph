@@ -4,7 +4,10 @@ use super::{
     WindowRole, hide,
     open::{close_refusal, is_hidden, role_of},
 };
-use crate::app::{keep_geometry, quit, save_window, show_save_failure};
+use crate::{
+    app::{keep_geometry, quit, save_window, show_save_failure},
+    t,
+};
 
 pub fn close_window(window: &mut Window, cx: &mut App) {
     let handle = window.window_handle();
@@ -38,7 +41,7 @@ fn save_and(window: &mut Window, cx: &mut App, act: impl FnOnce(&mut Window, &mu
                         tracing::warn!(%error, "the window was already closed");
                     }
                 }
-                None => show_save_failure(handle, "Could not close Glyph".into(), &error, cx),
+                None => show_save_failure(handle, t!("app.closeFailed"), &error, cx),
             },
         });
     })

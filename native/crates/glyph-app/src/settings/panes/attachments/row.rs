@@ -15,7 +15,7 @@ use crate::{
     i18n::app_language,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{Checkbox, FloatingSurface, Icon, IconButton, popover},
+    ui::{Checkbox, FloatingSurface, FocusRing as _, Icon, IconButton, Named as _, popover},
 };
 
 pub(super) const HEIGHT: f32 = 52.;
@@ -63,6 +63,8 @@ impl RenderOnce for UsedIn {
         let colors = theme.colors;
         div()
             .id("used-in-trigger")
+            .named_button(self.label.clone())
+            .aria_expanded(self.open)
             .flex_none()
             .mx(px(-4.))
             .px(px(4.))
@@ -72,6 +74,7 @@ impl RenderOnce for UsedIn {
             })
             .hover(move |style| style.bg(colors.bg_active).text_color(colors.text_primary))
             .tab_index(0)
+            .inner_focus_ring(cx)
             .child(self.label)
     }
 }

@@ -17,6 +17,7 @@ pub fn current_language() -> Language {
 
 pub fn set_language(language: Language, cx: &mut App) {
     let previous = CURRENT.swap(language as usize, Ordering::Relaxed);
+    cx.set_global(language);
     if previous != language as usize {
         cx.refresh_windows();
     }

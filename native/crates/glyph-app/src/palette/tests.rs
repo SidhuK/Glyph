@@ -8,7 +8,7 @@ use glyph_core::{
 use gpui::{AppContext as _, Entity, Focusable as _, TestAppContext, VisualTestContext, px, size};
 use gpui_base::Root;
 
-use super::{Palette, palette_in, state::Step};
+use super::{Palette, PaletteLaunch, palette_in, state::Step};
 use crate::{
     app::testing::TestApp,
     commands::{Command, dispatch},
@@ -136,6 +136,27 @@ fn search_opens_the_chosen_note(cx: &mut TestAppContext) {
     app.keys("cmd-enter");
     assert_eq!(app.open_path().as_deref(), Some("Work/inside.md"));
     assert!(app.context.absolute("Work/inside.md").exists());
+}
+
+#[gpui::test]
+fn only_quick_search_lists_the_open_note_as_recent(cx: &mut TestAppContext) {
+    let mut app = start(cx);
+    let context = app.context.clone();
+    app.cx.update(|_, cx| context.open_file("Plan.md", cx));
+    app.cx.run_until_parked();
+    app.run(Command::OpenSearchPalette);
+    let palette = app.palette().unwrap();
+    let mut lists_open_note = |launch| {
+        palette.update(app.cx, |palette, cx| {
+            palette.launch = launch;
+            let results = palette.find_results(cx);
+            results
+                .iter()
+                .any(|result| result.target == PaletteTarget::Note("Plan.md".into()))
+        })
+    };
+    assert!(!lists_open_note(PaletteLaunch::Search));
+    assert!(lists_open_note(PaletteLaunch::QuickSearch));
 }
 
 #[gpui::test]

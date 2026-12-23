@@ -9,7 +9,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, IconButton, bare_input, surface},
+    ui::{FocusRing as _, IconButton, Named as _, bare_input, surface},
 };
 
 const LIST_HEIGHT: f32 = 160.;
@@ -44,6 +44,7 @@ impl Composer {
         };
         div()
             .id(("context", index))
+            .named_button(label.clone())
             .debug_selector({
                 let label = label.clone();
                 move || format!("context-{label}")

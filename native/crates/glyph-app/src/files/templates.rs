@@ -145,7 +145,7 @@ fn destination(
         path.push_str(".md");
     }
     if !dir.is_empty() && !glyph_core::rel_path::is_same_or_inside(&path, dir) {
-        return Err(format!("Choose a file path inside \"{dir}\""));
+        return Err(t!("fileTree.chooseInsideFolder", folder = dir).to_string());
     }
     Ok(path)
 }

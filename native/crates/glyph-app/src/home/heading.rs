@@ -38,7 +38,7 @@ fn heading_button(
         .cursor_pointer()
         .hover(move |style| style.text_color(colors.text_primary))
         .tab_index(0)
-        .focus_ring(cx)
+        .inner_focus_ring(cx)
         .child(label)
 }
 

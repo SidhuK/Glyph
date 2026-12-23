@@ -9,7 +9,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon},
+    ui::{FocusRing as _, Hinted as _, Icon},
 };
 
 const HEIGHT: f32 = 34.;
@@ -177,6 +177,8 @@ impl Reader {
                     .p(px(2.))
                     .rounded_full()
                     .cursor_pointer()
+                    .tab_index(0)
+                    .inner_focus_ring(cx)
                     .border_2()
                     .border_color(gpui::transparent_black())
                     .when(is_chosen, |swatch| swatch.border_color(chosen))

@@ -33,6 +33,9 @@ define_class!(
     unsafe impl WKScriptMessageHandler for PageDelegate {
         #[unsafe(method(userContentController:didReceiveScriptMessage:))]
         fn hear(&self, _: &WKUserContentController, message: &WKScriptMessage) {
+            if !unsafe { message.frameInfo().isMainFrame() } {
+                return tracing::warn!("an embedded page tried to talk to the canvas");
+            }
             let body = unsafe { message.body() };
             let Some(text) = body.downcast_ref::<NSString>() else {
                 return tracing::error!("the canvas page sent something other than text");
@@ -56,7 +59,9 @@ define_class!(
                 .URL()
                 .and_then(|address| address.absoluteString());
             let is_page = address.is_some_and(|address| address.to_string() == PAGE);
-            decide.call((if is_page {
+            let is_embed = unsafe { action.targetFrame() }
+                .is_some_and(|frame| !unsafe { frame.isMainFrame() });
+            decide.call((if is_page || is_embed {
                 WKNavigationActionPolicy::Allow
             } else {
                 WKNavigationActionPolicy::Cancel

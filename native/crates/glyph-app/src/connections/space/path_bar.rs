@@ -5,7 +5,7 @@ use crate::{
     assets::IconName,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, IconButton, text_width},
+    ui::{FocusRing as _, Icon, IconButton, Named as _, text_width},
 };
 
 const LONGEST: usize = 5;
@@ -43,6 +43,7 @@ impl SpaceView {
         let title = self.graph(cx).nodes[node].title.clone();
         div()
             .id(("path-step", node))
+            .named_button(title.clone())
             .debug_selector(move || format!("path-step-{node}"))
             .flex()
             .flex_initial()
@@ -78,6 +79,7 @@ impl SpaceView {
         let colors = theme.colors;
         div()
             .id("path-more")
+            .named_button(t!("connections.more", count = count))
             .debug_selector(|| "path-more".into())
             .flex()
             .flex_none()

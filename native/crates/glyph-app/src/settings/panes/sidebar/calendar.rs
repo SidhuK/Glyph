@@ -50,7 +50,7 @@ pub(super) fn calendar_options(pane: &Pane, cx: &App) -> impl IntoElement + use<
                     layouts.collect(),
                     move |layout, _, cx| change(&writer, cx, |calendar| calendar.layout = layout),
                 )
-                .compact(),
+                .roomy(),
             ),
         )
         .child(
@@ -66,7 +66,7 @@ pub(super) fn calendar_options(pane: &Pane, cx: &App) -> impl IntoElement + use<
                     clicks.collect(),
                     move |click, _, cx| change(&clicker, cx, |calendar| calendar.day_click = click),
                 )
-                .compact(),
+                .roomy(),
             ),
         )
 }

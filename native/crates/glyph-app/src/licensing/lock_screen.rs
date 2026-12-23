@@ -6,12 +6,13 @@ use gpui::{
 
 use super::{Activation, License, trial_remaining};
 use crate::{
+    commands::LOCKED_CONTEXT,
     t,
     theme::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{Button, ButtonSize, ButtonVariant, TextField},
+    ui::{Button, ButtonSize, ButtonVariant, FocusRing as _, Named as _, TextField},
     updates::Updater,
 };
 
@@ -113,6 +114,8 @@ impl LockScreen {
                 .underline()
                 .cursor_pointer()
                 .tab_index(0)
+                .inner_focus_ring(cx)
+                .named_button(label.clone())
                 .child(label)
         };
         let support = License::status(cx).is_some().then(|| {
@@ -159,6 +162,7 @@ impl Render for LockScreen {
         let surface = mix(colors.bg_primary, 96., colors.bg_secondary);
         div()
             .id("license-lock")
+            .key_context(LOCKED_CONTEXT)
             .occlude()
             .flex()
             .size_full()

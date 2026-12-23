@@ -16,9 +16,7 @@ use crate::ai_rig::{
     events::emit_chunk,
     helpers::{cli_runtime_path, emit_tool, find_cli_binary, pipe_stderr},
     providers::build_transcript,
-    types::{
-        AiChunkEvent, AiMessage, AiModel, AiProfile, AiReasoningEffortOption, AiStoredToolEvent,
-    },
+    types::{AiMessage, AiModel, AiProfile, AiReasoningEffortOption, AiStoredToolEvent},
 };
 
 const RUN_TIMEOUT: Duration = Duration::from_secs(600);
@@ -613,13 +611,7 @@ pub async fn run_with_pi(
                     }
                     Some("agent_end") => {
                         if full.trim().is_empty() {
-                            full = agent_end_text(&value);
-                            if !full.is_empty() {
-                                core.emit(AiChunkEvent {
-                                        job_id: job_id.to_string(),
-                                        delta: full.clone(),
-                                    });
-                            }
+                            emit_chunk(core, job_id, &mut full, &agent_end_text(&value));
                         }
                         stop_child(&mut child).await;
                         if full.trim().is_empty() && tool_events.is_empty() {

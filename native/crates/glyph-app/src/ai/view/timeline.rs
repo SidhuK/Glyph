@@ -32,9 +32,12 @@ impl AssistantView {
             .filter_map(|(index, entry)| match entry {
                 TimelineEntry::Citation { .. } => None,
                 TimelineEntry::Text { text, .. } if text.trim().is_empty() => None,
-                TimelineEntry::Text { text, .. } if is_growing => {
-                    Some(Self::growing_text(text.trim(), false, cx))
-                }
+                TimelineEntry::Text { text, .. } if is_growing => Some(Self::growing_text(
+                    ReplyKey::Entry(index),
+                    text.trim(),
+                    false,
+                    cx,
+                )),
                 TimelineEntry::Text { text, .. } => {
                     Some(self.markdown(ReplyKey::Entry(index), text.trim(), window, cx))
                 }

@@ -1,7 +1,11 @@
 {
 	"linkRewrite": {
 		"incomplete": "Renomeação ou movimentação concluída, mas alguns links não puderam ser atualizados",
-		"skipped": "Não foi possível ler ou gravar estes arquivos. Talvez seja preciso atualizar os links manualmente:\n{{paths}}"
+		"skipped": "Não foi possível ler ou gravar estes arquivos. Talvez seja preciso atualizar os links manualmente:\n{{paths}}",
+		"updatedLinks_one": "1 link atualizado",
+		"updatedLinks_other": "{{count}} links atualizados",
+		"repairedFiles_one": "Referências corrigidas em 1 arquivo.",
+		"repairedFiles_other": "Referências corrigidas em {{count}} arquivos."
 	},
 	"sidebar": {
 		"collapse": "Recolher barra lateral",
@@ -45,7 +49,10 @@
 		"fileTreeOptions": "Opções da árvore de arquivos",
 		"inbox": "Caixa de entrada",
 		"archive": "Arquivo",
-		"tasks": "Tarefas"
+		"tasks": "Tarefas",
+		"noSpaceTitle": "Nenhum espaço aberto",
+		"noSpaceHint": "Abra ou crie um espaço para começar.",
+		"sortUpdateFailed": "Não foi possível alterar a ordenação da árvore de arquivos"
 	},
 	"sort": {
 		"nameAsc": "Nome A–Z",
@@ -218,7 +225,17 @@
 				"thisWeek": "Esta semana",
 				"last7Days": "Últimos 7 dias",
 				"last30Days": "Últimos 30 dias"
-			}
+			},
+			"presetNames": {
+				"statusNotDone": "O status não é Done",
+				"dueOverdue": "A data de vencimento passou",
+				"dueThisWeek": "A data de vencimento é nesta semana",
+				"priorityHigh": "A prioridade é alta",
+				"ownerMe": "O responsável é “me”",
+				"blockedTasks": "Tem tarefas bloqueadas",
+				"projectActive": "O projeto está ativo"
+			},
+			"missingProperty": "Adicione a propriedade “{{property}}” para usar esta predefinição."
 		},
 		"source": {
 			"title": "Origem",
@@ -307,7 +324,8 @@
 			"noFolders": "Coleções mostram uma pasta. Este espaço ainda não tem pastas.",
 			"newFolder": "Nova pasta",
 			"loadFoldersFailed": "Não foi possível carregar as pastas: {{error}}"
-		}
+		},
+		"deleteQuestion": "Excluir a coleção “{{name}}”? Esta ação não pode ser desfeita."
 	},
 	"tags": {
 		"people": "Pessoas",
@@ -357,7 +375,8 @@
 				"not_in_preview": "Marcada depois da prévia",
 				"io": "Não foi possível ler ou gravar a nota"
 			}
-		}
+		},
+		"iconUpdateFailed": "Não foi possível alterar o ícone da tag"
 	},
 	"fileTree": {
 		"open": "Abrir",
@@ -389,7 +408,14 @@
 		"copyDeeplink": "Copiar deeplink",
 		"deeplinkCopied": "Deeplink copiado.",
 		"deeplinkCopyFailed": "Não foi possível copiar o deeplink",
-		"invalidName": "Um nome não pode conter “/”."
+		"invalidName": "Um nome não pode conter “/”.",
+		"copiedRelativePath": "Caminho relativo copiado.",
+		"copiedAbsolutePath": "Caminho absoluto copiado.",
+		"createFolderFailed": "Não foi possível criar a pasta",
+		"confirmDeleteFolder": "Excluir esta pasta?",
+		"addFileTo": "Adicionar arquivo a {{name}}",
+		"openItem": "Abrir {{name}}",
+		"chooseInsideFolder": "Escolha um local dentro de {{folder}}."
 	},
 	"deeplink": {
 		"openFailed": "Não foi possível abrir o link",
@@ -514,7 +540,11 @@
 		"currentLocation": "Local atual",
 		"current": "Atual",
 		"newFolder": "Nova pasta…",
-		"moveFoldersFailed": "Não foi possível listar as pastas."
+		"moveFoldersFailed": "Não foi possível listar as pastas.",
+		"copyCurrentRelativePath": "Copiar caminho relativo do arquivo atual",
+		"copyCurrentAbsolutePath": "Copiar caminho absoluto do arquivo atual",
+		"openConnections": "Abrir conexões",
+		"openCalendar": "Abrir calendário"
 	},
 	"calendar": {
 		"title": "Calendário",
@@ -1229,5 +1259,29 @@
 			"edited": "Editado",
 			"saved": "Salvo"
 		}
+	},
+	"app": {
+		"quitFailed": "Não foi possível encerrar o Glyph",
+		"closeFailed": "Não foi possível fechar o Glyph",
+		"saveFailed": "Não foi possível salvar as abas abertas. Tente novamente.",
+		"restoreTabsFailed": "Não foi possível restaurar as abas abertas"
+	},
+	"welcome": {
+		"tagline": "Escreva. Reflita. Descubra.",
+		"openFolder": "Abrir pasta",
+		"opening": "Abrindo…",
+		"intro": "Abra sua pasta de notas atual ou crie um novo espaço de trabalho.",
+		"promise": "Markdown puro. Arquivos locais.",
+		"selectSpace": "Selecione uma pasta de espaço"
+	},
+	"indexing": {
+		"title": "Indexando seu espaço",
+		"checking": "Verificando alterações nas notas…",
+		"progress": "{{completed}} de {{total}} notas"
+	},
+	"periodSetup": {
+		"title": "Defina uma pasta para usar notas com data",
+		"description": "O Glyph criará as notas com data nela.",
+		"openSettings": "Abrir ajustes"
 	}
 }

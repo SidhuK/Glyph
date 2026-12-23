@@ -71,7 +71,7 @@ impl RenderOnce for FolderButton {
             })
             .hover(|style| style.bg(colors.bg_hover))
             .tab_index(0)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .on_click(move |event, window, cx| (self.on_click)(event, window, cx))
             .child(
                 div()

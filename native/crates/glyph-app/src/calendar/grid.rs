@@ -179,7 +179,7 @@ impl Calendar {
             .font_weight(weight)
             .font_features(tabular())
             .text_color(ink)
-            .focus_ring(cx)
+            .inner_focus_ring(cx)
             .map(|day| match is_selected {
                 true => day.bg(colors.text_primary),
                 false => day.hover(move |style| style.bg(colors.bg_active)),

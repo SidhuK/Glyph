@@ -2,7 +2,8 @@ use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent,
-    Pixels, Render, ScrollHandle, Subscription, Window, canvas, deferred, div, prelude::*, px,
+    Pixels, Render, Role, ScrollHandle, Subscription, Window, canvas, deferred, div, prelude::*,
+    px,
 };
 use gpui_base::{Align, Placement, Positioner};
 
@@ -228,6 +229,8 @@ impl Render for MenuView {
         let submenu = self.submenu.as_ref().map(|submenu| submenu.view.clone());
         let max_height = window.viewport_size().height - px(EDGE_MARGIN * 2.);
         div()
+            .id("menu")
+            .role(Role::Menu)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .child(

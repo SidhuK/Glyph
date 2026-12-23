@@ -22,7 +22,7 @@ impl Palette {
         };
         let body = match body {
             PreviewBody::Failed(error) => note(error.clone()),
-            PreviewBody::Empty => note("Empty note".into()),
+            PreviewBody::Empty => note(t!("editor:embed.empty")),
             PreviewBody::Note {
                 view: Some(view), ..
             } => view.clone().into_any_element(),

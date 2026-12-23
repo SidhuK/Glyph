@@ -13,7 +13,7 @@ use crate::{
     },
     t,
     theme::{ActiveTheme as _, HeadingPalette, color::fade},
-    ui::{FloatingSurface, FocusRing as _, Icon, SelectTrigger, popover},
+    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, SelectTrigger, popover},
 };
 
 const WIDTH: f32 = 360.;
@@ -71,6 +71,7 @@ fn choice_row(
     let value = choice.value;
     div()
         .id(index)
+        .named_choice(choice.label.clone(), choice.is_selected)
         .flex()
         .items_center()
         .gap(px(10.))

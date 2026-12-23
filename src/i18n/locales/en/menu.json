@@ -18,5 +18,20 @@
 	},
 	"recentSpaces": {
 		"empty": "No Spaces"
+	},
+	"standard": {
+		"services": "Services",
+		"hide": "Hide Glyph",
+		"hideOthers": "Hide Others",
+		"quit": "Quit Glyph",
+		"undo": "Undo",
+		"redo": "Redo",
+		"cut": "Cut",
+		"copy": "Copy",
+		"paste": "Paste",
+		"selectAll": "Select All",
+		"minimize": "Minimize",
+		"zoom": "Zoom",
+		"closeWindow": "Close Window"
 	}
 }

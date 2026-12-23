@@ -5,7 +5,7 @@ use glyph_core::{
     databases::{
         columns::ensure_column,
         filter_options::{FilterDateRange, FilterOperator},
-        presets::{FilterPreset, filter_presets},
+        presets::{FilterPreset, FilterPresetId, filter_presets},
     },
 };
 use gpui::{AnyElement, App, Context, FontWeight, SharedString, div, prelude::*, px};
@@ -46,9 +46,16 @@ fn is_applied(filters: &[DatabaseFilter], preset: &DatabaseFilter) -> bool {
     })
 }
 
-fn missing_property_hint(property: &str) -> SharedString {
-    let article = if property.starts_with('O') { "an" } else { "a" };
-    format!("Add {article} {property} property to use this preset.").into()
+fn preset_name(preset: FilterPresetId) -> SharedString {
+    match preset {
+        FilterPresetId::StatusNotDone => t!("collections.filter.presetNames.statusNotDone"),
+        FilterPresetId::DueOverdue => t!("collections.filter.presetNames.dueOverdue"),
+        FilterPresetId::DueThisWeek => t!("collections.filter.presetNames.dueThisWeek"),
+        FilterPresetId::PriorityHigh => t!("collections.filter.presetNames.priorityHigh"),
+        FilterPresetId::OwnerMe => t!("collections.filter.presetNames.ownerMe"),
+        FilterPresetId::HasBlockedTasks => t!("collections.filter.presetNames.blockedTasks"),
+        FilterPresetId::ProjectActive => t!("collections.filter.presetNames.projectActive"),
+    }
 }
 
 impl DisplayPanel {
@@ -207,9 +214,13 @@ impl DisplayPanel {
         let applied = target
             .as_ref()
             .is_some_and(|(_, filter)| is_applied(&filters, filter));
+        let name = preset_name(preset.id);
         let title = match target {
-            Some(_) => preset.label.into(),
-            None => missing_property_hint(preset.missing_property),
+            Some(_) => name.clone(),
+            None => t!(
+                "collections.filter.missingProperty",
+                property = preset.missing_property
+            ),
         };
         let chip = div()
             .id(preset.id.as_str())
@@ -228,7 +239,7 @@ impl DisplayPanel {
             .when(applied, |chip| {
                 chip.bg(colors.bg_active).text_color(colors.text_primary)
             })
-            .child(div().truncate().child(preset.label))
+            .child(div().truncate().child(name))
             .hinted(title);
         match target.filter(|_| !applied) {
             None => chip.opacity(DISABLED_OPACITY).into_any_element(),

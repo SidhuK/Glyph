@@ -1,5 +1,6 @@
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, SharedString, Stateful, div, prelude::*, px,
+    AnyElement, App, Div, FontWeight, IntoElement, Role, SharedString, Stateful, div, prelude::*,
+    px,
 };
 
 use super::item::MenuItem;
@@ -55,6 +56,9 @@ pub(super) fn menu_row(
     };
     menu_row_frame(highlighted, cx)
         .id(("menu-item", index))
+        .role(Role::MenuItem)
+        .aria_selected(item.checked)
+        .when(highlighted, |row| row.aria_active_descendant())
         .relative()
         .when(item.disabled, |row| row.opacity(DISABLED_OPACITY))
         .when(destructive, |row| row.text_color(colors.text_error))
@@ -78,6 +82,7 @@ pub(super) fn menu_row(
             )
         })
         .when_some(item.hint.clone(), |row, hint| row.hinted(hint))
+        .aria_label(item.label.clone())
         .when(item.submenu.is_some(), |row| {
             row.child(
                 div().ml_auto().flex_none().child(

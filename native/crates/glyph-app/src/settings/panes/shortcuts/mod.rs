@@ -27,7 +27,7 @@ use crate::{
         parts::{Section, SettingsRow, error_notice, text_box},
     },
     t,
-    ui::{InputEvent, InputState},
+    ui::{InputEvent, InputState, translated_input},
     windows::{refusal_text, shortcut_refusal},
 };
 
@@ -96,8 +96,7 @@ pub(super) struct ShortcutsPane {
 
 impl ShortcutsPane {
     pub fn new(pane: Pane, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search =
-            cx.new(|cx| InputState::new(window, cx).placeholder(text("searchPlaceholder")));
+        let search = translated_input(|| text("searchPlaceholder"), window, cx);
         let typing = cx.subscribe(&search, |_, _, event, cx| {
             if matches!(event, InputEvent::Change) {
                 cx.notify();

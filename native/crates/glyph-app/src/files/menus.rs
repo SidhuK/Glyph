@@ -40,12 +40,17 @@ impl ShellContext {
 
     pub fn copy_relative_path(&self, path: &str, window: &mut Window, cx: &mut App) {
         let text = if path.is_empty() { "/" } else { path };
-        copy(text.to_owned(), "Copied relative path.", window, cx);
+        copy(
+            text.to_owned(),
+            t!("fileTree.copiedRelativePath"),
+            window,
+            cx,
+        );
     }
 
     pub fn copy_absolute_path(&self, path: &str, window: &mut Window, cx: &mut App) {
         let text = self.absolute(path).to_string_lossy().into_owned();
-        copy(text, "Copied absolute path.", window, cx);
+        copy(text, t!("fileTree.copiedAbsolutePath"), window, cx);
     }
 
     pub fn copy_deeplink(&self, path: &str, window: &mut Window, cx: &mut App) {

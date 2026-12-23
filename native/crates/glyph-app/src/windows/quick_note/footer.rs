@@ -8,7 +8,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{Hint, Icon, Pressable, tabular},
+    ui::{FocusRing as _, Hint, Icon, Named as _, Pressable, tabular},
 };
 
 const BUTTON: f32 = 32.;
@@ -150,6 +150,7 @@ impl QuickNote {
         });
         let button = div()
             .id("quick-note-save")
+            .named_button(label.clone())
             .debug_selector(|| "quick-note-save".into())
             .flex()
             .flex_none()
@@ -181,9 +182,12 @@ impl QuickNote {
                 button.cursor_pointer().hover(move |style| style.bg(hover))
             })
             .when(is_enabled, |button| {
-                button.on_click(move |_, window, cx| {
-                    note.update(cx, |note, cx| note.save(window, cx));
-                })
+                button
+                    .tab_index(0)
+                    .focus_ring(cx)
+                    .on_click(move |_, window, cx| {
+                        note.update(cx, |note, cx| note.save(window, cx));
+                    })
             })
             .when(is_enabled && !is_task, |button| {
                 crate::ui::Hinted::hinted(button, Hint::from(hint).with_keys(vec!["⌘↩".into()]))

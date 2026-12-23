@@ -24,7 +24,7 @@ use crate::{
     i18n::app_language,
     settings::pane::Pane,
     t,
-    ui::{ConfirmDialog, InputEvent, InputState},
+    ui::{ConfirmDialog, InputEvent, InputState, translated_input},
 };
 
 const LISTED_NAMES: usize = 5;
@@ -49,8 +49,7 @@ pub(super) struct AttachmentsPane {
 
 impl AttachmentsPane {
     pub fn new(pane: Pane, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search =
-            cx.new(|cx| InputState::new(window, cx).placeholder(text("searchPlaceholder")));
+        let search = translated_input(|| text("searchPlaceholder"), window, cx);
         let typing = cx.subscribe(&search, |attachments, search, event, cx| {
             if matches!(event, InputEvent::Change) {
                 attachments.filters.query = search.read(cx).value().to_string();

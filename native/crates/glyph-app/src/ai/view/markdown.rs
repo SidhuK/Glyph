@@ -24,7 +24,7 @@ const ANSWER_PATH: &str = "AI Response.md";
 const CARET: &str = "▍";
 const BLINK: Duration = Duration::from_millis(600);
 const CHAT_LEADING: f32 = 1.625;
-const REPLY_LEADING: f32 = 1.5;
+const STEP_LEADING: f32 = 1.5;
 
 static STARTED: LazyLock<Instant> = LazyLock::new(Instant::now);
 
@@ -32,6 +32,22 @@ static STARTED: LazyLock<Instant> = LazyLock::new(Instant::now);
 pub enum ReplyKey {
     Message(usize),
     Entry(usize),
+}
+
+impl ReplyKey {
+    const fn leading(self) -> f32 {
+        match self {
+            Self::Message(_) => CHAT_LEADING,
+            Self::Entry(_) => STEP_LEADING,
+        }
+    }
+
+    const fn surface(self) -> Surface {
+        match self {
+            Self::Message(_) => Surface::Chat,
+            Self::Entry(_) => Surface::ChatStep,
+        }
+    }
 }
 
 struct Reply {
@@ -89,16 +105,16 @@ impl AssistantView {
             .child(text)
     }
 
-    fn reply_text(text: impl IntoElement, cx: &App) -> AnyElement {
+    fn reply_text(key: ReplyKey, text: impl IntoElement, cx: &App) -> AnyElement {
         let scale = &cx.theme().scale;
         Self::chat_text(text, cx)
-            .line_height(scale.leading(scale.text.base, REPLY_LEADING))
+            .line_height(scale.leading(scale.text.base, key.leading()))
             .into_any_element()
     }
 
-    pub(super) fn growing_text(text: &str, has_caret: bool, cx: &App) -> AnyElement {
+    pub(super) fn growing_text(key: ReplyKey, text: &str, has_caret: bool, cx: &App) -> AnyElement {
         if !has_caret {
-            return Self::reply_text(SharedString::from(text.to_owned()), cx);
+            return Self::reply_text(key, SharedString::from(text.to_owned()), cx);
         }
         let blinks = STARTED.elapsed().as_millis() / BLINK.as_millis();
         let is_lit = cx.reduce_motion() || blinks.is_multiple_of(2);
@@ -108,7 +124,7 @@ impl AssistantView {
         };
         let range = text.len()..text.len() + CARET.len();
         let text = StyledText::new(format!("{text}{CARET}")).with_highlights([(range, caret)]);
-        Self::reply_text(text, cx)
+        Self::reply_text(key, text, cx)
     }
 
     pub(super) fn markdown(
@@ -122,11 +138,16 @@ impl AssistantView {
             .replies
             .find(key, text)
             .unwrap_or_else(|| self.load_markdown(key, text, window, cx));
-        if note.read(cx).is_shown() {
-            div().w_full().min_w_0().child(note).into_any_element()
-        } else {
-            Self::growing_text(text, false, cx)
+        if note.read(cx).is_measured(cx) {
+            return div().w_full().min_w_0().child(note).into_any_element();
         }
+        div()
+            .relative()
+            .w_full()
+            .min_w_0()
+            .child(Self::growing_text(key, text, false, cx))
+            .child(div().absolute().inset_0().opacity(0.).child(note))
+            .into_any_element()
     }
 
     fn load_markdown(
@@ -142,7 +163,7 @@ impl AssistantView {
             text: text.clone(),
             highlight: SharedString::default(),
         };
-        let note = fixed_note(&self.context, &preview, Surface::Chat, window, cx);
+        let note = fixed_note(&self.context, &preview, key.surface(), window, cx);
         let subscriptions = [
             cx.observe(&note, |_, _, cx| cx.notify()),
             cx.subscribe_in(&note, window, |view, _, event, window, cx| match event {
