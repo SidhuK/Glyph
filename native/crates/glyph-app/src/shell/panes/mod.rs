@@ -24,6 +24,7 @@ pub(super) use self::header::{FRAME_GAP, header_band};
 use self::{divider::PaneDivider, drops::Preview, strip::Strip, title::TitleEdit};
 use super::{
     Location, NavigationEvent, Section, ShellContext, ShellSettings,
+    columns::Columns,
     empty_state::MainEmptyState,
     registry,
     slots::{ViewCache, ViewKey},
@@ -333,7 +334,7 @@ impl Render for PaneArea {
             top: true,
             right: true,
             bottom: true,
-            left: !registry::shows_list(&self.context, cx),
+            left: Columns::shown(&self.context, window, cx).list.is_none(),
         };
         let content = self.render_node(&layout, corners, window, cx);
         div()

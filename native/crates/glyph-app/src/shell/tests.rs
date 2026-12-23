@@ -183,6 +183,9 @@ fn the_sidebar_follows_the_command_and_the_window(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(700.), px(600.)));
     cx.run_until_parked();
     assert!(hidden(cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    cx.run_until_parked();
+    assert!(!hidden(cx));
 }
 
 #[gpui::test]

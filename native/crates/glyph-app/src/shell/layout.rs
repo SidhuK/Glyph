@@ -84,9 +84,7 @@ impl ShellLayout {
     }
 
     pub fn sidebar_hidden(&self, window: &Window, cx: &App) -> bool {
-        ShellSettings::get(cx).zen
-            || self.sidebar_collapsed
-            || window.viewport_size().width <= COLLAPSE_BELOW
+        ShellSettings::get(cx).zen || self.sidebar_collapsed || Self::is_too_narrow(window)
     }
 
     fn change(&mut self, change: impl FnOnce(&mut LayoutSettings), cx: &mut Context<Self>) {
@@ -106,15 +104,13 @@ impl ShellLayout {
     }
 
     pub fn toggle_sidebar(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if window.viewport_size().width > COLLAPSE_BELOW {
+        if !Self::is_too_narrow(window) {
             self.set_sidebar_collapsed(!self.sidebar_collapsed, cx);
         }
     }
 
-    pub fn follow_window(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if window.viewport_size().width <= COLLAPSE_BELOW {
-            self.set_sidebar_collapsed(true, cx);
-        }
+    pub fn is_too_narrow(window: &Window) -> bool {
+        window.viewport_size().width <= COLLAPSE_BELOW
     }
 
     pub fn resize_sidebar(&mut self, width: Pixels, cx: &mut Context<Self>) {
