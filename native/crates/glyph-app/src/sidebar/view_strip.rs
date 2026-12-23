@@ -1,7 +1,7 @@
 use glyph_core::rel_path::basename;
 use gpui::{
-    App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, SharedString, Window, div,
-    prelude::*, px, relative,
+    App, Context, FontWeight, IntoElement, MouseButton, MouseDownEvent, Role, SharedString, Window,
+    div, prelude::*, px, relative,
 };
 
 use super::{Sidebar, SidebarView};
@@ -161,6 +161,9 @@ impl Sidebar {
                 tab.hover(move |style| style.text_color(colors.text_primary))
                     .hover_fill(HoverFill::new(colors.bg_hover, theme.radius.md))
             })
+            .role(Role::Tab)
+            .aria_selected(active)
+            .tab_index(0)
             .inner_focus_ring(cx)
             .child(icon.size(theme.scale.icon.md))
             .on_click(move |_, _, cx| match &tab.folder {

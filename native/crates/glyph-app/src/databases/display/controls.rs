@@ -1,12 +1,12 @@
 use gpui::{
-    App, ClickEvent, Div, ElementId, FontWeight, SharedString, Stateful, Window, div, prelude::*,
-    px,
+    App, ClickEvent, Div, ElementId, FontWeight, Role, SharedString, Stateful, Window, div,
+    prelude::*, px,
 };
 
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon, Select, SelectOption},
+    ui::{FocusRing as _, Icon, Named as _, Select, SelectOption},
 };
 
 pub fn text_action(
@@ -15,7 +15,7 @@ pub fn text_action(
     cx: &App,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let theme = cx.theme();
+    let (theme, label) = (cx.theme(), label.into());
     let ink = theme.colors.text_primary;
     div()
         .id(id)
@@ -28,7 +28,8 @@ pub fn text_action(
         .text_color(theme.colors.text_tertiary)
         .hover(move |style| style.text_color(ink))
         .on_click(on_click)
-        .child(label.into())
+        .named(Role::Button, label.clone())
+        .child(label)
 }
 
 pub fn wide_action(
@@ -37,7 +38,7 @@ pub fn wide_action(
     cx: &App,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let theme = cx.theme();
+    let (theme, label) = (cx.theme(), label.into());
     let colors = theme.colors;
     div()
         .id(id)
@@ -53,8 +54,9 @@ pub fn wide_action(
         .text_color(colors.text_secondary)
         .hover(move |style| style.bg(colors.bg_hover).text_color(colors.text_primary))
         .on_click(on_click)
+        .named(Role::Button, label.clone())
         .child(Icon::new(IconName::Add).size(theme.scale.icon.md))
-        .child(label.into())
+        .child(label)
 }
 
 pub fn hint(text: impl Into<SharedString>, cx: &App) -> Div {

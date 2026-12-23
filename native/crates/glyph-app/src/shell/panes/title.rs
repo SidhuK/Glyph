@@ -1,7 +1,7 @@
 use glyph_core::rel_path::{basename, split_editable_file_name};
 use gpui::{
     Animation, AnimationExt as _, AnyElement, Context, Entity, FontWeight, IntoElement,
-    MouseButton, Pixels, SharedString, Subscription, Window, div, prelude::*, px, relative,
+    MouseButton, Pixels, Role, SharedString, Subscription, Window, div, prelude::*, px, relative,
 };
 
 use super::{PaneArea, PaneSnapshot, crumbs::opens_crumb_menu, trail::Part};
@@ -93,6 +93,7 @@ impl PaneArea {
             .keeps_window_still()
             .max_w(width)
             .cursor_text()
+            .role(Role::Button)
             .tab_index(0)
             .inner_focus_ring(cx)
             .hover_fill(HoverFill::new(colors.bg_hover, cx.theme().radius.md))

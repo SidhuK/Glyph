@@ -14,22 +14,23 @@ mod values;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Subscription,
-    UniformListScrollHandle, Window,
+    AppContext as _, Axis, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Subscription,
+    UniformListScrollHandle, Window, px,
 };
 
 use self::{
     drag::DragState,
-    editing::{Editing, Receipt},
+    editing::{CellPlace, Editing, Receipt},
     items::TableItems,
     layout::TableLayout,
     resizing::Resizing,
 };
 use super::state::{ActiveView, Collections};
-use crate::ui::{AppearancePicker, AppearancePickerEvent};
+use crate::ui::{AppearancePicker, AppearancePickerEvent, show_span};
 
 pub(super) const ROW_HEIGHT: f32 = 36.;
 pub(super) const HEADER_HEIGHT: f32 = 34.;
+const COLUMN_MARGIN: f32 = 40.;
 const LOAD_AHEAD: usize = 12;
 
 struct Shown {
@@ -47,6 +48,7 @@ pub struct Table {
     viewport: Size<Pixels>,
     editing: Option<Editing>,
     receipt: Option<Receipt>,
+    returning: Option<CellPlace>,
     resizing: Option<Resizing>,
     drag: DragState,
     _changes: Subscription,
@@ -62,6 +64,7 @@ impl Table {
             viewport: gpui::size(Pixels::MAX, Pixels::MAX),
             editing: None,
             receipt: None,
+            returning: None,
             resizing: None,
             drag: DragState::default(),
             _changes: cx.observe(&collections, |_, _, cx| cx.notify()),
@@ -126,6 +129,27 @@ impl Table {
 
     fn scrolled(&self) -> Pixels {
         (-self.scroll.offset().x).clamp(gpui::px(0.), self.overflow())
+    }
+
+    fn show_row(&self, index: usize, cx: &mut Context<Self>) {
+        let top = px(ROW_HEIGHT * index as f32);
+        let span = top - px(ROW_HEIGHT)..top + px(ROW_HEIGHT * 2.);
+        show_span(&self.rows.0.borrow().base_handle, Axis::Vertical, span);
+        cx.notify();
+    }
+
+    fn show_column(&self, id: &str, cx: &mut Context<Self>) {
+        let (layout, pinned) = (&self.layout, self.layout.pinned_count());
+        let mut columns = layout.columns.iter();
+        let index = columns.position(|column| column.column.id == id);
+        let Some(index) = index.filter(|index| *index >= pinned) else {
+            return;
+        };
+        let left = layout.width_of(pinned..index);
+        let right = layout.width_of(0..index + 1);
+        let span = left - px(COLUMN_MARGIN)..right + px(COLUMN_MARGIN);
+        show_span(&self.scroll, Axis::Horizontal, span);
+        cx.notify();
     }
 
     fn select(&mut self, path: &str, cx: &mut Context<Self>) {

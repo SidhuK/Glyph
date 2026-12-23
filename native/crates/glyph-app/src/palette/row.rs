@@ -4,8 +4,8 @@ use glyph_core::palette::{
     PaletteResult, PaletteResultKind, PaletteTarget, label_matches, snippet_parts,
 };
 use gpui::{
-    AnyElement, App, Context, FontWeight, HighlightStyle, IntoElement, MouseButton, SharedString,
-    StyledText, Window, div, prelude::*, px, relative,
+    AnyElement, App, Context, FontWeight, HighlightStyle, IntoElement, MouseButton, Role,
+    SharedString, StyledText, Window, div, prelude::*, px, relative,
 };
 
 use super::{
@@ -24,7 +24,7 @@ use crate::{
         color::{fade, mix},
         motion::Curve,
     },
-    ui::{Icon, animate},
+    ui::{Icon, Named as _, animate},
 };
 
 const DISABLED_OPACITY: f32 = 0.52;
@@ -271,6 +271,9 @@ impl Palette {
             );
         div()
             .id(("palette-row", index))
+            .named(Role::ListBoxOption, result.label.clone())
+            .aria_selected(selected)
+            .when(selected, |row| row.aria_active_descendant())
             .flex()
             .w_full()
             .h_full()

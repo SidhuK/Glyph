@@ -1,12 +1,14 @@
 use glyph_core::{palette::parse_palette_query, rel_path::display_name_from_path};
-use gpui::{Context, FontWeight, IntoElement, MouseButton, SharedString, div, prelude::*, px};
+use gpui::{
+    Context, FontWeight, IntoElement, MouseButton, Role, SharedString, div, prelude::*, px,
+};
 
 use super::{state::Palette, text::scope_label, view::HEADER_HEIGHT};
 use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Icon, IconButton, bare_input},
+    ui::{FocusRing as _, Icon, IconButton, Named as _, bare_input},
 };
 
 impl Palette {
@@ -45,6 +47,9 @@ impl Palette {
         let icon = Icon::new(IconName::Cancel01Icon).size(theme.scale.icon.xs);
         let remove = div()
             .id("remove-scope")
+            .named(Role::Button, t!("commandPalette.removeScope"))
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .size(px(18.))
             .flex()
             .items_center()

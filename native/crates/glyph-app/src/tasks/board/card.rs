@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use glyph_core::{api::TaskRecord, tasks::priority::PriorityLevel};
 use gpui::{
-    AnyElement, App, Context, IntoElement, SharedString, Window, canvas, div, prelude::*, px,
+    AnyElement, App, Context, IntoElement, Role, SharedString, Window, canvas, div, prelude::*, px,
 };
 
 use super::CARD_GAP;
@@ -21,7 +21,7 @@ use crate::{
         color::{fade, mix},
         ring,
     },
-    ui::{FocusRing as _, HairlineTags, Hinted as _},
+    ui::{FocusRing as _, HairlineTags, Hinted as _, Named as _},
 };
 
 const TAG_LIMIT: usize = 2;
@@ -79,6 +79,7 @@ impl TasksPane {
             .when(returns_focus, |title| title.track_focus(self.row_focus()))
             .tab_index(0)
             .inner_focus_ring(cx)
+            .named(Role::Button, shown_title(record))
             .child(shown_title(record))
             .on_click(cx.listener(move |pane, _, window, cx| pane.expand(&id, window, cx)))
     }
@@ -153,11 +154,13 @@ impl TasksPane {
                     .child(title),
             )
             .child(details);
+        let within = self.card_focus(record.key(), window, cx);
         let pane = cx.entity();
         let width = self.board().width;
         let dragged = DraggedTask::card(record, width);
         div()
             .id(id)
+            .track_focus(&within)
             .relative()
             .flex_none()
             .pb(px(CARD_GAP))

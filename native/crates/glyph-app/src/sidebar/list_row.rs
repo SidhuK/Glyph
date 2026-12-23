@@ -2,13 +2,13 @@ use std::rc::Rc;
 
 use gpui::{
     App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, MouseDownEvent,
-    RenderOnce, SharedString, Window, div, prelude::*, px, relative, rems,
+    RenderOnce, Role, SharedString, Window, div, prelude::*, px, relative, rems,
 };
 
 use super::nav_row::ROW_HEIGHT;
 use crate::{
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, tabular},
+    ui::{FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Named as _, tabular},
 };
 
 const TWO_LINES: f32 = 39.;
@@ -123,6 +123,10 @@ impl RenderOnce for ListRow {
         let on_click = self.on_click;
         let has_detail = self.detail.is_some();
         let selected = self.active.then_some(colors.state_selected);
+        let name = match &self.count {
+            Some(count) => format!("{}, {count}", self.label).into(),
+            None => self.label.clone(),
+        };
         let icon = div()
             .id("icon")
             .flex_none()
@@ -157,6 +161,8 @@ impl RenderOnce for ListRow {
             .rounded(theme.radius.r8)
             .text_size(theme.scale.text.base)
             .text_color(resting)
+            .named(Role::Button, name)
+            .aria_selected(self.active)
             .tab_index(0)
             .hover(move |style| style.text_color(primary))
             .hover_fill(HoverFill::new(hover, theme.radius.r8).resting(selected))

@@ -3,8 +3,8 @@ use std::{path::PathBuf, rc::Rc};
 use glyph_core::rel_path::{basename, normalize_rel_path};
 use glyph_core::space_fs::read_write::paths::space_relativize_path;
 use gpui::{
-    App, ElementId, FontWeight, IntoElement, PathPromptOptions, RenderOnce, SharedString, Window,
-    div, prelude::*, px,
+    App, ElementId, FontWeight, IntoElement, PathPromptOptions, RenderOnce, Role, SharedString,
+    Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -15,7 +15,7 @@ use crate::{
         ActiveTheme as _,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hinted as _, Icon, report_error},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _, report_error},
 };
 
 type PickHandler = Rc<dyn Fn(String, &mut Window, &mut App)>;
@@ -99,6 +99,7 @@ impl RenderOnce for FolderPicker {
         let (context, on_pick) = (self.context, self.on_pick);
         div()
             .id(self.id)
+            .named(Role::Button, label.clone())
             .relative()
             .flex()
             .w_full()

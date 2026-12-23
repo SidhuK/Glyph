@@ -4,7 +4,7 @@ mod natural;
 
 use chrono::NaiveDate;
 use gpui::{
-    App, Context, EventEmitter, FocusHandle, Focusable, IntoElement, KeyDownEvent, Render,
+    App, Context, EventEmitter, FocusHandle, Focusable, IntoElement, KeyDownEvent, Render, Role,
     SharedString, Window, div, prelude::*, px,
 };
 
@@ -17,6 +17,7 @@ use crate::{
     i18n::{DateStyle, current_language, first_weekday, format_date},
     t,
     theme::ActiveTheme as _,
+    ui::Named as _,
 };
 
 const WIDTH: f32 = 236.;
@@ -136,6 +137,8 @@ impl DatePicker {
         let focus = PickerFocus::Preset(index);
         menu_row_frame(self.view.focus == focus, cx)
             .id(("preset", index))
+            .named(Role::Button, label.clone())
+            .when(self.view.focus == focus, |row| row.aria_active_descendant())
             .child(div().min_w_0().truncate().child(label))
             .child(menu_trailing(trailing, cx))
             .on_mouse_move(cx.listener(move |picker, _, _, cx| picker.focus_on(focus, cx)))
@@ -154,6 +157,8 @@ impl Render for DatePicker {
         let theme = cx.theme();
         let (hover, error) = (theme.colors.bg_hover, theme.colors.text_error);
         div()
+            .id("date-picker")
+            .role(Role::Group)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|picker, event, _, cx| {
                 if picker.key_down(event, cx) {
@@ -173,6 +178,7 @@ impl Render for DatePicker {
                 picker.child(menu_separator(cx).mx(px(4.))).child(
                     menu_row_frame(false, cx)
                         .id("remove-date")
+                        .named(Role::Button, t!("editor:taskDatePicker.remove"))
                         .hover(move |style| style.bg(hover).text_color(error))
                         .child(t!("editor:taskDatePicker.remove"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(DatePickerEvent::Removed))),

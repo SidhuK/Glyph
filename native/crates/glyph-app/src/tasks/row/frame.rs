@@ -3,7 +3,8 @@ use glyph_core::{
     tasks::{held::COMPLETION_COLLAPSE, views::TaskItem},
 };
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, Context, FontWeight, IntoElement, Role, SharedString, Window, div, prelude::*,
+    px,
 };
 
 use super::expanded::render_expanded;
@@ -17,7 +18,7 @@ use crate::{
         },
     },
     theme::{ActiveTheme as _, color::fade, motion::Curve, ring},
-    ui::{FocusRing as _, HairlineTags, animate},
+    ui::{FocusRing as _, HairlineTags, Named as _, animate},
 };
 
 pub const ROW_HEIGHT: f32 = 30.;
@@ -90,6 +91,7 @@ impl TasksPane {
             .when(returns_focus, |main| main.track_focus(self.row_focus()))
             .tab_index(0)
             .inner_focus_ring(cx)
+            .named(Role::Button, shown_title(record))
             .child(row_title(item, is_closed, cx))
             .children(
                 record

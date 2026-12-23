@@ -24,6 +24,9 @@ impl Calendar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.day_focus.is_focused(window) {
+            return;
+        }
         let from = self.tab_stop(cx);
         match event.keystroke.key.as_str() {
             "enter" | "space" => self.select(from, window, cx),

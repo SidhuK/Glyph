@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce,
+    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce, Role,
     SharedString, Window, div, prelude::*, px, rems,
 };
 use gpui_base::Selectable;
@@ -172,7 +172,6 @@ impl RenderOnce for Button {
             ButtonSize::ExtraSmall => theme.scale.text.xs,
             _ => theme.scale.text.sm,
         };
-        let label = self.label.clone();
         let underlined = self.variant == ButtonVariant::Link;
         div()
             .id(self.id)
@@ -201,7 +200,7 @@ impl RenderOnce for Button {
                 button.hover_fill(HoverFill::new(colors.fill_hover, theme.radius.md - px(1.)))
             })
             .children(self.icon)
-            .child(self.label)
+            .child(self.label.clone())
             .map(|button| {
                 if self.disabled {
                     return button.opacity(DISABLED_OPACITY);
@@ -221,6 +220,6 @@ impl RenderOnce for Button {
                     })
             })
             .when_some(self.hint, |button, hint| button.hinted(hint))
-            .named_button(label)
+            .named(Role::Button, self.label)
     }
 }

@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use glyph_core::api::DatabaseRow;
 use gpui::{
-    AnyElement, ClickEvent, Context, ElementId, FontWeight, IntoElement, KeyDownEvent,
+    AnyElement, ClickEvent, Context, ElementId, FontWeight, IntoElement, KeyDownEvent, Role,
     SharedString, StyleRefinement, Window, div, prelude::*, px,
 };
 
 use super::{ROW_HEIGHT, Table, drag::DraggedRow, layout::Placement, render::Surface};
 use crate::{
     theme::{ActiveTheme as _, color::mix, ring},
-    ui::FocusRing as _,
+    ui::{Named as _, followed_focus, keyboard_ring, shows_focus},
 };
 
 pub(super) const ROW: &str = "table-row";
@@ -18,6 +18,7 @@ const HELD_OPACITY: f32 = 0.3;
 impl Table {
     pub(super) fn render_row(
         &self,
+        index: usize,
         row: &Arc<DatabaseRow>,
         group: Option<&SharedString>,
         window: &mut Window,
@@ -49,11 +50,24 @@ impl Table {
                 .is_some_and(|active| active.view.sorts.is_empty());
         let cells = self.render_cells(surface, cx, |table, column, cx| {
             let is_title = column.placement == Placement::Title;
+            let column_id = column.column.id.clone();
+            let place = SharedString::from(format!("focus-{index}-{column_id}"));
+            let within = followed_focus(place, window, cx, move |table, _, cx| {
+                table.show_column(&column_id, cx);
+            });
+            table.return_focus(row, &column.column, &within, window, cx);
             let content = table.render_cell(row, column, is_selected, window, cx);
             let for_test = format!("cell-{}-{}", row.note_path, column.column.id);
             div()
                 .id(SharedString::from(column.column.id.clone()))
                 .debug_selector(move || for_test)
+                .track_focus(&within)
+                .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                    let acts = matches!(event.keystroke.key.as_str(), "enter" | "space");
+                    if acts && !within.is_focused(window) {
+                        cx.stop_propagation();
+                    }
+                })
                 .flex()
                 .flex_none()
                 .items_center()
@@ -70,6 +84,11 @@ impl Table {
             None => format!("row-{path}"),
         };
         let (clicked, opened) = (path.clone(), path.clone());
+        let focus = SharedString::from(format!("focus-{index}-{id}"));
+        let focus = followed_focus(focus, window, cx, move |table, _, cx| {
+            table.show_row(index, cx);
+        });
+        let focus = focus.tab_stop(true);
         div()
             .id(ElementId::from(SharedString::from(id)))
             .group(ROW)
@@ -85,8 +104,9 @@ impl Table {
                 row.hover(move |style| style.bg(hovered))
             })
             .when(is_held, |row| row.opacity(HELD_OPACITY))
-            .tab_index(0)
-            .inner_focus_ring(cx)
+            .named(Role::Row, row.title.clone())
+            .aria_selected(is_selected)
+            .track_focus(&focus)
             .on_key_down(cx.listener(move |table, event: &KeyDownEvent, _, cx| {
                 let modifiers = event.keystroke.modifiers;
                 if table.editing.is_some() || modifiers.modified() {
@@ -109,6 +129,10 @@ impl Table {
                 }
             }))
             .children(cells)
+            .when(shows_focus(&focus, window), |row| {
+                let ring = div().absolute().inset_0().shadow(vec![keyboard_ring(cx)]);
+                row.child(ring)
+            })
             .when_some(group.filter(|_| can_drag).cloned(), |element, group| {
                 let dragged = DraggedRow {
                     path: path.clone(),

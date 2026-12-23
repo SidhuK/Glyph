@@ -1,9 +1,9 @@
 use std::{cell::Cell, rc::Rc};
 
 use gpui::{
-    AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent,
-    Pixels, Render, Role, ScrollHandle, Subscription, Window, canvas, deferred, div, prelude::*,
-    px,
+    AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable, FontWeight, IntoElement,
+    KeyDownEvent, Pixels, Render, Role, ScrollHandle, Subscription, Window, canvas, deferred, div,
+    prelude::*, px,
 };
 use gpui_base::{Align, Placement, Positioner};
 
@@ -19,6 +19,13 @@ const EDGE_MARGIN: f32 = 8.;
 const SUBMENU_PRIORITY: usize = 3;
 
 pub(super) type DismissHandler = Rc<dyn Fn(&mut Window, &mut gpui::App)>;
+
+#[derive(Clone, Copy)]
+pub(super) enum MenuStart {
+    Unlit,
+    Checked,
+    CheckedOrFirst,
+}
 
 struct Submenu {
     index: usize,
@@ -51,13 +58,9 @@ impl MenuView {
             menu.entries = (live.build)(cx).entries;
             cx.defer(move |cx| (live.opened)(cx));
         }
-        let highlighted = menu
-            .entries
-            .iter()
-            .position(|entry| matches!(entry, MenuEntry::Item(item) if item.checked));
         Self {
             menu,
-            highlighted,
+            highlighted: None,
             submenu: None,
             min_width: px(MIN_WIDTH),
             focus: cx.focus_handle(),
@@ -76,6 +79,15 @@ impl MenuView {
             self.highlighted = self.highlighted.filter(|index| *index < count);
             cx.notify();
         }
+    }
+
+    pub(super) fn starting_at(mut self, start: MenuStart) -> Self {
+        self.highlighted = match start {
+            MenuStart::Unlit => None,
+            MenuStart::Checked => self.menu.checked(),
+            MenuStart::CheckedOrFirst => self.menu.checked().or_else(|| self.menu.step(None, true)),
+        };
+        self
     }
 
     pub(super) fn min_width(mut self, width: Pixels) -> Self {
@@ -231,6 +243,7 @@ impl Render for MenuView {
         div()
             .id("menu")
             .role(Role::Menu)
+            .font_weight(FontWeight::NORMAL)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .child(

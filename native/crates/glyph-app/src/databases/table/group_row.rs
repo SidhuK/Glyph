@@ -56,6 +56,7 @@ impl Table {
             .icon_size(theme.scale.icon.sm)
             .color(colors.text_tertiary)
             .hint(t!("collections.laneMenu.addNote", lane = label.clone()))
+            .revealed_by(GROUP)
             .on_click(cx.listener(move |table, _, _, cx| {
                 let lane = Some((column.clone(), lane.clone()));
                 table
@@ -99,13 +100,7 @@ impl Table {
                     .text_color(colors.text_tertiary)
                     .child(count),
             )
-            .child(
-                div()
-                    .ml_auto()
-                    .opacity(0.)
-                    .group_hover(GROUP, |style| style.opacity(1.))
-                    .child(add),
-            )
+            .child(div().ml_auto().child(add))
             .into_any_element()
     }
 }

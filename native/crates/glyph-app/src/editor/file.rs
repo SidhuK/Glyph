@@ -82,6 +82,19 @@ pub fn open_note(context: &ShellContext, cx: &App) -> Option<Entity<NoteEditor>>
         .find_map(|note| note.shown(cx))
 }
 
+pub fn note_at(
+    context: &ShellContext,
+    path: &SharedString,
+    cx: &App,
+) -> Option<Entity<NoteEditor>> {
+    open_notes(cx)
+        .iter()
+        .filter(|note| note.context.navigation == context.navigation)
+        .filter_map(|note| note.file.upgrade())
+        .find(|file| file.read(cx).path == *path)
+        .map(|file| file.read(cx).editor.clone())
+}
+
 pub fn note_history(context: &ShellContext, cx: &App) -> Option<Entity<NoteHistory>> {
     open_notes(cx)
         .iter()

@@ -1,5 +1,5 @@
 use chrono::{Datelike as _, NaiveDate};
-use gpui::{Context, FontWeight, IntoElement, SharedString, div, prelude::*, px, rems};
+use gpui::{Context, FontWeight, IntoElement, Role, SharedString, div, prelude::*, px, rems};
 
 use super::{
     DatePicker,
@@ -10,7 +10,7 @@ use crate::{
     i18n::{DateStyle, current_language, first_weekday, format_date},
     t,
     theme::ActiveTheme as _,
-    ui::{Hint, IconButton},
+    ui::{Hint, IconButton, Named as _},
 };
 
 const DAY_SIZE_REMS: f32 = 1.5;
@@ -119,6 +119,9 @@ impl DatePicker {
             .child(
                 div()
                     .id(("day", date.num_days_from_ce() as usize))
+                    .named(Role::Button, format_date(date, DateStyle::Full))
+                    .aria_selected(selected)
+                    .when(active, |day| day.aria_active_descendant())
                     .flex()
                     .size(rems(DAY_SIZE_REMS))
                     .items_center()

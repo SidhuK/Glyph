@@ -8,7 +8,7 @@ mod tone;
 
 pub use chips::{date_chip, invalid_date_chip, note_chip, subtask_chip};
 pub use date_popover::{date_panel, date_popover};
-pub use glyph::{TaskGlyph, status_circle};
+pub use glyph::{TaskGlyph, status_circle, toggle_label};
 pub use paths::{PathKind, SpacePaths};
 pub use search_list::{SearchItem, SearchList, SearchListEvent};
 pub use search_panel::{AfterPick, search_panel, tag_panel};

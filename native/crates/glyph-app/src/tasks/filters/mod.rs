@@ -67,7 +67,7 @@ impl TasksPane {
         let trigger = tool_button("add-filter", cx)
             .selector("add-filter")
             .child(Icon::new(IconName::FilterIcon).size(cx.theme().scale.icon.sm))
-            .child(t!("tasks.filters.add"));
+            .text(t!("tasks.filters.add"));
         let pane = cx.entity();
         DropdownMenu::new("add-filter-menu", trigger, move |_, _| {
             Menu::new().items(available.iter().map(|kind| {
@@ -110,7 +110,7 @@ impl TasksPane {
             tool_button("clear-filters", cx)
                 .selector("clear-filters")
                 .text_color(cx.theme().colors.text_tertiary)
-                .child(t!("tasks.filters.clear"))
+                .text(t!("tasks.filters.clear"))
                 .on_click(move |_, window, cx| {
                     pane.update(cx, |pane, cx| {
                         pane.change_filters(

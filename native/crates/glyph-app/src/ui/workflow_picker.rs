@@ -3,12 +3,13 @@ use std::{collections::BTreeMap, rc::Rc};
 use glyph_core::note_properties::workflow::{PRIORITY, STATUS, WorkflowChoice, WorkflowSet};
 use gpui::{
     AnyElement, App, Context, ElementId, FocusHandle, IntoElement, KeyDownEvent, MouseMoveEvent,
-    Render, RenderOnce, SharedString, Window, div, prelude::*, px,
+    Render, RenderOnce, Role, SharedString, Window, div, prelude::*, px,
 };
 use gpui_base::Selectable;
 
 use super::{
-    ColorRibbon, FloatingSurface, Icon, PriorityValue, StatusValue, menu::menu_row_frame, popover,
+    ColorRibbon, FloatingSurface, Icon, Named as _, PriorityValue, StatusValue,
+    menu::menu_row_frame, popover,
 };
 use crate::{
     assets::IconName,
@@ -113,7 +114,7 @@ struct PickerMenu {
     selected: Option<String>,
     choices: Vec<WorkflowChoice>,
     colors: StatusColors,
-    active: usize,
+    active: Option<usize>,
     focus: FocusHandle,
     on_change: ChangeHandler,
     on_color: Option<ColorHandler>,
@@ -132,9 +133,15 @@ impl PickerMenu {
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let count = self.choices.len();
         match event.keystroke.key.as_str() {
-            "down" => self.active = (self.active + 1) % count,
-            "up" => self.active = (self.active + count - 1) % count,
-            "enter" | "space" => self.take(self.active, window, cx),
+            "down" => self.active = Some(self.active.map_or(0, |active| (active + 1) % count)),
+            "up" => {
+                self.active = Some((self.active.unwrap_or_default() + count - 1) % count);
+            }
+            "enter" | "space" => {
+                if let Some(active) = self.active {
+                    self.take(active, window, cx);
+                }
+            }
             _ => return,
         }
         cx.stop_propagation();
@@ -175,9 +182,13 @@ impl Render for PickerMenu {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let check = cx.theme().scale.icon.sm;
         let rows = self.choices.iter().enumerate().map(|(index, choice)| {
+            let is_lit = self.active == Some(index);
             let is_selected = self.selected.as_ref() == Some(&choice.id);
-            menu_row_frame(index == self.active, cx)
+            menu_row_frame(is_lit, cx)
                 .id(index)
+                .named(Role::MenuItemRadio, choice.label.clone())
+                .switched(is_selected)
+                .when(is_lit, |row| row.aria_active_descendant())
                 .pl(px(4.))
                 .child(self.render_value(&choice.label))
                 .when(is_selected, |row| {
@@ -185,8 +196,8 @@ impl Render for PickerMenu {
                     row.child(div().ml_auto().child(check))
                 })
                 .on_mouse_move(cx.listener(move |menu, _: &MouseMoveEvent, _, cx| {
-                    if menu.active != index {
-                        menu.active = index;
+                    if menu.active != Some(index) {
+                        menu.active = Some(index);
                         cx.notify();
                     }
                 }))
@@ -198,6 +209,8 @@ impl Render for PickerMenu {
             .min_w(px(LEAST_WIDTH))
             .child(
                 div()
+                    .id("choices")
+                    .role(Role::Menu)
                     .flex()
                     .flex_col()
                     .gap(px(1.))
@@ -234,9 +247,12 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for WorkflowPicker<T> {
                         .set()
                         .choices([value.as_ref()].into_iter().chain(values));
                     let selected = kind.set().key(&value);
-                    let active = choices
-                        .iter()
-                        .position(|choice| Some(&choice.id) == selected.as_ref());
+                    let active = window.last_input_was_keyboard().then(|| {
+                        choices
+                            .iter()
+                            .position(|choice| Some(&choice.id) == selected.as_ref())
+                            .unwrap_or_default()
+                    });
                     cx.on_next_frame(window, |menu: &mut PickerMenu, window, cx| {
                         menu.focus.focus(window, cx);
                     });
@@ -245,7 +261,7 @@ impl<T: Selectable + IntoElement + 'static> RenderOnce for WorkflowPicker<T> {
                         selected,
                         choices,
                         colors: held,
-                        active: active.unwrap_or_default(),
+                        active,
                         focus: cx.focus_handle(),
                         on_change,
                         on_color,

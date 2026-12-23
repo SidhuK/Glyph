@@ -65,7 +65,7 @@ pub use date_picker::{
 pub use dialog::{ConfirmDialog, DialogSpec};
 pub use edge_scroll::{edge_step, scrolled_by};
 pub use empty_state::EmptyState;
-pub use focus::FocusRing;
+pub use focus::{FocusRing, followed_focus, keyboard_ring, show_item, show_span, shows_focus};
 pub use focus_reveal::{RevealsFocus, follows_focus};
 pub use gpui_base::{Placement, Selectable};
 pub use gpui_component::input::{InputEvent, InputState};

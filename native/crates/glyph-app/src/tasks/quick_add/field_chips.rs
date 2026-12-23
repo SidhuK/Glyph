@@ -33,6 +33,7 @@ impl TaskFields {
             None => (t!("tasks.quickAdd.date"), theme.colors.text_secondary),
         };
         let trigger = chip_button("due", due.is_some(), cx)
+            .label(t!("tasks.properties.dueLabel", value = label.clone()))
             .child(calendar_icon(due, ink, cx))
             .child(label.clone());
         let form = cx.entity();
@@ -59,6 +60,7 @@ impl TaskFields {
         let label = priority_label(priority);
         let trigger = match is_set {
             true => chip_button("priority", true, cx)
+                .label(t!("tasks.properties.priorityLabel", value = label.clone()))
                 .child(priority_glyph(priority, cx))
                 .child(label.clone()),
             false => icon_button("priority", cx)

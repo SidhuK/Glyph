@@ -6,7 +6,8 @@ use glyph_core::{
     rel_path::{basename, parent_dir},
 };
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, SharedString, Stateful, div, prelude::*, px,
+    AnyElement, Context, FocusHandle, FontWeight, IntoElement, Role, SharedString, Stateful, div,
+    prelude::*, px,
 };
 
 use super::{
@@ -20,7 +21,7 @@ use super::{
 };
 use crate::{
     theme::{ActiveTheme as _, TextColor, ring},
-    ui::{Hinted as _, Status, StatusGlyph, TaskProgress, appearance_glyph},
+    ui::{Hinted as _, Named as _, Status, StatusGlyph, TaskProgress, appearance_glyph},
 };
 
 const RADIUS: f32 = 14.;
@@ -198,6 +199,7 @@ impl HomePage {
     pub(super) fn render_open_card(
         &self,
         card: &Card<'_>,
+        focus: &FocusHandle,
         dates: HomeDates,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -206,7 +208,8 @@ impl HomePage {
         self.render_card(card, dates, cx)
             .debug_selector(move || format!("home-card:{selector}"))
             .cursor_pointer()
-            .tab_index(0)
+            .named(Role::Button, card.note.title.clone())
+            .track_focus(focus)
             .on_click(cx.listener(move |page, _, _, cx| {
                 page.context.peek_or_open(path.clone(), cx);
             }))

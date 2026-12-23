@@ -1,12 +1,12 @@
 use glyph_core::api::SpaceEntry;
-use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, Role, div, prelude::*, px};
 
 use super::{Shell, choose_space};
 use crate::{
     commands::APP_NAME,
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, WindowDrag as _},
+    ui::{FocusRing as _, Named as _, WindowDrag as _},
 };
 
 const BODY_WIDTH: f32 = 480.;
@@ -39,6 +39,7 @@ impl Shell {
             .text_color(colors.text_inverse)
             .text_size(text.sm)
             .font_weight(FontWeight::MEDIUM)
+            .named(Role::Button, label.clone())
             .child(label)
             .focus_ring(cx)
             .keeps_window_still()
@@ -47,6 +48,7 @@ impl Shell {
                     return button.opacity(BUSY_OPACITY);
                 }
                 button
+                    .tab_index(0)
                     .cursor_pointer()
                     .hover(move |style| style.bg(colors.interactive_accent_hover))
                     .on_click(|_, window, cx| choose_space(SpaceEntry::Open, window, cx))

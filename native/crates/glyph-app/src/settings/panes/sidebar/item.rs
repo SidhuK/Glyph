@@ -191,7 +191,7 @@ impl RenderOnce for ItemRow {
                     on_show(checked, window, cx);
                 })
                 .slim()
-                .named(self.label.clone()),
+                .name(self.label.clone()),
             );
         row_focus
             .id(self.item.as_str())

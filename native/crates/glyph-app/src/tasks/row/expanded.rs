@@ -46,6 +46,10 @@ fn small_icon(icon: IconName, cx: &App) -> Icon {
 fn status_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) -> impl IntoElement {
     let trigger = property("status", None, cx)
         .child(TaskGlyph::new(record.status_kind).size(14.))
+        .label(t!(
+            "tasks.properties.statusLabel",
+            value = status_label(record.status_kind)
+        ))
         .child(status_label(record.status_kind));
     let (tasks, record) = (tasks.clone(), record.clone());
     DropdownMenu::new("status-menu", trigger, move |_, _| {
@@ -66,6 +70,7 @@ fn date_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) -> imp
         None => (t!("tasks.properties.due"), theme.colors.text_tertiary),
     };
     let trigger = property("due", Some(ink), cx)
+        .label(t!("tasks.properties.dueLabel", value = label.clone()))
         .child(small_icon(IconName::Calendar03Icon, cx))
         .child(label);
     let value = record.due.as_deref().and_then(parse_iso_date);
@@ -94,6 +99,7 @@ fn priority_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) ->
         _ => (priority_label(record.priority), None),
     };
     let trigger = property("priority", ink, cx)
+        .label(t!("tasks.properties.priorityLabel", value = label.clone()))
         .child(priority_glyph(record.priority, cx))
         .child(label);
     let (tasks, record) = (tasks.clone(), record.clone());
@@ -116,7 +122,7 @@ fn priority_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) ->
 fn tag_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) -> impl IntoElement {
     let trigger = property("tag", Some(cx.theme().colors.text_tertiary), cx)
         .child(small_icon(IconName::Tag01Icon, cx))
-        .child(t!("tasks.properties.tag"));
+        .text(t!("tasks.properties.tag"));
     let (tasks, record) = (tasks.clone(), record.clone());
     popover("tag-popover")
         .offset(px(6.))
@@ -177,7 +183,7 @@ pub fn render_expanded(
         .font_weight(FontWeight::NORMAL)
         .hover_fill(colors.bg_hover)
         .hover_ink(colors.text_primary)
-        .child(t!("tasks.openInNote"))
+        .text(t!("tasks.openInNote"))
         .child(Icon::new(IconName::ArrowUpRight01Icon).size(theme.scale.icon.xs))
         .on_click(move |_, _, cx| opened.update(cx, |tasks, cx| tasks.open_in_note(&target, cx)));
     div()

@@ -3,15 +3,16 @@ use std::sync::Arc;
 use glyph_core::api::{TaskRecord, TaskStatusKind};
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, Bounds, Entity, Hsla, IntoElement, MouseButton,
-    MouseDownEvent, PathBuilder, Pixels, RenderOnce, Window, canvas, div, point, prelude::*, px,
+    MouseDownEvent, PathBuilder, Pixels, RenderOnce, Role, SharedString, Window, canvas, div,
+    point, prelude::*, px,
 };
 
 use super::status_menu;
 use crate::{
     t,
-    tasks::state::Tasks,
+    tasks::{row::shown_title, state::Tasks},
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, show_context_menu},
+    ui::{FocusRing as _, Hinted as _, Named as _, show_context_menu},
 };
 
 const VIEW_BOX: f32 = 16.;
@@ -173,6 +174,14 @@ impl RenderOnce for TaskGlyph {
     }
 }
 
+pub fn toggle_label(record: &TaskRecord) -> SharedString {
+    let task = shown_title(record);
+    match record.status_kind.is_open() {
+        true => t!("tasks.markDone", task = task),
+        false => t!("tasks.reopen", task = task),
+    }
+}
+
 pub fn status_circle(
     tasks: &Entity<Tasks>,
     record: &Arc<TaskRecord>,
@@ -192,6 +201,7 @@ pub fn status_circle(
         false => TaskGlyph::new(shown).into_any_element(),
     };
     let hover = cx.theme().colors.bg_hover;
+    let name = toggle_label(record);
     div()
         .id("task-status")
         .debug_selector(move || selector)
@@ -224,6 +234,7 @@ pub fn status_circle(
             },
         )
         .hinted(t!("tasks.statusHint"))
+        .named(Role::Button, name)
         .into_any_element()
 }
 

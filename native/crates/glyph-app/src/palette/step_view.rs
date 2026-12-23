@@ -3,8 +3,8 @@ use glyph_core::{
     templates::TemplateEntry,
 };
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px,
-    transparent_black,
+    AnyElement, App, Context, FontWeight, IntoElement, Role, SharedString, Window, div, prelude::*,
+    px, transparent_black,
 };
 use serde_json::Value;
 
@@ -18,7 +18,7 @@ use crate::{
     i18n::AppText,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{Button, ButtonSize, ButtonVariant, TextField},
+    ui::{Button, ButtonSize, ButtonVariant, FocusRing as _, Named as _, TextField},
 };
 
 const INDENT: f32 = 38.;
@@ -31,6 +31,9 @@ impl Palette {
         let ink = theme.colors.text_primary;
         div()
             .id("palette-back")
+            .named(Role::Button, label.clone())
+            .tab_index(0)
+            .inner_focus_ring(cx)
             .flex()
             .flex_none()
             .items_center()
@@ -64,6 +67,9 @@ impl Palette {
             let is_highlighted = index == editor.highlighted;
             div()
                 .id(("palette-option", index))
+                .named(Role::ListBoxOption, option.label.clone())
+                .aria_selected(option.is_selected)
+                .when(is_highlighted, |row| row.aria_active_descendant())
                 .flex()
                 .flex_none()
                 .items_center()

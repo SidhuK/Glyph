@@ -9,7 +9,7 @@ use crate::{
     t,
     tasks::{drag::DraggedTask, state::NEW_TASK},
     theme::{ActiveTheme as _, color::fade},
-    ui::{Pressable, measured},
+    ui::{Pressable, followed_focus, measured, show_item},
 };
 
 const LOADING_HEIGHT: f32 = 120.;
@@ -36,7 +36,7 @@ impl TasksPane {
             .text_color(theme.colors.text_tertiary)
             .hover_fill(theme.colors.bg_hover)
             .hover_ink(theme.colors.text_primary)
-            .child(t!("tasks.retry"))
+            .text(t!("tasks.retry"))
             .on_click(move |_, _, cx| retried.update(cx, |tasks, cx| tasks.reload(cx)));
         div()
             .flex()
@@ -77,7 +77,14 @@ impl TasksPane {
                 .h(bottom_room(window.viewport_size().width))
                 .into_any_element(),
         };
+        let within = followed_focus(("task-item", index), window, cx, move |pane, _, cx| {
+            if pane.items.get(index) != Some(&PaneItem::Board) {
+                show_item(&pane.list, index);
+                cx.notify();
+            }
+        });
         div()
+            .track_focus(&within)
             .flex()
             .w_full()
             .justify_center()

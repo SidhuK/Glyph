@@ -1,11 +1,11 @@
 use glyph_core::{file_tree::names::space_label, rel_path::is_same_or_inside};
-use gpui::{Context, FontWeight, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, Role, SharedString, div, prelude::*, px};
 
 use super::FileTree;
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Icon},
+    ui::{FocusRing as _, Icon, Named as _},
 };
 
 struct Crumb {
@@ -71,11 +71,13 @@ impl FileTree {
                     } else {
                         colors.text_tertiary
                     })
+                    .named(Role::Button, part.label.clone())
                     .child(part.label)
                     .when(!is_last, |button| {
                         button
                             .cursor_pointer()
                             .hover(move |style| style.text_color(colors.text_primary))
+                            .tab_index(0)
                             .inner_focus_ring(cx)
                             .on_click(cx.listener(move |tree, _, _, cx| {
                                 tree.go_to_crumb(part.path.clone(), cx);

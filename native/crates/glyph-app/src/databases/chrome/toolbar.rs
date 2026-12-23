@@ -1,6 +1,6 @@
 use gpui::{
     Anchor, App, ClickEvent, Context, Entity, FontWeight, Hsla, IntoElement, Render, RenderOnce,
-    SharedString, Subscription, Window, div, prelude::*, px,
+    Role, SharedString, Subscription, Window, div, prelude::*, px,
 };
 
 use super::search::Search;
@@ -9,7 +9,7 @@ use crate::{
     databases::{display::DisplayPanel, state::Collections},
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Hinted as _, Icon, Selectable, popover},
+    ui::{FocusRing as _, Hinted as _, Icon, Named as _, Selectable, popover},
 };
 
 const PANEL_GAP: f32 = 8.;
@@ -53,7 +53,8 @@ impl FilledButton {
             false => (colors.search_field_bg, self.ink),
         };
         div()
-            .id(self.id)
+            .id(self.id.clone())
+            .debug_selector(move || self.id.to_string())
             .relative()
             .flex()
             .flex_none()
@@ -71,8 +72,9 @@ impl FilledButton {
             .tab_index(0)
             .inner_focus_ring(cx)
             .child(Icon::new(self.icon).size(theme.scale.icon.sm))
-            .child(self.label)
+            .child(self.label.clone())
             .when(!self.is_open, |button| button.hinted(self.hint))
+            .named(Role::Button, self.label)
     }
 }
 

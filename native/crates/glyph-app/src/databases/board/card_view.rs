@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use glyph_core::databases::board::EMPTY_LANE_ID;
 use gpui::{
-    AnyElement, ClickEvent, Context, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    SharedString, div, prelude::*, px,
+    AnyElement, ClickEvent, Context, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, Role,
+    SharedString, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -16,7 +16,7 @@ use super::{
 use crate::{
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{FocusRing as _, Hinted as _, Menu, MenuItem, show_context_menu},
+    ui::{FocusRing as _, Hinted as _, Menu, MenuItem, Named as _, show_context_menu},
 };
 
 const HELD_OPACITY: f32 = 0.34;
@@ -60,6 +60,7 @@ impl Board {
         lane: &Rc<Lane>,
         index: usize,
         look: &CardLook,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let face = lane.faces[index].clone();
@@ -101,6 +102,7 @@ impl Board {
         let (clicked, pressed) = (path.clone(), path.clone());
         let held_in = lane.id.clone();
         let settled = self.carry.focus_of(lane, &path).cloned();
+        let focus = settled.unwrap_or_else(|| self.card_focus(lane, &path, window, cx));
         let (menu_lane, menu_face) = (lane.clone(), face.clone());
         let for_test = format!("card-{}-{path}", lane.id);
         div()
@@ -119,10 +121,7 @@ impl Board {
                 card.opacity(HELD_OPACITY)
                     .shadow(vec![ring(1., colors.border_default)])
             })
-            .tab_index(0)
-            .when_some(settled, |card, focus| {
-                card.track_focus(&focus.tab_index(0).tab_stop(true))
-            })
+            .track_focus(&focus.tab_index(0).tab_stop(true))
             .focus_ring(cx)
             .on_key_down(cx.listener(move |board, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.modifiers.modified() {
@@ -163,6 +162,8 @@ impl Board {
             .child(outline)
             .children(target_line)
             .hinted(t!("collections.boardCard.openHint"))
+            .named(Role::Button, face.title.clone())
+            .aria_selected(is_selected)
             .into_any_element()
     }
 

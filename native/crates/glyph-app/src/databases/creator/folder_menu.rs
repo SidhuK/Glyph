@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    Anchor, App, IntoElement, RenderOnce, SharedString, Window, div, prelude::*, px, uniform_list,
+    Anchor, App, IntoElement, RenderOnce, Role, SharedString, Window, div, prelude::*, px,
+    uniform_list,
 };
 
 use super::folders::{CollectionFolder, folder_label};
@@ -9,7 +10,7 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, ring},
-    ui::{FloatingSurface, Icon, Selectable, popover},
+    ui::{FloatingSurface, FocusRing as _, Icon, Named as _, Selectable, popover},
 };
 
 const WIDTH: f32 = 230.;
@@ -115,6 +116,10 @@ fn folder_row(
     let colors = theme.colors;
     div()
         .id(index)
+        .named(Role::ListBoxOption, folder_label(&folder.path))
+        .aria_selected(selected)
+        .tab_index(0)
+        .inner_focus_ring(cx)
         .flex()
         .w_full()
         .h(px(ROW_HEIGHT))

@@ -1,14 +1,15 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, Hsla, IntoElement, MouseButton, Pixels, RenderOnce, Role, Window,
-    div, prelude::*, px,
+    App, ClickEvent, ElementId, Hsla, IntoElement, MouseButton, Pixels, RenderOnce, Role,
+    SharedString, Window, div, prelude::*, px,
 };
 use gpui_base::Selectable;
 
 use super::window_drag::WindowDrag as _;
 use super::{
-    FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, button::ClickHandler,
+    FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _,
+    button::ClickHandler,
 };
 use crate::theme::ActiveTheme as _;
 
@@ -26,6 +27,9 @@ pub struct IconButton {
     disabled: bool,
     selected: bool,
     hint: Option<Hint>,
+    label: Option<SharedString>,
+    toggled: Option<bool>,
+    revealer: Option<&'static str>,
     on_click: Option<ClickHandler>,
 }
 
@@ -42,6 +46,9 @@ impl IconButton {
             disabled: false,
             selected: false,
             hint: None,
+            label: None,
+            toggled: None,
+            revealer: None,
             on_click: None,
         }
     }
@@ -81,6 +88,21 @@ impl IconButton {
         self
     }
 
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn toggled(mut self, is_on: bool) -> Self {
+        self.toggled = Some(is_on);
+        self
+    }
+
+    pub fn revealed_by(mut self, group: &'static str) -> Self {
+        self.revealer = Some(group);
+        self
+    }
+
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -113,7 +135,6 @@ impl RenderOnce for IconButton {
         let name = self.id.clone();
         div()
             .id(self.id)
-            .role(Role::Button)
             .debug_selector(move || name.to_string())
             .flex()
             .flex_none()
@@ -140,7 +161,12 @@ impl RenderOnce for IconButton {
                 }
                 button
                     .tab_index(0)
-                    .inner_focus_ring(cx)
+                    .revealing_focus_ring(cx)
+                    .when_some(self.revealer.filter(|_| !self.selected), |button, group| {
+                        button
+                            .opacity(0.)
+                            .group_hover(group, |style| style.opacity(1.))
+                    })
                     .when(!self.selected, |button| {
                         button.hover(move |style| style.text_color(colors.text_primary))
                     })
@@ -151,6 +177,9 @@ impl RenderOnce for IconButton {
                             .on_click(move |event, window, cx| handler(event, window, cx))
                     })
             })
+            .role(Role::Button)
             .when_some(self.hint, |button, hint| button.hinted(hint))
+            .when_some(self.label, |button, label| button.aria_label(label))
+            .when_some(self.toggled, |button, is_on| button.switched(is_on))
     }
 }

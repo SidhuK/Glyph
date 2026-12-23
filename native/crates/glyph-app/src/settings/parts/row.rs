@@ -213,7 +213,7 @@ impl RenderOnce for SettingsRow {
                 on_change(checked, window, cx);
             })
             .slim()
-            .named(name.clone())
+            .name(name.clone())
             .disabled(toggle.disabled)
         });
         let control = div()

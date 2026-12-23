@@ -1,14 +1,14 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, SharedString,
-    Window, div, prelude::*, px, relative, rems,
+    AnyElement, App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, Role,
+    SharedString, Window, div, prelude::*, px, relative, rems,
 };
 
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, color::mix},
-    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon},
+    ui::{FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, Named as _},
 };
 
 type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -145,6 +145,9 @@ impl RenderOnce for NavRow {
                 row.hover(move |style| style.text_color(primary))
                     .hover_fill(HoverFill::new(hover, theme.radius.r8).resting(selected))
             })
+            .named(Role::Button, self.label.clone())
+            .when(self.active, |row| row.aria_selected(true))
+            .tab_index(0)
             .inner_focus_ring(cx)
             .child(
                 div()
@@ -165,6 +168,7 @@ impl RenderOnce for NavRow {
             .children(self.badge.map(|(text, style)| badge(text, style, cx)))
             .children(self.trailing)
             .on_click(move |event, window, cx| on_click(event, window, cx))
-            .hinted(self.hint.unwrap_or(title))
+            .hinted(self.hint.unwrap_or_else(|| title.clone()))
+            .named(Role::Button, title)
     }
 }

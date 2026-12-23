@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use glyph_core::home::child_folder_of;
-use gpui::{AnyElement, Context, IntoElement, div, prelude::*};
+use gpui::{AnyElement, Context, IntoElement, SharedString, Window, div, prelude::*};
 
 use super::{
     card::Card,
@@ -12,6 +12,7 @@ use super::{
     page::HomePage,
     scene::Scene,
 };
+use crate::ui::followed_focus;
 
 const FLIGHT_REACH: f32 = 900.;
 const OVERSCAN: f32 = 400.;
@@ -64,6 +65,7 @@ impl HomePage {
         scene: &Scene,
         layout: &Layout,
         now: Instant,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let top = -f32::from(self.scroll.offset().y);
@@ -93,7 +95,13 @@ impl HomePage {
                 width: layout.cards.card_width,
                 pose: self.card_moves.settle(&note.note_path, place, FADE, now),
             };
-            cards.push(self.render_open_card(&card, dates, cx));
+            let path = note.note_path.clone();
+            let id = SharedString::from(format!("card-focus-{path}"));
+            let focus = followed_focus(id, window, cx, move |page, _, cx| {
+                page.show_card(&path, cx);
+            });
+            let focus = focus.tab_index(1).tab_stop(true);
+            cards.push(self.render_open_card(&card, &focus, dates, cx));
         }
         let shown = scene.cards.notes[range].iter();
         self.card_moves

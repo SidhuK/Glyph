@@ -28,7 +28,7 @@ impl FolioPane {
     fn render_pin(&self, state: &RowState, cx: &App) -> Option<Icon> {
         let theme = cx.theme();
         state.is_pinned.then(|| {
-            Icon::new(IconName::PinIcon)
+            Icon::new(IconName::PinFilledIcon)
                 .size(theme.scale.icon.sm)
                 .color(theme.colors.interactive_accent)
         })

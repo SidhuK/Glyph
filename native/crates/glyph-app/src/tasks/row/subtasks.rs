@@ -1,16 +1,16 @@
 use std::sync::Arc;
 
 use glyph_core::{api::TaskRecord, tasks::identity::children_of};
-use gpui::{App, Entity, IntoElement, MouseButton, SharedString, div, prelude::*, px};
+use gpui::{App, Entity, IntoElement, MouseButton, Role, SharedString, div, prelude::*, px};
 
 use crate::{
     t,
     tasks::{
         state::Tasks,
-        widgets::{TaskGlyph, subtask_chip},
+        widgets::{TaskGlyph, subtask_chip, toggle_label},
     },
     theme::ActiveTheme as _,
-    ui::FocusRing as _,
+    ui::{FocusRing as _, Named as _},
 };
 
 const ROW_HEIGHT: f32 = 26.;
@@ -48,6 +48,7 @@ fn render_subtask(
                 .rounded_full()
                 .tab_index(0)
                 .inner_focus_ring(cx)
+                .named(Role::Button, toggle_label(record))
                 .hover(move |style| style.bg(colors.bg_hover))
                 .child(TaskGlyph::new(record.status_kind))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

@@ -1,6 +1,6 @@
 use glyph_core::api::DatabaseViewDefinition;
 use gpui::{
-    AnyElement, Context, Entity, FocusHandle, FontWeight, IntoElement, KeyDownEvent, Render,
+    AnyElement, Context, Entity, FocusHandle, FontWeight, IntoElement, KeyDownEvent, Render, Role,
     SharedString, Subscription, Window, div, prelude::*, px,
 };
 
@@ -15,7 +15,7 @@ use crate::{
     theme::{ActiveTheme as _, motion},
     ui::{
         DropdownMenu, FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton,
-        animate,
+        Named as _, animate,
     },
 };
 
@@ -58,7 +58,7 @@ impl ViewTabs {
             return;
         };
         let name = SharedString::from(known.name.clone());
-        let field = cx.new(|cx| NameField::new(name, window, cx));
+        let field = cx.new(|cx| NameField::new(name, t!("collections.viewMenu.name"), window, cx));
         let events = cx.subscribe(&field, |tabs, _, event, cx| {
             let renamed = tabs.renaming.take();
             if let (Some(renamed), NameFieldEvent::Commit(name)) = (renamed, event) {
@@ -123,6 +123,8 @@ impl ViewTabs {
         div()
             .id(SharedString::from(view.id.clone()))
             .debug_selector(move || format!("view-{for_test}"))
+            .named(Role::Tab, view.name.clone())
+            .aria_selected(selected)
             .relative()
             .flex()
             .flex_none()
@@ -200,6 +202,7 @@ impl Render for ViewTabs {
             IconButton::new("view-options-trigger", IconName::MoreHorizontalIcon)
                 .width(px(20.))
                 .color(quiet)
+                .when(!shown, |button| button.revealed_by(GROUP))
                 .hint(t!("collections.viewMenu.options")),
             move |_, cx| this.update(cx, |tabs, cx| tabs.view_menu(&menu_for, cx)),
         );
@@ -231,14 +234,6 @@ impl Render for ViewTabs {
                         .on_click(cx.listener(|tabs, _, _, cx| tabs.add_view(cx))),
                 ),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .when(!shown, |menu| {
-                        menu.opacity(0.)
-                            .group_hover(GROUP, |style| style.opacity(1.))
-                    })
-                    .child(menu),
-            )
+            .child(div().flex_none().child(menu))
     }
 }

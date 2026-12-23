@@ -75,6 +75,7 @@ impl TasksPane {
             .gap(px(5.))
             .rounded(px(0.))
             .text_color(colors.text_secondary)
+            .label(t!("tasks.filters.editFilter", name = kind_label(kind)))
             .children(label);
         let main = match kind {
             TaskFilterKind::DueNone => main.into_any_element(),
