@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce, Role,
-    SharedString, Window, div, prelude::*, px, rems,
+    App, ClickEvent, ElementId, FocusHandle, FontWeight, Hsla, IntoElement, MouseButton,
+    RenderOnce, Role, SharedString, Window, div, prelude::*, px, rems,
 };
 use gpui_base::Selectable;
 
@@ -96,6 +96,7 @@ pub struct Button {
     disabled: bool,
     selected: bool,
     hint: Option<Hint>,
+    focus: Option<FocusHandle>,
     on_click: Option<ClickHandler>,
 }
 
@@ -110,6 +111,7 @@ impl Button {
             disabled: false,
             selected: false,
             hint: None,
+            focus: None,
             on_click: None,
         }
     }
@@ -136,6 +138,11 @@ impl Button {
 
     pub fn hint(mut self, hint: impl Into<Hint>) -> Self {
         self.hint = Some(hint.into());
+        self
+    }
+
+    pub fn focused_by(mut self, focus: &FocusHandle) -> Self {
+        self.focus = Some(focus.clone().tab_stop(true));
         self
     }
 
@@ -222,6 +229,7 @@ impl RenderOnce for Button {
                 }
                 button
                     .tab_index(0)
+                    .when_some(self.focus, |button, focus| button.track_focus(&focus))
                     .map(|button| match self.variant {
                         ButtonVariant::Ghost | ButtonVariant::Link => button.inner_focus_ring(cx),
                         _ => button.focus_ring(cx),
