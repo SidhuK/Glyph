@@ -1,6 +1,6 @@
 use gpui::{
-    App, Context, ExternalPaths, IntoElement, ParentElement as _, Pixels, Render, ScrollEvent,
-    Size, Styled as _, Window, div, prelude::*, px,
+    App, Context, ExternalPaths, IntoElement, MouseButton, ParentElement as _, Pixels, Render,
+    ScrollEvent, Size, Styled as _, Window, div, prelude::*, px,
 };
 
 use super::{NoteEditor, NoteEvent};
@@ -75,6 +75,7 @@ impl Render for NoteEditor {
         let vim = self.vim_bar(window, cx);
         let menu = self.suggestions(window, cx);
         let popup = self.popup(cx);
+        let drag = self.drag_marks(cx);
         let height = self.fitted_height(window, cx);
         let frame = div()
             .key_context(EDITOR_CONTEXT)
@@ -108,6 +109,11 @@ impl Render for NoteEditor {
                     )
                     .capture_any_mouse_down(cx.listener(Self::pressed))
                     .capture_any_mouse_up(cx.listener(Self::released))
+                    .on_mouse_up_out(
+                        MouseButton::Left,
+                        cx.listener(|note, _, _, cx| note.drag_cancelled(cx)),
+                    )
+                    .capture_key_down(cx.listener(|note, event, _, cx| note.drag_key(event, cx)))
                     .on_drop(cx.listener(|note, paths: &ExternalPaths, window, cx| {
                         note.dropped(paths, window, cx);
                     }))
@@ -121,5 +127,6 @@ impl Render for NoteEditor {
             .children(find)
             .children(menu)
             .children(popup)
+            .children(drag)
     }
 }

@@ -1292,6 +1292,11 @@ impl EditorView {
         self.scroll.bounds().size.height
     }
 
+    /// The window rectangle the view shows the document in.
+    pub fn viewport(&self) -> Bounds<Pixels> {
+        self.scroll.bounds()
+    }
+
     /// Scroll the view to `offset` pixels down the document.
     pub fn set_scroll_offset(&mut self, offset: Pixels, cx: &mut Context<Self>) {
         self.scroll.set_offset(point(px(0.), -offset.max(px(0.))));

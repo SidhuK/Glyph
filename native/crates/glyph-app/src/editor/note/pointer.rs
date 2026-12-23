@@ -8,7 +8,7 @@ use super::{
 };
 use crate::editor::EditorMode;
 
-const SLOP: Pixels = px(4.);
+pub(super) const SLOP: Pixels = px(4.);
 
 pub(super) struct Press {
     target: Target,
@@ -31,6 +31,7 @@ impl NoteEditor {
         if !plain || window.default_prevented() {
             return;
         }
+        let holds_text = self.drag_begins(event, cx);
         let Some(view) = &self.view else {
             return;
         };
@@ -46,10 +47,10 @@ impl NoteEditor {
         };
         let shows_tools = self.shows_tools(cx);
         let target = target.filter(|target| shows_tools || !matches!(target, Target::Formula(_)));
-        let Some(target) = target else {
+        if target.is_none() && !holds_text {
             return;
-        };
-        self.press = Some(Press {
+        }
+        self.press = target.map(|target| Press {
             target,
             at: event.position,
         });
@@ -63,6 +64,10 @@ impl NoteEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.drag_ends(event.modifiers.alt, window, cx) {
+            cx.stop_propagation();
+            return;
+        }
         let Some(press) = self.press.take() else {
             return;
         };

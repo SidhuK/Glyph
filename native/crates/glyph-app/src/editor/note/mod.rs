@@ -1,5 +1,6 @@
 mod actions;
 mod contents;
+mod dragging;
 mod events;
 mod extract;
 mod files;
@@ -48,6 +49,7 @@ use super::{
 
 pub use actions::Paint;
 use contents::Contents;
+use dragging::TextDrag;
 pub use format::Format;
 use front::FrontPanel;
 pub use link_hover::HoveredLink;
@@ -109,6 +111,7 @@ pub struct NoteEditor {
     look: Option<LookKey>,
     scrolling: Option<Task<()>>,
     press: Option<Press>,
+    drag: Option<TextDrag>,
     hovered_link: Option<HoveredLink>,
     link_check: Option<Task<()>>,
     mentioned: Option<Mentions>,
@@ -178,6 +181,7 @@ impl NoteEditor {
             look: None,
             scrolling: None,
             press: None,
+            drag: None,
             hovered_link: None,
             link_check: None,
             mentioned: None,

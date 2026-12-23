@@ -1,4 +1,5 @@
 mod closing;
+mod dragging;
 mod modes;
 mod spacing;
 mod spelling;
