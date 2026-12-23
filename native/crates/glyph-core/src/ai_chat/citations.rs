@@ -11,11 +11,15 @@ pub struct Citation {
     pub snippet: Option<String>,
 }
 
-fn unpacked(value: &Value) -> Value {
-    value
+fn parsed(value: Value) -> Value {
+    let inner = value
         .as_str()
-        .and_then(|text| serde_json::from_str(text).ok())
-        .unwrap_or_else(|| value.clone())
+        .and_then(|text| serde_json::from_str(text).ok());
+    inner.unwrap_or(value)
+}
+
+fn unpacked(value: &Value) -> Value {
+    parsed(parsed(value.clone()))
 }
 
 fn cited(entry: &Map<String, Value>) -> Option<Citation> {
@@ -99,8 +103,16 @@ mod tests {
         let packed = json!({ "content": "{\"results\":[{\"rel_path\":\"a.md\"}]}" });
         let nested = json!({ "payload": { "files": [{ "path": "b.md" }, { "path": "c.png" }] } });
         let single = json!({ "path": "a.md" });
-        let found = paths(vec![packed, nested, single, json!("no JSON"), json!(null)]);
-        assert_eq!(found, ["a.md", "b.md"]);
+        let written = r#"{"ok":true,"payload":{"path":"AI made.md","bytes_written":53}}"#;
+        let twice = json!({ "id": "call_1", "content": json!(written).to_string() });
+        let nothing = [json!("no JSON"), json!(null)];
+        let found = paths(
+            [packed, nested, single, twice]
+                .into_iter()
+                .chain(nothing)
+                .collect(),
+        );
+        assert_eq!(found, ["a.md", "b.md", "AI made.md"]);
     }
 
     #[test]
