@@ -1,0 +1,100 @@
+name: Native Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      signed:
+        description: Sign and notarize the app with the release certificates
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Bundle Glyph.app
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        working-directory: native
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          workspaces: native -> target
+
+      - name: Bundle an unsigned test build
+        if: ${{ !inputs.signed }}
+        run: native/packaging/bundle.sh
+
+      - name: Setup Vite+
+        if: ${{ inputs.signed }}
+        uses: voidzero-dev/setup-vp@49c3e4e92c52e7f8392712a9267bbe71c5ab30e5 # v1.19.0
+        with:
+          node-version-file: .node-version
+          run-install: false
+          cache: true
+
+      - name: Install the update signing tool
+        if: ${{ inputs.signed }}
+        run: vp install --frozen-lockfile
+
+      - name: Import the signing certificate
+        if: ${{ inputs.signed }}
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="${RUNNER_TEMP}/glyph.keychain-db"
+          certificate="${RUNNER_TEMP}/glyph.p12"
+          password="$(openssl rand -hex 24)"
+          printf '%s' "${APPLE_CERTIFICATE}" | base64 --decode > "${certificate}"
+          security create-keychain -p "${password}" "${keychain}"
+          security set-keychain-settings -lut 21600 "${keychain}"
+          security unlock-keychain -p "${password}" "${keychain}"
+          security import "${certificate}" -k "${keychain}" -P "${APPLE_CERTIFICATE_PASSWORD}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "${password}" "${keychain}" > /dev/null
+          security list-keychains -d user -s "${keychain}" login.keychain-db
+          rm "${certificate}"
+
+      - name: Bundle, sign and notarize
+        if: ${{ inputs.signed }}
+        env:
+          GLYPH_OFFICIAL_BUILD: "1"
+          GLYPH_GUMROAD_PRODUCT_ID: "jfc0rwnuPw7VuqCyw5ctTw=="
+          GLYPH_GUMROAD_PRODUCT_URL: "https://karatsidhu.gumroad.com/l/sqxfay"
+          GLYPH_SUPPORT_URL: "https://discord.gg/cNqrBfFx7D"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: native/packaging/bundle.sh
+
+      - name: Remove the signing keychain
+        if: ${{ always() && inputs.signed }}
+        run: security delete-keychain "${RUNNER_TEMP}/glyph.keychain-db"
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glyph-native
+          path: |
+            native/target/bundle/*.dmg
+            native/target/bundle/*.tar.gz
+            native/target/bundle/*.sig
+            native/target/bundle/latest.json
+          if-no-files-found: error

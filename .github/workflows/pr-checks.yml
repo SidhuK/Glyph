@@ -20,6 +20,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       rust: ${{ steps.filter.outputs.rust }}
+      native: ${{ steps.filter.outputs.native }}
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -48,6 +49,11 @@ jobs:
             rust:
               - '.github/workflows/pr-checks.yml'
               - 'src-tauri/**'
+            native:
+              - '.github/workflows/pr-checks.yml'
+              - 'native/**'
+              - 'src/i18n/locales/**'
+              - 'src/shared/**'
 
   frontend:
     name: Frontend / ${{ matrix.name }}
@@ -114,4 +120,41 @@ jobs:
 
       - name: ${{ matrix.name }}
         working-directory: src-tauri
+        run: ${{ matrix.command }}
+
+  native:
+    name: Native / ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: cargo fmt -p glyph-core -p glyph-app --check && cargo clippy -p glyph-core -p glyph-app --all-targets --locked
+          - name: Test
+            command: cargo test -p glyph-core -p glyph-app --locked
+          - name: Build
+            command: cargo build -p glyph-app --locked && node packaging/licenses.mjs aarch64-apple-darwin > /dev/null
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        working-directory: native
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          workspaces: native -> target
+
+      - name: ${{ matrix.name }}
+        working-directory: native
         run: ${{ matrix.command }}
