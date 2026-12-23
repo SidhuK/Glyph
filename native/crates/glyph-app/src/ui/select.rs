@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, Hsla, IntoElement, MouseButton, RenderOnce, SharedString, StyleRefinement,
-    Styled, Window, div, prelude::*, px,
+    App, ElementId, Hsla, IntoElement, MouseButton, RenderOnce, Role, SharedString,
+    StyleRefinement, Styled, Window, div, prelude::*, px,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
@@ -68,6 +68,7 @@ pub struct Select<T: Clone + PartialEq + 'static> {
     outline: Option<Outline>,
     fill: Option<Fill>,
     style: StyleRefinement,
+    name: Option<SharedString>,
     on_change: ChangeHandler<T>,
 }
 
@@ -86,12 +87,18 @@ impl<T: Clone + PartialEq + 'static> Select<T> {
             outline: None,
             fill: None,
             style: StyleRefinement::default(),
+            name: None,
             on_change: Rc::new(on_change),
         }
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -132,6 +139,7 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for Select<T> {
             disabled: self.disabled,
             outline: self.outline,
             fill: self.fill,
+            name: self.name,
             open: false,
         };
         if self.disabled {
@@ -168,6 +176,7 @@ pub struct SelectTrigger {
     disabled: bool,
     outline: Option<Outline>,
     fill: Option<Fill>,
+    name: Option<SharedString>,
     open: bool,
 }
 
@@ -179,6 +188,7 @@ impl SelectTrigger {
             disabled: false,
             outline: None,
             fill: Some(Fill { resting, hovered }),
+            name: None,
             open: false,
         }
     }
@@ -218,8 +228,15 @@ impl RenderOnce for SelectTrigger {
         } else {
             fade(colors.text_tertiary, 88.)
         };
+        let spoken = match self.name {
+            Some(name) => SharedString::from(format!("{name}: {}", self.label)),
+            None => self.label.clone(),
+        };
         div()
             .id("select-trigger")
+            .role(Role::ComboBox)
+            .aria_expanded(self.open)
+            .aria_label(spoken)
             .flex()
             .w_full()
             .min_w_0()

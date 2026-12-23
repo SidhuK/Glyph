@@ -2,7 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     App, Bounds, DragMoveEvent, ElementId, EntityId, IntoElement, KeyDownEvent, MouseButton,
-    Pixels, RenderOnce, Window, canvas, div, prelude::*, px, relative,
+    Pixels, RenderOnce, Role, Window, canvas, div, prelude::*, px, relative,
 };
 
 use super::FocusRing as _;
@@ -116,6 +116,10 @@ impl RenderOnce for Slider {
             .w_full()
             .h(px(THUMB + room * 2.))
             .items_center()
+            .role(Role::Slider)
+            .aria_numeric_value(f64::from(value))
+            .aria_min_numeric_value(f64::from(range.min))
+            .aria_max_numeric_value(f64::from(range.max))
             .tab_index(0)
             .rounded(px(THUMB / 2.))
             .focus_ring(cx)

@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    point, prelude::*, px,
+    App, BoxShadow, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, point, prelude::*, px,
 };
 
-use super::{FocusRing as _, animate};
+use super::{FocusRing as _, Named as _, animate};
 use crate::theme::{
     ActiveTheme as _, Theme,
     color::{fade, mix},
@@ -22,6 +22,7 @@ pub struct Switch {
     id: ElementId,
     checked: bool,
     label: Option<SharedString>,
+    name: Option<SharedString>,
     size: (f32, f32),
     disabled: bool,
     on_change: ToggleHandler,
@@ -37,6 +38,7 @@ impl Switch {
             id: id.into(),
             checked,
             label: None,
+            name: None,
             size: (44., 24.),
             disabled: false,
             on_change: Rc::new(on_change),
@@ -50,6 +52,11 @@ impl Switch {
 
     pub fn slim(mut self) -> Self {
         self.size = (34., 20.);
+        self
+    }
+
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -143,6 +150,11 @@ impl RenderOnce for Switch {
                             .shadow(thumb_shadow(theme)),
                     ),
             )
+            .role(Role::Switch)
+            .switched(checked)
+            .when_some(self.name.or(self.label.clone()), |switch, name| {
+                switch.aria_label(name)
+            })
             .children(self.label.map(|label| {
                 div()
                     .text_size(theme.scale.text.base)

@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, prelude::*, px,
 };
 
-use super::{Glyph, IconButton, button::ClickHandler};
+use super::{Glyph, IconButton, Named as _, button::ClickHandler};
 use crate::{
     assets::IconName,
     theme::{ActiveTheme as _, ChipColors, TagTone},
@@ -19,6 +19,7 @@ pub struct Chip {
     id: ElementId,
     label: SharedString,
     parent: Option<SharedString>,
+    name: Option<SharedString>,
     icon: Option<Glyph>,
     colors: ChipColors,
     on_click: Option<ClickHandler>,
@@ -35,6 +36,7 @@ impl Chip {
             id: id.into(),
             label: label.into(),
             parent: None,
+            name: None,
             icon: None,
             colors,
             on_click: None,
@@ -47,6 +49,7 @@ impl Chip {
         match tag.rsplit_once('/') {
             Some((parent, name)) => Self {
                 parent: Some(parent.to_owned().into()),
+                name: Some(tag.to_owned().into()),
                 ..Self::new(id, name.to_owned(), colors)
             },
             None => Self::new(id, tag.to_owned(), colors),
@@ -80,8 +83,13 @@ impl RenderOnce for Chip {
         let theme = cx.theme();
         let colors = self.colors;
         let removable = self.on_remove.is_some();
+        let role = match self.on_click.is_some() {
+            true => Role::Button,
+            false => Role::Label,
+        };
         div()
             .id(self.id)
+            .named(role, self.name.unwrap_or_else(|| self.label.clone()))
             .group(REMOVABLE)
             .flex()
             .flex_none()

@@ -1,10 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, IntoElement, Pixels, RenderOnce, SharedString, Window, div, prelude::*, px,
+    App, ElementId, IntoElement, Pixels, RenderOnce, Role, SharedString, Window, div, prelude::*,
+    px,
 };
 
-use super::{FocusRing as _, Icon};
+use super::{FocusRing as _, Icon, Named as _};
 use crate::{assets::IconName, theme::ActiveTheme as _};
 
 const BORDER: f32 = 1.75;
@@ -94,6 +95,11 @@ impl RenderOnce for Checkbox {
                             })
                     }),
             )
+            .role(Role::CheckBox)
+            .switched(checked)
+            .when_some(self.label.clone(), |checkbox, label| {
+                checkbox.aria_label(label)
+            })
             .children(self.label)
             .map(|checkbox| {
                 if self.disabled {

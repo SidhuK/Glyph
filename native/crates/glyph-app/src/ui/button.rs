@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce,
+    App, ClickEvent, ElementId, FontWeight, Hsla, IntoElement, MouseButton, RenderOnce, Role,
     SharedString, Window, div, prelude::*, px, rems,
 };
 use gpui_base::Selectable;
 
 use super::window_drag::WindowDrag as _;
-use super::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _};
+use super::{FocusRing as _, Glyph, Hint, Hinted as _, HoverFill, HoverFilled as _, Named as _};
 use crate::theme::{ActiveTheme as _, Theme, color::fade};
 
 const DISABLED_OPACITY: f32 = 0.5;
@@ -200,7 +200,7 @@ impl RenderOnce for Button {
                 button.hover_fill(HoverFill::new(colors.fill_hover, theme.radius.md - px(1.)))
             })
             .children(self.icon)
-            .child(self.label)
+            .child(self.label.clone())
             .map(|button| {
                 if self.disabled {
                     return button.opacity(DISABLED_OPACITY);
@@ -220,5 +220,6 @@ impl RenderOnce for Button {
                     })
             })
             .when_some(self.hint, |button, hint| button.hinted(hint))
+            .named(Role::Button, self.label)
     }
 }

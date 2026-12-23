@@ -194,6 +194,12 @@ impl Menu {
         }
     }
 
+    pub(super) fn checked(&self) -> Option<usize> {
+        self.entries
+            .iter()
+            .position(|entry| matches!(entry, MenuEntry::Item(item) if item.checked))
+    }
+
     pub(super) fn step(&self, from: Option<usize>, forward: bool) -> Option<usize> {
         let count = self.entries.len();
         let start = match (from, forward) {

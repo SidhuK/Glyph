@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, prelude::*, px,
 };
 
-use super::{FocusRing as _, Hint, Hinted as _};
+use super::{FocusRing as _, Hint, Hinted as _, Named as _};
 use crate::theme::ActiveTheme as _;
 
 type ChangeHandler<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
@@ -107,8 +107,10 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                     .when(!selected, |item| {
                         item.hover(move |style| style.bg(colors.bg_hover))
                     })
+                    .role(Role::RadioButton)
+                    .switched(selected)
                     .children(segment.preview)
-                    .children(segment.label.map(|label| {
+                    .children(segment.label.clone().map(|label| {
                         div()
                             .text_size(theme.scale.text.xs)
                             .font_weight(FontWeight::MEDIUM)
@@ -125,12 +127,14 @@ impl<T: Clone + PartialEq + 'static> RenderOnce for SegmentedControl<T> {
                         }
                     })
                     .when_some(segment.hint, |item, hint| item.hinted(hint))
+                    .when_some(segment.label, |item, label| item.aria_label(label))
             });
         div()
             .id(self.id)
             .flex()
             .flex_none()
             .gap(px(self.gap))
+            .role(Role::RadioGroup)
             .children(segments)
     }
 }

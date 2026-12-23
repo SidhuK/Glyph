@@ -1,12 +1,13 @@
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, SharedString, Stateful, div, prelude::*, px,
+    AnyElement, App, Div, FontWeight, IntoElement, Role, SharedString, Stateful, div, prelude::*,
+    px,
 };
 
 use super::item::MenuItem;
 use crate::{
     assets::IconName,
     theme::ActiveTheme as _,
-    ui::{Hinted as _, Icon, icon::Glyph},
+    ui::{Hinted as _, Icon, Named as _, icon::Glyph},
 };
 
 const DISABLED_OPACITY: f32 = 0.45;
@@ -45,6 +46,10 @@ pub(super) fn menu_row(
 ) -> Stateful<Div> {
     let theme = cx.theme();
     let colors = &theme.colors;
+    let role = match item.checked {
+        true => Role::MenuItemCheckBox,
+        false => Role::MenuItem,
+    };
     let destructive = item.destructive && highlighted;
     let icon_color = if destructive {
         colors.text_error
@@ -55,6 +60,10 @@ pub(super) fn menu_row(
     };
     menu_row_frame(highlighted, cx)
         .id(("menu-item", index))
+        .named(role, item.label.clone())
+        .when(item.checked, |row| row.switched(true))
+        .when(item.submenu.is_some(), |row| row.aria_expanded(false))
+        .when(highlighted, |row| row.aria_active_descendant())
         .relative()
         .when(item.disabled, |row| row.opacity(DISABLED_OPACITY))
         .when(destructive, |row| row.text_color(colors.text_error))

@@ -1,11 +1,11 @@
 use gpui::{
     AnyElement, App, ClickEvent, ElementId, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled, Window, div, prelude::FluentBuilder as _, px,
+    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_base::{Selectable, StyledExt as _};
 
-use super::{FocusRing as _, Hint, Hinted as _, WindowDrag as _, button::ClickHandler};
+use super::{FocusRing as _, Hint, Hinted as _, Named as _, WindowDrag as _, button::ClickHandler};
 use crate::theme::ActiveTheme as _;
 
 const DISABLED_OPACITY: f32 = 0.45;
@@ -21,6 +21,8 @@ pub struct Pressable {
     is_disabled: bool,
     hint: Option<Hint>,
     selector: Option<SharedString>,
+    label: Option<SharedString>,
+    toggled: Option<bool>,
     on_click: Option<ClickHandler>,
 }
 
@@ -36,6 +38,8 @@ impl Pressable {
             is_disabled: false,
             hint: None,
             selector: None,
+            label: None,
+            toggled: None,
             on_click: None,
         }
     }
@@ -62,6 +66,21 @@ impl Pressable {
 
     pub fn selector(mut self, selector: impl Into<SharedString>) -> Self {
         self.selector = Some(selector.into());
+        self
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn text(self, text: impl Into<SharedString>) -> Self {
+        let text = text.into();
+        self.label(text.clone()).child(text)
+    }
+
+    pub fn toggled(mut self, is_on: bool) -> Self {
+        self.toggled = Some(is_on);
         self
     }
 
@@ -144,6 +163,9 @@ impl RenderOnce for Pressable {
                             .on_click(move |event, window, cx| handler(event, window, cx))
                     })
             })
+            .role(Role::Button)
             .when_some(self.hint, |button, hint| button.hinted(hint))
+            .when_some(self.label, |button, label| button.aria_label(label))
+            .when_some(self.toggled, |button, is_on| button.switched(is_on))
     }
 }

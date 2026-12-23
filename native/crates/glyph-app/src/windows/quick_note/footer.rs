@@ -92,7 +92,7 @@ impl QuickNote {
                     .text_color(colors.text_secondary)
                     .hover_fill(colors.bg_hover)
                     .hover_ink(colors.text_primary)
-                    .child(t!("quickNoteWindow.cancel"))
+                    .text(t!("quickNoteWindow.cancel"))
                     .on_click(move |_, window, cx| {
                         note.update(cx, |note, cx| note.dismiss(window, cx));
                     }),
