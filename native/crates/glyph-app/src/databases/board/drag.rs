@@ -65,9 +65,9 @@ pub fn card_fill(cx: &App) -> gpui::Hsla {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Aim {
-    lane: SharedString,
-    before: Option<SharedString>,
+pub(super) struct Aim {
+    pub lane: SharedString,
+    pub before: Option<SharedString>,
 }
 
 #[derive(Default)]
@@ -76,6 +76,25 @@ pub struct DragState {
     aim: Option<Aim>,
     step: Point<Pixels>,
     is_running: bool,
+    is_carried: bool,
+}
+
+impl DragState {
+    fn is_shown(&self, cx: &App) -> bool {
+        self.is_carried || cx.has_active_drag()
+    }
+
+    pub(super) fn carry(&mut self, held: (SharedString, SharedString), aim: Aim) {
+        self.held = Some(held);
+        self.aim = Some(aim);
+        self.is_carried = true;
+    }
+
+    pub(super) fn let_go(&mut self) -> Option<Aim> {
+        self.is_carried = false;
+        self.held = None;
+        self.aim.take()
+    }
 }
 
 impl Board {
@@ -85,17 +104,17 @@ impl Board {
     }
 
     pub(super) fn is_held(&self, lane: &Lane, path: &SharedString, cx: &App) -> bool {
-        let held = self.drag.held.as_ref().filter(|_| cx.has_active_drag());
+        let held = self.drag.held.as_ref().filter(|_| self.drag.is_shown(cx));
         held.is_some_and(|(from, held)| *from == lane.id && held == path)
     }
 
     pub(super) fn is_aimed_at_card(&self, lane: &Lane, path: &SharedString, cx: &App) -> bool {
-        let aim = self.drag.aim.as_ref().filter(|_| cx.has_active_drag());
+        let aim = self.drag.aim.as_ref().filter(|_| self.drag.is_shown(cx));
         aim.is_some_and(|aim| aim.lane == lane.id && aim.before.as_ref() == Some(path))
     }
 
     pub(super) fn is_aimed_at_lane(&self, lane: &Lane, cx: &App) -> bool {
-        let aim = self.drag.aim.as_ref().filter(|_| cx.has_active_drag());
+        let aim = self.drag.aim.as_ref().filter(|_| self.drag.is_shown(cx));
         aim.is_some_and(|aim| aim.lane == lane.id && aim.before.is_none())
     }
 

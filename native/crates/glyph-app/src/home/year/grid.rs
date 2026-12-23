@@ -4,7 +4,7 @@ use glyph_core::{
 };
 use gpui::{
     Context, FontWeight, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, div, prelude::*, px,
+    MouseUpEvent, Pixels, Point, Window, div, prelude::*, px,
 };
 
 use super::{
@@ -13,10 +13,16 @@ use super::{
     tray::{Drag, Unfolding, YearTray},
     year_data::Year,
 };
-use crate::{assets::IconName, i18n::app_language, theme::ActiveTheme as _, ui::Icon};
+use crate::{
+    assets::IconName,
+    i18n::app_language,
+    theme::ActiveTheme as _,
+    ui::{Icon, text_width},
+};
 
 const LABEL_WEEKS: usize = 2;
 const MONTH_LEADING: f32 = 13.;
+const MONTH_GAP: Pixels = px(4.);
 const RING_ROOM: f32 = 4.;
 
 impl YearTray {
@@ -54,21 +60,31 @@ impl YearTray {
         &self,
         year: &Year,
         sizes: Sizes,
+        window: &Window,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let colors = theme.colors;
+        let text_size = theme.scale.text.xs2;
         let last = year.heatmap.weeks.len().saturating_sub(LABEL_WEEKS);
         let labels = year.heatmap.weeks.iter().enumerate();
+        let mut free_from = px(0.);
         let labels = labels.filter_map(|(column, week)| {
             let start = week.month_start.filter(|_| column <= last)?;
+            let name = format_localized(start, app_language(), DateStyle::ShortMonth);
+            let left = px(sizes.left + column as f32 * sizes.pitch);
+            let right = left + text_width(&name, text_size, FontWeight::SEMIBOLD, window, cx);
+            if left < free_from || right > self.size.width {
+                return None;
+            }
+            free_from = right + MONTH_GAP;
             let is_on = self.span.is_some_and(|span| span.contains(start));
             let label = div()
                 .id(("year-month", column))
                 .absolute()
                 .top_0()
-                .left(px(sizes.left + column as f32 * sizes.pitch))
-                .text_size(theme.scale.text.xs2)
+                .left(left)
+                .text_size(text_size)
                 .line_height(px(MONTH_LEADING))
                 .whitespace_nowrap()
                 .text_color(if is_on {
@@ -81,11 +97,7 @@ impl YearTray {
                 } else {
                     FontWeight::NORMAL
                 })
-                .child(format_localized(
-                    start,
-                    app_language(),
-                    DateStyle::ShortMonth,
-                ));
+                .child(name);
             Some(match self.is_open() {
                 true => label
                     .debug_selector(move || format!("year-month:{start}"))
@@ -159,6 +171,7 @@ impl YearTray {
         sizes: Sizes,
         colors: [Hsla; 5],
         unfolding: Unfolding,
+        window: &Window,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let width = sizes.pitch * year.heatmap.weeks.len() as f32;
@@ -217,7 +230,7 @@ impl YearTray {
             .relative()
             .h(px(sizes.body_height(unfolding.height)))
             .child(self.render_mark(unfolding.shown, cx))
-            .child(self.render_months(year, sizes, cx))
+            .child(self.render_months(year, sizes, window, cx))
             .child(self.render_weekdays(year, sizes, unfolding.shown, cx))
             .child(cells)
     }

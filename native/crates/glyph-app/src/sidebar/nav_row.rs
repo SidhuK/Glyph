@@ -125,6 +125,7 @@ impl RenderOnce for NavRow {
         } else {
             colors.bg_hover
         };
+        let selected = self.active.then_some(colors.state_selected);
         let (accent, primary) = (self.creates, colors.text_primary);
         let on_click = self.on_click;
         let title = self.label.clone();
@@ -140,10 +141,9 @@ impl RenderOnce for NavRow {
             .rounded(theme.radius.r8)
             .text_size(theme.scale.text.base)
             .text_color(resting)
-            .when(self.active, |row| row.bg(colors.state_selected))
             .when(!self.creates, |row| {
                 row.hover(move |style| style.text_color(primary))
-                    .hover_fill(HoverFill::new(hover, theme.radius.r8))
+                    .hover_fill(HoverFill::new(hover, theme.radius.r8).resting(selected))
             })
             .inner_focus_ring(cx)
             .child(

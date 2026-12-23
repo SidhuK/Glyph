@@ -1,12 +1,14 @@
+use std::ops::Range;
+
 use chrono::Datelike as _;
 use glyph_core::{
     activity::CalendarDayTone,
-    api::CalendarNoteKind,
+    api::{CalendarDateNote, CalendarNoteKind},
     dates::{iso_date, month_grid::midweek_of, periods::PeriodKind},
 };
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, PathBuilder, SharedString, canvas, div, point,
-    prelude::*, px,
+    AnyElement, Context, FontWeight, IntoElement, PathBuilder, SharedString, Window, canvas, div,
+    point, prelude::*, px, uniform_list,
 };
 
 use super::{grid::WEEK_COLUMN, view::Calendar};
@@ -209,66 +211,80 @@ impl Calendar {
         .into_any_element()
     }
 
-    fn render_other_notes(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let has_folder = self.folder(cx).is_some();
+    fn daily_index(&self, notes: &[CalendarDateNote], cx: &Context<Self>) -> Option<usize> {
+        self.folder(cx)?;
+        let daily = |note: &CalendarDateNote| note.kinds.contains(&CalendarNoteKind::Daily);
+        notes.iter().position(daily)
+    }
+
+    fn render_note_row(&self, note: &CalendarDateNote, cx: &Context<Self>) -> AnyElement {
         let theme = cx.theme();
-        let (secondary, size) = (theme.colors.text_secondary, theme.scale.icon.xs);
-        let rows = match self.loaded.notes(self.selected) {
-            None => vec![self.render_message(t!("calendar.loading"), cx)],
-            Some(Err(error)) => {
-                vec![self.render_message(t!("calendar.loadFailed", message = error), cx)]
-            }
+        let icon = Icon::new(IconName::NoteIcon)
+            .size(theme.scale.icon.xs)
+            .color(theme.colors.text_secondary);
+        let path = SharedString::from(note.path.clone());
+        self.row(path.clone(), cx)
+            .selector(format!("day-note-{path}"))
+            .hint(path.clone())
+            .on_click(cx.listener(move |calendar, _, _, cx| {
+                calendar.open_note(path.clone(), cx);
+            }))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .size(px(16.))
+                    .items_center()
+                    .justify_center()
+                    .child(icon),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(SharedString::from(note.title.clone())),
+            )
+            .into_any_element()
+    }
+
+    fn render_note_rows(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let Some(Ok(notes)) = self.loaded.notes(self.selected) else {
+            return Vec::new();
+        };
+        let daily = self.daily_index(notes, cx).unwrap_or(notes.len());
+        range
+            .filter_map(|row| notes.get(if row < daily { row } else { row + 1 }))
+            .map(|note| self.render_note_row(note, cx))
+            .collect()
+    }
+
+    fn render_other_notes(&self, cx: &mut Context<Self>) -> AnyElement {
+        let height = px(ROW * 2.);
+        let message = match self.loaded.notes(self.selected) {
+            None => t!("calendar.loading"),
+            Some(Err(error)) => t!("calendar.loadFailed", message = error),
             Some(Ok(notes)) => {
-                let is_daily = |kinds: &[CalendarNoteKind]| {
-                    has_folder && kinds.contains(&CalendarNoteKind::Daily)
-                };
-                let daily = notes.iter().position(|note| is_daily(&note.kinds));
-                let others = notes
-                    .iter()
-                    .enumerate()
-                    .filter(|(index, _)| Some(*index) != daily);
-                let rows: Vec<_> = others
-                    .map(|(_, note)| {
-                        let path = SharedString::from(note.path.clone());
-                        self.row(path.clone(), cx)
-                            .selector(format!("day-note-{path}"))
-                            .hint(path.clone())
-                            .on_click(cx.listener(move |calendar, _, _, cx| {
-                                calendar.open_note(path.clone(), cx);
-                            }))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_none()
-                                    .size(px(16.))
-                                    .items_center()
-                                    .justify_center()
-                                    .child(
-                                        Icon::new(IconName::NoteIcon).size(size).color(secondary),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .truncate()
-                                    .child(SharedString::from(note.title.clone())),
-                            )
-                            .into_any_element()
-                    })
-                    .collect();
-                match rows.is_empty() {
-                    true => vec![self.render_message(t!("calendar.noOtherNotes"), cx)],
-                    false => rows,
+                let daily = usize::from(self.daily_index(notes, cx).is_some());
+                let count = notes.len() - daily;
+                if count > 0 {
+                    let id = format!("day-notes-{}", iso_date(self.selected));
+                    let rows = cx.processor(Self::render_note_rows);
+                    return uniform_list(SharedString::from(id), count, rows)
+                        .h(height)
+                        .into_any_element();
                 }
+                t!("calendar.noOtherNotes")
             }
         };
         div()
-            .id("day-notes")
-            .flex()
-            .flex_col()
-            .h(px(ROW * 2.))
-            .overflow_y_scroll()
-            .children(rows)
+            .h(height)
+            .child(self.render_message(message, cx))
+            .into_any_element()
     }
 }

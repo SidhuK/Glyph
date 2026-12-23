@@ -2,6 +2,7 @@ mod appearance;
 mod bloom;
 mod changes;
 mod chrome;
+mod columns;
 mod commands;
 mod context;
 mod empty_state;

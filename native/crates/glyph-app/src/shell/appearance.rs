@@ -36,8 +36,11 @@ impl AppearanceHost {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let changes = cx.subscribe_in(&picker, window, move |_, _, event, window, cx| {
+        let changes = cx.subscribe_in(&picker, window, move |host, picker, event, window, cx| {
             on_pick(event, window, cx);
+            if picker.read(cx).is_done_after(event) {
+                host.close(window, cx);
+            }
         });
         self.open = Some(OpenPicker {
             picker,
@@ -47,8 +50,10 @@ impl AppearanceHost {
         cx.notify();
     }
 
-    pub fn close(&mut self, cx: &mut Context<Self>) {
-        if self.open.take().is_some() {
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(open) = self.open.take() {
+            open.picker
+                .update(cx, |picker, cx| picker.restore_focus(window, cx));
             cx.notify();
         }
     }
@@ -67,11 +72,11 @@ impl Render for AppearanceHost {
             .id("appearance-popover")
             .child(FloatingSurface::new().child(open.picker.clone()))
             .occlude()
-            .on_mouse_down_out(cx.listener(|host, _, _, cx| host.close(cx)))
-            .on_key_down(cx.listener(|host, event: &gpui::KeyDownEvent, _, cx| {
+            .on_mouse_down_out(cx.listener(|host, _, window, cx| host.close(window, cx)))
+            .on_key_down(cx.listener(|host, event: &gpui::KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     cx.stop_propagation();
-                    host.close(cx);
+                    host.close(window, cx);
                 }
             }));
         let element: AnyElement = deferred(

@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::{
-    flight::{Doors, Moves},
+    flight::{Doors, FrameClock, Moves, Pose},
     folder_art::FolderArt,
     ghosts::Ghost,
     layout::{Layout, column_width},
@@ -53,6 +53,7 @@ pub struct HomePage {
     pub(super) ghosts: Vec<Ghost>,
     pub(super) doors: Doors,
     pub(super) is_flying: bool,
+    pub(super) clock: FrameClock,
     pub(super) art: FolderArt,
     pub(super) newest: Entity<NoteList>,
     pub(super) listed: Entity<NoteList>,
@@ -111,6 +112,7 @@ impl HomePage {
             ghosts: Vec::new(),
             doors: Doors::default(),
             is_flying: false,
+            clock: FrameClock::default(),
             art: FolderArt::default(),
             newest,
             listed,
@@ -184,8 +186,20 @@ impl HomePage {
         if width != self.layout.width
             && let Some(scene) = &self.scene
         {
-            self.layout = Rc::new(Layout::of(scene, width));
-            self.settle_down();
+            let layout = Layout::of(scene, width);
+            if layout.is_stretched_from(&self.layout) {
+                let folders = scene.activity.folders.iter().zip(&layout.shelf.spots);
+                for (folder, spot) in folders {
+                    let place = Pose::at(spot.x, layout.shelf_top + spot.y);
+                    self.folder_moves.stretch(&folder.path, place);
+                }
+                for (note, spot) in scene.cards.notes.iter().zip(&layout.cards.spots) {
+                    let place = Pose::at(spot.x, spot.y);
+                    self.card_moves.stretch(&note.note_path, place);
+                }
+            }
+            self.layout = Rc::new(layout);
+            self.ghosts.clear();
             cx.notify();
         }
     }

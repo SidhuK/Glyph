@@ -145,6 +145,11 @@ impl HomePage {
     fn card_frame(&self, card: &Card<'_>, cx: &Context<Self>) -> Stateful<gpui::Div> {
         let (pose, height) = (card.pose, card.spot.height);
         let theme = cx.theme();
+        let opacity = pose.opacity.clamp(0., 1.);
+        let mut resting = theme.card_shadow();
+        for shadow in &mut resting {
+            shadow.color.a *= opacity * opacity;
+        }
         let raised = theme.raised_card_shadow();
         let (offset, width) = OUTLINE;
         let outline = vec![
@@ -158,11 +163,11 @@ impl HomePage {
             .top(px(pose.y + height * (1. - pose.scale) / 2.))
             .w(px(card.width * pose.scale))
             .h(px(height * pose.scale))
-            .opacity(pose.opacity.clamp(0., 1.))
+            .opacity(opacity)
             .overflow_hidden()
             .rounded(px(RADIUS * pose.scale))
             .bg(card_fill(theme))
-            .shadow(theme.card_shadow())
+            .shadow(resting)
             .hover(move |style| style.shadow(raised))
             .focus_visible(move |style| style.shadow(outline))
     }

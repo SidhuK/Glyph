@@ -3,7 +3,9 @@ use glyph_core::{
     settings::app_settings,
     tag_refactor::presentation::TagRefactorAction,
 };
-use gpui::{Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext, point, px};
+use gpui::{
+    Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext, point, px, size,
+};
 
 use crate::{
     app::testing::TestApp,
@@ -11,6 +13,7 @@ use crate::{
         ShellContext,
         tests::{open_files, open_shell, paths},
     },
+    sidebar::SidebarView,
 };
 
 const FILES: &[(&str, &str)] = &[
@@ -138,4 +141,31 @@ fn all_folders_open_and_close_together(cx: &mut TestAppContext) {
     cx.update(|_, cx| context.files.update(cx, |files, cx| files.collapse_all(cx)));
     cx.run_until_parked();
     assert!(cx.debug_bounds("tree-row:Work/plan.md").is_none());
+}
+
+#[gpui::test]
+fn a_long_tag_list_scrolls_instead_of_squeezing_its_rows(cx: &mut TestAppContext) {
+    let (app, shell, cx) = open_shell(cx);
+    let tags: Vec<_> = (0..200).map(|tag| format!("#tag{tag:03}")).collect();
+    let context = open_files(&[("Tags.md", &tags.join(" "))], &app, &shell, cx);
+    cx.update(|_, cx| context.show_sidebar_view(SidebarView::Tags, cx));
+    cx.run_until_parked();
+    let first = row("list-row:#tag000", cx);
+    let second = row("list-row:#tag001", cx);
+    assert!(second.y - first.y >= px(28.));
+}
+
+#[gpui::test]
+fn revealing_a_folder_scrolls_a_low_sidebar_to_the_files(cx: &mut TestAppContext) {
+    let (_app, context, cx) = start(cx);
+    let height = px(260.);
+    cx.simulate_resize(size(px(1200.), height));
+    cx.run_until_parked();
+    assert!(row("tree-row:Work", cx).y > height);
+    cx.update(|_, cx| {
+        let sidebar = context.sidebar.clone();
+        sidebar.update(cx, |sidebar, cx| sidebar.reveal("Work".into(), cx));
+    });
+    cx.run_until_parked();
+    assert!(row("tree-row:Work", cx).y < height);
 }

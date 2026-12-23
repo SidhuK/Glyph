@@ -5,7 +5,7 @@ use gpui::{
 use super::{PaneArea, PaneSnapshot};
 use crate::{
     commands::Command,
-    shell::{Location, chrome::collapsed_reserve, registry},
+    shell::{Location, chrome::collapsed_reserve, columns::Columns, registry},
     t,
     theme::{ActiveTheme as _, Theme, color::fade},
     ui::{
@@ -49,8 +49,8 @@ impl PaneArea {
         let strip = self.render_strip(pane, window, cx);
         let history = self.render_history(pane, cx);
         let actions = self.render_actions(pane, window, cx);
-        let after_sidebar = self.context.layout.read(cx).sidebar_hidden(window, cx)
-            && !registry::shows_list(&self.context, cx);
+        let columns = Columns::shown(&self.context, window, cx);
+        let after_sidebar = columns.sidebar.is_none() && columns.list.is_none();
         let theme = cx.theme();
         let (height, top) = header_band(theme);
         let inset = theme.scale.px(12.) + px(1.);

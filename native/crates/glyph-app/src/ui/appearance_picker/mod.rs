@@ -40,6 +40,7 @@ pub struct AppearancePicker {
     groups: Vec<PickerGroup>,
     highlighted: Option<usize>,
     scroll: VirtualListScrollHandle,
+    previous_focus: Option<FocusHandle>,
     _search: Subscription,
 }
 
@@ -53,6 +54,7 @@ impl Focusable for AppearancePicker {
 
 impl AppearancePicker {
     pub fn new(icon: Option<SharedString>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let previous_focus = window.focused(cx);
         let query = cx.new(|cx| InputState::new(window, cx));
         let search = cx.subscribe(&query, |picker, _, event, cx| {
             if matches!(event, InputEvent::Change) {
@@ -73,6 +75,7 @@ impl AppearancePicker {
             groups: Vec::new(),
             highlighted: None,
             scroll: VirtualListScrollHandle::new(),
+            previous_focus,
             _search: search,
         };
         picker.set_mode(mode, window, cx);
@@ -88,6 +91,21 @@ impl AppearancePicker {
         self.show_colors = true;
         self.color = color;
         self
+    }
+
+    pub fn is_done_after(&self, event: &AppearancePickerEvent) -> bool {
+        match event {
+            AppearancePickerEvent::Icon(_) => !self.show_colors,
+            AppearancePickerEvent::Color(_) => false,
+            AppearancePickerEvent::Reset => true,
+        }
+    }
+
+    pub fn restore_focus(&self, window: &mut Window, cx: &mut App) {
+        let is_focused = self.focus_handle(cx).is_focused(window);
+        if let Some(previous) = self.previous_focus.as_ref().filter(|_| is_focused) {
+            previous.focus(window, cx);
+        }
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {

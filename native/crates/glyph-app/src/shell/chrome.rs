@@ -3,7 +3,7 @@ use gpui::{
     white,
 };
 
-use super::Shell;
+use super::{Shell, ShellLayout};
 use crate::{
     assets::IconName,
     commands::{Command, RunCommand},
@@ -76,12 +76,14 @@ fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
 impl Shell {
     pub(super) fn render_window_actions(
         &self,
-        collapsed: bool,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let centre = (theme.scale.px(48.) + px(6.)) / 2.;
-        let label = if collapsed {
+        let layout = self.layout().read(cx);
+        let can_toggle = !ShellLayout::is_too_narrow(window);
+        let label = if layout.sidebar_hidden(window, cx) {
             t!("sidebar.expand")
         } else {
             t!("sidebar.collapse")
@@ -93,7 +95,7 @@ impl Shell {
             .flex()
             .items_center()
             .gap(ACTION_GAP)
-            .child(
+            .children(can_toggle.then(|| {
                 IconButton::new("toggle-sidebar", IconName::SidebarLeftIcon)
                     .size(TOGGLE_SIZE)
                     .icon_size(theme.scale.icon.lg)
@@ -101,8 +103,8 @@ impl Shell {
                     .hint(Hint::new(label).with_command(Command::ToggleSidebar))
                     .on_click(|_, window, cx| {
                         window.dispatch_action(Box::new(RunCommand(Command::ToggleSidebar)), cx)
-                    }),
-            )
+                    })
+            }))
             .children(update_button(theme, cx))
     }
 }

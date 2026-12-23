@@ -75,7 +75,7 @@ impl HomePage {
     }
 
     fn render_column(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::AnyElement {
-        let now = Instant::now();
+        let now = self.clock.tick(Instant::now());
         self.ghosts.retain(|ghost| !ghost.motion.is_faded(now));
         let notice = self.render_notice(cx).map(IntoElement::into_any_element);
         let layout = self.layout.clone();
