@@ -1,10 +1,19 @@
-use std::{collections::HashMap, time::Instant};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use glyph_core::home::{Spot, child_folder_of};
 
 const STIFFNESS: f32 = 330.;
 const DAMPING: f32 = 34.;
 const SETTLED_SECONDS: f32 = 0.6;
+const LONGEST_FRAME: Duration = Duration::from_millis(40);
+
+pub(super) struct FrameClock {
+    shown: Instant,
+    ticked: Instant,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Pose {
@@ -36,6 +45,30 @@ pub(super) struct Moves(HashMap<String, Move>);
 pub(super) struct Doors {
     pub entry: Option<Spot>,
     pub exit: Option<Spot>,
+}
+
+impl Default for FrameClock {
+    fn default() -> Self {
+        let now = Instant::now();
+        Self {
+            shown: now,
+            ticked: now,
+        }
+    }
+}
+
+impl FrameClock {
+    pub fn now(&self) -> Instant {
+        self.shown
+    }
+
+    pub fn tick(&mut self, now: Instant) -> Instant {
+        self.shown += now
+            .saturating_duration_since(self.ticked)
+            .min(LONGEST_FRAME);
+        self.ticked = now;
+        self.shown
+    }
 }
 
 impl Pose {
@@ -132,6 +165,15 @@ impl Moves {
         }
     }
 
+    pub fn stretch(&mut self, key: &str, to: Pose) {
+        if let Some(known) = self.0.get_mut(key) {
+            known.to = Pose {
+                opacity: known.to.opacity,
+                ..to
+            };
+        }
+    }
+
     pub fn pose(&self, key: &str, now: Instant) -> Option<Pose> {
         self.0.get(key).map(|known| known.pose(now))
     }
@@ -179,9 +221,17 @@ impl Doors {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use super::*;
+
+    #[test]
+    fn a_slow_frame_does_not_skip_a_flight() {
+        let mut clock = FrameClock::default();
+        let start = clock.now();
+        clock.tick(start + Duration::from_secs(3));
+        assert_eq!(clock.now(), start + LONGEST_FRAME);
+        clock.tick(start + Duration::from_millis(3016));
+        assert_eq!(clock.now(), start + Duration::from_millis(56));
+    }
 
     #[test]
     fn a_spring_leaves_slowly_and_arrives() {
@@ -203,6 +253,16 @@ mod tests {
         assert_eq!(moves.settle("a", Pose::at(0., 0.), 0.1, middle), reached);
         assert!(moves.is_moving(middle));
         assert!(!moves.is_moving(middle + Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn a_card_that_arrived_follows_a_drag_at_once() {
+        let start = Instant::now();
+        let mut moves = Moves::default();
+        moves.settle("a", Pose::at(0., 0.), 0.1, start);
+        let later = start + Duration::from_secs(1);
+        moves.stretch("a", Pose::at(9., 0.));
+        assert_eq!(moves.settle("a", Pose::at(9., 0.), 0.1, later).x, 9.);
     }
 
     #[test]

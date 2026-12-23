@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc, time::Instant};
+use std::{rc::Rc, sync::Arc};
 
 use glyph_core::{
     home::{HomeActivity, HomeView},
@@ -165,7 +165,7 @@ impl HomePage {
                 self.scroll.set_offset(point(px(0.), px(0.)));
             }
             if !cx.reduce_motion() {
-                self.leave_behind(&previous, &before, &scene, is_new_view, Instant::now());
+                self.leave_behind(&previous, &before, &scene, is_new_view);
             }
         }
         self.show_year(&scene, cx);

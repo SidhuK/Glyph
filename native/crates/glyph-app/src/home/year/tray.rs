@@ -53,7 +53,7 @@ pub(in crate::home) struct YearTray {
     pub(super) unfold_focus: FocusHandle,
     pub(super) grid_origin: Rc<Cell<Point<Pixels>>>,
     is_open: bool,
-    size: Size<Pixels>,
+    pub(super) size: Size<Pixels>,
 }
 
 impl EventEmitter<YearEvent> for YearTray {}
@@ -210,7 +210,7 @@ impl Render for YearTray {
             );
             div()
                 .child(self.render_head(&year, unfolding, cx))
-                .child(self.render_body(&year, sizes, colors, unfolding, cx))
+                .child(self.render_body(&year, sizes, colors, unfolding, window, cx))
                 .children(self.render_preview(&year, sizes, unfolding, cx))
         });
         div()

@@ -6,9 +6,9 @@ use glyph_core::{
     rel_path::display_name_from_path,
 };
 use gpui::{
-    AnimationExt as _, AnyElement, App, BoxShadow, ClickEvent, Context, FontWeight, ImageSource,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ObjectFit, Pixels, SharedString,
-    Window, div, img, prelude::*, px,
+    AnimationExt as _, AnyElement, App, BoxShadow, ClickEvent, Context, FontWeight, Hsla,
+    ImageSource, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ObjectFit, Pixels,
+    SharedString, Window, div, img, prelude::*, px,
 };
 
 use super::{
@@ -19,7 +19,7 @@ use super::{
 use crate::{
     t,
     theme::{
-        ActiveTheme as _, TextColor,
+        ActiveTheme as _, TextColor, Theme,
         color::mix,
         motion::{Curve, SPRING_SNAPPY},
         ring,
@@ -37,6 +37,7 @@ const TITLE_ROOM: f32 = 10.;
 const TITLE_LEADING: f32 = 1.35;
 const PREVIEW_LEADING: f32 = 1.45;
 const PREVIEW_LINES: usize = 4;
+const ROUND_CORNER_REACH: f32 = 0.5;
 const RISE: f32 = 12.;
 const STEP: Duration = Duration::from_millis(20);
 const LAST_STEP: u32 = 9;
@@ -46,6 +47,14 @@ fn font(weight: FontWeight, window: &Window, cx: &App) -> gpui::Font {
         family: cx.theme().fonts.ui.clone(),
         weight,
         ..window.text_style().font()
+    }
+}
+
+fn card_fill(theme: &Theme) -> Hsla {
+    let colors = theme.colors;
+    match theme.is_dark() {
+        true => mix(colors.text_primary, 4., colors.bg_primary),
+        false => colors.bg_primary,
     }
 }
 
@@ -135,10 +144,7 @@ impl ActivityPane {
             true => edge(colors.border_strong, 1.5, false),
             false => edge(colors.border_default, 1., true),
         };
-        let fill = match theme.is_dark() {
-            true => mix(colors.text_primary, 4., colors.bg_primary),
-            false => colors.bg_primary,
-        };
+        let fill = card_fill(theme);
         let title_line = (text.base * TITLE_LEADING).floor();
         let preview_line = (text.sm * PREVIEW_LEADING).floor();
         let least = px(26. + LINE_GAP) + title_line + preview_line * PREVIEW_LINES as f32;
@@ -323,23 +329,43 @@ impl ActivityPane {
     fn render_picture(&self, picture: Option<ImageSource>, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let radius = theme.radius.md;
-        div()
-            .flex_none()
-            .h(px(THUMBNAIL_HEIGHT))
-            .w_full()
+        let around_corners = (radius * ROUND_CORNER_REACH).ceil();
+        let shown = div()
+            .size_full()
+            .p(px(1.))
             .overflow_hidden()
             .rounded(radius)
-            .border_1()
-            .border_color(theme.colors.border_light)
             .bg(theme.colors.bg_secondary)
             .children(picture.map(|picture| {
                 let height = self.picture_height(&picture);
                 img(picture)
                     .w_full()
                     .h(height)
-                    .rounded_t(radius - px(1.))
+                    .rounded_t(radius)
                     .object_fit(ObjectFit::Cover)
-            }))
+            }));
+        div()
+            .relative()
+            .flex_none()
+            .h(px(THUMBNAIL_HEIGHT))
+            .w_full()
+            .child(shown)
+            .child(
+                div()
+                    .absolute()
+                    .inset(-around_corners)
+                    .rounded(radius + around_corners)
+                    .border(around_corners)
+                    .border_color(card_fill(theme)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(radius)
+                    .border_1()
+                    .border_color(theme.colors.border_light),
+            )
     }
 
     fn render_preview(lines: &[ShownLine], height: Pixels, cx: &App) -> impl IntoElement + use<> {

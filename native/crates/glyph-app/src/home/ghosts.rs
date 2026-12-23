@@ -145,8 +145,8 @@ impl HomePage {
         before: &Layout,
         next: &Scene,
         is_new_view: bool,
-        now: Instant,
     ) {
+        let now = self.clock.now();
         self.leaving_folders(previous, before, next, now);
         if is_new_view {
             self.leaving_cards(previous, before, next, now);
