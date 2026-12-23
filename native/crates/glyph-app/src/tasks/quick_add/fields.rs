@@ -4,8 +4,8 @@ use glyph_core::tasks::{
     quick_add::{QuickAddDraft, QuickAddToken, QuickAddTokenKind, parse_quick_add, without_token},
 };
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, Keystroke,
-    Subscription, Window, div, prelude::*, px,
+    AnyElement, Context, Entity, EventEmitter, IntoElement, Keystroke, Subscription, Window, div,
+    prelude::*, px,
 };
 
 use crate::{

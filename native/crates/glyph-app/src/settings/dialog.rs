@@ -1,4 +1,4 @@
-use glyph_core::settings::{SettingsSearchEntry, SettingsTab, settings_search_entries};
+use glyph_core::settings::SettingsTab;
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, FocusHandle, Focusable, ScrollHandle,
     SharedString, Subscription, Task, Window,
@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     app,
-    i18n::AppText,
+    i18n::Language,
     shell::shell_in,
     t,
     ui::{InputEvent, InputState, translated_input},
@@ -27,7 +27,6 @@ pub struct SettingsDialog {
     pub(super) tab: SettingsTab,
     pub(super) rows: Entity<Rows>,
     pub(super) search: Entity<InputState>,
-    pub(super) entries: Vec<SettingsSearchEntry>,
     pub(super) scroll: ScrollHandle,
     pub(super) nav_scroll: ScrollHandle,
     pub(super) reveal: Option<SharedString>,
@@ -36,7 +35,7 @@ pub struct SettingsDialog {
     focus: FocusHandle,
     dialog: Option<DialogId>,
     is_open: bool,
-    _typed: Subscription,
+    _typed: [Subscription; 2],
     _keys: Subscription,
 }
 
@@ -58,7 +57,6 @@ impl SettingsDialog {
             tab,
             rows: cx.new(|_| Rows::default()),
             search,
-            entries: settings_search_entries(&AppText),
             scroll: ScrollHandle::new(),
             nav_scroll: ScrollHandle::new(),
             reveal: None,
@@ -67,7 +65,7 @@ impl SettingsDialog {
             focus: cx.focus_handle(),
             dialog: None,
             is_open: true,
-            _typed: typed,
+            _typed: [typed, cx.observe_global::<Language>(Self::typed)],
             _keys: Self::listen_for_keys(window, cx),
         }
     }

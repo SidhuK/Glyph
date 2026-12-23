@@ -9,6 +9,7 @@ const TEXT_TOP: Pixels = px(18.);
 const CARD_LEADING: f32 = 1.45;
 const CARD_HEADING_LEADING: f32 = 1.4;
 const CHAT_LEADING: f32 = 1.625;
+const CHAT_STEP_LEADING: f32 = 1.5;
 const PEEK_LEADING: f32 = 1.6;
 const PEEK_SIDE: Pixels = px(20.);
 
@@ -21,6 +22,7 @@ pub enum Surface {
     Draft,
     Inline,
     Chat,
+    ChatStep,
     Card,
     Peek,
 }
@@ -39,7 +41,10 @@ impl Surface {
     }
 
     pub fn fits_content(self) -> bool {
-        matches!(self, Self::Inline | Self::Card | Self::Chat)
+        matches!(
+            self,
+            Self::Inline | Self::Card | Self::Chat | Self::ChatStep
+        )
     }
 
     pub(super) fn fit(self, metrics: Metrics, theme: &Theme) -> Metrics {
@@ -59,6 +64,9 @@ impl Surface {
                 metrics
             }
             Self::Chat => metrics.flush().sized(theme.scale.text.base, CHAT_LEADING),
+            Self::ChatStep => metrics
+                .flush()
+                .sized(theme.scale.text.base, CHAT_STEP_LEADING),
             Self::Peek => {
                 let mut metrics = metrics.flush().sized(theme.scale.text.base, PEEK_LEADING);
                 (metrics.left, metrics.right) = (PEEK_SIDE, PEEK_SIDE);
@@ -71,7 +79,7 @@ impl Surface {
         match self {
             Self::Pane | Self::Embedded | Self::Window => px(40.),
             Self::Peek => px(20.),
-            Self::Draft | Self::Inline | Self::Card | Self::Chat => px(0.),
+            Self::Draft | Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
         }
     }
 
@@ -89,7 +97,7 @@ impl Surface {
             Self::Window => px(6.),
             Self::Draft => px(15.),
             Self::Peek => px(18.),
-            Self::Inline | Self::Card | Self::Chat => px(0.),
+            Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
         }
     }
 
@@ -98,7 +106,7 @@ impl Surface {
             Self::Pane | Self::Window => height * 0.5,
             Self::Embedded | Self::Draft => px(12.),
             Self::Peek => px(40.),
-            Self::Inline | Self::Card | Self::Chat => px(0.),
+            Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
         }
     }
 }

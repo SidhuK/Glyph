@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
-use glyph_core::settings::{SettingsTab, editable::editable_settings, search::settings_tab_of};
+use glyph_core::settings::{
+    SettingsTab, editable::editable_settings, search::settings_tab_of, settings_search_entries,
+};
 use gpui::{Entity, TestAppContext, VisualTestContext};
 
 use super::{COMMANDS, SettingsDialog, settings_in};
@@ -51,7 +53,7 @@ fn every_setting_can_be_found_and_shown(cx: &mut TestAppContext) {
     });
     run(Command::OpenSettings, cx);
     let dialog = dialog(cx);
-    let entries = dialog.read_with(cx, |dialog, _| dialog.entries.clone());
+    let entries = settings_search_entries(&AppText);
     let mut missing = Vec::new();
     for entry in entries {
         if entry.id == entry.tab.search_id() {

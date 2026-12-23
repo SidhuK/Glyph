@@ -71,7 +71,12 @@ impl AssistantView {
         let body = match activity.filter(|_| state.is_pending) {
             Some(activity) => Some(activity_row(activity, cx).into_any_element()),
             None if !has_text || state.is_in_timeline => None,
-            None if state.is_streaming => Some(Self::growing_text(&text, true, cx)),
+            None if state.is_streaming => Some(Self::growing_text(
+                ReplyKey::Message(index),
+                &text,
+                true,
+                cx,
+            )),
             None => Some(self.markdown(ReplyKey::Message(index), &text, window, cx)),
         };
         let failed = state
