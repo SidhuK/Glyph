@@ -333,9 +333,53 @@ fn decode(path: &Path) -> ImageResult {
     decode_bytes(format, bytes)
 }
 
+/// The most pixels a file may decode to: what a compressed file asks for is
+/// allocated before any of it is read.
+const MAX_PIXELS: u64 = 128 * 1024 * 1024;
+/// The most pixels of a picture that are kept, enough for a wide window.
+const KEPT_PIXELS: f64 = 16. * 1024. * 1024.;
+/// The longest side a texture can have.
+const LONGEST_SIDE: f64 = 16_384.;
+
+/// Whether decoding `bytes` would take more than [`MAX_PIXELS`].
+fn is_oversized(bytes: &[u8]) -> Result<bool, ImageError> {
+    let (width, height) = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|_| ImageError::Unreadable)?
+        .into_dimensions()
+        .map_err(|_| ImageError::Unreadable)?;
+    Ok(u64::from(width) * u64::from(height) > MAX_PIXELS)
+}
+
+/// `image` as a picture of its own size, with only the pixels worth keeping.
+fn still(image: Arc<gpui::RenderImage>) -> Picture {
+    let natural = image.size(0);
+    let (width, height) = (f64::from(natural.width.0), f64::from(natural.height.0));
+    let scale = (LONGEST_SIDE / width.max(height)).min((KEPT_PIXELS / (width * height)).sqrt());
+    if scale >= 1. {
+        return Picture::still(image);
+    }
+    let pixels = image.as_bytes(0).and_then(|bytes| {
+        image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(width as u32, height as u32, bytes)
+    });
+    let Some(pixels) = pixels else {
+        return Picture::still(image);
+    };
+    let side = |length: f64| ((length * scale) as u32).max(1);
+    let small = image::imageops::thumbnail(&pixels, side(width), side(height));
+    let small = gpui::RenderImage::new(vec![image::Frame::new(small)]);
+    Picture::reduced(Arc::new(small), natural)
+}
+
 /// An animated file keeps its first frame decoded and its bytes to play from; gpui's
 /// own decoding would hold every frame.
 fn decode_bytes(format: ImageFormat, bytes: Vec<u8>) -> ImageResult {
+    if format == ImageFormat::Svg {
+        return drawing(&bytes);
+    }
+    if is_oversized(&bytes)? {
+        return Err(ImageError::TooLarge);
+    }
     if let Some(animated) = AnimatedFormat::of(format, &bytes) {
         return Picture::animated(animated, bytes)
             .map(Arc::new)
@@ -343,8 +387,19 @@ fn decode_bytes(format: ImageFormat, bytes: Vec<u8>) -> ImageResult {
     }
     Image::from_bytes(format, bytes)
         .to_image_data(SvgRenderer::new(Arc::new(())))
-        .map(|image| Arc::new(Picture::still(image)))
+        .map(|image| Arc::new(still(image)))
         .map_err(|_| ImageError::Unreadable)
+}
+
+/// An SVG file, which gpui draws larger than it is so that its edges are smooth.
+fn drawing(bytes: &[u8]) -> ImageResult {
+    let image = SvgRenderer::new(Arc::new(()))
+        .render_single_frame(bytes, 1.)
+        .map_err(|_| ImageError::Unreadable)?;
+    let natural = image
+        .size(0)
+        .map(|side| gpui::DevicePixels((side.0 as f32 / gpui::SMOOTH_SVG_SCALE_FACTOR).round() as i32));
+    Ok(Arc::new(Picture::reduced(image, natural)))
 }
 
 /// The format gpui decodes a picture of `kind` as.
@@ -458,6 +513,31 @@ mod tests {
         assert_eq!(
             fetch(&text, "https://a.example/x.png", false),
             Err(ImageError::Unsupported)
+        );
+    }
+
+    #[test]
+    fn a_wide_image_keeps_its_size_and_fewer_pixels() {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::new(20_000, 4)
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        let wide = decode_bytes(ImageFormat::Png, png.into_inner()).unwrap();
+        assert_eq!(wide.size().width.0, 20_000);
+        assert_eq!(wide.size().height.0, 4);
+        assert_eq!(wide.poster.size(0).width.0, 16_384);
+        assert_eq!(
+            decode_bytes(ImageFormat::Svg, SVG.to_vec()).unwrap().size(),
+            gpui::size(gpui::DevicePixels(10), gpui::DevicePixels(10))
+        );
+    }
+
+    #[test]
+    fn an_image_that_would_fill_the_memory_is_not_decoded() {
+        let bomb = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\x01\x86\x9f\0\x01\x86\x9f\x08\x06\0\0\0\xc4\x86g\x05\0\0\0\0IDAT5\xaf\x06\x1e".to_vec();
+        assert_eq!(
+            decode_bytes(ImageFormat::Png, bomb),
+            Err(ImageError::TooLarge)
         );
     }
 

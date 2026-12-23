@@ -64,6 +64,7 @@ pub use present::{
     Chip, Label, LineLook, PlacedCell, PlacedLine, Presenter, Scene, SharedPresenter, Span,
     SpanFill, SpanLook, TextLook, Widget,
 };
+pub use markraft_media::MAX_IMAGE_BYTES;
 pub use scrollbar::Scrollbar;
 pub use search::FindQuery;
 pub use style::EditorStyle;
