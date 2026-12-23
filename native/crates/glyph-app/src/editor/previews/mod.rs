@@ -1,5 +1,6 @@
 mod canvas;
 mod drawing;
+mod live;
 mod mermaid;
 mod page;
 mod viewer;
@@ -10,6 +11,8 @@ use crate::t;
 
 pub use canvas::{CANVAS_CONTEXT, Canvas, CanvasEvent, MERMAID_HEIGHT};
 pub use drawing::{Drawing, MeasuredFont, font_for};
+#[cfg(target_os = "macos")]
+pub use live::LivePage;
 pub use page::{page_markdown, runs_code};
 pub use viewer::open_viewer;
 
