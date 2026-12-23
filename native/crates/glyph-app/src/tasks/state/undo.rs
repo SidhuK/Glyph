@@ -29,7 +29,10 @@ pub struct UndoNotice {
 impl UndoNotice {
     pub fn remaining(&self) -> f32 {
         let running = self.expiry.is_some() && !self.is_leaving;
-        let spent = running.then(|| self.since.elapsed()).unwrap_or_default();
+        let spent = match running {
+            true => self.since.elapsed(),
+            false => Duration::ZERO,
+        };
         let left = self.remaining.saturating_sub(spent);
         left.as_secs_f32() / UNDO_NOTICE.as_secs_f32()
     }

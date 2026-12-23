@@ -78,7 +78,7 @@ impl HomePage {
         };
         let (newest, listed) = (list(cx), list(cx));
         let extras = cx.new(|cx| Extras::new(context.access(), &context.changes, cx));
-        let tray = cx.new(|cx| YearTray::new(cx));
+        let tray = cx.new(YearTray::new);
         let (day, minute) = (day(cx).clone(), minute(cx).clone());
         let changes = vec![
             cx.observe(&context.files, |page, _, cx| page.follow_files(cx)),

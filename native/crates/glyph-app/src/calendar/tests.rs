@@ -67,7 +67,10 @@ fn opening_a_day_creates_its_daily_note(cx: &mut TestAppContext) {
     opened.click(&format!("calendar-day-{today}"), 1);
     opened.wait();
     let path = format!("Daily/{today}.md");
-    assert_eq!(paths(&opened.context, opened.cx), [path.clone()]);
+    assert_eq!(
+        paths(&opened.context, opened.cx),
+        std::slice::from_ref(&path)
+    );
     assert!(!opened.text(&path).is_empty());
 }
 

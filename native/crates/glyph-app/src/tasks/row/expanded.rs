@@ -78,7 +78,7 @@ fn date_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) -> imp
                 ..Default::default()
             };
             tasks.update(cx, |tasks, cx| {
-                tasks.set_fields(&[record.clone()], &fields, window, cx);
+                tasks.set_fields(std::slice::from_ref(&record), &fields, window, cx);
             });
         }
     })
@@ -106,7 +106,7 @@ fn priority_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) ->
                     ..Default::default()
                 };
                 tasks.update(cx, |tasks, cx| {
-                    tasks.set_fields(&[record.clone()], &fields, window, cx);
+                    tasks.set_fields(std::slice::from_ref(&record), &fields, window, cx);
                 });
             }
         })

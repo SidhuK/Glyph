@@ -46,7 +46,7 @@ impl Sizes {
         let half_gap = (self.pitch - self.cell) / 2.;
         let along = |at: Pixels| (f32::from(at) + half_gap) / self.pitch;
         let (column, row) = (along(point.x), along(point.y));
-        (column >= 0. && row >= 0. && row < DAYS as f32).then(|| (column as usize, row as usize))
+        (column >= 0. && row >= 0. && row < DAYS as f32).then_some((column as usize, row as usize))
     }
 }
 
