@@ -200,6 +200,7 @@ fn run_index_thread(
                 continue;
             }
         };
+        batch.rescan |= index::db::take_remade(&root);
         let changes = apply_batch(conn, &root, &space_path, std::mem::take(&mut batch));
         drop(guard);
         if !changes.is_empty() {
@@ -271,6 +272,29 @@ mod tests {
     use super::*;
     use crate::api::space_write_text;
     use crate::test_support::TestCore;
+
+    #[test]
+    fn an_index_deleted_while_the_space_is_open_is_filled_again() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        for note in ["a.md", "b.md"] {
+            space_write_text(&core, "main", note.into(), "text".into(), None).unwrap();
+        }
+        std::thread::sleep(DEBOUNCE * 4);
+        std::fs::remove_file(index::db::db_path(&root).unwrap()).unwrap();
+        space_write_text(&core, "main", "c.md".into(), "text".into(), None).unwrap();
+        let indexed = || {
+            let conn = index::open_db(&root).unwrap();
+            let count = "SELECT COUNT(*) FROM notes WHERE id IN ('a.md', 'b.md', 'c.md')";
+            conn.query_row(count, [], |row| row.get::<_, i64>(0))
+                .unwrap()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while indexed() != 3 {
+            assert!(Instant::now() < deadline, "the index is stale");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 
     #[test]
     fn an_outside_change_right_after_a_save_is_indexed() {

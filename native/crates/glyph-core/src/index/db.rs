@@ -15,6 +15,16 @@ fn schema_cache() -> &'static Mutex<HashSet<PathBuf>> {
     CACHE.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
+fn remade() -> &'static Mutex<HashSet<PathBuf>> {
+    static REMADE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+    REMADE.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+pub(crate) fn take_remade(space_root: &Path) -> bool {
+    let mut remade = remade().lock().unwrap_or_else(|p| p.into_inner());
+    db_path(space_root).is_ok_and(|path| remade.remove(&path))
+}
+
 fn migrate_if_needed(conn: &rusqlite::Connection) -> Result<(), String> {
     let current_version: i32 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -256,7 +266,10 @@ pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
     let conn = connect(&path)?;
     ensure_schema(&conn)?;
     migrate_if_needed(&conn)?;
-    cache.insert(path);
+    if !cache.insert(path.clone()) {
+        let mut remade = remade().lock().unwrap_or_else(|p| p.into_inner());
+        remade.insert(path);
+    }
     Ok(conn)
 }
 
