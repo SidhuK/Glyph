@@ -10,7 +10,10 @@ use crate::{
     assets::IconName,
     t,
     theme::{ActiveTheme as _, color::fade},
-    ui::{DropdownMenu, Hinted as _, Icon, IconButton, Menu, MenuItem, bare_input},
+    ui::{
+        DropdownMenu, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton, Menu, MenuItem,
+        bare_input,
+    },
 };
 
 pub const ROW: f32 = 28.;
@@ -33,7 +36,10 @@ impl PropertiesPanel {
             .h(px(20.))
             .rounded(theme.radius.md - px(1.))
             .text_color(colors.text_tertiary)
-            .hover(|style| style.bg(fade(colors.interactive_accent, 6.)))
+            .hover_fill(HoverFill::new(
+                fade(colors.interactive_accent, 6.),
+                theme.radius.md - px(1.),
+            ))
             .child(Icon::new(property_icon(&property.key, kind)).size(theme.scale.icon.sm))
             .hinted(title);
         let panel = cx.entity().downgrade();

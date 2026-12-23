@@ -390,7 +390,7 @@ impl Render for PropertiesPanel {
             .w_full()
             .min_w_0()
             .font_family(cx.theme().fonts.ui.clone())
-            .child(self.toolbar(cx))
+            .child(self.toolbar(window, cx))
             .child(body)
     }
 }
