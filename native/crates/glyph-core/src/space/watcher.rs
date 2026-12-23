@@ -243,7 +243,10 @@ pub fn create_notes_watcher(
 
     let keeper: Arc<IndexKeeper> = Arc::new(IndexKeeper(tx));
     let waiting = Arc::downgrade(&keeper);
-    health::keep(index::db::db_path(&root)?, waiting);
+    let database = index::db::db_path(&root)?;
+    health::keep(database.clone(), waiting);
+    let index_dir = database.parent().map(Path::to_path_buf);
+    let watched_index_dir = index_dir.clone();
 
     let watch_root = root.clone();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
@@ -256,6 +259,14 @@ pub fn create_notes_watcher(
         };
         if event.need_rescan() {
             keeper.refill();
+            return;
+        }
+        let is_of_index =
+            |path: &PathBuf| index_dir.as_ref().is_some_and(|dir| path.starts_with(dir));
+        if event.paths.iter().any(is_of_index) {
+            if !database.exists() {
+                keeper.check();
+            }
             return;
         }
         let structural = match event.kind {
@@ -282,6 +293,11 @@ pub fn create_notes_watcher(
     watcher
         .watch(&root, notify::RecursiveMode::Recursive)
         .map_err(|e: notify::Error| e.to_string())?;
+    if let Some(dir) = watched_index_dir {
+        watcher
+            .watch(&dir, notify::RecursiveMode::NonRecursive)
+            .map_err(|e| e.to_string())?;
+    }
 
     Ok(watcher)
 }
@@ -338,6 +354,11 @@ mod tests {
         };
         comes_back("at first");
         std::fs::remove_file(&database).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !database.exists() {
+            assert!(Instant::now() < deadline, "nobody noticed the deletion");
+            std::thread::sleep(Duration::from_millis(20));
+        }
         comes_back("deleted");
         let checkpoint = "PRAGMA wal_checkpoint(TRUNCATE)";
         let conn = index::open_db(&root).unwrap();
