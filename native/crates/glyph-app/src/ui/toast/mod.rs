@@ -3,6 +3,7 @@ use std::{rc::Rc, time::Duration};
 use gpui::{App, Hsla, SharedString, Window};
 
 mod stack;
+mod tab;
 
 pub use stack::ToastStack;
 
