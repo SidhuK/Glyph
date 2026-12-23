@@ -47,6 +47,7 @@ pub mod paths;
 pub mod pdf_notes;
 pub mod period_notes;
 pub mod pinned_files;
+pub mod private_file;
 pub mod quick_note;
 pub mod quick_search;
 pub mod rel_path;

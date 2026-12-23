@@ -35,7 +35,7 @@ fn normalized_store_for_space(
     space_root: Option<&std::path::Path>,
 ) -> Result<AiStore, String> {
     let path = store_path_for_space(core, space_root)?;
-    let mut store = read_store(&path);
+    let mut store = read_store(&path)?;
     ensure_default_profiles(&mut store);
     let _ = write_store(&path, &store);
     Ok(store)
@@ -199,6 +199,7 @@ pub fn ai_chat_start(
         return Err("Model not set for this profile".to_string());
     }
 
+    let api_key = local_secrets::secret_get(&space_root, &profile.id)?;
     let task_core = core.clone();
     let job_id_for_task = job_id.clone();
     let window_label = window.to_string();
@@ -206,9 +207,6 @@ pub fn ai_chat_start(
     core.spawn(async move {
         let ai_state_for_task = task_core.ai();
 
-        let api_key = local_secrets::secret_get(&space_root, &profile.id)
-            .ok()
-            .flatten();
         let (system, messages) =
             split_system_and_messages(request.messages.clone(), request.context.clone());
 

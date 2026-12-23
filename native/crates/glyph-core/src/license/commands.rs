@@ -41,13 +41,7 @@ pub fn license_bootstrap_status(core: &Core) -> Result<super::types::LicenseStat
     }
 
     let path = license_path(core)?;
-    let mut record = read_record(&path).map_err(|read_error| {
-        error!(
-            path = %path.display(),
-            "failed to read license record during bootstrap: {read_error}"
-        );
-        "Failed to read local license status.".to_string()
-    })?;
+    let mut record = read_record(&path)?;
     let mut changed = false;
 
     if record.version == 0 {
@@ -119,13 +113,7 @@ async fn activate(core: Core, license_key: String) -> Result<LicenseActivateResu
 
     let normalized_key = normalize_license_key(&license_key)?;
     let path = license_path(&core)?;
-    let mut record = read_record(&path).map_err(|read_error| {
-        error!(
-            path = %path.display(),
-            "failed to read license record during activation: {read_error}"
-        );
-        "Failed to read local license status.".to_string()
-    })?;
+    let mut record = read_record(&path)?;
 
     if record.version == 0 {
         record.version = 1;
@@ -183,13 +171,7 @@ pub fn license_clear_local(core: &Core) -> Result<LicenseActivateResult, String>
     }
 
     let path = license_path(core)?;
-    let mut record = read_record(&path).map_err(|read_error| {
-        error!(
-            path = %path.display(),
-            "failed to read license record while clearing activation: {read_error}"
-        );
-        "Failed to read local license status.".to_string()
-    })?;
+    let mut record = read_record(&path)?;
     let had_activation_at_ms = record.activated_at_ms;
 
     record.version = 1;
