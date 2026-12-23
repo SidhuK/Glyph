@@ -406,6 +406,7 @@
 		"addTag": "Add tag",
 		"removeTag": "Remove {{tag}}",
 		"failed": "Could not change this property",
+		"unclosed": "The properties at the top of this note are not closed. Add a line with --- after them first.",
 		"listView": "Properties view",
 		"rawView": "Raw view",
 		"unnamed": "Property",

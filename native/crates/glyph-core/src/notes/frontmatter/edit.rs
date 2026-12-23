@@ -1,6 +1,6 @@
 use serde_yaml::{Mapping, Value};
 
-use super::{parse_frontmatter_mapping, split_frontmatter};
+use super::{has_unclosed_frontmatter, parse_frontmatter_mapping, split_frontmatter, UNCLOSED};
 
 fn line_ending(text: &str) -> &'static str {
     match text.split_once('\n') {
@@ -284,14 +284,18 @@ pub fn set_frontmatter_key(
     value: Option<&Value>,
 ) -> Result<String, String> {
     let newline = line_ending(markdown);
-    let (yaml, _) = split_frontmatter(markdown);
+    let (yaml, body) = split_frontmatter(markdown);
     let Some(yaml) = yaml else {
         if value.is_none() {
             return Ok(markdown.to_string());
         }
+        if has_unclosed_frontmatter(markdown) {
+            return Err(UNCLOSED.to_string());
+        }
         let next_yaml = set_yaml_key("", key, value, newline)?;
+        let bom = &markdown[..markdown.len() - body.len()];
         return Ok(format!(
-            "---{newline}{next_yaml}{newline}---{newline}{markdown}"
+            "{bom}---{newline}{next_yaml}{newline}---{newline}{body}"
         ));
     };
     let next_yaml = set_yaml_key(yaml, key, value, newline)?;

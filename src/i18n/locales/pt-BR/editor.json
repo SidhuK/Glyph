@@ -281,6 +281,7 @@
 		"addTag": "Adicionar tag",
 		"removeTag": "Remover {{tag}}",
 		"failed": "Não foi possível alterar esta propriedade",
+		"unclosed": "As propriedades no início desta nota não estão fechadas. Adicione primeiro uma linha com --- depois delas.",
 		"listView": "Visualização de propriedades",
 		"rawView": "Visualização bruta",
 		"unnamed": "Propriedade",
