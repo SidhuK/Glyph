@@ -15,21 +15,31 @@ use super::state::{has_recent_local_change, RecentLocalChanges};
 const DEBOUNCE: Duration = Duration::from_millis(100);
 const INDEX_OPEN_RETRY: Duration = Duration::from_secs(1);
 
+#[derive(Clone, Copy, Default)]
+struct Seen {
+    structural: bool,
+    outside: bool,
+}
+
 enum Signal {
-    Path { rel: String, structural: bool },
+    Path { rel: String, seen: Seen },
     Rescan,
 }
 
 #[derive(Default)]
 struct Batch {
-    paths: HashMap<String, bool>,
+    paths: HashMap<String, Seen>,
     rescan: bool,
 }
 
 impl Batch {
     fn add(&mut self, signal: Signal) {
         match signal {
-            Signal::Path { rel, structural } => *self.paths.entry(rel).or_default() |= structural,
+            Signal::Path { rel, seen } => {
+                let known = self.paths.entry(rel).or_default();
+                known.structural |= seen.structural;
+                known.outside |= seen.outside;
+            }
             Signal::Rescan => self.rescan = true,
         }
     }
@@ -55,6 +65,10 @@ fn rel_under_root(root: &Path, path: &Path) -> Option<String> {
 fn index_markdown(conn: &rusqlite::Connection, rel: &str, abs: &Path) -> Result<(), String> {
     let markdown = std::fs::read_to_string(abs).map_err(|error| error.to_string())?;
     index::index_note_with_conn(conn, rel, &markdown, abs)
+}
+
+fn is_own_change(conn: &rusqlite::Connection, rel: &str, abs: &Path) -> bool {
+    !utils::is_markdown_path(abs) || index::is_indexed_as_on_disk(conn, rel, abs)
 }
 
 fn holds_markdown(dir: &Path) -> bool {
@@ -101,13 +115,16 @@ fn apply_batch(
 ) -> Vec<SpaceChange> {
     let mut changes = Vec::new();
     let mut needs_sync = batch.rescan;
-    for (rel, structural) in batch.paths {
+    for (rel, seen) in batch.paths {
         let Ok(abs) = paths::join_under(root, Path::new(&rel)) else {
             continue;
         };
+        if !seen.outside && is_own_change(&conn, &rel, &abs) {
+            continue;
+        }
         match std::fs::metadata(&abs) {
             Ok(meta) if meta.is_dir() => {
-                if structural {
+                if seen.structural {
                     needs_sync |= holds_markdown(&abs);
                     changes.push(SpaceChange::create(space_path, rel));
                 }
@@ -118,7 +135,7 @@ fn apply_batch(
                         tracing::warn!(note_id = %rel, %error, "could not index external change");
                     }
                     changes.push(SpaceChange::content(space_path, rel));
-                } else if structural {
+                } else if seen.structural {
                     changes.push(SpaceChange::create(space_path, rel));
                 } else {
                     changes.push(SpaceChange::content(space_path, rel));
@@ -232,10 +249,12 @@ pub fn create_notes_watcher(
             let Some(rel) = rel_under_root(&watch_root, path) else {
                 continue;
             };
-            if has_recent_local_change(&recent_local_changes, &rel) {
-                continue;
-            }
-            let _ = tx.send(Signal::Path { rel, structural });
+            let outside = !has_recent_local_change(&recent_local_changes, &rel);
+            let seen = Seen {
+                structural,
+                outside,
+            };
+            let _ = tx.send(Signal::Path { rel, seen });
         }
     })
     .map_err(|e| e.to_string())?;
@@ -245,4 +264,38 @@ pub fn create_notes_watcher(
         .map_err(|e: notify::Error| e.to_string())?;
 
     Ok(watcher)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::space_write_text;
+    use crate::test_support::TestCore;
+
+    #[test]
+    fn an_outside_change_right_after_a_save_is_indexed() {
+        let core = TestCore::new();
+        let root = core.open_space("main");
+        let write = |text: &str| {
+            space_write_text(&core, "main", "a.md".into(), text.into(), None).unwrap();
+        };
+        write("mine");
+        std::thread::sleep(DEBOUNCE);
+        std::fs::write(root.join("a.md"), "theirs #outside").unwrap();
+        let has_tag = || {
+            let conn = index::open_db(&root).unwrap();
+            conn.query_row(
+                "SELECT COUNT(*) FROM tags WHERE tag = 'outside'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+                == 1
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !has_tag() {
+            assert!(Instant::now() < deadline, "the index is stale");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 }
