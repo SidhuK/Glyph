@@ -77,6 +77,7 @@ impl Shell {
                 cx.observe_window_activation(window, |_, window, cx| {
                     if window.is_window_active() {
                         License::refresh(cx);
+                        gpui_base::apply_system_reduce_motion(cx);
                     }
                 }),
                 cx.on_focus_lost(window, |shell, window, cx| shell.focus.focus(window, cx)),

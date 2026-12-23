@@ -16,6 +16,7 @@ use crate::{
 const SAVE_DELAY: Duration = Duration::from_millis(300);
 const WIDTH: f32 = 200.;
 const MIN_WIDTH: f32 = 132.;
+const YIELDING: f32 = 20.;
 
 pub struct Search {
     collections: Entity<Collections>,
@@ -124,7 +125,7 @@ impl Render for Search {
             .flex()
             .w(px(WIDTH))
             .min_w(px(MIN_WIDTH))
-            .flex_shrink(1.)
+            .flex_shrink(YIELDING)
             .h(px(28.))
             .items_center()
             .gap(px(6.))
