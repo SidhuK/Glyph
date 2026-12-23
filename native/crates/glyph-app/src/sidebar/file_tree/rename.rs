@@ -1,5 +1,5 @@
 use glyph_core::rel_path::{basename, split_editable_file_name};
-use gpui::{Context, Entity, SharedString, Subscription, Window, prelude::*};
+use gpui::{Context, Entity, Focusable as _, SharedString, Subscription, Window, prelude::*};
 
 use super::FileTree;
 use crate::{
@@ -90,17 +90,18 @@ impl FileTree {
             &new_name,
             window,
             cx,
-            move |context, renamed, _, cx| {
+            move |context, renamed, window, cx| {
                 let Some(renamed) = renamed else {
                     return input.update(cx, |input, cx| input.reopen(cx));
                 };
-                let opens = context.files.update(cx, |files, cx| {
-                    let opens = files.renaming().is_some_and(|renaming| renaming.opens);
-                    files.end_rename(cx);
-                    opens
-                });
-                if opens && !is_dir {
-                    context.open_file(renamed, cx);
+                let ended = context.files.update(cx, |files, cx| files.end_rename(cx));
+                let Some(ended) = ended.filter(|ended| ended.opens && !is_dir) else {
+                    return;
+                };
+                let writes = ended.is_new && input.focus_handle(cx).is_focused(window);
+                context.open_file(renamed.clone(), cx);
+                if writes {
+                    context.write_in(renamed.into(), window, cx);
                 }
             },
         );

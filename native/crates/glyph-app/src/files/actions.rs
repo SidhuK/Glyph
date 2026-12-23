@@ -10,10 +10,11 @@ use glyph_core::{
     rel_path::{basename, is_markdown_path, normalize_rel_path, parent_dir},
     space_changes::PathChange,
 };
-use gpui::{App, PromptButton, PromptLevel, Window};
+use gpui::{App, Focusable as _, PromptButton, PromptLevel, SharedString, Window};
 
 use super::folder_tree::ancestors;
 use crate::{
+    editor::note_at,
     shell::{ShellContext, show_space_error},
     t,
     ui::{Toast, report_error},
@@ -89,7 +90,7 @@ impl ShellContext {
         self.files.update(cx, |files, cx| {
             files.reload_parent(path, cx);
             if names {
-                files.start_rename(path, true, cx);
+                files.name_new(path, cx);
             } else {
                 files.show(path, cx);
             }
@@ -97,6 +98,15 @@ impl ShellContext {
         if opens {
             self.open_file(path.to_owned(), cx);
         }
+    }
+
+    pub fn write_in(&self, path: SharedString, window: &mut Window, cx: &mut App) {
+        let context = self.clone();
+        window.defer(cx, move |window, cx| {
+            if let Some(note) = note_at(&context, &path, cx) {
+                note.focus_handle(cx).focus(window, cx);
+            }
+        });
     }
 
     pub fn create_folder(&self, dir: &str, window: &mut Window, cx: &mut App) {
