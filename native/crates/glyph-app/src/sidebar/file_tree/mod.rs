@@ -25,7 +25,7 @@ pub use marks::extension_badge;
 pub use menu::{sort_choices, sort_label, sort_menu};
 
 use self::{drag::DropTarget, previews::Previews, rename::ActiveRename};
-use super::{SidebarEmptyState, SidebarView, nav_row::ROW_HEIGHT};
+use super::{SidebarEmptyState, SidebarView, edge_fade::FADE_HEIGHT, nav_row::ROW_HEIGHT};
 use crate::{
     app,
     assets::IconName,
@@ -185,6 +185,7 @@ impl FileTree {
             crumbs
                 .into_iter()
                 .chain(rows)
+                .chain([px(FADE_HEIGHT)])
                 .map(|height| size(px(0.), height))
                 .collect(),
         )

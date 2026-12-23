@@ -210,7 +210,8 @@ impl PaneArea {
             .track_scroll(&scroll)
             .children(tabs);
         let add = self.render_add(&pane.id, cx).into_any_element();
-        let menu = overflows.then(|| self.render_tab_menu(pane, cx).into_any_element());
+        let has_more = overflows && pane.tabs.len() > 1;
+        let menu = has_more.then(|| self.render_tab_menu(pane, cx).into_any_element());
         let theme = cx.theme();
         let (over, dropped) = (pane.id.clone(), pane.id.clone());
         Some(

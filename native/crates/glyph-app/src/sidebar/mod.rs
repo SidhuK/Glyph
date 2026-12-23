@@ -1,6 +1,7 @@
 mod browse;
 mod counts;
 mod create_row;
+mod edge_fade;
 mod empty_state;
 mod file_lists;
 mod file_tree;
@@ -35,6 +36,7 @@ pub use state::{SidebarEvent, SidebarState, SidebarView};
 
 use self::{
     counts::NoteCounts,
+    edge_fade::bottom_fade,
     file_lists::{PinnedPane, RecentsPane},
     frame::sidebar_frame,
     items::{NavItem, Target, nav_items},
@@ -248,6 +250,7 @@ impl Render for Sidebar {
             .child(strip)
             .child(
                 div()
+                    .relative()
                     .flex()
                     .flex_col()
                     .flex_1()
@@ -272,7 +275,8 @@ impl Render for Sidebar {
                                         .left(px(slide.from * (1. - progress)))
                                 },
                             ),
-                    ),
+                    )
+                    .children(bottom_fade(cx)),
             )
             .children(calendar);
         sidebar_frame(content, cx)

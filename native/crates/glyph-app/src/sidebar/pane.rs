@@ -1,5 +1,6 @@
 use gpui::{Animation, AnimationExt as _, AnyElement, ElementId, IntoElement, div, prelude::*, px};
 
+use super::edge_fade::FADE_HEIGHT;
 use crate::theme::motion::{Curve, SPRING_BOUNCY};
 
 const ENTER_OFFSET: f32 = 10.;
@@ -18,7 +19,7 @@ pub(super) fn list_pane(
         .overflow_y_scroll()
         .gap(px(2.))
         .pt(px(4.))
-        .pb(px(8.))
+        .pb(px(FADE_HEIGHT))
         .px(px(8.))
         .children(rows)
         .with_animation(
