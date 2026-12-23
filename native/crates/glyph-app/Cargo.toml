@@ -35,6 +35,7 @@ chrono = "0.4"
 futures = "0.3"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 percent-encoding = "2"
+raw-window-handle = "0.6"
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
@@ -52,8 +53,15 @@ ttf-parser = "0.25"
 unicode-segmentation = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+global-hotkey = "0.7"
 objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAlert", "NSAppearance", "NSApplication", "NSControl", "NSGraphics", "NSPanel", "NSResponder", "NSRunningApplication", "NSScreen", "NSText", "NSTextField", "NSView", "NSWindow", "block2"] }
 objc2-foundation = "0.3"
+window-vibrancy = "0.7"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
 
 [dev-dependencies]
 tempfile = "3"

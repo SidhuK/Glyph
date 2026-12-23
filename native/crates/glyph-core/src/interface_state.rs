@@ -16,8 +16,20 @@ const MAX_RECENT_ICONS: usize = 16;
 pub struct WindowFrame {
     pub x: f64,
     pub y: f64,
-    pub width: f64,
-    pub height: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(default)]
+pub struct QuickNoteDraft {
+    pub note: String,
+    pub task: String,
+    pub description: String,
+    pub due: Option<String>,
+    pub priority: Option<u8>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
@@ -41,6 +53,8 @@ pub struct InterfaceState {
     pub window_frames: IndexMap<String, WindowFrame>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panel_widths: Option<PanelWidths>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quick_note_draft: Option<QuickNoteDraft>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -54,6 +68,7 @@ impl Default for InterfaceState {
             recent_icon_ids: Vec::new(),
             window_frames: IndexMap::new(),
             panel_widths: None,
+            quick_note_draft: None,
             other: Map::new(),
         }
     }
@@ -168,6 +183,31 @@ mod tests {
         assert_eq!(state.recent_icon_ids[..2], ["i10", "i19"]);
         assert_eq!(state.selected_view_ids["db"], "board");
         assert_eq!(state.panel_widths.unwrap().sidebar, 300.0);
+    }
+
+    #[test]
+    fn a_quick_note_draft_and_an_automatic_window_size_are_kept() {
+        let core = TestCore::new();
+        let draft = QuickNoteDraft {
+            note: "Milk\n".into(),
+            due: Some("2026-12-24".into()),
+            ..QuickNoteDraft::default()
+        };
+        let frame = WindowFrame {
+            x: 10.0,
+            y: 20.0,
+            width: None,
+            height: None,
+        };
+        let written = draft.clone();
+        interface_state_update(&core, |state| {
+            state.quick_note_draft = Some(written);
+            state.window_frames.insert("quick-note".into(), frame);
+        })
+        .unwrap();
+        let state = interface_state_load(&core).unwrap();
+        assert_eq!(state.quick_note_draft, Some(draft));
+        assert_eq!(state.window_frames["quick-note"], frame);
     }
 
     #[test]

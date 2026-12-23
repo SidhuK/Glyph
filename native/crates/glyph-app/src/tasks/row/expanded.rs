@@ -124,14 +124,14 @@ fn tag_button(tasks: &Entity<Tasks>, record: &Arc<TaskRecord>, cx: &App) -> impl
         .content(move |_, window, cx| {
             let (tasks, record) = (tasks.clone(), record.clone());
             let taken = record.tags.clone();
-            let owner = tasks.clone();
+            let tags = tasks.read(cx).context().tags.clone();
             let add = move |tag: &str, window: &mut Window, cx: &mut App| {
                 let title = format!("{} #{tag}", record.title.trim_end());
                 tasks.update(cx, |tasks, cx| {
                     drop(tasks.set_title(&record, title, window, cx));
                 });
             };
-            tag_panel(&owner, taken, add, window, cx)
+            tag_panel(&tags, taken, add, window, cx)
         })
 }
 

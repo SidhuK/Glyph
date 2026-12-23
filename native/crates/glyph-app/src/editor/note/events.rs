@@ -103,6 +103,7 @@ impl NoteEditor {
                 self.check_rollover(cx);
                 cx.emit(NoteEvent::Saved);
             }
+            SessionEvent::SaveFailed(_) if self.options.surface.shows_own_errors() => {}
             SessionEvent::SaveFailed(error) => {
                 report_error(t!("editor:note.saveFailed"), error, window, cx);
             }
@@ -204,7 +205,7 @@ impl NoteEditor {
             window.text_system(),
         );
         match self.options.surface {
-            Surface::Pane | Surface::Embedded => metrics,
+            Surface::Pane | Surface::Embedded | Surface::Window | Surface::Draft => metrics,
             Surface::Inline => metrics.flush(),
             Surface::Chat => metrics.flush().at_chat_size(theme),
         }

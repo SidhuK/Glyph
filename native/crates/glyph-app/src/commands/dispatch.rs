@@ -1,8 +1,12 @@
 use std::fmt;
 
-use gpui::App;
+use gpui::{AnyWindowHandle, App, Window};
 
-use super::{Command, RunCommand, registry};
+use super::{
+    Command, RunCommand,
+    registry::{self, Registration},
+};
+use crate::windows::{accepts_every_command, in_main_window, main_window};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DispatchError {
@@ -37,21 +41,32 @@ pub fn dispatch(command: Command, cx: &mut App) -> Result<(), DispatchError> {
             DispatchError::NoHandler(command)
         });
     };
-    let window = cx
-        .active_window()
-        .or_else(|| cx.windows().first().copied())
-        .ok_or(DispatchError::NoWindow(command))?;
-    cx.defer(move |cx| {
-        let result = window.update(cx, |_, window, cx| {
-            if registry::is_allowed(command, cx) && (registration.enabled)(window, cx) {
-                (registration.handler)(window, cx);
+    let focused = cx.active_window();
+    let is_shared = |window: AnyWindowHandle| accepts_every_command(window.window_id(), cx);
+    let window = match focused {
+        Some(window) if registration.is_local || is_shared(window) => Some(window),
+        None if registration.is_local || main_window(cx).is_none() => cx.windows().first().copied(),
+        _ => None,
+    };
+    match window {
+        Some(window) => cx.defer(move |cx| {
+            let result = window.update(cx, |_, window, cx| registration.run(command, window, cx));
+            if let Err(error) = result {
+                tracing::warn!(%error, command = command.id(), "the window closed before the command ran");
             }
-        });
-        if let Err(error) = result {
-            tracing::warn!(%error, command = command.id(), "the window closed before the command ran");
-        }
-    });
+        }),
+        None if registration.is_local => return Err(DispatchError::NoWindow(command)),
+        None => in_main_window(cx, move |window, cx| registration.run(command, window, cx)),
+    }
     Ok(())
+}
+
+impl Registration {
+    fn run(&self, command: Command, window: &mut Window, cx: &mut App) {
+        if registry::is_allowed(command, cx) && (self.enabled)(window, cx) {
+            (self.handler)(window, cx);
+        }
+    }
 }
 
 impl Command {

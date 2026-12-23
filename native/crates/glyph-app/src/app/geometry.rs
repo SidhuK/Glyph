@@ -4,9 +4,10 @@ use glyph_core::{
         Rect, WINDOW_GEOMETRY_STORE_VERSION, restore_position, should_restore, update_position,
     },
 };
-use gpui::{App, Bounds, Global, Pixels, Window, WindowBounds, point, px, size};
+use gpui::{App, Bounds, DisplayId, Global, Pixels, Window, WindowBounds, point, px, size};
 
 use super::core;
+use crate::platform::{Screen, global_bounds, screens};
 
 #[derive(Default)]
 struct MainWindowGeometry {
@@ -25,7 +26,7 @@ fn rect(bounds: Bounds<Pixels>) -> Rect {
     }
 }
 
-pub fn saved_bounds(cx: &mut App) -> Option<WindowBounds> {
+pub fn saved_bounds(cx: &mut App) -> Option<(WindowBounds, Option<DisplayId>)> {
     let record = match window_geometry_load(core(cx)) {
         Ok(record) => record?,
         Err(error) => {
@@ -33,12 +34,11 @@ pub fn saved_bounds(cx: &mut App) -> Option<WindowBounds> {
             return None;
         }
     };
-    let screens: Vec<Rect> = cx
-        .displays()
+    let areas: Vec<Rect> = screens(cx)
         .iter()
-        .map(|display| rect(display.bounds()))
+        .map(|screen| rect(screen.frame))
         .collect();
-    if !should_restore(&record, &screens) {
+    if !should_restore(&record, &areas) {
         return None;
     }
     let (x, y) = restore_position(&record);
@@ -46,6 +46,8 @@ pub fn saved_bounds(cx: &mut App) -> Option<WindowBounds> {
         point(px(x as f32), px(y as f32)),
         size(px(record.width as f32), px(record.height as f32)),
     );
+    let screen = Screen::holding(bounds, cx);
+    let bounds = screen.map_or(bounds, |screen| screen.from_global(bounds));
     let restored = match (record.fullscreen, record.maximized) {
         (true, _) => WindowBounds::Fullscreen(bounds),
         (false, true) => WindowBounds::Maximized(bounds),
@@ -55,11 +57,13 @@ pub fn saved_bounds(cx: &mut App) -> Option<WindowBounds> {
         record: Some(record),
         is_changed: false,
     });
-    Some(restored)
+    Some((restored, screen.map(|screen| screen.id)))
 }
 
 pub fn follow_geometry(window: &Window, cx: &mut App) {
     let shown = window.window_bounds();
+    let moved_by = global_bounds(window, cx).origin - window.bounds().origin;
+    let rect = |bounds: Bounds<Pixels>| rect(Bounds::new(bounds.origin + moved_by, bounds.size));
     let (bounds, maximized, fullscreen) = match shown {
         WindowBounds::Windowed(bounds) => (rect(bounds), false, false),
         WindowBounds::Maximized(bounds) => (rect(bounds), true, false),
@@ -93,7 +97,7 @@ pub fn follow_geometry(window: &Window, cx: &mut App) {
     }
 }
 
-pub(super) fn save(cx: &mut App) {
+pub fn keep_geometry(cx: &mut App) {
     let geometry = cx.default_global::<MainWindowGeometry>();
     if !std::mem::take(&mut geometry.is_changed) {
         return;

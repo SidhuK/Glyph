@@ -12,8 +12,13 @@ pub use bindings::{EDITABLE_CONTEXTS, EDITOR_CONTEXT, SPACE_CONTEXT, ShortcutOve
 pub use dispatch::{DispatchError, dispatch};
 pub use manifest::{COMMANDS, Command, CommandCategory, CommandContext, CommandInfo};
 pub use menu_bar::{APP_NAME, MenuState, MenuText, RecentSpace, update_menu_state};
-pub use registry::{register, register_in_view, register_when, set_locked, unhandled_commands};
+pub use registry::{
+    register, register_in_any_window, register_in_view, register_when, set_locked,
+    unhandled_commands,
+};
 pub use shortcut::{Shortcut, normalize_key, shifted_digit};
+
+use std::collections::HashSet;
 
 use gpui::App;
 
@@ -27,6 +32,10 @@ pub fn init(overrides: ShortcutOverrides, cx: &mut App) {
 pub fn set_shortcuts(overrides: ShortcutOverrides, cx: &mut App) {
     bindings::set(overrides, cx);
     menu_bar::rebuild(cx);
+}
+
+pub fn keep_from_windows(commands: HashSet<Command>, cx: &mut App) {
+    bindings::keep_from_windows(commands, cx);
 }
 
 pub fn shortcut_for(command: Command, cx: &App) -> Option<Shortcut> {

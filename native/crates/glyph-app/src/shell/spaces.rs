@@ -13,6 +13,7 @@ use crate::{
     app::{apply_settings, core, saves_in, show_recent_spaces},
     t,
     ui::Toast,
+    windows::in_main_window,
 };
 
 const SPACE_ERROR: &str = "glyph-space-error";
@@ -29,13 +30,16 @@ pub fn open_space(path: &Path, window: &mut Window, cx: &mut App) {
         Some(shell) => shell.update(cx, |shell, cx| {
             shell.enter_space(path, SpaceEntry::Open, window, cx)
         }),
-        None => super::open_main_window(Some(PathBuf::from(path)), cx),
+        None => {
+            let path = PathBuf::from(path);
+            in_main_window(cx, move |window, cx| open_space(&path, window, cx));
+        }
     }
 }
 
 pub fn choose_space(entry: SpaceEntry, window: &mut Window, cx: &mut App) {
     let Some(shell) = shell_in(window, cx) else {
-        return super::open_main_window(None, cx);
+        return in_main_window(cx, move |window, cx| choose_space(entry, window, cx));
     };
     let choice = cx.prompt_for_paths(PathPromptOptions {
         files: false,

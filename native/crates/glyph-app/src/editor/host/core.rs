@@ -89,6 +89,9 @@ impl DocumentHost for CoreHost {
 
     fn read(&self) -> HostResult<StoredText> {
         let space = &self.space;
+        if !space.is_open() {
+            return self.disk().read();
+        }
         let doc = space_read_text(space.core(), space.window(), space.path().to_owned())?;
         Ok(StoredText {
             text: doc.text,
