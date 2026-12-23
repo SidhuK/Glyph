@@ -7,7 +7,7 @@ mod appkit {
     };
 
     use objc2::{
-        MainThreadMarker, class,
+        MainThreadMarker,
         ffi::class_addMethod,
         runtime::{AnyClass, AnyObject, Imp, Sel},
         sel,
@@ -75,8 +75,8 @@ mod appkit {
     }
 }
 
-#[cfg(all(target_os = "macos", feature = "desktop"))]
-pub(super) use appkit::ask_before_quitting;
+#[cfg(target_os = "macos")]
+pub use appkit::ask_before_quitting;
 
 pub fn finish_quitting(may_quit: bool, cx: &gpui::App) {
     #[cfg(target_os = "macos")]

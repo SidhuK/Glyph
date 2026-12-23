@@ -59,6 +59,12 @@ fn from_system(request: SystemRequest, cx: &mut App) -> Vec<Opened> {
     }
 }
 
+pub fn follow_request(request: SystemRequest, cx: &mut App) {
+    for opened in from_system(request, cx) {
+        opened.open(cx);
+    }
+}
+
 fn needs_main_window(opened: &[Opened]) -> bool {
     let is_link = |opened: &Opened| matches!(opened, Opened::Link(_));
     opened.is_empty() || opened.iter().any(is_link)
@@ -85,11 +91,7 @@ pub fn start(arguments: Arguments, mut requests: UnboundedReceiver<SystemRequest
     }
     cx.spawn(async move |cx| {
         while let Some(request) = requests.next().await {
-            cx.update(|cx| {
-                for opened in from_system(request, cx) {
-                    opened.open(cx);
-                }
-            });
+            cx.update(|cx| follow_request(request, cx));
         }
     })
     .detach();

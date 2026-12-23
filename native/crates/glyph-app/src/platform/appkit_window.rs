@@ -1,6 +1,8 @@
 use gpui::{Bounds, Pixels, Window};
 use objc2::{MainThreadMarker, rc::Retained};
-use objc2_app_kit::{NSPanel, NSScreen, NSView, NSWindow, NSWindowCollectionBehavior};
+use objc2_app_kit::{
+    NSFloatingWindowLevel, NSScreen, NSView, NSWindow, NSWindowCollectionBehavior,
+};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
@@ -47,10 +49,7 @@ pub fn place(window: &Window, bounds: Bounds<Pixels>) -> Result<(), String> {
 
 pub fn float(window: &Window) -> Result<(), String> {
     let window = native(window)?;
+    window.setLevel(NSFloatingWindowLevel);
     window.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces);
-    window.setHidesOnDeactivate(false);
-    if let Some(panel) = window.downcast_ref::<NSPanel>() {
-        panel.setBecomesKeyOnlyIfNeeded(false);
-    }
     Ok(())
 }

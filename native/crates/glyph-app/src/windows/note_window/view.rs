@@ -246,9 +246,13 @@ impl NoteWindow {
 
 fn offer_to_discard(note: &Entity<NoteWindow>, error: String, window: &mut Window, cx: &mut App) {
     let session = note.read(cx).editor.read(cx).session().clone();
+    let description = match session.read(cx).state() {
+        SaveState::Conflict => t!("editor:conflict.pending"),
+        _ => error.into(),
+    };
     let dialog = ConfirmDialog {
         title: t!("windows.closeFailed"),
-        description: error.into(),
+        description,
         confirm: t!("windows.discard"),
         destructive: true,
     };

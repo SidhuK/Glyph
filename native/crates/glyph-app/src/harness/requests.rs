@@ -4,8 +4,10 @@ use crate::{
     app,
     commands::{Command, dispatch, unhandled_commands},
     i18n::Language,
-    shell::{Location, shell_in},
+    platform::SystemRequest,
+    shell::{Location, main_context},
     theme::{Appearance, CornerStyle, Theme, ThemeMode, WindowFrameStyle},
+    windows,
 };
 
 pub(super) fn answer(line: &str, cx: &mut App) -> String {
@@ -20,6 +22,10 @@ fn run(line: &str, cx: &mut App) -> Result<String, String> {
         open_file(path.trim(), cx)?;
         return Ok("ok".into());
     }
+    if let Some(address) = line.strip_prefix("address ") {
+        windows::follow_request(SystemRequest::Open(vec![address.trim().to_owned()]), cx);
+        return Ok("ok".into());
+    }
     let words: Vec<&str> = line.split_whitespace().collect();
     match words.as_slice() {
         ["unhandled"] => {
@@ -27,6 +33,8 @@ fn run(line: &str, cx: &mut App) -> Result<String, String> {
             let ids: Vec<_> = commands.into_iter().map(Command::id).collect();
             return Ok(ids.join(" "));
         }
+        ["quit"] => windows::follow_request(SystemRequest::Quit, cx),
+        ["reopen"] => windows::show_main_window(cx),
         ["theme", id] => set_theme(id, cx)?,
         ["corners", id] => {
             let corners = CornerStyle::from_id(id).ok_or("unknown corner style")?;
@@ -78,13 +86,7 @@ fn set_theme(id: &str, cx: &mut App) -> Result<(), String> {
 }
 
 fn open_file(path: &str, cx: &mut App) -> Result<(), String> {
-    let window = cx.active_window().ok_or("no active window")?;
-    let context = window
-        .update(cx, |_, window, cx| {
-            shell_in(window, cx).and_then(|shell| shell.read(cx).context().cloned())
-        })
-        .map_err(|error| error.to_string())?
-        .ok_or("no space is open")?;
+    let context = main_context(cx).ok_or("no space is open")?;
     context.open(Location::File(path.to_owned().into()), cx);
     Ok(())
 }

@@ -3,12 +3,12 @@ use std::{collections::HashMap, rc::Rc};
 use futures::{FutureExt as _, future::Shared};
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Entity, Global, Render, SharedString, Task, Window,
-    WindowId, WindowOptions,
+    WindowBounds, WindowId, WindowOptions,
 };
 use gpui_base::Root;
 
 use crate::{
-    platform::{hide_window, show_window},
+    platform::{hide_window, place_window, show_window},
     ui::Toast,
 };
 
@@ -73,6 +73,7 @@ pub fn open_window<V: Render>(
         return opening.clone();
     }
     let known = role.clone();
+    let wanted = options.window_bounds;
     let window = cx.open_window(options, move |window, cx| {
         remember_window(window, known, cx);
         let view = build(window, cx);
@@ -82,6 +83,12 @@ pub fn open_window<V: Render>(
     let opening = cx.spawn(async move |cx| {
         let window = window.await;
         cx.update(|cx| cx.global_mut::<OpenWindows>().opening.remove(&opened));
+        if let (Ok(window), Some(WindowBounds::Windowed(bounds))) = (&window, wanted)
+            && cfg!(target_os = "linux")
+            && let Err(error) = window.update(cx, |_, window, _| place_window(window, bounds))
+        {
+            tracing::debug!(%error, "the window closed before it was placed");
+        }
         window
             .inspect_err(|error| tracing::error!(%error, "could not open a window"))
             .ok()
@@ -182,4 +189,10 @@ pub fn reveal_later(handle: AnyWindowHandle, cx: &mut App) {
 
 pub fn accepts_every_command(window: WindowId, cx: &App) -> bool {
     matches!(role_of(window, cx), None | Some(WindowRole::Main))
+}
+
+#[cfg(test)]
+pub(super) fn roles(cx: &App) -> Vec<WindowRole> {
+    let windows = cx.global::<OpenWindows>().shown.values();
+    windows.map(|open| open.role.clone()).collect()
 }

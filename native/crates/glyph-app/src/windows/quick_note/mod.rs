@@ -19,7 +19,7 @@ use glyph_core::{
 };
 use gpui::{
     App, AppContext as _, Context, Entity, FocusHandle, SharedString, Subscription, Task, Window,
-    WindowBounds, WindowKind,
+    WindowBounds,
 };
 
 use self::{
@@ -31,7 +31,7 @@ use super::{WindowRole, follow_backdrop, hide, open::reveal, open_window};
 use crate::{
     app::{SaveRegistration, core, day, saves_in, settings},
     commands::{Command, register_in_any_window},
-    editor::{EditorMode, EditorOptions, NoteEditor, SessionEvent, Surface},
+    editor::{EditorMode, EditorOptions, NoteEditor, NoteEvent, SessionEvent, Surface},
     platform::{Backdrop, float_window, window_options},
     shell::{ShellContext, main_context, main_shell},
     t,
@@ -124,7 +124,6 @@ fn open(cx: &mut App) -> super::OpeningWindow {
     );
     options.window_bounds = Some(WindowBounds::Windowed(bounds));
     options.display_id = display;
-    options.kind = WindowKind::Floating;
     if let Some(titlebar) = &mut options.titlebar {
         titlebar.traffic_light_position = None;
     }
@@ -179,6 +178,11 @@ impl QuickNote {
                     session.update(cx, |_, cx| cx.notify());
                 }
                 cx.notify();
+            }),
+            cx.subscribe_in(&editor, window, |_, editor, event, window, cx| {
+                if let NoteEvent::ModeChanged(_) = event {
+                    editor.update(cx, |editor, cx| editor.caret_to_end(window, cx));
+                }
             }),
             cx.subscribe_in(&fields, window, |note, _, event, window, cx| match event {
                 TaskFieldsEvent::Submit => note.save(window, cx),

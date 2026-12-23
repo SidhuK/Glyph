@@ -1,7 +1,6 @@
 use gpui::{
     App, AppContext as _, Bounds, Context, Entity, FocusHandle, IntoElement, KeyDownEvent, Pixels,
-    Render, Size, Subscription, TitlebarOptions, Window, WindowKind, div, point, prelude::*, px,
-    size,
+    Render, Size, Subscription, TitlebarOptions, Window, div, point, prelude::*, px, size,
 };
 
 use super::{
@@ -86,7 +85,6 @@ fn open(cx: &mut App) -> super::OpeningWindow {
         cx,
     );
     options.titlebar = None::<TitlebarOptions>;
-    options.kind = WindowKind::Floating;
     options.is_resizable = false;
     options.is_minimizable = false;
     options.window_decorations = Some(gpui::WindowDecorations::Client);
@@ -98,6 +96,7 @@ fn open(cx: &mut App) -> super::OpeningWindow {
         if let Err(error) = float_window(window) {
             tracing::warn!(%error, "quick search does not stay above other windows");
         }
+        window.set_window_title("Quick Search");
         follow_backdrop(window, cx);
         cx.new(|cx| QuickSearch::new(window, cx))
     })

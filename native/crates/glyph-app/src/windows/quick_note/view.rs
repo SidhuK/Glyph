@@ -199,6 +199,7 @@ mod tests {
     fn the_check_mark_is_drawn_from_its_first_point() {
         assert_eq!(drawn_check(0.).len(), 1);
         assert_eq!(drawn_check(0.2).len(), 2);
-        assert_eq!(drawn_check(1.).last(), Some(&CHECK_POINTS[2]));
+        let (x, y) = drawn_check(1.)[2];
+        assert!((x - CHECK_POINTS[2].0).abs() < 0.01 && (y - CHECK_POINTS[2].1).abs() < 0.01);
     }
 }

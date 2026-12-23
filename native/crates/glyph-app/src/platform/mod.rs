@@ -21,6 +21,8 @@ pub use launch::launch;
 pub use native_window::{float_window, hide_window, place_window, show_window};
 pub use screens::{Screen, global_bounds, screens};
 pub use spelling::{SpellChecker, spell_checker};
+#[cfg(target_os = "macos")]
+pub use termination::ask_before_quitting;
 pub use termination::finish_quitting;
 pub use window::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options};
 

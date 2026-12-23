@@ -124,6 +124,9 @@ impl Render for ModeSwitch {
             .on_hover(cx.listener(|switch, hovered: &bool, _, cx| switch.hovered(*hovered, cx)))
             .child(
                 IconButton::new("current-mode", Icon::new(icon(mode)))
+                    .when(self.at_end, |button| {
+                        button.size(px(24.)).width(px(26.)).round()
+                    })
                     .on_click(cx.listener(|switch, _, _, cx| switch.hovered(true, cx))),
             )
             .when(self.open, |switch| {

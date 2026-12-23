@@ -56,7 +56,7 @@ unicode-segmentation = "1"
 block2 = "0.6"
 global-hotkey = "0.7"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAlert", "NSAppearance", "NSApplication", "NSControl", "NSGraphics", "NSPanel", "NSResponder", "NSRunningApplication", "NSScreen", "NSText", "NSTextField", "NSView", "NSWindow", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAlert", "NSAppearance", "NSApplication", "NSControl", "NSGraphics", "NSResponder", "NSRunningApplication", "NSScreen", "NSText", "NSTextField", "NSView", "NSWindow", "block2"] }
 objc2-foundation = "0.3"
 window-vibrancy = "0.7"
 

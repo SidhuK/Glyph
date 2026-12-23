@@ -9,7 +9,7 @@ use gpui::{AppContext as _, Context, Keystroke, SharedString, Task, Window};
 
 use super::{Kind, Mode, QuickNote, tuck::Tuck};
 use crate::{
-    app::{day, saves_in},
+    app::day,
     editor::{StoredText, Version},
     shell::{ShellContext, main_context},
     t,
@@ -240,10 +240,14 @@ impl QuickNote {
     }
 
     pub(super) fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let kept = saves_in(window, cx).flush(cx);
+        let session = self.editor.read(cx).session().clone();
+        let note = session.update(cx, |session, cx| session.flush(cx));
+        let task = self.store_task(cx);
         cx.spawn(async move |_, _| {
-            if let Err(error) = kept.await {
-                tracing::error!(%error, "the quick note draft could not be kept");
+            for kept in [note, task] {
+                if let Err(error) = kept.await {
+                    tracing::error!(%error, "the quick note draft could not be kept");
+                }
             }
         })
         .detach();

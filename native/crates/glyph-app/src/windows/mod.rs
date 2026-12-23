@@ -20,7 +20,7 @@ pub use open::{
     OpeningWindow, WindowRole, accepts_every_command, change_role, hide, is_hidden,
     on_close_refused, open_window, reveal, reveal_later,
 };
-pub use opened::start;
+pub use opened::{follow_request, start};
 pub use shortcuts::{follow_shortcuts, refusal_text, shortcut_refusal};
 
 pub fn init(cx: &mut App) {
