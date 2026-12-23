@@ -90,6 +90,9 @@ impl NoteSession {
                     self.schedule_autosave(cx);
                 } else {
                     self.set_state(SaveState::Saved, cx);
+                    if std::mem::take(&mut self.missed_change) {
+                        self.changed_outside(cx);
+                    }
                 }
             }
             Ok(Settled::Merged) => {

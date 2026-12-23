@@ -2,7 +2,7 @@ use futures::StreamExt as _;
 use gpui::{AppContext as _, Context, Task};
 use markraft_core::Node;
 
-use super::{EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent, closing};
+use super::{EXTERNAL_RELOAD_DELAY, NoteSession, OpenAs, SaveState, SessionEvent, closing};
 use crate::editor::{
     EditorMode,
     host::{HostEvent, HostEvents, StoredText},
@@ -47,11 +47,15 @@ impl NoteSession {
 
     pub fn load(&mut self, cx: &mut Context<Self>) {
         self.set_state(SaveState::Loading, cx);
-        let (host, mode) = (self.host.clone(), self.mode);
+        let host = self.host.clone();
+        let open_as = OpenAs {
+            mode: self.mode,
+            raw_when_large: self.raw_when_large,
+        };
         let work = cx.background_spawn(async move {
             closing::wait_for(&host.id());
             let stored = host.read()?;
-            let opened = open(mode, &stored.text)?;
+            let opened = open(open_as.mode_for(&stored.text), &stored.text)?;
             Ok::<_, String>((stored, opened))
         });
         self.loading = Some(cx.spawn(async move |this, cx| {
@@ -128,7 +132,7 @@ impl NoteSession {
         })
     }
 
-    fn changed_outside(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn changed_outside(&mut self, cx: &mut Context<Self>) {
         let host = self.host.clone();
         self.reloading = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(EXTERNAL_RELOAD_DELAY).await;
@@ -144,7 +148,9 @@ impl NoteSession {
     fn take_outside_text(&mut self, stored: StoredText, cx: &mut Context<Self>) {
         if stored.text == self.saved.text {
             self.saved.version = stored.version;
-        } else if !self.changed_since_save && self.saving.is_none() {
+        } else if self.changed_since_save || self.saving.is_some() {
+            self.missed_change = true;
+        } else {
             self.replace_with(stored, cx);
         }
     }

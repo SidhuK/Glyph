@@ -3,6 +3,12 @@
 		"label": "Editormodus",
 		"preview": "Vorschau"
 	},
+	"largeNote": {
+		"title": "Große Notiz",
+		"description": "Diese Notiz braucht im Modus „{{mode}}“ möglicherweise länger zum Öffnen und reagiert langsamer. Am schnellsten bearbeitest du sie im Modus „Raw“.",
+		"open": "In „{{mode}}“ öffnen",
+		"stay": "In „Raw“ bleiben"
+	},
 	"toolbar": {
 		"aiPanel": "KI-Bereich"
 	},

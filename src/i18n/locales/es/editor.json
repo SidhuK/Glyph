@@ -5,6 +5,12 @@
 		"rich": "Enriquecido",
 		"preview": "Vista previa"
 	},
+	"largeNote": {
+		"title": "Nota grande",
+		"description": "Esta nota puede tardar en abrirse e ir más lenta en el modo {{mode}}. Sin formato es la forma más rápida de editarla.",
+		"open": "Abrir en {{mode}}",
+		"stay": "Seguir en Sin formato"
+	},
 	"toolbar": {
 		"aiPanel": "Panel de IA",
 		"info": "Información"

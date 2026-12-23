@@ -5,6 +5,12 @@
 		"rich": "WYSIWYG",
 		"preview": "Podgląd"
 	},
+	"largeNote": {
+		"title": "Duża notatka",
+		"description": "W trybie {{mode}} ta notatka może się dłużej otwierać i działać wolniej. Najszybciej edytuje się ją w trybie źródłowym.",
+		"open": "Otwórz w trybie {{mode}}",
+		"stay": "Zostań w trybie źródłowym"
+	},
 	"toolbar": {
 		"aiPanel": "Panel AI",
 		"info": "Informacje"

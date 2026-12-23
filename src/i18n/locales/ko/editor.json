@@ -4,6 +4,12 @@
 		"rich": "리치",
 		"preview": "미리보기"
 	},
+	"largeNote": {
+		"title": "큰 노트",
+		"description": "{{mode}} 모드에서는 이 노트를 여는 데 시간이 걸리고 더 느리게 느껴질 수 있습니다. Raw 모드가 가장 빠르게 편집할 수 있습니다.",
+		"open": "{{mode}} 모드로 열기",
+		"stay": "Raw 모드 유지"
+	},
 	"toolbar": {
 		"aiPanel": "AI 패널",
 		"info": "정보"

@@ -130,6 +130,7 @@ impl NoteFile {
         let host = Arc::new(CoreHost::new(space_of(&context, &path)));
         let options = EditorOptions {
             mode: ActiveSettings::get(cx).mode,
+            raw_when_large: true,
             ..EditorOptions::default()
         };
         let editor = cx.new(|cx| NoteEditor::new(host, options, window, cx));

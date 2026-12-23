@@ -4,6 +4,12 @@
 		"rich": "リッチ",
 		"preview": "プレビュー"
 	},
+	"largeNote": {
+		"title": "大きなノート",
+		"description": "{{mode}}モードでは、このノートを開くのに時間がかかり、動作が遅くなることがあります。Rawモードが最も速く編集できます。",
+		"open": "{{mode}}で開く",
+		"stay": "Rawのまま"
+	},
 	"toolbar": {
 		"aiPanel": "AIパネル",
 		"info": "情報"

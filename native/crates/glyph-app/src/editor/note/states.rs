@@ -15,6 +15,45 @@ impl NoteEditor {
         if mode == self.mode || !self.is_shown() {
             return;
         }
+        if self.mode.is_raw() && self.session.read(cx).is_large() {
+            self.ask_about_size(mode, window, cx);
+            return;
+        }
+        self.switch_to(mode, window, cx);
+    }
+
+    fn ask_about_size(&mut self, mode: EditorMode, window: &mut Window, cx: &mut Context<Self>) {
+        let note = cx.weak_entity();
+        let name = mode.label();
+        DialogSpec::new(t!("editor:largeNote.title"))
+            .description(t!("editor:largeNote.description", mode = name.clone()))
+            .footer(move |_, _| {
+                let note = note.clone();
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(
+                        Button::new("stay-in-raw", t!("editor:largeNote.stay"))
+                            .variant(ButtonVariant::Outline)
+                            .on_click(|_, window, cx| window.close_dialog(cx)),
+                    )
+                    .child(
+                        Button::new(
+                            "leave-raw",
+                            t!("editor:largeNote.open", mode = name.clone()),
+                        )
+                        .variant(ButtonVariant::Primary)
+                        .on_click(move |_, window, cx: &mut App| {
+                            window.close_dialog(cx);
+                            note.update(cx, |note, cx| note.switch_to(mode, window, cx))
+                                .ok();
+                        }),
+                    )
+            })
+            .open(window, cx);
+    }
+
+    fn switch_to(&mut self, mode: EditorMode, window: &mut Window, cx: &mut Context<Self>) {
         let switching = self
             .session
             .update(cx, |session, cx| session.switch_mode(mode, cx));

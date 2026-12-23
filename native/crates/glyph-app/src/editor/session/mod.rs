@@ -2,6 +2,7 @@ pub(super) mod closing;
 mod events;
 mod load;
 mod merge;
+mod opening;
 mod save;
 mod settle;
 #[cfg(test)]
@@ -20,6 +21,7 @@ use super::{
 };
 
 pub use events::{SaveState, SessionEvent};
+pub use opening::{OpenAs, is_large};
 
 pub const AUTOSAVE_DELAY: Duration = Duration::from_millis(900);
 const EXTERNAL_RELOAD_DELAY: Duration = Duration::from_millis(180);
@@ -27,6 +29,7 @@ const EXTERNAL_RELOAD_DELAY: Duration = Duration::from_millis(180);
 pub struct NoteSession {
     host: SharedHost,
     mode: EditorMode,
+    raw_when_large: bool,
     saved: StoredText,
     front: FrontMatter,
     buffer: Option<Buffer>,
@@ -34,6 +37,7 @@ pub struct NoteSession {
     state: SaveState,
     changed_since_save: bool,
     forced: bool,
+    missed_change: bool,
     autosave: Option<Task<()>>,
     saving: Option<Shared<Task<()>>>,
     loading: Option<Task<()>>,
@@ -44,9 +48,11 @@ pub struct NoteSession {
 impl EventEmitter<SessionEvent> for NoteSession {}
 
 impl NoteSession {
-    pub fn new(host: SharedHost, mode: EditorMode, cx: &mut Context<Self>) -> Self {
+    pub fn new(host: SharedHost, open_as: impl Into<OpenAs>, cx: &mut Context<Self>) -> Self {
+        let open_as = open_as.into();
         let mut session = Self {
-            mode,
+            mode: open_as.mode,
+            raw_when_large: open_as.raw_when_large,
             saved: StoredText {
                 text: String::new(),
                 version: Version(0),
@@ -57,6 +63,7 @@ impl NoteSession {
             state: SaveState::Loading,
             changed_since_save: false,
             forced: false,
+            missed_change: false,
             autosave: None,
             saving: None,
             loading: None,
@@ -86,6 +93,10 @@ impl NoteSession {
 
     pub fn mode(&self) -> EditorMode {
         self.mode
+    }
+
+    pub fn is_large(&self) -> bool {
+        self.raw_when_large && self.text().is_ok_and(|text| is_large(&text))
     }
 
     pub fn state(&self) -> &SaveState {

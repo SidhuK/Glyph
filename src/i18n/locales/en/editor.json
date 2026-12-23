@@ -12,6 +12,12 @@
 		"rich": "Rich",
 		"preview": "Preview"
 	},
+	"largeNote": {
+		"title": "Large note",
+		"description": "This note may take a while to open and feel slower in {{mode}} mode. Raw is the fastest way to edit.",
+		"open": "Open in {{mode}}",
+		"stay": "Stay in Raw"
+	},
 	"toolbar": {
 		"aiPanel": "AI panel",
 		"info": "Info"

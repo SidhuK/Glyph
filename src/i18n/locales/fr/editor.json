@@ -5,6 +5,12 @@
 		"rich": "Enrichi",
 		"preview": "Aperçu"
 	},
+	"largeNote": {
+		"title": "Note volumineuse",
+		"description": "Cette note peut mettre du temps à s’ouvrir et être plus lente en mode {{mode}}. Le mode Brut est le plus rapide pour la modifier.",
+		"open": "Ouvrir en mode {{mode}}",
+		"stay": "Rester en mode Brut"
+	},
 	"toolbar": {
 		"aiPanel": "Panneau IA",
 		"info": "Infos"
