@@ -24,7 +24,7 @@ fn unpacked(value: &Value) -> Value {
 
 fn cited(entry: &Map<String, Value>) -> Option<Citation> {
     let text = |key: &str| entry.get(key).and_then(Value::as_str);
-    let path = text("rel_path").or_else(|| text("path"))?;
+    let path = ["rel_path", "path", "id"].into_iter().find_map(text)?;
     is_markdown_path(path).then(|| Citation {
         path: path.to_string(),
         snippet: text("snippet").map(ToString::to_string),
@@ -105,14 +105,15 @@ mod tests {
         let single = json!({ "path": "a.md" });
         let written = r#"{"ok":true,"payload":{"path":"AI made.md","bytes_written":53}}"#;
         let twice = json!({ "id": "call_1", "content": json!(written).to_string() });
+        let searched = json!({ "results": [{ "id": "d.md", "title": "D", "snippet": "d" }] });
         let nothing = [json!("no JSON"), json!(null)];
         let found = paths(
-            [packed, nested, single, twice]
+            [packed, nested, single, twice, searched]
                 .into_iter()
                 .chain(nothing)
                 .collect(),
         );
-        assert_eq!(found, ["a.md", "b.md", "AI made.md"]);
+        assert_eq!(found, ["a.md", "b.md", "AI made.md", "d.md"]);
     }
 
     #[test]
