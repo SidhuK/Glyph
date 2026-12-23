@@ -53,7 +53,8 @@ pub use crate::diagnostics::commands::{
     diagnostics_sync_logging,
 };
 pub use crate::document_export::{
-    document_read_images_batch, document_write_docx, docx_file_name, DocumentImageData,
+    document_read_images_batch, document_write_docx, docx_bytes, docx_file_name, print_html,
+    DocumentImageData, ExportDocument, ExportPicture, PictureFormat, PictureSource, Pictures,
 };
 pub use crate::external_markdown::{
     external_markdown_read, external_markdown_reveal, external_markdown_window_path,
