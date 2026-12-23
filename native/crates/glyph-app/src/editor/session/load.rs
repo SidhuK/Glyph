@@ -2,7 +2,7 @@ use futures::StreamExt as _;
 use gpui::{AppContext as _, Context, Task};
 use markraft_core::Node;
 
-use super::{EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent, closing};
+use super::{EXTERNAL_RELOAD_DELAY, NoteSession, OpenAs, SaveState, SessionEvent, closing};
 use crate::editor::{
     EditorMode,
     host::{HostEvent, HostEvents, StoredText},
@@ -47,20 +47,31 @@ impl NoteSession {
 
     pub fn load(&mut self, cx: &mut Context<Self>) {
         self.set_state(SaveState::Loading, cx);
-        let (host, mode) = (self.host.clone(), self.mode);
+        let host = self.host.clone();
+        let open_as = OpenAs {
+            mode: self.mode,
+            raw_when_large: self.raw_when_large,
+        };
         let work = cx.background_spawn(async move {
-            closing::wait_for(&host.id());
+            let left = closing::edits_left_by(&host.id());
             let stored = host.read()?;
-            let opened = open(mode, &stored.text)?;
-            Ok::<_, String>((stored, opened))
+            let (text, stored) = match left {
+                Some(left) => left.over(stored),
+                None => (stored.text.clone(), stored),
+            };
+            let opened = open(open_as.mode_for(&text), &text)?;
+            Ok::<_, String>((text != stored.text, stored, opened))
         });
         self.loading = Some(cx.spawn(async move |this, cx| {
             let result = work.await;
             this.update(cx, |session, cx| match result {
-                Ok((stored, opened)) => {
+                Ok((has_edits, stored, opened)) => {
                     session.saved = stored;
                     session.adopt(opened);
-                    session.settle(cx);
+                    match has_edits {
+                        true => session.touched(cx),
+                        false => session.settle(cx),
+                    }
                     cx.emit(SessionEvent::Opened);
                 }
                 Err(error) => session.set_state(SaveState::Unreadable(error), cx),
@@ -134,7 +145,7 @@ impl NoteSession {
         }
     }
 
-    fn changed_outside(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn changed_outside(&mut self, cx: &mut Context<Self>) {
         self.reloading = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(EXTERNAL_RELOAD_DELAY).await;
             let Ok(host) = this.read_with(cx, |session, _| session.host.clone()) else {
@@ -162,9 +173,9 @@ impl NoteSession {
         self.is_gone = false;
         if stored.text == self.saved.text {
             self.saved.version = stored.version;
-        } else if self.saving.is_some() {
-            self.changed_outside(cx);
-        } else if !self.changed_since_save {
+        } else if self.changed_since_save || self.saving.is_some() {
+            self.missed_change = true;
+        } else {
             self.replace_with(stored, cx);
         }
     }

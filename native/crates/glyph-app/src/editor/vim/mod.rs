@@ -1,0 +1,40 @@
+mod act;
+mod address;
+mod answer;
+mod apply;
+mod area;
+mod command;
+mod engine;
+mod ex;
+mod extension;
+mod follow;
+mod insert;
+mod key;
+mod keys;
+mod motion;
+mod object;
+mod on_lines;
+mod operate;
+mod outcome;
+mod parse;
+mod parse_acts;
+mod paste;
+mod prose;
+mod reach;
+mod registers;
+mod search;
+mod sheet;
+mod substitute;
+mod tag;
+#[cfg(test)]
+mod tests;
+mod typing;
+mod words;
+
+#[cfg(test)]
+pub use command::Mode;
+pub use command::{Place, Prompt, View};
+pub use extension::{Painted, VIM, VimState};
+pub use key::Key;
+pub use keys::{VimKey, bind_keys};
+pub use outcome::{Effect, Message};

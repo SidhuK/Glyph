@@ -1206,7 +1206,7 @@ fn a_formula_is_drawn_as_its_source_in_the_code_font() {
 
 #[test]
 fn superscript_is_painted_again_smaller_and_raised() {
-    let lines = shaped("x^2^ and `c`");
+    let lines = shaped("x<sup>2</sup> and `c`");
     let row = &lines[0].rows[0];
     let raised: Vec<&str> = row
         .inline_code
@@ -1251,7 +1251,7 @@ fn a_footnote_reference_is_raised_and_its_definition_labelled() {
 
 #[test]
 fn subscript_is_painted_again_smaller_and_lowered() {
-    let lines = shaped("H~2~O");
+    let lines = shaped("H<sub>2</sub>O");
     let row = &lines[0].rows[0];
     let script = row
         .inline_code

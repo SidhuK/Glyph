@@ -18,17 +18,19 @@ pub enum CalloutKind {
     Warning,
     Error,
     Success,
+    Other,
 }
 
 impl CalloutKind {
     pub fn of(kind: &str) -> Self {
         match kind.to_ascii_lowercase().as_str() {
+            "note" => Self::Note,
             "info" => Self::Info,
             "tip" => Self::Tip,
             "warn" | "warning" => Self::Warning,
             "error" => Self::Error,
             "success" => Self::Success,
-            _ => Self::Note,
+            _ => Self::Other,
         }
     }
 }

@@ -192,15 +192,15 @@ fn every_styling_tag_has_a_mark() {
 #[test]
 fn highlight_superscript_and_math_come_across_as_their_markdown() {
     assert_eq!(markdown("<p>a <mark>hit</mark> b</p>"), "a ==hit== b");
-    assert_eq!(markdown("<p>x<sup>2</sup></p>"), "x^2^");
-    assert_eq!(markdown("<p>H<sub>2</sub>O</p>"), "H~2~O");
+    assert_eq!(markdown("<p>x<sup>2</sup></p>"), "x<sup>2</sup>");
+    assert_eq!(markdown("<p>H<sub>2</sub>O</p>"), "H<sub>2</sub>O");
     assert_eq!(
         markdown("<p>H<span style='vertical-align:sub'>2</span>O</p>"),
-        "H~2~O"
+        "H<sub>2</sub>O"
     );
     assert_eq!(
         markdown("<p>x<span style='vertical-align:super'>2</span></p>"),
-        "x^2^"
+        "x<sup>2</sup>"
     );
     assert_eq!(
         markdown("<p><code data-math-style=\"inline\">x^2</code></p>"),
@@ -360,13 +360,13 @@ fn a_document_writes_as_the_html_another_application_expects() {
 
 #[test]
 fn highlight_superscript_and_math_write_as_html_and_read_back() {
-    let html = html_of("==hit== x^2^ $a*b$ $$E$$");
+    let html = html_of("==hit== x<sup>2</sup> $a*b$ $$E$$");
     assert_eq!(
         html,
         "<p><mark>hit</mark> x<sup>2</sup> <code data-math-style=\"inline\">a*b</code> \
          <code data-math-style=\"display\">E</code></p>"
     );
-    assert_eq!(markdown(&html), "==hit== x^2^ $a*b$ $$E$$");
+    assert_eq!(markdown(&html), "==hit== x<sup>2</sup> $a*b$ $$E$$");
 }
 
 #[test]
@@ -765,14 +765,10 @@ fn a_pasted_line_break_is_spelled_in_the_house_style() {
 #[test]
 fn a_style_markdown_cannot_say_is_given_up_and_its_text_kept() {
     for (html, expected) in [
-        // A subscript cannot hold a space.
-        ("<p>A <sub>a b</sub> Z</p>", "A a b Z"),
-        // `~~~` is neither strikethrough nor subscript; the strikethrough stays.
-        ("<p>B <del><sub>ab</sub></del> Z</p>", "B ~~ab~~ Z"),
-        // A link's text does not read superscript; the link stays.
+        ("<p>A <sub>a b</sub> Z</p>", "A <sub>a b</sub> Z"),
         (
             "<p>C <a href=\"https://e.com\"><sup>ab</sup></a> Z</p>",
-            "C [ab](https://e.com) Z",
+            "C [<sup>ab</sup>](https://e.com) Z",
         ),
         // A bare link would swallow the closing `==`, and point elsewhere.
         (
@@ -784,7 +780,7 @@ fn a_style_markdown_cannot_say_is_given_up_and_its_text_kept() {
         ("<p>F <em>C#</em>gamma Z</p>", "F C#gamma Z"),
         (
             "<p>G <sub>ab</sub> <sup>cd</sup> <mark>ef</mark> Z</p>",
-            "G ~ab~ ^cd^ ==ef== Z",
+            "G <sub>ab</sub> <sup>cd</sup> ==ef== Z",
         ),
     ] {
         assert_eq!(markdown(html), expected, "{html}");

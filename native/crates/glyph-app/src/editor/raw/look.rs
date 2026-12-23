@@ -37,6 +37,16 @@ impl Layer {
         }
     }
 
+    pub fn marked(color: Hsla) -> Self {
+        Self::default().filled(Fill {
+            color,
+            edge: None,
+            radius: px(0.),
+            reach: px(0.),
+            inset: px(0.),
+        })
+    }
+
     fn mono(mut self, theme: &Theme) -> Self {
         self.text.family = Some(theme.fonts.mono.clone());
         self

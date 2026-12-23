@@ -51,7 +51,7 @@ pub(crate) static STYLES: &[StyleSpec] = &[
     StyleSpec {
         mark: md::SUPERSCRIPT,
         style: Style::Superscript,
-        run: Some("^"),
+        run: None,
         underscore_run: None,
         tags: ("<sup>", "</sup>"),
         aliases: &[],
@@ -59,7 +59,7 @@ pub(crate) static STYLES: &[StyleSpec] = &[
     StyleSpec {
         mark: md::SUBSCRIPT,
         style: Style::Subscript,
-        run: Some("~"),
+        run: None,
         underscore_run: None,
         tags: ("<sub>", "</sub>"),
         aliases: &[],

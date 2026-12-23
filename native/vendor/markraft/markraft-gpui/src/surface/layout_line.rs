@@ -137,6 +137,8 @@ pub(super) struct InlineAtom {
     /// A decoded image drawn in place of the pill, at the size it was measured
     /// for.
     pub(super) image: Option<(Arc<crate::animation::Picture>, Size<Pixels>)>,
+    /// Whether the picture stands on the row's baseline, with text beside it.
+    pub(super) on_baseline: bool,
     /// A picture still being fetched: a frame of this size stands where it will
     /// be drawn, with the label in it.
     pub(super) frame: Option<Size<Pixels>>,
@@ -718,9 +720,14 @@ impl LayoutLine {
     ) -> impl Iterator<Item = (usize, Bounds<Pixels>, &Arc<crate::animation::Picture>)> {
         self.atoms.iter().filter_map(|atom| {
             let (picture, drawn) = atom.image.as_ref()?;
-            let top = self.origin.y
-                + self.visual_top(atom.visual_row)
-                + ((self.visual_height(atom.visual_row) - drawn.height) * 0.5).max(px(0.));
+            let below_top = if atom.on_baseline {
+                self.visual_baseline(atom.visual_row)
+                    - self.visual_top(atom.visual_row)
+                    - drawn.height
+            } else {
+                (self.visual_height(atom.visual_row) - drawn.height) * 0.5
+            };
+            let top = self.origin.y + self.visual_top(atom.visual_row) + below_top.max(px(0.));
             let left = self.origin.x + atom.left + self.row_shift(atom.visual_row);
             Some((atom.at, Bounds::new(point(left, top), *drawn), picture))
         })

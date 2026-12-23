@@ -2,8 +2,8 @@ mod bar;
 mod jump;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, Focusable as _, KeyBinding, SharedString, Subscription,
-    Window, actions,
+    App, AppContext as _, Context, Entity, Focusable as _, KeyBinding, Keystroke, SharedString,
+    Subscription, Window, actions,
 };
 use gpui_component::input::{InputEvent, InputState};
 use markraft_core::{Selection, TransactionSpec};
@@ -14,7 +14,7 @@ use crate::{
     commands::EDITOR_CONTEXT,
     shell::SearchJump,
     t,
-    ui::{Toast, ToastKind},
+    ui::{Toast, ToastKind, input_keys},
 };
 
 const LONGEST_SELECTION: usize = 120;
@@ -37,6 +37,20 @@ pub struct FindBar {
     replacing: bool,
     jump: Option<SearchJump>,
     _events: Vec<Subscription>,
+}
+
+fn step_key(
+    note: &mut NoteEditor,
+    key: &Keystroke,
+    _: &mut Window,
+    cx: &mut Context<NoteEditor>,
+) -> bool {
+    let steps = key.key == "g" && key.modifiers.platform;
+    let is_plain = !key.modifiers.alt && !key.modifiers.control;
+    if steps && is_plain {
+        note.step_match(!key.modifiers.shift, cx);
+    }
+    steps && is_plain
 }
 
 fn selected_words(text: &str) -> Option<String> {
@@ -75,6 +89,8 @@ impl FindBar {
                     }
                 },
             ),
+            input_keys(&query, window, cx, step_key),
+            input_keys(&replacement, window, cx, step_key),
         ];
         Self {
             query,
@@ -191,6 +207,7 @@ impl NoteEditor {
 
     pub(super) fn step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
         let Some(bar) = &mut self.find else {
+            cx.propagate();
             return;
         };
         bar.jump = None;

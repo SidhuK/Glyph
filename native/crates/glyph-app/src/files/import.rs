@@ -1,9 +1,14 @@
 use std::path::PathBuf;
 
 use glyph_core::api::{ImportConflictPolicy, SpaceImportResult, space_import_paths};
-use gpui::{App, PathPromptOptions, PromptButton, PromptLevel, Window};
+use gpui::{App, PathPromptOptions, PromptButton, PromptLevel, Task, Window};
 
-use crate::{shell::ShellContext, t, ui::Toast};
+use crate::{
+    platform::{FilePicker, MARKDOWN},
+    shell::ShellContext,
+    t,
+    ui::Toast,
+};
 
 fn show_import_error(error: &str, window: &mut Window, cx: &mut App) {
     tracing::error!(%error, "import failed");
@@ -15,38 +20,46 @@ fn show_import_error(error: &str, window: &mut Window, cx: &mut App) {
 
 impl ShellContext {
     pub fn import_files(&self, dir: &str, window: &mut Window, cx: &mut App) {
-        self.choose_imports(dir, true, t!("import.filesTitle"), window, cx);
+        let chosen = FilePicker {
+            prompt: t!("import.filesTitle"),
+            extensions: MARKDOWN,
+            folder: None,
+            multiple: true,
+        }
+        .open(cx);
+        self.import_chosen(dir, chosen, window, cx);
     }
 
     pub fn import_folder(&self, dir: &str, window: &mut Window, cx: &mut App) {
-        self.choose_imports(dir, false, t!("import.folderTitle"), window, cx);
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(t!("import.folderTitle")),
+        });
+        let chosen = cx.spawn(async move |_| match chosen.await {
+            Ok(Ok(paths)) => Ok(paths.unwrap_or_default()),
+            Ok(Err(error)) => Err(error.to_string()),
+            Err(error) => Err(error.to_string()),
+        });
+        self.import_chosen(dir, chosen, window, cx);
     }
 
-    fn choose_imports(
+    fn import_chosen(
         &self,
         dir: &str,
-        files: bool,
-        prompt: gpui::SharedString,
+        chosen: Task<Result<Vec<PathBuf>, String>>,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let chosen = cx.prompt_for_paths(PathPromptOptions {
-            files,
-            directories: !files,
-            multiple: files,
-            prompt: Some(prompt),
-        });
         let dir = dir.to_owned();
-        let task = cx.spawn(async move |_| chosen.await);
         self.finish(
-            task,
+            chosen,
             window,
             cx,
             move |context, chosen, window, cx| match chosen {
-                Ok(Ok(Some(paths))) => context.import_paths(paths, &dir, None, window, cx),
-                Ok(Ok(None)) => {}
-                Ok(Err(error)) => show_import_error(&error.to_string(), window, cx),
-                Err(error) => show_import_error(&error.to_string(), window, cx),
+                Ok(paths) => context.import_paths(paths, &dir, None, window, cx),
+                Err(error) => show_import_error(&error, window, cx),
             },
         );
     }

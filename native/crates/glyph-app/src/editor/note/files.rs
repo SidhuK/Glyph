@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AppContext as _, ClipboardEntry, ClipboardItem, Context, ExternalPaths, Image,
-    PathPromptOptions, Task, Window,
+    AppContext as _, ClipboardEntry, ClipboardItem, Context, ExternalPaths, Image, Task, Window,
 };
 
 use super::NoteEditor;
 use crate::{
     editor::{NoteSpace, space::Attachment},
+    platform::{FilePicker, PICTURES},
     t,
     ui::report_error,
 };
@@ -26,18 +26,17 @@ impl NoteEditor {
         let Some(space) = self.space_for_files(window, cx) else {
             return;
         };
-        let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
+        let picked = FilePicker {
+            prompt: t!("editor:ribbon.imageFilter"),
+            extensions: PICTURES,
+            folder: None,
             multiple: true,
-            prompt: Some(t!("editor:ribbon.imageFilter")),
-        });
-        let work = cx.background_spawn(async move {
-            match picked.await {
-                Ok(Ok(Some(paths))) => space.attach_pictures(paths),
-                Ok(Ok(None)) | Err(_) => Ok(Vec::new()),
-                Ok(Err(error)) => Err(error.to_string()),
-            }
+        }
+        .open(cx);
+        let work = cx.spawn(async move |_, cx| {
+            let paths = picked.await?;
+            cx.background_spawn(async move { space.attach_pictures(paths) })
+                .await
         });
         self.attach(work, t!("editor:ribbon.imageFailed"), window, cx);
     }

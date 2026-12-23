@@ -1,11 +1,13 @@
 mod actions;
 mod contents;
+mod dragging;
 mod events;
 mod extract;
 mod files;
 mod folds;
 mod format;
 mod front;
+mod keys;
 mod link_hover;
 mod links;
 mod menu;
@@ -34,13 +36,20 @@ use gpui::{
 use markraft_gpui::EditorView;
 
 use super::{
-    EditorMode, EditorSettings, SharedHost, commands::note_focused, find::FindBar, popups::Popup,
-    present::GlyphPresenter, rollover::Rollover, session::NoteSession, settings::ActiveSettings,
+    EditorMode, EditorSettings, SharedHost,
+    commands::note_focused,
+    find::FindBar,
+    popups::Popup,
+    present::GlyphPresenter,
+    rollover::Rollover,
+    session::{NoteSession, OpenAs},
+    settings::ActiveSettings,
     suggest::SuggestMenu,
 };
 
 pub use actions::Paint;
 use contents::Contents;
+use dragging::TextDrag;
 pub use format::Format;
 use front::FrontPanel;
 pub use link_hover::HoveredLink;
@@ -53,12 +62,12 @@ use spelling::Spelling;
 pub use surface::Surface;
 use upkeep::Mentions;
 use vim::VimBar;
-pub(super) use vim::bind_keys as bind_vim_keys;
 
 #[derive(Clone, Debug)]
 pub struct EditorOptions {
     pub surface: Surface,
     pub mode: EditorMode,
+    pub raw_when_large: bool,
     pub placeholder: Option<SharedString>,
     pub read_only: bool,
     pub highlight: SharedString,
@@ -69,6 +78,7 @@ impl Default for EditorOptions {
         Self {
             surface: Surface::Pane,
             mode: EditorMode::Edit,
+            raw_when_large: false,
             placeholder: None,
             read_only: false,
             highlight: SharedString::default(),
@@ -97,9 +107,11 @@ pub struct NoteEditor {
     pub(super) mode: EditorMode,
     focus: FocusHandle,
     focus_on_open: bool,
+    entered: bool,
     look: Option<LookKey>,
     scrolling: Option<Task<()>>,
     press: Option<Press>,
+    drag: Option<TextDrag>,
     hovered_link: Option<HoveredLink>,
     link_check: Option<Task<()>>,
     mentioned: Option<Mentions>,
@@ -136,7 +148,11 @@ impl NoteEditor {
         cx: &mut Context<Self>,
     ) -> Self {
         let mode = options.mode;
-        let session = cx.new(|cx| NoteSession::new(host, mode, cx));
+        let open_as = OpenAs {
+            mode,
+            raw_when_large: options.raw_when_large,
+        };
+        let session = cx.new(|cx| NoteSession::new(host, open_as, cx));
         let mut subscriptions = vec![
             cx.subscribe_in(&session, window, Self::session_event),
             cx.observe(&session, |_, _, cx| cx.notify()),
@@ -151,7 +167,7 @@ impl NoteEditor {
             }
         });
         subscriptions.push(focused);
-        Self {
+        let mut note = Self {
             session,
             options,
             settings: ActiveSettings::get(cx),
@@ -161,9 +177,11 @@ impl NoteEditor {
             mode,
             focus,
             focus_on_open: false,
+            entered: false,
             look: None,
             scrolling: None,
             press: None,
+            drag: None,
             hovered_link: None,
             link_check: None,
             mentioned: None,
@@ -173,13 +191,16 @@ impl NoteEditor {
             popup: None,
             find: None,
             front: None,
-            contents: Contents::default(),
+            contents: Contents::new(cx),
             vim: VimBar::default(),
             spelling: Spelling::new(),
             rollover: Rollover::default(),
             view_events: Vec::new(),
             _subscriptions: subscriptions,
-        }
+        };
+        let contents = note.follow_contents_focus(window, cx);
+        note._subscriptions.extend(contents);
+        note
     }
 
     pub fn session(&self) -> &Entity<NoteSession> {

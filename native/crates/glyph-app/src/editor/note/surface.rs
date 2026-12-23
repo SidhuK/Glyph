@@ -21,6 +21,7 @@ pub enum Surface {
     Window,
     Draft,
     Inline,
+    Excerpt,
     Chat,
     ChatStep,
     Card,
@@ -43,7 +44,7 @@ impl Surface {
     pub fn fits_content(self) -> bool {
         matches!(
             self,
-            Self::Inline | Self::Card | Self::Chat | Self::ChatStep
+            Self::Inline | Self::Excerpt | Self::Card | Self::Chat | Self::ChatStep
         )
     }
 
@@ -51,6 +52,7 @@ impl Surface {
         match self {
             Self::Pane | Self::Embedded | Self::Window | Self::Draft => metrics,
             Self::Inline => metrics.flush(),
+            Self::Excerpt => metrics.flush().sized(theme.scale.text.sm, CARD_LEADING),
             Self::Card => {
                 let size = theme.scale.text.sm;
                 let mut metrics = metrics.flush().sized(size, CARD_LEADING);
@@ -79,7 +81,12 @@ impl Surface {
         match self {
             Self::Pane | Self::Embedded | Self::Window => px(40.),
             Self::Peek => px(20.),
-            Self::Draft | Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
+            Self::Draft
+            | Self::Inline
+            | Self::Excerpt
+            | Self::Card
+            | Self::Chat
+            | Self::ChatStep => px(0.),
         }
     }
 
@@ -97,7 +104,7 @@ impl Surface {
             Self::Window => px(6.),
             Self::Draft => px(15.),
             Self::Peek => px(18.),
-            Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
+            Self::Inline | Self::Excerpt | Self::Card | Self::Chat | Self::ChatStep => px(0.),
         }
     }
 
@@ -106,7 +113,7 @@ impl Surface {
             Self::Pane | Self::Window => height * 0.5,
             Self::Embedded | Self::Draft => px(12.),
             Self::Peek => px(40.),
-            Self::Inline | Self::Card | Self::Chat | Self::ChatStep => px(0.),
+            Self::Inline | Self::Excerpt | Self::Card | Self::Chat | Self::ChatStep => px(0.),
         }
     }
 }

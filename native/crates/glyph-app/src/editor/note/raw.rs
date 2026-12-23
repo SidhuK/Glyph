@@ -8,6 +8,7 @@ use crate::{
     editor::{
         present::Metrics,
         raw::{Page, RawMark, RawPresenter, RawTyping, mark_under, set_task},
+        vim::{Painted, VimState},
     },
     theme::Theme,
 };
@@ -54,14 +55,19 @@ impl RawView {
         view: &Entity<EditorView>,
         theme: Theme,
         metrics: Metrics,
+        state: &VimState,
         cx: &mut Context<NoteEditor>,
     ) {
         let vim = metrics.settings.vim;
         if vim != self.vim.is_some() {
-            self.vim = vim
-                .then(|| view.update(cx, |view, cx| view.add_extension(markraft_vim::vim(), cx)));
+            self.vim =
+                vim.then(|| view.update(cx, |view, cx| view.add_extension(state.extension(), cx)));
         }
         self.presenter.set_look(theme, metrics);
+    }
+
+    pub(super) fn paint_vim(&self, painted: Painted) {
+        self.presenter.paint_vim(painted);
     }
 
     pub(super) fn target_at(

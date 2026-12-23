@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use gpui::{AnyView, App, AppContext as _, SharedString, Window, div, prelude::*, px};
 
-use super::{Canvas, PreviewKind, page::page_markdown};
+use super::{Canvas, PreviewKind, live::live_view, page::page_markdown};
 use crate::{
     editor::{
         EditorMode, EditorOptions, NoteEditor, NoteSpace, Surface,
@@ -48,7 +48,10 @@ pub fn open_viewer(
 ) {
     let theme = cx.theme().clone();
     let view = match kind {
-        PreviewKind::Html => page(&source, space, window, cx),
+        PreviewKind::Html => match live_view(source.clone(), window, cx) {
+            Some(view) => Ok(view),
+            None => page(&source, space, window, cx),
+        },
         _ => Ok(cx.new(|cx| Canvas::new(kind, source, &theme, cx)).into()),
     };
     let view = match view {

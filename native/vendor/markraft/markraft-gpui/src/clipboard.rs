@@ -296,6 +296,9 @@ pub(crate) fn read_fragment(
     if cx.has_global::<SystemPasteboard>()
         && let Some(html) = platform::read_html(text.as_deref())
         && let Some(slice) = codecs.from_html(&html)
+        && !text
+            .as_deref()
+            .is_some_and(|text| codecs.is_markup_source(text, &slice))
     {
         return Some(slice);
     }

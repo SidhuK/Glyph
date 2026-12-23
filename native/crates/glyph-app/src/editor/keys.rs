@@ -1,10 +1,10 @@
 use gpui::{App, KeyBinding, NoAction};
 use markraft_gpui as markraft;
 
-use super::{note::bind_vim_keys, previews::CANVAS_CONTEXT, raw};
+use super::{previews::CANVAS_CONTEXT, raw, vim};
 
 const CONTEXT: Option<&str> = Some("Markraft");
-const UNUSED: [&str; 9] = [
+const UNUSED: [&str; 8] = [
     "cmd-0",
     "cmd-1",
     "cmd-2",
@@ -12,7 +12,6 @@ const UNUSED: [&str; 9] = [
     "cmd-4",
     "cmd-5",
     "cmd-6",
-    "cmd-shift-b",
     "cmd-enter",
 ];
 
@@ -24,8 +23,7 @@ pub fn init(cx: &mut App) {
     #[cfg(all(target_os = "macos", not(test)))]
     markraft::use_system_pasteboard(cx);
     markraft::bind_keys(cx);
-    markraft_vim::bind_keys(cx);
-    bind_vim_keys(cx);
+    vim::bind_keys(cx);
     raw::init(cx);
     cx.bind_keys(UNUSED.map(|keys| KeyBinding::new(keys, NoAction {}, CONTEXT)));
     cx.bind_keys(CANVAS_KEYS.map(|keys| KeyBinding::new(keys, NoAction {}, Some(CANVAS_CONTEXT))));
