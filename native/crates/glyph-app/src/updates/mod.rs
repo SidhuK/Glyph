@@ -14,6 +14,7 @@ use gpui::{App, AppContext as _, Global, SharedString, Task, Window};
 use crate::{
     app::{core, save_then, settings},
     licensing::License,
+    platform::allow_quitting,
     shell::ShellSettings,
     t,
     ui::report_error,
@@ -166,6 +167,7 @@ impl Updater {
                 cx.update(|cx| match installed {
                     Ok(app) => {
                         cx.set_restart_path(app);
+                        allow_quitting();
                         cx.restart();
                     }
                     Err(error) => {

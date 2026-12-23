@@ -9,6 +9,7 @@ mod native_window;
 mod screens;
 mod spelling;
 mod termination;
+mod text_question;
 mod window;
 #[cfg(all(target_os = "linux", not(test)))]
 mod x11_window;
@@ -23,7 +24,8 @@ pub use screens::{Screen, global_bounds, screens};
 pub use spelling::{SpellChecker, spell_checker};
 #[cfg(target_os = "macos")]
 pub use termination::ask_before_quitting;
-pub use termination::finish_quitting;
+pub use termination::{allow_quitting, finish_quitting};
+pub use text_question::{TextAnswer, TextQuestion, ask_for_text};
 pub use window::{MAIN_WINDOW_MIN, MAIN_WINDOW_SIZE, window_options};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

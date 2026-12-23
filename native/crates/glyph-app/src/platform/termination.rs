@@ -63,6 +63,10 @@ mod appkit {
         }
     }
 
+    pub fn allow() {
+        IS_ALLOWED.set(true);
+    }
+
     pub fn answer(may_quit: bool) -> bool {
         IS_ALLOWED.set(may_quit);
         if !IS_WAITING.replace(false) {
@@ -77,6 +81,11 @@ mod appkit {
 
 #[cfg(target_os = "macos")]
 pub use appkit::ask_before_quitting;
+
+pub fn allow_quitting() {
+    #[cfg(target_os = "macos")]
+    appkit::allow();
+}
 
 pub fn finish_quitting(may_quit: bool, cx: &gpui::App) {
     #[cfg(target_os = "macos")]

@@ -29,3 +29,18 @@ pub fn window_options(
         ..WindowOptions::default()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUNDLE: &str = include_str!("../../macos/Info.plist");
+
+    #[test]
+    fn the_bundle_names_the_app_its_files_and_its_links() {
+        let is_listed = |text: &str| BUNDLE.contains(&format!("<string>{text}</string>"));
+        for text in [APP_ID, "md", "markdown", "mdown", "glyph"] {
+            assert!(is_listed(text), "{text}");
+        }
+    }
+}
