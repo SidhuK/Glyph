@@ -2,7 +2,7 @@ use super::helpers::{
     alternate_openai_base_url, apply_extra_headers, http_client, ollama_api_url, parse_base_url,
 };
 use super::local_secrets;
-use super::store::{ensure_default_profiles, read_store, store_path_for_space, write_store};
+use super::store::{read_with_default_profiles, store_path_for_space};
 use super::types::{AiModel, AiProviderKind, AiReasoningEffortOption};
 use crate::ai_codex::transport::rpc_call;
 use crate::Core;
@@ -417,9 +417,7 @@ async fn load_models(
         .root_for_window(&window)
         .map_err(|_| "Open a space to manage AI settings".to_string())?;
     let path = store_path_for_space(&core, Some(&space_root))?;
-    let mut store = read_store(&path)?;
-    ensure_default_profiles(&mut store);
-    let _ = write_store(&path, &store);
+    let store = read_with_default_profiles(&path)?;
 
     let profile = store
         .profiles

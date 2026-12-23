@@ -6,7 +6,7 @@ use std::{path::Path, path::PathBuf};
 
 use super::types::{AiProfile, AiProviderKind};
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AiStore {
     #[serde(default, deserialize_with = "deserialize_known_profiles")]
     pub profiles: Vec<AiProfile>,
@@ -45,7 +45,19 @@ pub fn write_store(path: &Path, store: &AiStore) -> Result<(), String> {
     private_file::write(path, store)
 }
 
-pub fn ensure_default_profiles(store: &mut AiStore) {
+pub fn read_with_default_profiles(path: &Path) -> Result<AiStore, String> {
+    let stored = read_store(path)?;
+    let mut store = stored.clone();
+    ensure_default_profiles(&mut store);
+    if store != stored {
+        if let Err(error) = write_store(path, &store) {
+            tracing::warn!(%error, "the default AI profiles were not saved");
+        }
+    }
+    Ok(store)
+}
+
+fn ensure_default_profiles(store: &mut AiStore) {
     let active_provider = store.active_profile_id.as_deref().and_then(|active_id| {
         store
             .profiles
