@@ -16,6 +16,10 @@ impl Staging {
     fn path(&self, name: &str) -> PathBuf {
         self.0.join(name)
     }
+
+    fn keep(self) {
+        std::mem::forget(self);
+    }
 }
 
 impl Drop for Staging {
@@ -43,11 +47,17 @@ fn swap_app(archive: &[u8], app: &Path) -> io::Result<()> {
     let old_app = staging.path("old.app");
     extract_app(archive, &new_app)?;
     std::fs::rename(app, &old_app)?;
-    if let Err(error) = std::fs::rename(&new_app, app) {
-        std::fs::rename(&old_app, app)?;
-        return Err(error);
+    let Err(error) = std::fs::rename(&new_app, app) else {
+        return Ok(());
+    };
+    if let Err(restore_error) = std::fs::rename(&old_app, app) {
+        staging.keep();
+        return Err(io::Error::other(format!(
+            "{error}; the previous app is at {}: {restore_error}",
+            old_app.display()
+        )));
     }
-    Ok(())
+    Err(error)
 }
 
 #[cfg(target_os = "macos")]
