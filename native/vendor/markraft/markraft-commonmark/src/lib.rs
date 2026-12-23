@@ -114,6 +114,7 @@
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]
 #![forbid(unsafe_code)]
 
+mod aligned;
 mod autolink;
 pub mod callout;
 mod commands;

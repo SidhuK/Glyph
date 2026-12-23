@@ -162,43 +162,6 @@ pub fn indent(page: &Page, deeper: bool) -> Option<PageEdit> {
     })
 }
 
-pub fn continue_markup(page: &Page) -> Option<PageEdit> {
-    if !page.is_caret() {
-        return None;
-    }
-    let caret = page.head;
-    let line = page.line(caret.line);
-    let found = MARKUP.captures(line)?;
-    let marker = found.get(0)?.as_str();
-    if caret.column < count(marker) {
-        return None;
-    }
-    if line[marker.len()..].trim().is_empty() {
-        let kept = found.get(1).map_or("", |lead| lead.as_str());
-        let kept = if kept.trim().is_empty() { "" } else { kept };
-        let caret = Spot::new(caret.line, count(kept));
-        return Some(page.rewrite(caret.line, vec![kept.to_owned()], caret));
-    }
-    let (before, after) = split_at(line, caret.column);
-    let part = |index: usize| found.get(index).map_or("", |part| part.as_str());
-    let next = match found.get(3) {
-        Some(number) => {
-            let number = number.as_str().parse::<u64>().unwrap_or(0) + 1;
-            [part(1), &number.to_string(), part(4), part(5)].concat()
-        }
-        None if found.get(2).is_some() => [part(1), part(2), part(5)].concat(),
-        None => part(7).to_owned(),
-    };
-    let task = if found.get(6).is_some() { "[ ] " } else { "" };
-    let next = [&next, task].concat();
-    let spot = Spot::new(caret.line + 1, count(&next));
-    let text = vec![
-        before.trim_end_matches(' ').to_owned(),
-        [&next, after.trim_start_matches(' ')].concat(),
-    ];
-    Some(page.rewrite(caret.line, text, spot))
-}
-
 pub fn delete_markup(page: &Page) -> Option<PageEdit> {
     if !page.is_caret() || page.head.column == 0 {
         return None;
@@ -247,7 +210,7 @@ pub fn closes_after(open: char, before: &str, after: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use markraft_core::{EditorState, EditorStateConfig, Selection, projection::Projection};
 
     use super::*;
@@ -277,7 +240,7 @@ mod tests {
         .unwrap()
     }
 
-    fn after(marked: &str, edit: impl Fn(&Page) -> Option<PageEdit>) -> String {
+    pub fn after(marked: &str, edit: impl Fn(&Page) -> Option<PageEdit>) -> String {
         let state = state(marked);
         let projection = Projection::of(state.doc(), state.schema());
         let page = Page::of(&state, projection.into());
@@ -306,17 +269,6 @@ mod tests {
         assert_eq!(after("a @b@ c", |page| wrap(page, "**")), "a **@b@** c");
         assert_eq!(after("a@", |page| wrap(page, "*")), "a*@*");
         assert_eq!(after("a@b\nc@d", |page| wrap(page, "$")), "a$@b\nc@$d");
-    }
-
-    #[test]
-    fn enter_continues_and_ends_lists() {
-        assert_eq!(after("- a@", continue_markup), "- a\n- @");
-        assert_eq!(after("9. a@b", continue_markup), "9. a\n10. @b");
-        assert_eq!(after("  - [x] a@", continue_markup), "  - [x] a\n  - [ ] @");
-        assert_eq!(after("> a@", continue_markup), "> a\n> @");
-        assert_eq!(after("a\n- @", continue_markup), "a\n@");
-        assert_eq!(after("plain@", continue_markup), "none");
-        assert_eq!(after("-@ a", continue_markup), "none");
     }
 
     #[test]

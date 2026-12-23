@@ -1,7 +1,9 @@
 pub(super) mod closing;
 mod events;
+mod front;
 mod load;
 mod merge;
+mod opening;
 mod rescue;
 mod save;
 mod settle;
@@ -11,8 +13,7 @@ mod tests;
 use std::time::{Duration, Instant};
 
 use futures::future::Shared;
-use glyph_core::notes::frontmatter::has_unclosed_frontmatter;
-use gpui::{Context, EventEmitter, SharedString, Task};
+use gpui::{Context, EventEmitter, Task};
 use markraft_core::{Node, Transaction};
 
 use super::{
@@ -20,9 +21,9 @@ use super::{
     host::{SharedHost, StoredText, Version},
     text::{Buffer, FrontMatter},
 };
-use crate::t;
 
 pub use events::{SaveState, SessionEvent};
+pub use opening::{OpenAs, is_large};
 
 pub const AUTOSAVE_DELAY: Duration = Duration::from_millis(900);
 const AUTOSAVE_LIMIT: Duration = Duration::from_secs(5);
@@ -31,6 +32,7 @@ const EXTERNAL_RELOAD_DELAY: Duration = Duration::from_millis(180);
 pub struct NoteSession {
     host: SharedHost,
     mode: EditorMode,
+    raw_when_large: bool,
     saved: StoredText,
     writing: Option<String>,
     front: FrontMatter,
@@ -40,6 +42,7 @@ pub struct NoteSession {
     changed_since_save: bool,
     forced: bool,
     is_gone: bool,
+    missed_change: bool,
     autosave: Option<Task<()>>,
     save_by: Option<Instant>,
     saving: Option<Shared<Task<()>>>,
@@ -51,9 +54,11 @@ pub struct NoteSession {
 impl EventEmitter<SessionEvent> for NoteSession {}
 
 impl NoteSession {
-    pub fn new(host: SharedHost, mode: EditorMode, cx: &mut Context<Self>) -> Self {
+    pub fn new(host: SharedHost, open_as: impl Into<OpenAs>, cx: &mut Context<Self>) -> Self {
+        let open_as = open_as.into();
         let mut session = Self {
-            mode,
+            mode: open_as.mode,
+            raw_when_large: open_as.raw_when_large,
             saved: StoredText {
                 text: String::new(),
                 version: Version(0),
@@ -66,6 +71,7 @@ impl NoteSession {
             changed_since_save: false,
             forced: false,
             is_gone: false,
+            missed_change: false,
             autosave: None,
             save_by: None,
             saving: None,
@@ -98,6 +104,10 @@ impl NoteSession {
         self.mode
     }
 
+    pub fn is_large(&self) -> bool {
+        self.raw_when_large && self.text().is_ok_and(|text| is_large(&text))
+    }
+
     pub fn state(&self) -> &SaveState {
         &self.state
     }
@@ -118,10 +128,6 @@ impl NoteSession {
         self.buffer.as_ref()
     }
 
-    pub fn front_matter(&self) -> &FrontMatter {
-        &self.front
-    }
-
     pub fn body(&self) -> Result<String, String> {
         match (&self.buffer, &self.doc) {
             (Some(buffer), Some(doc)) => buffer.text(doc),
@@ -139,23 +145,6 @@ impl NoteSession {
         }
         self.doc = Some(doc);
         self.touched(cx);
-    }
-
-    pub fn set_front_matter(
-        &mut self,
-        block: String,
-        cx: &mut Context<Self>,
-    ) -> Result<(), SharedString> {
-        if self.front.block == block {
-            return Ok(());
-        }
-        if self.front.is_empty() && has_unclosed_frontmatter(&self.body()?) {
-            return Err(t!("editor:properties.unclosed"));
-        }
-        self.front.block = block;
-        self.touched(cx);
-        cx.emit(SessionEvent::FrontMatterChanged);
-        Ok(())
     }
 
     pub fn accept(&self, transactions: &[Transaction]) -> Result<(), String> {

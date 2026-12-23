@@ -4,6 +4,7 @@ use gpui::{
 };
 use markraft_gpui::PlacedLine;
 
+use super::lines::tint_ink;
 use super::{
     blocks::{BlockKind, CalloutKind},
     facts::Facts,
@@ -32,6 +33,7 @@ pub fn callout_accent(kind: CalloutKind, theme: &Theme) -> Hsla {
         CalloutKind::Tip | CalloutKind::Success => colors.callout_tip,
         CalloutKind::Warning => colors.callout_warning,
         CalloutKind::Error => colors.callout_error,
+        CalloutKind::Other => colors.interactive_accent,
     }
 }
 
@@ -62,7 +64,7 @@ fn skin(kind: BlockKind, theme: &Theme) -> Option<Skin> {
             edge: None,
             radius: theme.radius.md,
         }),
-        BlockKind::Details => Some(Skin {
+        BlockKind::Details | BlockKind::WholeDetails => Some(Skin {
             fill: mix(colors.bg_secondary, 68., colors.bg_primary),
             edge: Some(fade(colors.border_light, 72.)),
             radius: theme.radius.lg,
@@ -173,7 +175,6 @@ pub fn bullets(
     flow: &Flow,
     theme: &Theme,
 ) -> Vec<PaintQuad> {
-    let ink = theme.colors.editor_body_color;
     lines
         .iter()
         .filter_map(|line| {
@@ -183,9 +184,10 @@ pub fn bullets(
             if item.kind != BlockKind::Item || list.kind != BlockKind::Bullets {
                 return None;
             }
+            let ink = tint_ink(theme, placed.tint);
             let nesting = placed.levels[..depth]
                 .iter()
-                .filter(|level| level.kind.is_list())
+                .filter(|level| level.kind == BlockKind::Bullets)
                 .count();
             let side = (item.size * 0.36).round();
             let center = point(

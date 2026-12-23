@@ -70,8 +70,7 @@ impl NoteSession {
         };
         if text == self.saved.text && !self.forced {
             self.changed_since_save = false;
-            self.set_state(SaveState::Saved, cx);
-            return;
+            return self.settled(cx);
         }
         self.changed_since_save = false;
         self.set_state(SaveState::Saving, cx);
@@ -109,7 +108,7 @@ impl NoteSession {
                     self.set_state(SaveState::Unsaved, cx);
                     self.schedule_autosave(cx);
                 } else {
-                    self.set_state(SaveState::Saved, cx);
+                    self.settled(cx);
                 }
             }
             Ok(Settled::Merged) => {
@@ -123,6 +122,13 @@ impl NoteSession {
                 cx.emit(SessionEvent::Conflict(stored));
             }
             Err(error) => self.save_failed(error, cx),
+        }
+    }
+
+    fn settled(&mut self, cx: &mut Context<Self>) {
+        self.set_state(SaveState::Saved, cx);
+        if std::mem::take(&mut self.missed_change) {
+            self.changed_outside(cx);
         }
     }
 
@@ -195,7 +201,7 @@ impl NoteSession {
 
     pub(super) fn quitting(&mut self) {
         if let Some(edits) = self.last_edits() {
-            closing::write_last_edits(&self.host, &edits);
+            closing::write_last_edits(&self.host, edits);
             self.changed_since_save = false;
             self.saving = None;
         }

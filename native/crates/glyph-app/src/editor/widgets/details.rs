@@ -27,7 +27,7 @@ pub fn set_details_open(state: &EditorState, from: usize, open: bool) -> Option<
 pub fn summary(frame: &Frame<'_>, line: &PlacedLine, own: &Level) -> Option<Widget> {
     let details = frame.facts.details(line.index)?;
     let theme = &frame.facts.theme;
-    let left = frame.column.left() + own.left;
+    let left = frame.column.left() + own.text_left;
     let width = frame.column.right() - own.right - left;
     let view = frame.view.clone();
     let focus = frame.view.clone();

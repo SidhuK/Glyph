@@ -77,3 +77,26 @@ fn a_heading_is_found_in_every_mode(cx: &mut TestAppContext) {
     opened.cx.simulate_input("!");
     assert_eq!(opened.saved(), text.replace("Two words", "Two words!"));
 }
+
+#[gpui::test]
+fn properties_set_in_raw_mode_take_the_place_of_the_old_ones(cx: &mut TestAppContext) {
+    let mut opened = Opened::in_mode(NOTE, EditorMode::Raw, cx);
+    let block = |opened: &mut Opened| {
+        opened.note.read_with(opened.cx, |note, cx| {
+            note.session().read(cx).front_block().expect("raw text")
+        })
+    };
+    assert_eq!(block(&mut opened), "---\ntitle: x # kept\n---\n");
+    opened.place("one");
+    for front in ["---\ntitle: x\nstatus: done\n---\n", "", "---\na: 1\n---\n"] {
+        opened.note.update(opened.cx, |note, cx| {
+            note.set_front_matter(front.to_owned(), cx)
+                .expect("the properties are closed");
+        });
+        assert_eq!(block(&mut opened), front);
+    }
+    opened.cx.simulate_input("A");
+    let body = NOTE.trim_start_matches("---\ntitle: x # kept\n---\n");
+    let body = body.replace("one", "Aone");
+    assert_eq!(opened.saved(), format!("---\na: 1\n---\n{body}"));
+}

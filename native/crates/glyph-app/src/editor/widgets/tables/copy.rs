@@ -138,6 +138,8 @@ pub fn copy_control(frame: &Frame<'_>, grid: &Grid) -> Widget {
         .bg(ground(theme))
         .invisible()
         .group_hover(group.clone(), |style| style.visible())
+        .hover(|style| style.visible())
+        .block_mouse_except_scroll()
         .child(
             button(
                 "table-copy",

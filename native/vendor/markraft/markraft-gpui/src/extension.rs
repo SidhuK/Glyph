@@ -282,6 +282,11 @@ impl<'a> EditorCx<'a> {
     pub fn caret_bounds(&self, pos: usize) -> Option<Bounds<Pixels>> {
         self.view.caret_bounds(pos)
     }
+    /// The application, where the hook can reach it.
+    pub fn app(&mut self) -> Option<&mut App> {
+        self.app.as_deref_mut()
+    }
+
     /// Redraw the editor. Extensions never call `cx.notify` themselves.
     pub fn notify(&mut self) {
         self.effects.notify = true;
@@ -566,14 +571,26 @@ impl EditorView {
         run: &Rc<dyn Fn(&mut EditorCx<'_>)>,
         cx: &mut Context<Self>,
     ) {
-        let effects = {
+        self.as_extension(id, |ecx| run(ecx), cx);
+    }
+
+    /// Run `run` as the extension `id` would from an action listener, for a host
+    /// that hands its extension keys no binding can carry.
+    pub fn as_extension<R>(
+        &mut self,
+        id: &'static str,
+        run: impl FnOnce(&mut EditorCx<'_>) -> R,
+        cx: &mut Context<Self>,
+    ) -> R {
+        let (answer, effects) = {
             let mut ecx = EditorCx::new(self, id, Some(cx));
-            run(&mut ecx);
-            ecx.effects
+            let answer = run(&mut ecx);
+            (answer, ecx.effects)
         };
         for update in self.flush_extension_effects(effects, cx) {
             self.run_extensions(update, cx);
         }
+        answer
     }
 
     /// The popup of the first extension that offers one.

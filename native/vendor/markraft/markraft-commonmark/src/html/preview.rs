@@ -68,8 +68,6 @@ const ALLOWED: &[&str] = &[
     "dl",
     "dt",
     "dd",
-    "details",
-    "summary",
 ];
 
 /// The elements that start blocks of their own; everything else is inline
@@ -90,11 +88,10 @@ const BLOCKS: &[&str] = &[
     "ul",
     "ol",
     "dl",
-    "details",
 ];
 
 /// The elements that only group blocks, and pass their alignment on.
-const CONTAINERS: &[&str] = &["div", "center", "details"];
+const CONTAINERS: &[&str] = &["div", "center"];
 
 /// `source`, an HTML block, as the document it renders to. `None` when it holds
 /// an element outside [`ALLOWED`], or nothing that would show.

@@ -9,7 +9,6 @@ use super::{ActiveSettings, EditorMode, NoteEditor, NoteEvent, note_at};
 use crate::{
     assets::IconName,
     shell::{ShellContext, register_header_item},
-    t,
     theme::{ActiveTheme as _, color::fade},
     ui::{Icon, IconButton, Selectable as _},
 };
@@ -24,14 +23,6 @@ fn icon(mode: EditorMode) -> IconName {
         EditorMode::Raw => IconName::CodeIcon,
         EditorMode::Edit => IconName::PencilEdit02Icon,
         EditorMode::Preview => IconName::EyeIcon,
-    }
-}
-
-fn label(mode: EditorMode) -> gpui::SharedString {
-    match mode {
-        EditorMode::Raw => t!("editor:mode.raw"),
-        EditorMode::Edit => t!("editor:mode.rich"),
-        EditorMode::Preview => t!("editor:mode.preview"),
     }
 }
 
@@ -87,7 +78,7 @@ impl ModeSwitch {
             let note = self.note.clone();
             IconButton::new(("mode", item as usize), Icon::new(icon(item)))
                 .selected(item == mode)
-                .hint(label(item))
+                .hint(item.label())
                 .on_click(move |_, window, cx| {
                     note.update(cx, |note, cx| {
                         note.set_mode(item, window, cx);
