@@ -8,7 +8,7 @@ use futures::{
 use glyph_core::Core;
 use gpui::App;
 
-use crate::shell::SpaceAccess;
+use super::SpaceAccess;
 
 type Job = Box<dyn FnOnce(&Core, &str) + Send>;
 
@@ -35,7 +35,7 @@ impl Writer {
         let (sender, receiver) = channel();
         self.queue(Box::new(move |core, window| {
             if sender.send(work(core, window)).is_err() {
-                tracing::debug!("a collection closed before its change was written");
+                tracing::debug!("a view closed before its change was written");
             }
         }));
         receiver
@@ -48,7 +48,7 @@ impl Writer {
         let (sender, receiver) = channel();
         self.queue(Box::new(move |core, window| {
             if !sender.is_canceled() && sender.send(work(core, window)).is_err() {
-                tracing::debug!("a collection moved on before it was read");
+                tracing::debug!("a view moved on before it was read");
             }
         }));
         receiver
@@ -56,7 +56,7 @@ impl Writer {
 
     fn queue(&self, job: Job) {
         if self.0.unbounded_send(job).is_err() {
-            tracing::error!("the collection writer stopped");
+            tracing::error!("the writer of a view stopped");
         }
     }
 }

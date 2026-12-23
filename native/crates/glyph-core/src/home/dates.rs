@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, Local, NaiveDate};
 
-use crate::dates::localized::{format_localized, DateStyle};
+use crate::dates::localized::{format_localized, format_weekday_short_date, DateStyle};
 use crate::dates::{format_date, parse_iso_date, DateDisplayFormat};
 use crate::language::AppLanguage;
 use crate::rel_path::{basename, display_name_from_path, is_excalidraw_path, is_markdown_path};
@@ -39,9 +39,7 @@ pub fn home_note_title(
     }
     match parse_iso_date(name) {
         None => name.to_string(),
-        Some(day) if day.year() == today.year() => {
-            format_localized(day, language, DateStyle::LongWeekdayMonthDay)
-        }
+        Some(day) if day.year() == today.year() => format_weekday_short_date(day, language),
         Some(day) => full_date(day, format, language),
     }
 }
@@ -83,7 +81,7 @@ mod tests {
         let today = parse_iso_date("2026-08-21").unwrap();
         let title =
             |path| home_note_title(path, today, DateDisplayFormat::Friendly, AppLanguage::En);
-        assert_eq!(title("Daily/2026-08-20.md"), "Thursday, August 20");
+        assert_eq!(title("Daily/2026-08-20.md"), "Thursday, Aug 20");
         assert_eq!(title("Daily/2025-08-20.md"), "Aug 20, 2025");
         assert_eq!(title("Work/Plan.md"), "Plan");
         assert_eq!(title("Work/data.csv"), "data.csv");

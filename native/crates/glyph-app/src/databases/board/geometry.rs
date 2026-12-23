@@ -4,6 +4,7 @@ use gpui::{Pixels, Point, point, px};
 
 pub const INSET: f32 = 16.;
 pub const LANE_WIDTH: f32 = 250.;
+pub const COVER_HEIGHT: f32 = 132.;
 pub const LANE_PITCH: f32 = 274.;
 pub const TRAILING: f32 = 56.;
 pub const BOARD_TOP: f32 = 4.;

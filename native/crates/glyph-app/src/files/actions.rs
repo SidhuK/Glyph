@@ -8,7 +8,7 @@ use glyph_core::{
     },
     file_tree::names::folder_location_label,
     language::AppLanguage,
-    rel_path::{basename, normalize_rel_path, parent_dir},
+    rel_path::{basename, is_markdown_path, normalize_rel_path, parent_dir},
     space_changes::PathChange,
 };
 use gpui::{App, PromptButton, PromptLevel, Window};
@@ -262,12 +262,37 @@ impl ShellContext {
     }
 
     pub fn delete_path(&self, path: &str, is_folder: bool, window: &mut Window, cx: &mut App) {
-        let noun = if is_folder { "folder" } else { "file" };
+        let question = match is_folder {
+            true => "Delete this folder?".into(),
+            false => t!("folio.delete.confirmFile"),
+        };
+        self.confirm_delete(path, is_folder, &question, window, cx);
+    }
+
+    pub fn delete_listed(&self, path: &str, window: &mut Window, cx: &mut App) {
+        let question = match is_markdown_path(path) {
+            true => t!("folio.delete.confirmNote"),
+            false => t!("folio.delete.confirmFile"),
+        };
+        self.confirm_delete(path, false, &question, window, cx);
+    }
+
+    fn confirm_delete(
+        &self,
+        path: &str,
+        is_folder: bool,
+        question: &str,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let answer = window.prompt(
             PromptLevel::Warning,
-            "Confirm delete",
-            Some(&format!("Delete this {noun}?")),
-            &[PromptButton::ok("Delete"), PromptButton::cancel("Cancel")],
+            &t!("folio.delete.title"),
+            Some(question),
+            &[
+                PromptButton::ok(t!("folio.delete.confirm")),
+                PromptButton::cancel(t!("folio.delete.cancel")),
+            ],
             cx,
         );
         let path = path.to_owned();

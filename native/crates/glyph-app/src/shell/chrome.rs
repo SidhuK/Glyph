@@ -7,13 +7,12 @@ use super::Shell;
 use crate::{
     assets::IconName,
     commands::{Command, RunCommand},
-    databases::text_width,
     t,
     theme::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
     },
-    ui::{FocusRing as _, Hint, Hinted as _, Icon, IconButton, WindowDrag as _},
+    ui::{FocusRing as _, Hint, Hinted as _, Icon, IconButton, WindowDrag as _, text_width},
     updates::Updater,
 };
 

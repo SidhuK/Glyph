@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use gpui::{FontFeatures, FontWeight, Hsla, Pixels, SharedString, px};
 use markraft_core::{
     kind::DocTypes,
@@ -20,6 +18,7 @@ use crate::{
         Theme,
         color::{fade, mix},
     },
+    ui::tabular,
 };
 
 const CODE_SCALE: f32 = 0.875;
@@ -307,10 +306,6 @@ impl LineRules<'_> {
 
 pub fn replaces(block: &HtmlBlock) -> bool {
     !matches!(block, HtmlBlock::Comment | HtmlBlock::Other)
-}
-
-fn tabular() -> FontFeatures {
-    FontFeatures(Arc::new(vec![("tnum".into(), 1)]))
 }
 
 fn capitalized(kind: &str) -> String {

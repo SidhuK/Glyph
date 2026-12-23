@@ -4,7 +4,10 @@ use gpui::{
 };
 
 use super::{ShellContext, ShellLayout, chrome::collapsed_reserve, panes::header_band};
-use crate::{theme::ActiveTheme as _, ui::WindowDrag as _};
+use crate::{
+    theme::ActiveTheme as _,
+    ui::{WindowDrag as _, tabular},
+};
 
 const LEFT: f32 = 20.;
 
@@ -70,10 +73,13 @@ impl RenderOnce for ListHeader {
                             .text_color(theme.colors.text_primary)
                             .child(self.title),
                     )
-                    .children(
-                        self.count
-                            .map(|count| div().text_color(theme.colors.text_tertiary).child(count)),
-                    ),
+                    .children(self.count.map(|count| {
+                        div()
+                            .flex_none()
+                            .font_features(tabular())
+                            .text_color(theme.colors.text_tertiary)
+                            .child(count)
+                    })),
             )
             .child(
                 div()

@@ -1,0 +1,10 @@
+{
+	"tagPicker": {
+		"use": "Utiliser {{tag}}",
+		"useHint": "Ajouter directement cette valeur de tag.",
+		"isNew": "Nouveau"
+	},
+	"folio": {
+		"sortFailed": "Impossible d'enregistrer le tri"
+	}
+}

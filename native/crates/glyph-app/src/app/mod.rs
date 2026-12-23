@@ -1,10 +1,13 @@
 mod app_icon;
 mod core_events;
 mod core_host;
+mod day;
 mod geometry;
 mod interface;
+mod minute;
 mod preferences;
 mod quit;
+mod save_setting;
 mod saves;
 mod settings;
 #[cfg(test)]
@@ -20,10 +23,13 @@ use gpui_base::Root;
 pub use app_icon::icon_picture;
 pub use core_events::{CoreEvents, core_events};
 pub use core_host::core;
+pub use day::{Day, day};
 pub use geometry::{follow_geometry, saved_bounds};
 pub use interface::update_interface_state;
+pub use minute::minute;
 pub use preferences::Preferences;
 pub use quit::{SAVE_FAILED, close_window, quit, save_then};
+pub use save_setting::save_setting;
 pub use saves::{SaveRegistration, Saves, saves_in};
 pub(crate) use settings::show_recent_spaces;
 pub use settings::{apply_settings, settings};
@@ -51,6 +57,8 @@ pub fn init(core: Core, preferences: Preferences, cx: &mut App) -> Result<()> {
     licensing::init(cx);
     updates::init(cx);
     saves::init(cx);
+    day::init(cx);
+    minute::init(cx);
     quit::init(cx);
     areas::init(cx);
     Ok(())

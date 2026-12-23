@@ -12,7 +12,7 @@ use gpui_base::Selectable;
 use super::{text, thumbs};
 use crate::{
     assets::IconName,
-    databases::app_language,
+    i18n::app_language,
     t,
     theme::{ActiveTheme as _, ring},
     ui::{Checkbox, FloatingSurface, Icon, IconButton, popover},

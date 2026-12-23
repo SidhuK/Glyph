@@ -1,0 +1,10 @@
+{
+	"tagPicker": {
+		"use": "Usar {{tag}}",
+		"useHint": "Añade este valor de etiqueta directamente.",
+		"isNew": "Nueva"
+	},
+	"folio": {
+		"sortFailed": "No se pudo guardar el orden"
+	}
+}

@@ -151,6 +151,9 @@ impl NoteFile {
                     NavigationEvent::JumpRequested(path) if *path == file.path => {
                         file.jump(window, cx);
                     }
+                    NavigationEvent::LineRequested(path) if *path == file.path => {
+                        file.go_to_line(window, cx);
+                    }
                     _ => {}
                 }
                 if file.version.is_some() && !file.is_current(cx) {
@@ -217,9 +220,26 @@ impl NoteFile {
         }
     }
 
+    fn go_to_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editor.read(cx).view().is_none() {
+            return;
+        }
+        let path = self.path.clone();
+        let navigation = &self.context.navigation;
+        let line = navigation.update(cx, |navigation, _| navigation.take_line(&path));
+        if let Some(line) = line {
+            self.editor.update(cx, |_, cx| {
+                cx.on_next_frame(window, move |editor, window, cx| {
+                    editor.go_to_task(line.byte_offset, window, cx);
+                });
+            });
+        }
+    }
+
     fn follow(&mut self, event: &NoteEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             NoteEvent::OpenNote(path) => self.context.open(Location::File(path.clone()), cx),
+            NoteEvent::ModeChanged(_) => self.go_to_line(window, cx),
             NoteEvent::Search(query) => {
                 let (context, query) = (Some(self.context.clone()), query.clone());
                 window.defer(cx, move |window, cx| {

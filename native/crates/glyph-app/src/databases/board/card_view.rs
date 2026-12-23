@@ -67,10 +67,10 @@ impl Board {
         let is_selected = self.collections.read(cx).selected_row() == Some(&path);
         let is_held = self.is_held(lane, &path, cx);
         let is_target = self.is_aimed_at_card(lane, &path, cx);
-        let picture = face
-            .cover
-            .as_ref()
-            .and_then(|cover| self.picture(cover, cx));
+        let picture = face.cover.as_ref().and_then(|cover| {
+            self.covers
+                .update(cx, |covers, cx| covers.picture(cover, cx))
+        });
         let theme = cx.theme();
         let (colors, radius) = (theme.colors, theme.radius.r8);
         let selected_ring = is_selected.then(|| theme.selected_ring());

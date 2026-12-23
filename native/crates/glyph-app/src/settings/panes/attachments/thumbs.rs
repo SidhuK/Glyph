@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::Path, sync::Arc};
 
 use gpui::{App, AppContext as _, Context, ImageSource, RenderImage, Task};
 
-use crate::databases::read_picture;
+use crate::notes::thumbnail;
 
 pub(super) const SIZE: f32 = 36.;
 const KEPT: usize = 400;
@@ -41,7 +41,7 @@ impl Thumbs {
             None => {}
         }
         let file = path.clone();
-        let read = cx.background_spawn(async move { read_picture(&file, (SIZE, SIZE)) });
+        let read = cx.background_spawn(async move { thumbnail(&file, SIZE) });
         let read_path = path.clone();
         let task = cx.spawn(async move |thumbs, cx| {
             let thumb = match read.await {

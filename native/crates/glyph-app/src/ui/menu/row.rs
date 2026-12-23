@@ -25,7 +25,7 @@ pub fn menu_row_frame(highlighted: bool, cx: &App) -> Div {
         .when(highlighted, |row| row.bg(theme.colors.bg_hover))
 }
 
-pub(crate) fn menu_trailing(text: SharedString, cx: &App) -> Div {
+pub fn menu_trailing(text: SharedString, cx: &App) -> Div {
     let theme = cx.theme();
     div()
         .flex_none()
@@ -103,7 +103,7 @@ pub(super) fn menu_label(label: SharedString, first: bool, cx: &App) -> AnyEleme
         .into_any_element()
 }
 
-pub(crate) fn menu_separator(cx: &App) -> Div {
+pub fn menu_separator(cx: &App) -> Div {
     div()
         .flex_none()
         .h(px(1.))

@@ -55,6 +55,10 @@ impl TagTone {
     pub fn resolve(self, theme: &Theme) -> ChipColors {
         ChipColors::new(theme, self.base(theme))
     }
+
+    pub fn resolve_clear(self, theme: &Theme) -> ChipColors {
+        ChipColors::on(gpui::transparent_black(), theme, self.base(theme))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,7 +74,10 @@ pub struct ChipColors {
 
 impl ChipColors {
     pub fn new(theme: &Theme, tone: Hsla) -> Self {
-        let ground = theme.colors.bg_primary;
+        Self::on(theme.colors.bg_primary, theme, tone)
+    }
+
+    fn on(ground: Hsla, theme: &Theme, tone: Hsla) -> Self {
         if theme.is_dark() {
             let ink = mix(tone, 62., gpui::white());
             let edge = fade(tone, 24.);

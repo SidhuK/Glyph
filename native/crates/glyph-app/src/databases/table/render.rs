@@ -7,7 +7,7 @@ use gpui::{
 use gpui_component::scroll::ScrollableElement as _;
 
 use super::{Table, drag::DraggedRow, items::TableItem, layout::TableColumn, row::ROW};
-use crate::{databases::measure::measured, t, theme::ActiveTheme as _};
+use crate::{t, theme::ActiveTheme as _, ui::measured};
 
 const TRAILING_FADE: f32 = 40.;
 

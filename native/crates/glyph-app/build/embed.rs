@@ -50,9 +50,9 @@ pub fn files(assets: &Path) -> String {
     format!("pub static FILES: &[(&str, &[u8])] = &[\n{body}];\n")
 }
 
-pub fn locales(root: &Path) -> String {
+pub fn locales(roots: &[PathBuf]) -> String {
     let mut body = String::new();
-    for language in sorted_entries(root) {
+    for language in roots.iter().flat_map(|root| sorted_entries(root)) {
         if !language.is_dir() {
             continue;
         }

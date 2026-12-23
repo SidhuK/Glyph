@@ -159,6 +159,7 @@ pub struct StatusGlyph {
     status: Option<Status>,
     color: Option<TextColor>,
     size: Option<Pixels>,
+    is_vivid: bool,
 }
 
 impl StatusGlyph {
@@ -167,6 +168,7 @@ impl StatusGlyph {
             status,
             color: None,
             size: None,
+            is_vivid: false,
         }
     }
 
@@ -177,6 +179,11 @@ impl StatusGlyph {
 
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = Some(size);
+        self
+    }
+
+    pub fn vivid(mut self) -> Self {
+        self.is_vivid = true;
         self
     }
 }
@@ -192,7 +199,10 @@ impl RenderOnce for StatusGlyph {
         )
         .stroke(STATUS_STROKE)
         .size(self.size.unwrap_or(theme.scale.icon.sm))
-        .color(tone_text(theme, tone))
+        .color(match self.is_vivid {
+            true => tone,
+            false => tone_text(theme, tone),
+        })
     }
 }
 

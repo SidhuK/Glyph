@@ -22,7 +22,7 @@ use crate::{
     },
     ui::{
         FocusRing as _, Glyph, Hinted as _, HoverFill, HoverFilled as _, Icon, appearance_glyph,
-        show_context_menu,
+        show_context_menu, underlined_rename,
     },
 };
 
@@ -106,7 +106,7 @@ impl FileTree {
                     .pl(px(ROW_INSET + ROW_BORDER) + indent(row.depth, cx))
                     .pr(px(ROW_INSET + ROW_BORDER))
                     .children(spacer)
-                    .child(input)
+                    .child(underlined_rename(&input, cx))
                     .into_any_element()
             }
             None => self.render_entry(row, look, cx),

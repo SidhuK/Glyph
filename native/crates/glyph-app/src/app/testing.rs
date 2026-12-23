@@ -8,6 +8,7 @@ use glyph_core::{
     api::{AppSettings, UpdateSource, space_close},
     index::paths::init_index_root,
     settings::SettingsScope,
+    windows::MAIN_WINDOW_LABEL,
 };
 use gpui::TestAppContext;
 use tempfile::TempDir;
@@ -63,7 +64,7 @@ impl TestApp {
 
 impl Drop for TestApp {
     fn drop(&mut self) {
-        if let Err(error) = space_close(&self.core, "main") {
+        if let Err(error) = space_close(&self.core, MAIN_WINDOW_LABEL) {
             eprintln!("the test space stayed open: {error}");
         }
     }

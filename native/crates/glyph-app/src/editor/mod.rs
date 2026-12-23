@@ -44,6 +44,7 @@ pub use note::{EXAMPLE_ADDRESS, EditorOptions, NoteEditor, NoteEvent, Paint, Sur
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
 pub use preview::note_preview;
+pub use previews::Drawing;
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;

@@ -6,10 +6,12 @@ mod layout;
 pub use cards::{home_cards, HomeCardsInput};
 pub use dates::{home_note_age, home_note_title, HomeNoteAge};
 pub use folders::{
-    folders_above, home_activity, home_folders, HomeActivity, HomeActivityInput, HomeFolder,
+    child_folder_of, folder_color, folders_above, home_activity, home_folders, HomeActivity,
+    HomeActivityInput, HomeFolder,
 };
 pub use layout::{
     layout_cards, layout_shelf, measure_preview, CardLayout, CardSpot, ShelfLayout, Spot,
+    FOLDER_HEIGHT, FOLDER_PEEK, FOLDER_WIDTH, MAX_CARD_LINES,
 };
 
 use std::cmp::Reverse;
@@ -58,7 +60,7 @@ impl HomeView {
     }
 }
 
-fn is_inside(path: &str, folder: Option<&str>) -> bool {
+pub fn is_inside(path: &str, folder: Option<&str>) -> bool {
     folder.is_none_or(|folder| {
         path.strip_prefix(folder)
             .is_some_and(|rest| rest.starts_with('/'))

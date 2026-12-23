@@ -21,7 +21,8 @@ use gpui_base::{VirtualListScrollHandle, v_virtual_list};
 use gpui_component::scroll::ScrollableElement as _;
 
 pub use drag::DraggedEntry;
-pub use menu::sort_menu;
+pub use marks::extension_badge;
+pub use menu::{sort_choices, sort_label, sort_menu};
 
 use self::{drag::DropTarget, previews::Previews, rename::ActiveRename};
 use super::{SidebarEmptyState, SidebarView, nav_row::ROW_HEIGHT};

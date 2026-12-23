@@ -1,10 +1,8 @@
 mod basis;
 mod card;
 mod card_view;
-mod covers;
 mod drag;
 mod empty;
-mod extras;
 mod face;
 mod geometry;
 mod glide;
@@ -12,8 +10,6 @@ mod lane;
 mod lane_menu;
 mod laying_out;
 mod render;
-
-pub use covers::read_picture;
 
 use std::{rc::Rc, sync::Arc};
 
@@ -24,19 +20,27 @@ use glyph_core::{
         board_order::CardOrder,
     },
 };
-use gpui::{Context, Entity, Pixels, ScrollHandle, SharedString, Size, Subscription};
+use gpui::{
+    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Subscription,
+};
 
 use self::{
-    basis::Basis, card::CardLook, covers::Covers, drag::DragState, extras::Extras, face::CardFace,
-    geometry::Stack, glide::Glide,
+    basis::Basis,
+    card::CardLook,
+    drag::DragState,
+    face::CardFace,
+    geometry::{COVER_HEIGHT, LANE_WIDTH, Stack},
+    glide::Glide,
 };
 use super::{
     chrome::Toolbar,
     lane_icon::LaneKind,
     state::{ActiveView, Collections},
-    text_measure::TitleLines,
 };
-use crate::shell::SpaceEvent;
+use crate::{
+    notes::{Covers, Extras},
+    ui::TitleLines,
+};
 
 pub(super) struct Lane {
     pub id: SharedString,
@@ -61,8 +65,8 @@ pub struct Board {
     loaded: Arc<CardOrder>,
     has_new_icons: bool,
     title_lines: TitleLines,
-    extras: Extras,
-    covers: Covers,
+    extras: Entity<Extras>,
+    covers: Entity<Covers>,
     scroll: ScrollHandle,
     viewport: Size<Pixels>,
     drag: DragState,
@@ -78,18 +82,16 @@ impl Board {
         cx: &mut Context<Self>,
     ) -> Self {
         let context = collections.read(cx).context().clone();
+        let extras = cx.new(|cx| Extras::new(context.access(), &context.changes, cx));
+        let covers = cx.new(|cx| Covers::new(LANE_WIDTH, COVER_HEIGHT, cx));
         let changes = vec![
             cx.observe(&collections, |_, _, cx| cx.notify()),
             cx.observe(&context.files, |board, _, cx| {
                 board.has_new_icons = true;
                 cx.notify();
             }),
-            cx.on_release(|board, cx| board.covers.release(cx)),
-            cx.subscribe(&context.changes, |board, _, event, _| {
-                if let SpaceEvent::Changed(refresh) = event {
-                    board.extras.forget(refresh);
-                }
-            }),
+            cx.observe(&extras, |_, _, cx| cx.notify()),
+            cx.observe(&covers, |_, _, cx| cx.notify()),
         ];
         Self {
             collections,
@@ -99,8 +101,8 @@ impl Board {
             loaded: Arc::default(),
             has_new_icons: false,
             title_lines: TitleLines::default(),
-            extras: Extras::default(),
-            covers: Covers::default(),
+            extras,
+            covers,
             scroll: ScrollHandle::new(),
             viewport: Size::default(),
             drag: DragState::default(),

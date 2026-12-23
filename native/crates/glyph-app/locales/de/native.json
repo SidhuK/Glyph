@@ -1,0 +1,10 @@
+{
+	"tagPicker": {
+		"use": "{{tag}} verwenden",
+		"useHint": "Diesen Tag-Wert direkt hinzufügen.",
+		"isNew": "Neu"
+	},
+	"folio": {
+		"sortFailed": "Die Sortierung konnte nicht gespeichert werden"
+	}
+}

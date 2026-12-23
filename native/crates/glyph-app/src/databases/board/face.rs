@@ -12,12 +12,13 @@ use gpui::{App, FontWeight, Pixels, SharedString, Window, px};
 use super::{
     Board,
     basis::Basis,
-    covers::{COVER_HEIGHT, Cover},
-    geometry::LANE_WIDTH,
+    geometry::{COVER_HEIGHT, LANE_WIDTH},
 };
 use crate::{
-    databases::{dates::app_language, text_measure::text_width},
+    i18n::app_language,
+    notes::Cover,
     theme::{ActiveTheme as _, TextColor, Theme},
+    ui::{TAG_HEIGHT, text_width},
 };
 
 pub const PADDING: f32 = 12.;
@@ -25,7 +26,6 @@ pub const TIGHT_PADDING: f32 = 8.;
 pub const LINE_GAP: f32 = 5.;
 pub const TITLE_GAP: f32 = 6.;
 pub const TITLE_LEADING: f32 = 1.38;
-pub const CHIP_HEIGHT: f32 = 20. / 14.;
 const MOST_LINES: usize = 2;
 const SHOWN_TAGS: usize = 3;
 
@@ -108,7 +108,7 @@ impl CardFace {
         let cover = self.cover.as_ref().map_or(px(0.), |_| px(COVER_HEIGHT));
         let tags = match self.tags.is_empty() {
             true => px(0.),
-            false => px(LINE_GAP) + text.base * CHIP_HEIGHT,
+            false => px(LINE_GAP) + text.base * TAG_HEIGHT,
         };
         let title = text.sm * TITLE_LEADING * lines as f32;
         (cover + px(2. * padding) + title + tags).ceil()
@@ -179,7 +179,7 @@ impl<'a> FaceMaker<'a> {
             .as_ref()
             .filter(|_| self.shows("date"));
         let date = date.and_then(|column| column.cell_value(row).value_text);
-        let extra = self.board.extras.of(&row.note_path).cloned();
+        let extra = self.board.extras.read(cx).of(&row.note_path).cloned();
         let extra = extra.unwrap_or_default();
         let shows_tasks = self.basis.shows_progress && self.shows("task_progress");
         let mut face = CardFace {

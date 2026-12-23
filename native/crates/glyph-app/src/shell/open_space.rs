@@ -132,6 +132,7 @@ impl Shell {
             NavigationEvent::Renamed { .. }
             | NavigationEvent::TabsChanged
             | NavigationEvent::JumpRequested(_)
+            | NavigationEvent::LineRequested(_)
             | NavigationEvent::DatabaseRequested => {}
         }
     }

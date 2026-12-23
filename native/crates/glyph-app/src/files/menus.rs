@@ -161,8 +161,9 @@ impl ShellContext {
         menu.item(self.item(
             t!("fileTree.deleteFile"),
             path,
-            |context, path, window, cx| {
-                context.delete_path(path, false, window, cx);
+            move |context, path, window, cx| match in_list {
+                true => context.delete_listed(path, window, cx),
+                false => context.delete_path(path, false, window, cx),
             },
         ))
     }

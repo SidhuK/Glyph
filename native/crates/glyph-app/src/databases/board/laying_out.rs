@@ -39,7 +39,7 @@ impl Board {
         let is_grouped = shown
             .is_some_and(|shown| shown.revision == revision && Rc::ptr_eq(&shown.active, active));
         let keeps_faces = shown.is_some_and(|shown| shown.basis == basis);
-        if is_grouped && keeps_faces && !self.has_new_icons && self.extras.is_shown() {
+        if is_grouped && keeps_faces && !self.has_new_icons && self.extras.read(cx).is_shown() {
             return true;
         }
         let active = active.clone();
@@ -51,18 +51,29 @@ impl Board {
             self.group(&active, cx);
         }
         self.lanes = self.make_lanes(&basis, keeps_faces, window, cx);
-        self.extras.mark_shown();
+        self.extras.update(cx, |extras, _| extras.mark_shown());
         self.has_new_icons = false;
         self.shown = Some(Shown {
             active,
             revision,
             basis,
         });
-        self.read_extras(cx);
+        self.want_extras(cx);
         if !is_grouped {
             self.remember(window, cx);
         }
         true
+    }
+
+    fn want_extras(&self, cx: &mut Context<Self>) {
+        let collections = self.collections.clone();
+        self.extras.update(cx, |extras, cx| {
+            let rows = collections.read(cx).rows().items().to_vec();
+            let notes = rows
+                .iter()
+                .map(|row| (row.note_path.as_str(), row.updated.as_str()));
+            extras.want(notes, cx);
+        });
     }
 
     fn group(&mut self, active: &ActiveView, cx: &Context<Self>) {
@@ -116,7 +127,7 @@ impl Board {
             let path = row.note_path.as_str();
             let known = made.get(path).filter(|(made_from, face)| {
                 let is_same = Arc::ptr_eq(made_from, row) || *made_from == row;
-                is_same && !self.extras.has_changed(path) && maker.has_icon_of(face, cx)
+                is_same && !self.extras.read(cx).has_changed(path) && maker.has_icon_of(face, cx)
             });
             match known {
                 Some((_, face)) => (*face).clone(),

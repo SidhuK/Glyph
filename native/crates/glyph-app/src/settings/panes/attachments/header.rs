@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     assets::IconName,
-    databases::app_language,
+    i18n::app_language,
     settings::{
         pane::settings_select,
         parts::{SettingsButton, Tone, text_box},

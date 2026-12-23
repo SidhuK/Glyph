@@ -1,5 +1,6 @@
 #[macro_use]
 pub mod i18n;
+pub mod activity;
 pub mod ai;
 pub mod app;
 mod areas;
@@ -12,11 +13,13 @@ pub mod connections;
 pub mod databases;
 pub mod editor;
 pub mod files;
+pub mod folio;
 pub mod gallery;
 pub mod git;
 pub mod harness;
 pub mod home;
 pub mod licensing;
+pub mod notes;
 pub mod palette;
 pub mod platform;
 pub mod preview;

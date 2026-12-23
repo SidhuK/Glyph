@@ -1,13 +1,11 @@
-use glyph_core::note_properties::tags::split_tag_path;
 use gpui::{
     AnyElement, App, Div, Entity, FontWeight, ImageSource, IntoElement, ObjectFit, SharedString,
-    StyledText, div, img, prelude::*, px,
+    div, img, prelude::*, px,
 };
 
 use super::{
-    covers::COVER_HEIGHT,
-    face::{CHIP_HEIGHT, CardFace, LINE_GAP, PADDING, TIGHT_PADDING, TITLE_GAP, TITLE_LEADING},
-    geometry::LANE_WIDTH,
+    face::{CardFace, LINE_GAP, PADDING, TIGHT_PADDING, TITLE_GAP, TITLE_LEADING},
+    geometry::{COVER_HEIGHT, LANE_WIDTH},
 };
 use crate::{
     assets::IconName,
@@ -17,9 +15,10 @@ use crate::{
     },
     t,
     tags::Tags,
-    theme::{ActiveTheme as _, TagTone, ring},
+    theme::ActiveTheme as _,
     ui::{
-        Hinted as _, Icon, Priority, PriorityGlyph, StatusColors, TaskProgress, appearance_glyph,
+        HairlineTags, Hinted as _, Priority, PriorityGlyph, StatusColors, TaskProgress,
+        appearance_glyph,
     },
 };
 
@@ -32,63 +31,16 @@ pub struct CardLook {
     pub tags: Option<Entity<Tags>>,
 }
 
-fn render_tag(tag: &SharedString, look: &CardLook, cx: &App) -> AnyElement {
-    let theme = cx.theme();
-    let colors = TagTone::for_name(tag).resolve(theme);
-    let (parent, leaf) = split_tag_path(tag);
-    let parent_ink = colors.fill.blend(colors.ink_parent);
-    let highlights = (!parent.is_empty()).then(|| (0..parent.len(), parent_ink.into()));
-    let icon = look.tags.as_ref().and_then(|tags| {
-        let icon = IconName::from_name(tags.read(cx).icon(tag, cx))?;
-        Some(Icon::new(icon).size(theme.scale.icon.xs).color(colors.ink))
-    });
-    let hint = t!(
-        "collections.boardCard.tagTooltip",
-        value = tag_name(tag).to_owned()
-    );
-    div()
-        .id(tag.clone())
-        .flex()
-        .min_w_0()
-        .h_full()
-        .items_center()
-        .gap(px(4.))
-        .px(px(6.))
-        .rounded(theme.radius.sm)
-        .bg(colors.fill)
-        .shadow(vec![ring(1., colors.edge).inset()])
-        .text_color(colors.ink)
-        .children(icon)
-        .child(
-            div()
-                .min_w_0()
-                .truncate()
-                .child(StyledText::new(format!("{parent}{leaf}")).with_highlights(highlights)),
-        )
-        .hinted(hint)
-        .into_any_element()
-}
-
-fn render_tags(face: &CardFace, look: &CardLook, cx: &App) -> Div {
-    let theme = cx.theme();
-    let tags = face.tags.iter().map(|tag| render_tag(tag, look, cx));
-    let hidden = (face.hidden_tags > 0).then(|| {
-        div()
-            .flex_none()
-            .px(px(2.))
-            .text_color(theme.colors.text_tertiary)
-            .child(format!("+{}", face.hidden_tags))
-    });
-    div()
-        .flex()
-        .min_w_0()
-        .h(theme.scale.text.base * CHIP_HEIGHT)
-        .items_center()
-        .gap(px(4.))
-        .text_size(theme.scale.text.xs2)
-        .font_weight(FontWeight::MEDIUM)
-        .children(tags)
-        .children(hidden)
+fn render_tags(face: &CardFace, look: &CardLook) -> HairlineTags {
+    let icons = look.tags.clone();
+    HairlineTags::new(face.tags.iter().cloned(), face.hidden_tags)
+        .icon(move |tag, cx| IconName::from_name(icons.as_ref()?.read(cx).icon(tag, cx)))
+        .hint(|tag| {
+            t!(
+                "collections.boardCard.tagTooltip",
+                value = tag_name(tag).to_owned()
+            )
+        })
 }
 
 fn render_title_row(face: &CardFace, look: &CardLook, cx: &App) -> Div {
@@ -218,6 +170,6 @@ pub fn render_face(
             .px(px(PADDING))
             .py(px(padding))
             .child(render_title_row(face, look, cx))
-            .when(has_tags, |main| main.child(render_tags(face, look, cx))),
+            .when(has_tags, |main| main.child(render_tags(face, look))),
     )
 }

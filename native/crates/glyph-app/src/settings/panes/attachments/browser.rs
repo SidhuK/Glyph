@@ -17,7 +17,7 @@ use super::{
 };
 use crate::{
     assets::IconName,
-    databases::app_language,
+    i18n::app_language,
     settings::{
         panes::frame,
         parts::{ROW_INSET, Section, error_notice},

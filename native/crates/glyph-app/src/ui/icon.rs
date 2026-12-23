@@ -1,5 +1,7 @@
+use std::{fmt, sync::Arc};
+
 use gpui::{
-    App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
+    AnyElement, App, FontWeight, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
     Transformation, Window, div, percentage, prelude::*, svg,
 };
 
@@ -60,8 +62,21 @@ impl RenderOnce for Icon {
             .size(self.size.unwrap_or(cx.theme().scale.icon.md))
             .text_color(self.color.unwrap_or_else(|| window.text_style().color))
             .when(self.turn != 0., |icon| {
-                icon.with_transformation(Transformation::rotate(percentage(self.turn)))
+                icon.with_transformation(Transformation::rotate(percentage(
+                    self.turn.rem_euclid(1.),
+                )))
             })
+    }
+}
+
+type Draw = dyn Fn(&App) -> AnyElement + Send + Sync;
+
+#[derive(Clone)]
+pub struct Drawing(Arc<Draw>);
+
+impl fmt::Debug for Drawing {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Drawing")
     }
 }
 
@@ -69,6 +84,7 @@ impl RenderOnce for Icon {
 pub enum Glyph {
     Icon(Icon),
     Emoji(SharedString),
+    Drawn(Drawing),
     Letter {
         ink: Option<Hsla>,
         fill: Option<Hsla>,
@@ -88,6 +104,10 @@ impl From<Icon> for Glyph {
 }
 
 impl Glyph {
+    pub fn drawn<T: IntoElement>(draw: impl Fn(&App) -> T + Send + Sync + 'static) -> Self {
+        Self::Drawn(Drawing(Arc::new(move |cx| draw(cx).into_any_element())))
+    }
+
     pub fn size(self, size: Pixels) -> SizedGlyph {
         SizedGlyph { glyph: self, size }
     }
@@ -119,6 +139,14 @@ impl RenderOnce for SizedGlyph {
                 .text_size(self.size)
                 .line_height(self.size)
                 .child(emoji)
+                .into_any_element(),
+            Glyph::Drawn(Drawing(draw)) => div()
+                .flex()
+                .flex_none()
+                .size(self.size)
+                .items_center()
+                .justify_center()
+                .child(draw(cx))
                 .into_any_element(),
             Glyph::Letter { ink, fill } => {
                 let theme = cx.theme();

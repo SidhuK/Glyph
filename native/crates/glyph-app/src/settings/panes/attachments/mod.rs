@@ -21,7 +21,7 @@ use gpui::{
 use self::thumbs::Thumbs;
 use crate::{
     app::core,
-    databases::app_language,
+    i18n::app_language,
     settings::pane::Pane,
     t,
     ui::{ConfirmDialog, InputEvent, InputState},
