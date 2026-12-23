@@ -18,7 +18,7 @@ mod tests;
 mod text_measure;
 mod view;
 
-pub(crate) use self::{board::read_picture, dates::app_language};
+pub(crate) use self::{board::read_picture, dates::app_language, text_measure::text_width};
 
 use gpui::{App, AppContext as _};
 

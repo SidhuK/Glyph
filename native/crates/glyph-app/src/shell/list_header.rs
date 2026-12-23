@@ -3,7 +3,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use super::{ShellContext, ShellLayout, chrome::COLLAPSED_RESERVE, panes::header_band};
+use super::{ShellContext, ShellLayout, chrome::collapsed_reserve, panes::header_band};
 use crate::{theme::ActiveTheme as _, ui::WindowDrag as _};
 
 const LEFT: f32 = 20.;
@@ -40,7 +40,7 @@ impl ListHeader {
 impl RenderOnce for ListHeader {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let left = if self.layout.read(cx).sidebar_hidden(window, cx) {
-            COLLAPSED_RESERVE
+            collapsed_reserve(window, cx)
         } else {
             px(LEFT)
         };

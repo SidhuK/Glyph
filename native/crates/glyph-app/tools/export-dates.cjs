@@ -9,6 +9,7 @@ const STYLES = {
 	weekdayShort: { weekday: "short" },
 	weekdayNarrow: { weekday: "narrow" },
 	weekdayShortDay: { weekday: "short", month: "short", day: "numeric" },
+	weekdayShortDayYear: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
 	weekdayLongDay: { weekday: "long", month: "long", day: "numeric" },
 	monthDay: { month: "short", day: "numeric" },
 	medium: { dateStyle: "medium" },

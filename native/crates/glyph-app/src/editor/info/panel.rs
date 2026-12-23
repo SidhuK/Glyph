@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, FontWeight, IntoElement, Render,
-    SharedString, Subscription, Task, Window, div, prelude::*, px, relative,
+    AnyElement, App, AppContext as _, Context, Div, Entity, FontWeight, IntoElement, Render,
+    SharedString, Stateful, Subscription, Task, Window, div, prelude::*, px, relative,
 };
 
 use super::{
@@ -11,19 +11,18 @@ use super::{
     text::TextFacts,
 };
 use crate::{
-    assets::IconName,
     editor::{
-        NoteEditor, NoteEvent, SessionEvent, open_note,
+        NoteEditor, NoteEvent, SessionEvent,
+        history::{HistoryTimeline, can_show_history},
+        open_note,
         properties::{PropertiesEvent, PropertiesPanel},
     },
     shell::{NavigationEvent, PanelId, ShellContext, SpaceEvent},
     t,
     theme::ActiveTheme as _,
-    ui::{IconButton, WindowDrag as _},
 };
 
 const FACTS_DELAY: Duration = Duration::from_millis(700);
-const HEADER_HEIGHT: f32 = 58.;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Tab {
@@ -54,6 +53,7 @@ pub struct InfoPanel {
     pub(super) links_error: Option<SharedString>,
     pub(super) loading_links: Option<Task<()>>,
     pub(super) mentions: Mentions,
+    pub(super) timeline: Option<Entity<HistoryTimeline>>,
     properties: Option<Entity<PropertiesPanel>>,
     tab: Tab,
     counting: Option<Task<()>>,
@@ -90,6 +90,7 @@ impl InfoPanel {
             links_error: None,
             loading_links: None,
             mentions: Mentions::default(),
+            timeline: None,
             properties: None,
             tab: Tab::default(),
             counting: None,
@@ -98,7 +99,7 @@ impl InfoPanel {
         }
     }
 
-    fn close(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn close(&mut self, cx: &mut Context<Self>) {
         self.context.layout.update(cx, |layout, cx| {
             if layout.panel() == Some(PanelId::NoteInfo) {
                 layout.open_panel(None, cx);
@@ -120,6 +121,7 @@ impl InfoPanel {
         }
         self.followed.clear();
         self.properties = None;
+        self.timeline = None;
         self.facts = TextFacts::default();
         self.dates = FileDates::default();
         self.links = Links::default();
@@ -218,40 +220,6 @@ impl InfoPanel {
         }));
     }
 
-    fn header(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let theme = cx.theme();
-        div()
-            .id("info-header")
-            .drags_window()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_between()
-            .h(theme.scale.px(HEADER_HEIGHT - 4.))
-            .pl(px(8.))
-            .pr(px(16.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .h(theme.scale.text.sm * 2.)
-                    .px(px(8.))
-                    .rounded(theme.radius.md)
-                    .bg(theme.colors.state_on)
-                    .text_size(theme.scale.text.sm)
-                    .font_weight(FontWeight::MEDIUM)
-                    .line_height(relative(1.))
-                    .text_color(theme.colors.text_primary)
-                    .child(t!("editor:infoSidebar.infoTab")),
-            )
-            .child(
-                IconButton::new("close-info", IconName::Cancel01Icon)
-                    .icon_size(theme.scale.icon.lg)
-                    .hint(t!("editor:infoSidebar.close"))
-                    .on_click(cx.listener(|panel, _, _, cx| panel.close(cx))),
-            )
-    }
-
     fn tabs(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let theme = cx.theme().clone();
         let colors = theme.colors;
@@ -309,20 +277,15 @@ impl InfoPanel {
             Tab::Backlinks => self.backlinks_tab(cx),
         }
     }
-}
 
-impl Render for InfoPanel {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.follow(window, cx);
+    fn information(
+        &mut self,
+        content: Stateful<Div>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let theme = cx.theme().clone();
-        let content = div()
-            .id("info-body")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .pt(px(8.))
-            .px(px(16.))
-            .pb(px(16.))
+        content
             .children(self.properties.clone().map(|panel| {
                 div()
                     .pt(px(2.))
@@ -331,7 +294,28 @@ impl Render for InfoPanel {
                     .child(panel)
             }))
             .child(self.tabs(cx))
-            .child(self.body(window, cx));
+            .child(self.body(window, cx))
+    }
+}
+
+impl Render for InfoPanel {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow(window, cx);
+        if !can_show_history(&self.context, cx) {
+            self.timeline = None;
+        }
+        let content = div()
+            .id("info-body")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .pt(px(8.))
+            .px(px(16.))
+            .pb(px(16.));
+        let content = match self.timeline.clone() {
+            Some(timeline) => content.child(timeline),
+            None => self.information(content, window, cx),
+        };
         div()
             .flex()
             .flex_col()

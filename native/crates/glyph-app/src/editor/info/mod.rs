@@ -1,4 +1,5 @@
 mod backlinks;
+mod header;
 mod mentions;
 mod outline;
 mod panel;
@@ -17,6 +18,8 @@ use crate::{
 };
 
 pub use panel::InfoPanel;
+pub(super) use parts::quiet_line;
+pub(super) use text::grouped;
 
 fn shown_at(location: Option<&Location>) -> bool {
     let path = location.and_then(Location::file);

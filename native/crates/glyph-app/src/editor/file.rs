@@ -6,7 +6,10 @@ use gpui::{
     SharedString, Subscription, WeakEntity, Window, WindowId,
 };
 
-use super::{ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace};
+use super::{
+    ActiveSettings, CoreHost, EditorOptions, NoteEditor, NoteEvent, NoteSpace,
+    history::{NoteHistory, VersionView},
+};
 use crate::{
     app::{self, SaveRegistration},
     palette::{PaletteLaunch, open_palette},
@@ -23,11 +26,18 @@ struct OpenNote {
 }
 
 impl OpenNote {
+    fn current<'a>(&self, cx: &'a App) -> Option<&'a NoteFile> {
+        let file = self.file.upgrade()?.read(cx);
+        file.is_current(cx).then_some(file)
+    }
+
     fn shown(&self, cx: &App) -> Option<Entity<NoteEditor>> {
-        let file = self.file.upgrade()?;
-        let file = file.read(cx);
-        let current = self.context.navigation.read(cx).current()?;
-        (current.file() == Some(&file.path)).then(|| file.editor.clone())
+        self.current(cx).map(|file| file.editor.clone())
+    }
+
+    fn editable(&self, cx: &App) -> Option<Entity<NoteEditor>> {
+        let file = self.current(cx)?;
+        file.version.is_none().then(|| file.editor.clone())
     }
 }
 
@@ -41,6 +51,8 @@ pub struct NoteFile {
     context: ShellContext,
     path: SharedString,
     editor: Entity<NoteEditor>,
+    history: Entity<NoteHistory>,
+    version: Option<Entity<VersionView>>,
     _saves: SaveRegistration,
     _subscriptions: Vec<Subscription>,
 }
@@ -68,6 +80,14 @@ pub fn open_note(context: &ShellContext, cx: &App) -> Option<Entity<NoteEditor>>
         .find_map(|note| note.shown(cx))
 }
 
+pub fn note_history(context: &ShellContext, cx: &App) -> Option<Entity<NoteHistory>> {
+    open_notes(cx)
+        .iter()
+        .filter(|note| note.context.navigation == context.navigation)
+        .find_map(|note| note.current(cx))
+        .map(|file| file.history.clone())
+}
+
 pub fn context_in_window(window: WindowId, cx: &App) -> Option<ShellContext> {
     open_notes(cx)
         .iter()
@@ -79,13 +99,13 @@ pub fn note_in_window(window: WindowId, cx: &App) -> Option<Entity<NoteEditor>> 
     open_notes(cx)
         .iter()
         .filter(|note| note.window == window)
-        .find_map(|note| note.shown(cx))
+        .find_map(|note| note.editable(cx))
 }
 
 pub fn is_behind(editor: &Entity<NoteEditor>, cx: &App) -> bool {
     open_notes(cx).iter().any(|note| {
         let owns = |file: Entity<NoteFile>| file.read(cx).editor == *editor;
-        note.file.upgrade().is_some_and(owns) && note.shown(cx).as_ref() != Some(editor)
+        note.file.upgrade().is_some_and(owns) && note.editable(cx).as_ref() != Some(editor)
     })
 }
 
@@ -112,50 +132,79 @@ impl NoteFile {
         };
         let editor = cx.new(|cx| NoteEditor::new(host, options, window, cx));
         let session = editor.read(cx).session().clone();
+        let history = cx.new(|cx| NoteHistory::new(context.clone(), path.clone(), cx));
         let closing = session.downgrade();
         let saves = context.saves.register(move |cx| {
             closing
                 .update(cx, |session, cx| session.flush(cx))
                 .unwrap_or_else(|_| gpui::Task::ready(Ok(())))
         });
-        let subscriptions =
-            vec![
-                cx.subscribe_in(&editor, window, |file, _, event, window, cx| {
-                    file.follow(event, window, cx);
-                }),
-                cx.subscribe_in(&context.navigation, window, |file, _, event, window, cx| {
-                    match event {
-                        NavigationEvent::Renamed { from, to } if *from == file.path => {
-                            file.renamed(to.clone(), cx);
-                        }
-                        NavigationEvent::JumpRequested(path) if *path == file.path => {
-                            file.jump(window, cx);
-                        }
-                        _ => {}
+        let subscriptions = vec![
+            cx.subscribe_in(&editor, window, |file, _, event, window, cx| {
+                file.follow(event, window, cx);
+            }),
+            cx.subscribe_in(&context.navigation, window, |file, _, event, window, cx| {
+                match event {
+                    NavigationEvent::Renamed { from, to } if *from == file.path => {
+                        file.renamed(to.clone(), cx);
                     }
-                }),
-                cx.observe(&context.layout, |file, layout, cx| {
-                    let covered = layout.read(cx).panel() == Some(PanelId::NoteInfo);
-                    file.editor
-                        .update(cx, |editor, cx| editor.cover_contents(covered, cx));
-                }),
-                cx.observe(&session, |file, session, cx| {
-                    let dirty = session.read(cx).is_dirty();
-                    let path = file.path.clone();
-                    file.context.navigation.update(cx, |navigation, cx| {
-                        navigation.set_dirty(&path, dirty, cx);
-                    });
-                }),
-            ];
+                    NavigationEvent::JumpRequested(path) if *path == file.path => {
+                        file.jump(window, cx);
+                    }
+                    _ => {}
+                }
+                if file.version.is_some() && !file.is_current(cx) {
+                    file.history.update(cx, |history, cx| history.close(cx));
+                }
+            }),
+            cx.observe_in(&history, window, |file, _, window, cx| {
+                file.show_version(window, cx);
+            }),
+            cx.observe(&context.layout, |file, layout, cx| {
+                let covered = layout.read(cx).panel() == Some(PanelId::NoteInfo);
+                file.editor
+                    .update(cx, |editor, cx| editor.cover_contents(covered, cx));
+            }),
+            cx.observe(&session, |file, session, cx| {
+                let dirty = session.read(cx).is_dirty();
+                let path = file.path.clone();
+                file.context.navigation.update(cx, |navigation, cx| {
+                    navigation.set_dirty(&path, dirty, cx);
+                });
+            }),
+        ];
         let mut file = Self {
             context,
             path,
             editor,
+            history,
+            version: None,
             _saves: saves,
             _subscriptions: subscriptions,
         };
         file.jump(window, cx);
         file
+    }
+
+    fn is_current(&self, cx: &App) -> bool {
+        let current = self.context.navigation.read(cx).current();
+        current.is_some_and(|current| current.file() == Some(&self.path))
+    }
+
+    fn show_version(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let is_open = self.history.read(cx).is_open();
+        if is_open == self.version.is_some() {
+            return;
+        }
+        let had_focus = self.focus_handle(cx).contains_focused(window, cx);
+        self.version = is_open.then(|| {
+            let history = self.history.clone();
+            cx.new(|cx| VersionView::new(history, window, cx))
+        });
+        if had_focus {
+            window.focus(&self.focus_handle(cx), cx);
+        }
+        cx.notify();
     }
 
     fn jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -182,7 +231,9 @@ impl NoteFile {
     }
 
     fn renamed(&mut self, path: SharedString, cx: &mut Context<Self>) {
-        self.path = path;
+        self.path = path.clone();
+        self.history
+            .update(cx, |history, cx| history.moved(path, cx));
         let host = Arc::new(CoreHost::new(space_of(&self.context, &self.path)));
         let session = self.editor.read(cx).session().clone();
         session.update(cx, |session, cx| session.move_to(host, cx));
@@ -191,13 +242,19 @@ impl NoteFile {
 
 impl Focusable for NoteFile {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.editor.focus_handle(cx)
+        match &self.version {
+            Some(version) => version.focus_handle(cx),
+            None => self.editor.focus_handle(cx),
+        }
     }
 }
 
 impl Render for NoteFile {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        self.editor.clone()
+        match &self.version {
+            Some(version) => version.clone().into_any_element(),
+            None => self.editor.clone().into_any_element(),
+        }
     }
 }
 

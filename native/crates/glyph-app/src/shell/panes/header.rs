@@ -5,7 +5,7 @@ use gpui::{
 use super::{PaneArea, PaneSnapshot};
 use crate::{
     commands::Command,
-    shell::{Location, chrome::COLLAPSED_RESERVE, registry},
+    shell::{Location, chrome::collapsed_reserve, registry},
     t,
     theme::{ActiveTheme as _, Theme, color::fade},
     ui::{
@@ -55,7 +55,7 @@ impl PaneArea {
         let (height, top) = header_band(theme);
         let inset = theme.scale.px(12.) + px(1.);
         let left = if after_sidebar {
-            inset.max(COLLAPSED_RESERVE)
+            inset.max(collapsed_reserve(window, cx))
         } else {
             inset
         };

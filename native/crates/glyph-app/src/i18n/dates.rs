@@ -15,6 +15,7 @@ pub enum DateStyle {
     WeekdayShort,
     WeekdayNarrow,
     WeekdayShortDay,
+    WeekdayShortDayYear,
     WeekdayLongDay,
     MonthDay,
     Medium,
@@ -73,6 +74,11 @@ mod tests {
         let cases = [
             (Language::English, DateStyle::MonthYear, "December 2026"),
             (Language::English, DateStyle::WeekdayShortDay, "Wed, Dec 2"),
+            (
+                Language::English,
+                DateStyle::WeekdayShortDayYear,
+                "Wed, Dec 2, 2026",
+            ),
             (Language::Polish, DateStyle::MonthYear, "grudzień 2026"),
             (
                 Language::Polish,

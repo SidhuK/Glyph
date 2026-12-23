@@ -1188,7 +1188,6 @@
 		"trial": "Trial",
 		"upgrade": "Upgrade",
 		"manage": "Manage license",
-		"readFailed": "Failed to load license status",
 		"remaining": {
 			"expired": "Trial expired",
 			"underAMinute": "Less than a minute left",
@@ -1214,7 +1213,6 @@
 	},
 	"updates": {
 		"action": "Update",
-		"install": "Install update",
 		"installVersion": "Install update {{version}}",
 		"installFailed": "Could not install the update"
 	}
