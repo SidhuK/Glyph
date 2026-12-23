@@ -44,6 +44,7 @@ pub mod note_text;
 pub mod notes;
 pub mod palette;
 pub mod paths;
+pub mod pdf_notes;
 pub mod period_notes;
 pub mod pinned_files;
 pub mod quick_note;

@@ -136,6 +136,11 @@ pub use crate::notes::properties::{
     note_frontmatter_parse_properties, note_frontmatter_render_properties,
 };
 pub use crate::notes::types::NoteProperty;
+pub use crate::pdf_notes::{
+    highlight_color, quads_rect, text_size, NoteChange, NoteShape, PdfDocument, PdfLink,
+    PdfLinkTarget, PdfLock, PdfNote, PdfRef, Quad, HIGHLIGHT_COLORS, STROKE_THICKNESS,
+    TEXT_LEADING, TEXT_NOTE_SIZE,
+};
 pub use crate::period_notes::{period_note_ensure, period_note_ensure_with_settings};
 pub use crate::pinned_files::commands::{
     pinned_files_delete_path, pinned_files_list, pinned_files_rename_path, pinned_files_toggle,
