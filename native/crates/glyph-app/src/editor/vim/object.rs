@@ -123,8 +123,10 @@ fn quote(sheet: &Sheet, at: Spot, mark: char, around: bool) -> Option<Region> {
         escaped = *letter == '\\' && !escaped;
     }
     let (open, close) = marks
-        .chunks_exact(2)
-        .map(|pair| (pair[0], pair[1]))
+        .as_chunks()
+        .0
+        .iter()
+        .map(|&[open, close]| (open, close))
         .find(|(_, close)| at.column <= *close)?;
     let (mut start, mut end) = if around {
         (open, close + 1)

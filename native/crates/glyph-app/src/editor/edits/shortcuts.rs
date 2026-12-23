@@ -7,7 +7,7 @@ use markraft_core::{
 const TASK_MARKERS: [&str; 5] = ["[] ", "[ ] ", "[x] ", "[X] ", "[/] "];
 
 fn opens_task(before: &str) -> Option<usize> {
-    TASK_MARKERS.contains(&before).then(|| before.len())
+    TASK_MARKERS.contains(&before).then_some(before.len())
 }
 
 fn task_from_paragraph(found: &InputRuleMatch<'_>) -> Option<TransactionSpec> {
