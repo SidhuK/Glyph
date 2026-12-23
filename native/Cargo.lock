@@ -2616,8 +2616,10 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "comrak",
  "core-text 20.1.0",
  "dirs",
+ "ego-tree",
  "fancy-regex 0.22.0",
  "flate2",
  "futures-channel",
@@ -2639,6 +2641,7 @@ dependencies = [
  "rig-core",
  "rusqlite",
  "schemars 0.8.22",
+ "scraper",
  "semver",
  "serde",
  "serde_json",

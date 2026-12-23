@@ -49,6 +49,9 @@ icu_calendar = { version = "2.4.0", default-features = false, features = ["compi
 thiserror = "2.0.21"
 percent-encoding = "2.3.2"
 lopdf = { version = "0.48.0", default-features = false }
+comrak = { version = "0.55.0", default-features = false }
+ego-tree = "0.10.0"
+scraper = { version = "0.24.0", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-text = "20"

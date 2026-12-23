@@ -1,0 +1,217 @@
+:root {
+	--glyph-inline-color-gray: #787774;
+	--glyph-inline-color-brown: #ac734a;
+	--glyph-inline-color-orange: #cf6c04;
+	--glyph-inline-color-yellow: #b47c09;
+	--glyph-inline-color-green: #448361;
+	--glyph-inline-color-blue: #337ea9;
+	--glyph-inline-color-purple: #9065b0;
+	--glyph-inline-color-red: #d44c47;
+	--glyph-inline-highlight-yellow: rgb(250 204 21 / 0.34);
+	--glyph-inline-highlight-blue: rgb(51 126 169 / 0.2);
+	--glyph-inline-highlight-green: rgb(68 131 97 / 0.22);
+	--glyph-inline-highlight-red: rgb(212 76 71 / 0.18);
+	color-scheme: light;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	color: #171717;
+	background: #ffffff;
+}
+body {
+	margin: 0;
+	background: #ffffff;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+.glyph-print {
+	box-sizing: border-box;
+	width: min(760px, calc(100vw - 48px));
+	margin: 0 auto;
+	padding: 48px 0 72px;
+	line-height: 1.62;
+	font-size: 16px;
+	color: #171717;
+	background: #ffffff;
+	overflow-wrap: break-word;
+}
+h1, h2, h3, h4, h5, h6 {
+	line-height: 1.2;
+	margin: 1.6em 0 0.55em;
+	break-after: avoid;
+	break-inside: avoid;
+}
+h1:first-child, h2:first-child, h3:first-child {
+	margin-top: 0;
+}
+p, ul, ol, dl, blockquote, pre, table, details {
+	margin: 0 0 1em;
+}
+p {
+	orphans: 2;
+	widows: 2;
+}
+li > ul, li > ol {
+	margin-bottom: 0;
+}
+blockquote > :last-child, td > :last-child, th > :last-child {
+	margin-bottom: 0;
+}
+a {
+	color: #0f62fe;
+	text-decoration: underline;
+	text-decoration-thickness: 0.08em;
+	text-underline-offset: 0.16em;
+}
+img {
+	max-width: 100%;
+	height: auto;
+	break-inside: avoid;
+}
+hr {
+	margin: 1.6em 0;
+	border: 0;
+	border-top: 1px solid #d7d7d7;
+}
+blockquote {
+	margin-inline: 0;
+	border-inline-start: 3px solid #d7d7d7;
+	padding-inline-start: 1em;
+	color: #4b5563;
+}
+.glyph-print-callout {
+	--accent: #3a55c1;
+	--fill: #f1f4fc;
+	padding: 12px 14px;
+	border: 1px solid var(--accent);
+	border-inline-start-width: 3px;
+	border-radius: 8px;
+	background: var(--fill);
+	color: #171717;
+}
+.glyph-print-callout-info {
+	--accent: #337ea9;
+	--fill: #f1f6f9;
+}
+.glyph-print-callout-tip, .glyph-print-callout-success {
+	--accent: #448361;
+	--fill: #f2f6f4;
+}
+.glyph-print-callout-warning {
+	--accent: #b47c09;
+	--fill: #faf6ee;
+}
+.glyph-print-callout-error {
+	--accent: #d44c47;
+	--fill: #fcf2f2;
+}
+.glyph-print-callout-title {
+	margin-bottom: 4px;
+	color: var(--accent);
+	font-weight: 600;
+	break-after: avoid;
+}
+pre {
+	padding: 14px 16px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #f7f7f8;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	tab-size: 4;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+code, kbd, samp {
+	font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+	font-size: 0.92em;
+}
+:not(pre) > code, kbd {
+	padding: 0.12em 0.34em;
+	border-radius: 5px;
+	background: #f2f3f5;
+}
+mark {
+	background-color: var(--glyph-inline-highlight-yellow);
+	color: inherit;
+}
+table {
+	width: 100%;
+	border-collapse: collapse;
+}
+thead {
+	display: table-header-group;
+}
+tr {
+	break-inside: avoid;
+}
+th, td {
+	border: 1px solid #e5e7eb;
+	padding: 8px 10px;
+	vertical-align: top;
+}
+th {
+	background: #f8fafc;
+}
+th:not([align]) {
+	text-align: start;
+}
+.glyph-print-wide {
+	font-size: 0.72em;
+}
+.glyph-print-wide th, .glyph-print-wide td {
+	padding: 4px 5px;
+	overflow-wrap: anywhere;
+}
+.glyph-print-task {
+	list-style: none;
+}
+.glyph-print-task > input, .glyph-print-task > p:first-child > input {
+	margin: 0;
+	margin-inline: -1.4em 0.45em;
+	accent-color: #3b5bdb;
+}
+.glyph-print-formula {
+	display: block;
+	margin: 1em auto;
+}
+.glyph-print-diagram {
+	display: block;
+	margin: 0 auto 1em;
+}
+.glyph-print-fallback {
+	white-space: pre-wrap;
+}
+.glyph-print-footnotes {
+	margin-top: 2em;
+	padding-top: 1em;
+	border-top: 1px solid #d7d7d7;
+	font-size: 0.88em;
+	color: #4b5563;
+}
+.glyph-print-footnotes p {
+	margin-bottom: 0.4em;
+}
+.glyph-print-html-embed {
+	margin: 0 0 1em;
+	padding: 14px 16px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #ffffff;
+	overflow: hidden;
+}
+.glyph-print-html-embed > :last-child {
+	margin-bottom: 0;
+}
+.glyph-print-html-embed > img {
+	display: block;
+}
+@media print {
+	.glyph-print {
+		width: auto;
+		max-width: none;
+		padding: 0;
+	}
+	a {
+		color: inherit;
+	}
+}

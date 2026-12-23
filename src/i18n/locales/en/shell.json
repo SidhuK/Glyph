@@ -597,7 +597,8 @@
 		"docxComplete": "Exported note as Word.",
 		"pdfFailed": "Could not export the note as PDF",
 		"docxFailed": "Could not export the note as Word",
-		"tryAgain": "Try again in a moment."
+		"tryAgain": "Try again in a moment.",
+		"printMacOnly": "Notes can be printed only on macOS."
 	},
 	"gitSync": {
 		"commitTitle": "Sync with Git",

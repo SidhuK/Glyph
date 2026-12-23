@@ -44,6 +44,7 @@ cargo test -p glyph-app
 | `preview/` | The side peek and the card over a note link. See [Previews](#previews) |
 | `pdf/` | The PDF reader. See [PDF files](#pdf-files) |
 | `canvas/` | Excalidraw canvases in a web view. See [Canvases](#canvases) |
+| `export/` | Word files and printing. See [Word files and printing](#word-files-and-printing) |
 
 ## Add an area
 
@@ -231,6 +232,14 @@ node native/canvas-page/check/run.mjs
 The last command opens the built page in Chromium with Playwright and draws, saves, exports, drops notes, changes theme and language, and tries to reach the network. Add a folder at the end to get pictures.
 
 Scripts and styles are stored compressed, and `licenses.md` lists the licences of what is inside. The page has no network access: `POLICY` in `vite.config.ts` allows only its own files. `KEPT_LOCALES` and `FONT_FAMILIES` choose what ships. Excalidraw's Chinese, Japanese and Korean handwriting font (13 MB) is left out, so that text uses a system font; add `"Xiaolai"` to `FONT_FAMILIES` to ship it.
+
+## Word files and printing
+
+`export/` handles `ExportNoteDocx` and `PrintNote`. Both export the text on the screen, saved or not. `glyph-core/src/document_export/` turns the Markdown into a Word file or a page to print, without a web view.
+
+- `pictures.rs` and `drawings.rs` prepare the pictures. Word gets only PNG, JPEG and GIF, so SVG, formulas and diagrams are painted. A printed page keeps them as vectors.
+- Pictures from the web are not downloaded. They become links.
+- `print/webkit.rs` prints the page through a hidden `WKWebView` with JavaScript off. The page's own policy allows only inlined pictures. Other systems show a message.
 
 ## Commands
 

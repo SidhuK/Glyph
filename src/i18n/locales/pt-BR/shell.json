@@ -975,7 +975,8 @@
 		"docxComplete": "Nota exportada como Word.",
 		"pdfFailed": "Não foi possível exportar a nota como PDF",
 		"docxFailed": "Não foi possível exportar a nota como Word",
-		"tryAgain": "Tente novamente em instantes."
+		"tryAgain": "Tente novamente em instantes.",
+		"printMacOnly": "As notas só podem ser impressas no macOS."
 	},
 	"quickNoteTarget": {
 		"today": "Nota rápida de hoje",

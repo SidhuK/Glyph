@@ -10,6 +10,7 @@ use crate::t;
 
 pub use canvas::{CANVAS_CONTEXT, Canvas, CanvasEvent, MERMAID_HEIGHT};
 pub use drawing::{Drawing, MeasuredFont, font_for};
+pub use mermaid::{Palette as DiagramPalette, draw as draw_diagram};
 pub use page::{page_markdown, runs_code};
 pub use viewer::open_viewer;
 

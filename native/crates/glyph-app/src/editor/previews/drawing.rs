@@ -5,7 +5,7 @@ use image::{Frame, RgbaImage};
 use resvg::{
     tiny_skia::{Pixmap, Transform},
     usvg::{
-        ImageHrefResolver, Options, Tree,
+        ImageHrefResolver, Options, Tree, WriteOptions,
         fontdb::{Database, Family, ID, Query, Style, Weight},
         roxmltree::{Document, ParsingOptions},
     },
@@ -102,6 +102,10 @@ impl Drawing {
     pub fn size(&self) -> Size<f32> {
         let natural = self.tree.size();
         size(natural.width(), natural.height())
+    }
+
+    pub fn outlined(&self) -> String {
+        self.tree.to_string(&WriteOptions::default())
     }
 
     pub fn zoom_in(&self, width: f32) -> f32 {
