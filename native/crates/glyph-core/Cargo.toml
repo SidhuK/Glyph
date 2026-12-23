@@ -26,6 +26,8 @@ reqwest = { version = "0.12", default-features = false, features = [
 	"json",
 	"stream",
 ] }
+roxmltree = "0.21"
+rustix = { version = "1.1", features = ["fs", "process"] }
 rusqlite = { version = "0.31", features = ["bundled"] }
 url = "2"
 icu_normalizer = { version = "2.1", default-features = false, features = ["compiled_data"] }
