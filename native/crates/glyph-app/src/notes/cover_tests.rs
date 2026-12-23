@@ -152,3 +152,17 @@ fn inline_and_oversized_covers_are_told_apart(cx: &mut TestAppContext) {
     assert_eq!(Cover::at("blob:abc"), None);
     assert_eq!(Cover::at("file:///etc/passwd"), None);
 }
+
+#[gpui::test]
+fn a_drawing_in_the_space_is_drawn_like_any_other_cover(cx: &mut TestAppContext) {
+    let _app = TestApp::start(cx);
+    let covers = cx.new(|cx| Covers::new(50., 50., cx));
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("cover.SVG");
+    std::fs::write(&path, format!("\u{feff} {SVG}")).unwrap();
+    let cover = Cover::File {
+        path: path.into(),
+        modified: None,
+    };
+    assert_eq!(size_of(&covers, &cover, cx), Some((200, 100)));
+}

@@ -115,7 +115,6 @@ impl AtomShape {
     }
 }
 
-/// One painted inline atom, once shaping says which slot it landed in.
 /// A [`crate::Chip`], shaped.
 pub(super) struct ShapedChip {
     pub(super) chip: crate::Chip,
@@ -124,6 +123,7 @@ pub(super) struct ShapedChip {
     pub(super) height: Pixels,
 }
 
+/// One painted inline atom, once shaping says which slot it landed in.
 #[derive(Clone)]
 pub(super) struct InlineAtom {
     /// Relative to the line's origin.
@@ -390,7 +390,6 @@ pub(crate) struct LayoutLine {
     pub(super) replaced: Option<Pixels>,
 }
 
-/// A verbatim line's source rendered and laid out; see [`LayoutLine::rendered`].
 /// A [`crate::Label`], shaped.
 #[derive(Clone)]
 pub(super) struct PlacedLabel {
@@ -400,6 +399,7 @@ pub(super) struct PlacedLabel {
     pub(super) row: Option<(Pixels, Pixels)>,
 }
 
+/// A verbatim line's source rendered and laid out; see [`LayoutLine::rendered`].
 pub(crate) struct RenderedLayout {
     /// Its lines, each placed relative to the page's top.
     pub(super) lines: Vec<(Point<Pixels>, LayoutLine)>,
@@ -752,22 +752,18 @@ impl LayoutLine {
 
     /// The display-text `char` offset a projection offset stands at.
     pub(super) fn to_display(&self, offset: usize) -> usize {
-        let mut shift: isize = 0;
-        for widening in &self.widenings {
-            if offset <= widening.source {
-                break;
-            }
-            if offset >= widening.source + widening.source_len {
-                shift += widening.len as isize - widening.source_len as isize;
-                continue;
-            }
+        let after = self
+            .widenings
+            .partition_point(|widening| widening.source < offset);
+        let Some(last) = after.checked_sub(1).map(|index| &self.widenings[index]) else {
+            return offset;
+        };
+        match offset.checked_sub(last.source + last.source_len) {
+            Some(past) => last.display + last.len + past,
             // Inside a remapped span: a collapsed run parks at the display
             // point; an atom or a substituted run keeps its left edge.
-            return widening.display;
+            None => last.display,
         }
-        offset
-            .checked_add_signed(shift)
-            .expect("display offset stays in range")
     }
 
     /// The projection `char` offset a display offset stands at. Inside a
@@ -775,29 +771,19 @@ impl LayoutLine {
     /// right half of an atom — or of the `&` an entity shows — puts the caret
     /// after the whole span. A collapsed span has no interior.
     pub(super) fn to_source(&self, display: usize) -> usize {
-        let mut shift: isize = 0;
-        for widening in &self.widenings {
-            let delta = widening.len as isize - widening.source_len as isize;
-            if widening.len == 0 {
-                if display > widening.display {
-                    shift += delta;
-                } else {
-                    break;
-                }
-                continue;
-            }
-            if display >= widening.display + widening.len {
-                shift += delta;
-            } else if display > widening.display {
-                let past = display - widening.display >= widening.len.div_ceil(2);
-                return widening.source + if past { widening.source_len } else { 0 };
-            } else {
-                break;
-            }
+        let after = self
+            .widenings
+            .partition_point(|widening| display >= widening.display + widening.len.max(1));
+        if let Some(widening) = self.widenings.get(after)
+            && display > widening.display
+        {
+            let past = display - widening.display >= widening.len.div_ceil(2);
+            return widening.source + if past { widening.source_len } else { 0 };
         }
-        display
-            .checked_add_signed(-shift)
-            .expect("source offset stays in range")
+        match after.checked_sub(1).map(|index| &self.widenings[index]) {
+            Some(last) => last.source + last.source_len + (display - last.display - last.len),
+            None => display,
+        }
     }
 
     /// The row a `char` offset falls in, and the byte offset within it.
@@ -805,9 +791,8 @@ impl LayoutLine {
         let offset = self.to_display(offset);
         let index = self
             .rows
-            .iter()
-            .rposition(|row| row.char_start <= offset)
-            .unwrap_or(0);
+            .partition_point(|row| row.char_start <= offset)
+            .saturating_sub(1);
         let row = &self.rows[index];
         let local = offset.saturating_sub(row.char_start).min(row.char_len());
         (index, char_to_byte(row.text(), local))
@@ -1013,6 +998,12 @@ impl LayoutLine {
             code.visual_row == visual && code.range.start < byte && byte < code.range.end
         })?;
         Some(code.text_left() + code.line.x_for_index(byte - code.range.start))
+    }
+
+    /// The `char` range between the top and the bottom of `area`.
+    pub(super) fn chars_within(&self, area: Bounds<Pixels>) -> Range<usize> {
+        let at = |x, y| self.char_at(point(x, y - self.origin.y));
+        at(px(0.), area.top())..at(self.width, area.bottom())
     }
 
     /// The `char` offset under `local`, a point relative to the line's origin.

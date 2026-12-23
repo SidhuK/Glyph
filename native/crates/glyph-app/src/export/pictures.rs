@@ -9,7 +9,7 @@ use image::{
     metadata::Orientation,
 };
 
-use crate::{shell::SpaceAccess, web_picture::inline_picture};
+use crate::{editor::is_drawing, shell::SpaceAccess, web_picture::inline_picture};
 
 const JPEG_QUALITY: u8 = 92;
 
@@ -39,14 +39,6 @@ fn written(image: &DynamicImage, format: PictureFormat) -> Result<Vec<u8>, Strin
     };
     result.map_err(|error| error.to_string())?;
     Ok(bytes.into_inner())
-}
-
-fn is_drawing(bytes: &[u8]) -> bool {
-    let start = &bytes[..bytes.len().min(1024)];
-    let text = String::from_utf8_lossy(start);
-    let text = text.trim_start_matches('\u{feff}').trim_start();
-    text.starts_with("<svg")
-        || (text.starts_with('<') && bytes.windows(4).any(|part| part == b"<svg"))
 }
 
 impl Pages {

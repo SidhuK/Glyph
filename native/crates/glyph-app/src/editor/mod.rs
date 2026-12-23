@@ -8,6 +8,7 @@ mod host;
 mod info;
 mod keys;
 mod languages;
+mod messages;
 mod mode;
 mod mode_switch;
 mod note;
@@ -49,7 +50,7 @@ pub use note::{
 pub use options::{EditorSettings, FocusMode, WidthMode};
 pub use present::page_gutter;
 pub use preview::{fixed_note, note_preview};
-pub use previews::{DiagramPalette, Drawing, draw_diagram};
+pub use previews::{DiagramPalette, Drawing, draw_diagram, is_drawing};
 pub use properties::{PropertiesEvent, PropertiesPanel};
 pub use session::{NoteSession, SaveState, SessionEvent};
 pub use settings::ActiveSettings;

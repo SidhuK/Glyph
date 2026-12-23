@@ -5,7 +5,7 @@ use image::{
     DynamicImage, Frame, ImageDecoder, ImageError, ImageReader, Limits, imageops::FilterType,
 };
 
-use crate::editor::Drawing;
+use crate::editor::{Drawing, is_drawing};
 
 const DENSITY: f32 = 2.;
 const LONGEST_SIDE: u32 = 16_384;
@@ -55,19 +55,27 @@ impl Fit {
     }
 }
 
-pub fn thumbnail(path: &Path, side: f32) -> Result<RenderImage, String> {
+pub fn thumbnail(path: &Path, side: f32) -> Result<Arc<RenderImage>, String> {
     from_file(path, Fit::new(side, side))
 }
 
-pub(super) fn from_file(path: &Path, fit: Fit) -> Result<RenderImage, String> {
+fn is_drawing_file(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
+}
+
+pub(super) fn from_file(path: &Path, fit: Fit) -> Result<Arc<RenderImage>, String> {
+    if is_drawing_file(path) {
+        let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+        return from_bytes(bytes, fit);
+    }
     let reader = ImageReader::open(path).and_then(ImageReader::with_guessed_format);
     let reader = reader.map_err(|error| error.to_string())?;
-    fitted(reader.into_decoder(), fit)
+    fitted(reader.into_decoder(), fit).map(Arc::new)
 }
 
 pub(super) fn from_bytes(bytes: Vec<u8>, fit: Fit) -> Result<Arc<RenderImage>, String> {
-    let is_text = bytes.trim_ascii_start().starts_with(b"<");
-    if is_text {
+    if is_drawing(&bytes) {
         let svg = String::from_utf8(bytes).map_err(|error| error.to_string())?;
         let drawing = Drawing::read(&svg, gpui::black())?;
         let (natural, (width, height)) = (drawing.size(), fit.size);

@@ -348,11 +348,21 @@ fn is_empty_container(state: &SerializerState<'_>, node: &Node) -> bool {
 fn code_block(state: &mut SerializerState<'_>, node: &Node, _: Option<&Node>, _: usize) {
     let text = text_content(node);
     let language = attr_str(node, "language", "");
+    let mut info = attr_str(node, "info", "").replace('\\', "\\\\");
+    if info.contains(';') {
+        info = info.replace('&', "&amp;");
+    }
+    // Without a language its first word would read as one.
+    if language.is_empty() {
+        info.clear();
+    } else if !info.is_empty() {
+        info.insert(0, ' ');
+    }
     let mut fence_char = attr_str(node, "fence_char", "`")
         .chars()
         .next()
         .unwrap_or('`');
-    if fence_char != '~' && language.contains('`') {
+    if fence_char != '~' && (language.contains('`') || info.contains('`')) {
         fence_char = '~';
     }
     let longest = text
@@ -367,7 +377,7 @@ fn code_block(state: &mut SerializerState<'_>, node: &Node, _: Option<&Node>, _:
         .unwrap_or(0);
     let width = (attr_int(node, "fence_length", 3).max(3) as usize).max(longest + 1);
     let fence: String = std::iter::repeat_n(fence_char, width).collect();
-    state.write(&format!("{fence}{language}"));
+    state.write(&format!("{fence}{language}{info}"));
     state.ensure_newline();
     if !text.is_empty() {
         // The closing newline is the block's, not the content's: writing it

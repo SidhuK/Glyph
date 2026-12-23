@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures::StreamExt as _;
 use gpui::{AppContext as _, Context, Task};
 use markraft_core::Node;
@@ -55,36 +57,46 @@ impl NoteSession {
         let work = cx.background_spawn(async move {
             let left = closing::edits_left_by(&host.id());
             let stored = host.read()?;
-            let (text, stored) = match left {
+            let (text, stored) = match &left {
                 Some(left) => left.over(stored),
                 None => (stored.text.clone(), stored),
             };
             let opened = open(open_as.mode_for(&text), &text)?;
-            Ok::<_, String>((text != stored.text, stored, opened))
+            Ok::<_, String>((text != stored.text, stored, opened, left))
         });
+        let (held, id) = (self.revision, self.host.id());
         self.loading = Some(cx.spawn(async move |this, cx| {
             let result = work.await;
             this.update(cx, |session, cx| match result {
-                Ok((has_edits, stored, opened)) => {
+                _ if session.is_loaded() && session.revision != held => {
+                    if !session.changed_since_save && session.saving.is_none() {
+                        session.load(cx);
+                    }
+                }
+                Ok((has_edits, stored, opened, left)) => {
+                    let is_shown =
+                        session.is_loaded() && session.mode.is_raw() == opened.mode.is_raw();
                     session.saved = stored;
                     session.adopt(opened);
                     match has_edits {
                         true => session.touched(cx),
                         false => session.settle(cx),
                     }
-                    cx.emit(SessionEvent::Opened);
+                    if let Some(left) = left {
+                        closing::let_go(&id, &left);
+                    }
+                    cx.emit(match is_shown {
+                        true => SessionEvent::Reloaded,
+                        false => SessionEvent::Opened,
+                    });
                 }
-                Err(error) => session.set_state(SaveState::Unreadable(error), cx),
+                Err(error) => {
+                    session.set_state(SaveState::Unreadable(error), cx);
+                    session.look_again(cx);
+                }
             })
             .ok();
         }));
-    }
-
-    pub(super) fn still_holds(&self, held: Option<&Node>) -> bool {
-        match (&self.doc, held) {
-            (Some(now), Some(then)) => now.ptr_eq(then),
-            (now, then) => now.is_none() && then.is_none(),
-        }
     }
 
     pub(super) fn adopt(&mut self, opened: Opened) {
@@ -92,12 +104,13 @@ impl NoteSession {
         self.front = opened.front;
         self.buffer = Some(opened.buffer);
         self.doc = Some(opened.doc);
+        self.revision += 1;
     }
 
     fn settle(&mut self, cx: &mut Context<Self>) {
         self.changed_since_save = false;
         self.autosave = None;
-        self.set_state(SaveState::Saved, cx);
+        self.settled(cx);
     }
 
     pub fn switch_mode(
@@ -111,15 +124,16 @@ impl NoteSession {
         };
         if self.mode.is_raw() == mode.is_raw() {
             self.mode = mode;
+            self.revision += 1;
             cx.emit(SessionEvent::Opened);
             return Task::ready(Ok(()));
         }
-        let held = self.doc.clone();
+        let held = self.revision;
         let work = cx.background_spawn(async move { open(mode, &text) });
         cx.spawn(async move |this, cx| {
             let opened = work.await?;
             let settled = this.update(cx, |session, cx| {
-                if !session.still_holds(held.as_ref()) {
+                if session.revision != held {
                     return false;
                 }
                 session.adopt(opened);
@@ -145,18 +159,39 @@ impl NoteSession {
         }
     }
 
+    pub(super) fn look_again(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.missed_change) {
+            self.changed_outside(cx);
+        }
+    }
+
     pub(super) fn changed_outside(&mut self, cx: &mut Context<Self>) {
+        if self.state == SaveState::Loading {
+            self.missed_change = true;
+            return;
+        }
         self.reloading = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(EXTERNAL_RELOAD_DELAY).await;
-            let Ok(host) = this.read_with(cx, |session, _| session.host.clone()) else {
+            let Ok((host, version)) = this.read_with(cx, |session, _| {
+                (session.host.clone(), session.saved.version)
+            }) else {
                 return;
             };
+            let asked = host.clone();
             let work = cx.background_spawn(async move { host.read().map_err(|_| host.is_gone()) });
             let read = work.await;
-            this.update(cx, |session, cx| match read {
-                Ok(stored) => session.take_outside_text(stored, cx),
-                Err(true) => session.lost_its_file(cx),
-                Err(false) => {}
+            this.update(cx, |session, cx| {
+                if !Arc::ptr_eq(&session.host, &asked) || session.saved.version != version {
+                    return session.changed_outside(cx);
+                }
+                let is_shown =
+                    session.is_loaded() && !matches!(session.state, SaveState::Unreadable(_));
+                match read {
+                    Ok(_) if !is_shown => session.load(cx),
+                    Ok(stored) => session.take_outside_text(stored, cx),
+                    Err(true) => session.lost_its_file(cx),
+                    Err(false) => {}
+                }
             })
             .ok();
         }));
@@ -183,12 +218,12 @@ impl NoteSession {
     pub fn replace_with(&mut self, stored: StoredText, cx: &mut Context<Self>) {
         let mode = self.mode;
         let text = stored.text.clone();
-        let held = self.doc.clone();
+        let held = self.revision;
         let work = cx.background_spawn(async move { open(mode, &text) });
         self.reloading = Some(cx.spawn(async move |this, cx| {
             let opened = work.await;
             this.update(cx, |session, cx| match opened {
-                Ok(_) if !session.still_holds(held.as_ref()) => {}
+                _ if session.revision != held => {}
                 Ok(opened) => {
                     session.saved = stored;
                     session.adopt(opened);

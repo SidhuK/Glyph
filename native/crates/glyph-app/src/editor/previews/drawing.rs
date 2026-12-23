@@ -14,6 +14,7 @@ use resvg::{
 use crate::assets::bundled_fonts;
 
 const LARGEST_SIDE: f32 = 4096.;
+const LONGEST_LEAD: usize = 1024;
 const BROWSER_FONT_SIZE: f32 = 16.;
 const FALLBACK_FAMILY: &str = "Geist";
 
@@ -61,6 +62,12 @@ impl MeasuredFont {
             Some(text.chars().map(advance).sum::<f64>() * size)
         })?
     }
+}
+
+pub fn is_drawing(picture: &[u8]) -> bool {
+    let start = String::from_utf8_lossy(&picture[..picture.len().min(LONGEST_LEAD)]);
+    let start = start.trim_start_matches('\u{feff}').trim_start();
+    start.starts_with('<')
 }
 
 pub struct Drawing {

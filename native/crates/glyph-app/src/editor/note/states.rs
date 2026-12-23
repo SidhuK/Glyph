@@ -1,4 +1,4 @@
-use gpui::{AnyElement, App, Context, IntoElement as _, Window, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, IntoElement as _, SharedString, Window, div, prelude::*, px};
 
 use gpui_component::WindowExt as _;
 
@@ -80,7 +80,7 @@ impl NoteEditor {
             .dismissable(false)
             .footer(move |_, _| {
                 let (reload, overwrite) = (session.clone(), session.clone());
-                let found = found.clone();
+                let (theirs, found) = (found.clone(), found.clone());
                 div()
                     .flex()
                     .gap(px(8.))
@@ -95,7 +95,7 @@ impl NoteEditor {
                             .on_click(move |_, window, cx: &mut App| {
                                 window.close_dialog(cx);
                                 overwrite
-                                    .update(cx, |session, cx| session.overwrite(cx))
+                                    .update(cx, |session, cx| session.overwrite(found.clone(), cx))
                                     .ok();
                             }),
                     )
@@ -104,9 +104,10 @@ impl NoteEditor {
                             .variant(ButtonVariant::Primary)
                             .on_click(move |_, window, cx: &mut App| {
                                 window.close_dialog(cx);
-                                let found = found.clone();
                                 reload
-                                    .update(cx, |session, cx| session.replace_with(found, cx))
+                                    .update(cx, |session, cx| {
+                                        session.give_way_to(theirs.clone(), cx);
+                                    })
                                     .ok();
                             }),
                     )
@@ -120,15 +121,24 @@ impl NoteEditor {
         let ink = theme.colors.text_secondary;
         let size = theme.scale.text.base;
         let line = |text| div().text_size(size).text_color(ink).child(text);
+        let banner = |text: SharedString| {
+            div()
+                .px(px(24.))
+                .py(px(8.))
+                .child(line(text))
+                .into_any_element()
+        };
         match self.session.read(cx).state() {
-            SaveState::Conflict if self.options.surface.shows_own_errors() => None,
-            SaveState::Conflict => Some(
-                div()
-                    .px(px(24.))
-                    .py(px(8.))
-                    .child(line(t!("editor:conflict.pending")))
-                    .into_any_element(),
-            ),
+            SaveState::Conflict | SaveState::Failed(_)
+                if self.options.surface.shows_own_errors() =>
+            {
+                None
+            }
+            SaveState::Conflict => Some(banner(t!("editor:conflict.pending"))),
+            SaveState::Failed(error) => {
+                let failed = t!("editor:note.saveFailed");
+                Some(banner(format!("{failed}: {error}").into()))
+            }
             SaveState::Unreadable(error) => {
                 let error = error.clone();
                 Some(

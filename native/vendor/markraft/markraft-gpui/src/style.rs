@@ -117,6 +117,8 @@ pub struct EditorStyle {
     pub math_display: bool,
     /// The font family of headings.
     pub heading_font: SharedString,
+    /// The font family of the editor's own words, such as a picture's label.
+    pub chrome_font: SharedString,
     /// How large inline code is, as a share of the text around it.
     pub inline_code_scale: f32,
     /// The caret.
@@ -193,6 +195,7 @@ impl Default for EditorStyle {
             math_scale: 1.,
             math_display: true,
             heading_font: DEFAULT_FONT_FAMILY.into(),
+            chrome_font: DEFAULT_FONT_FAMILY.into(),
             inline_code_scale: INLINE_CODE_SCALE,
             caret: rgb(0x74766e).into(),
             link_underline: None,
@@ -282,6 +285,7 @@ impl EditorStyle {
             math_scale: 1.,
             math_display: true,
             heading_font: DEFAULT_FONT_FAMILY.into(),
+            chrome_font: DEFAULT_FONT_FAMILY.into(),
             inline_code_scale: INLINE_CODE_SCALE,
             caret: rgb(0x1f63d6).into(),
             link_underline: None,

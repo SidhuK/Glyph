@@ -28,7 +28,7 @@ messages! {
     ImageRemoteFailed => ("image-remote-failed", "Cannot load remote image"),
     ImageInvalidPath => ("image-invalid-path", "Invalid image path"),
     ImageMissing => ("image-missing", "Image file not found"),
-    ImageTooLarge => ("image-too-large", "Image exceeds 16 MB"),
+    ImageTooLarge => ("image-too-large", "Image is too large"),
     ImageUnsupported => ("image-unsupported", "Unsupported image format"),
     ImageUnreadable => ("image-unreadable", "Cannot read image"),
     ImageUnsupportedRoot => ("image-unsupported-root", "Unsupported typora-root-url"),

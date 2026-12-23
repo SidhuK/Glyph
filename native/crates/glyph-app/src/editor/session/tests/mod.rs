@@ -1,10 +1,14 @@
-use std::sync::Arc;
+mod orders;
+mod races;
 
-use gpui::{AppContext as _, Entity, TestAppContext};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+use gpui::{AppContext as _, Entity, Subscription, TestAppContext};
 use markraft_core::{EditorState, EditorStateConfig, commands};
 
 use super::{
-    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, SaveState, SessionEvent,
+    AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, RETRY_DELAY, RETRY_LIMIT,
+    SaveState, SessionEvent,
 };
 use crate::editor::{
     EditorMode,
@@ -60,6 +64,24 @@ impl Fixture {
     }
 }
 
+type Conflicts = Rc<RefCell<Vec<StoredText>>>;
+
+fn conflicts_of(
+    session: &Entity<NoteSession>,
+    cx: &mut TestAppContext,
+) -> (Conflicts, Subscription) {
+    let conflicts = Conflicts::default();
+    let seen = conflicts.clone();
+    let subscription = cx.update(|cx| {
+        cx.subscribe(session, move |_, event, _| {
+            if let SessionEvent::Conflict(found) = event {
+                seen.borrow_mut().push(found.clone());
+            }
+        })
+    });
+    (conflicts, subscription)
+}
+
 fn wait(delay: std::time::Duration, cx: &mut TestAppContext) {
     cx.executor().advance_clock(delay);
     cx.run_until_parked();
@@ -108,22 +130,16 @@ fn typing_saves_once_after_a_pause(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_change_on_disk_is_a_conflict_until_it_is_settled(cx: &mut TestAppContext) {
     let mut note = Fixture::open("one", cx);
-    let conflicts = std::rc::Rc::new(std::cell::Cell::new(0));
-    let seen = conflicts.clone();
-    let _subscription = cx.update(|cx| {
-        cx.subscribe(&note.session, move |_, event, _| {
-            if matches!(event, SessionEvent::Conflict(_)) {
-                seen.set(seen.get() + 1);
-            }
-        })
-    });
+    let (conflicts, _subscription) = conflicts_of(&note.session, cx);
     note.type_text(" mine", cx);
     note.host.change_outside("theirs");
     wait(AUTOSAVE_DELAY, cx);
-    assert_eq!(conflicts.get(), 1);
+    let found = conflicts.borrow_mut().pop().expect("a conflict");
+    assert!(conflicts.borrow().is_empty());
     assert_eq!(note.host.text(), "theirs");
     assert_eq!(note.save_state(cx), SaveState::Conflict);
-    note.session.update(cx, |session, cx| session.overwrite(cx));
+    note.session
+        .update(cx, |session, cx| session.overwrite(found, cx));
     cx.run_until_parked();
     assert_eq!(note.host.text(), "one mine");
     assert_eq!(note.save_state(cx), SaveState::Saved);
@@ -196,7 +212,7 @@ fn closing_writes_the_last_edits(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish();
+    super::closing::finish_note(&host.id());
     assert_eq!(host.text(), "one two");
 }
 
@@ -209,7 +225,7 @@ fn closing_in_a_conflict_keeps_both_versions(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish();
+    super::closing::finish_note(&host.id());
     assert_eq!(host.text(), "theirs");
     assert_eq!(host.copies(), ["one two"]);
 }
@@ -223,7 +239,7 @@ fn closing_joins_the_last_edits_with_the_file(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish();
+    super::closing::finish_note(&host.id());
     assert_eq!(host.text(), "- [x] task\n\none mine");
     assert!(host.copies().is_empty());
 }
@@ -238,7 +254,7 @@ fn closing_during_a_save_writes_the_newest_text(cx: &mut TestAppContext) {
     let host = note.host.clone();
     drop(note);
     cx.update(|_| {});
-    super::closing::finish();
+    super::closing::finish_note(&host.id());
     assert_eq!(host.text(), "one two three");
     assert!(host.copies().is_empty());
 }
@@ -287,10 +303,10 @@ fn edits_nothing_could_hold_come_back_with_the_note(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish();
+    super::closing::finish_note(&host.id());
     assert_eq!(host.text(), "one\n\ntwo");
-    host.fail_with(None);
     host.change_outside("ONE\n\ntwo");
+    host.fail_with(None);
     let note = Fixture::on(host, cx);
     wait(AUTOSAVE_DELAY, cx);
     assert_eq!(note.host.text(), "ONE\n\ntwo mine");
@@ -308,4 +324,35 @@ fn properties_that_were_being_typed_replace_the_ones_in_raw_text(cx: &mut TestAp
     assert!(set.is_ok());
     wait(AUTOSAVE_DELAY, cx);
     assert_eq!(host.text(), "---\na: 2\n---\none\n");
+}
+
+#[gpui::test]
+fn a_failed_save_is_tried_again_quietly_until_it_succeeds(cx: &mut TestAppContext) {
+    let mut note = Fixture::open("one", cx);
+    let failures = Rc::new(RefCell::new(0));
+    let seen = failures.clone();
+    let _subscription = cx.update(|cx| {
+        cx.subscribe(&note.session, move |_, event, _| {
+            if let SessionEvent::SaveFailed(_) = event {
+                *seen.borrow_mut() += 1;
+            }
+        })
+    });
+    note.host.fail_with(Some("disk full"));
+    note.type_text(" two", cx);
+    wait(AUTOSAVE_DELAY, cx);
+    wait(RETRY_DELAY, cx);
+    note.type_text(" three", cx);
+    let failed = SaveState::Failed("disk full".into());
+    assert_eq!(note.save_state(cx), failed);
+    wait(AUTOSAVE_DELAY, cx);
+    assert_eq!(note.save_state(cx), failed);
+    assert_eq!(*failures.borrow(), 1);
+    note.session.update(cx, |session, cx| session.save(cx));
+    cx.run_until_parked();
+    assert_eq!(*failures.borrow(), 2);
+    note.host.fail_with(None);
+    wait(RETRY_LIMIT, cx);
+    assert_eq!(note.save_state(cx), SaveState::Saved);
+    assert_eq!(note.host.text(), "one two three");
 }

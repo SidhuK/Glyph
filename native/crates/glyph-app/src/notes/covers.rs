@@ -34,11 +34,6 @@ pub struct Covers {
     turn: usize,
 }
 
-pub fn is_drawing(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
-}
-
 impl Cover {
     pub fn at(address: &str) -> Option<Self> {
         let scheme = address.split_once(':')?.0.to_ascii_lowercase();
@@ -91,11 +86,6 @@ impl Covers {
     }
 
     pub fn picture(&mut self, cover: &Cover, cx: &mut Context<Self>) -> Option<ImageSource> {
-        if let Cover::File { path, .. } = cover
-            && is_drawing(path)
-        {
-            return Some(path.clone().into());
-        }
         if let Some(picture) = self.pictures.get_mut(cover) {
             picture.turn = self.turn;
             return picture.image.clone().map(Into::into);
@@ -118,7 +108,7 @@ impl Covers {
         let (core, background) = (core(cx).clone(), cx.background_executor().clone());
         cx.background_executor().spawn(async move {
             let bytes = match &cover {
-                Cover::File { path, .. } => return from_file(path, fit).map(Arc::new),
+                Cover::File { path, .. } => return from_file(path, fit),
                 Cover::Web(address) => picture_at(core, address.to_string(), reach).await?,
                 Cover::Inline(address) => inline_picture(&address["data:".len()..])?,
             };

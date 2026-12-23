@@ -59,6 +59,7 @@ pub use find::{FindStatus, ReplaceLines, ReplaceOutcome};
 pub use markraft_core::commands::ColumnAlignment;
 pub use markraft_core::kind::{CalloutAttrs, DocTypes, DocumentKind, Formatting, PlainKind};
 use markraft_core::kind::{chains, conceal, reorder};
+pub use markraft_media::MAX_IMAGE_BYTES;
 pub use messages::{EditorMessage, EditorMessages};
 pub use present::{
     Chip, Label, LineLook, PlacedCell, PlacedLine, Presenter, Scene, SharedPresenter, Span,
@@ -1739,8 +1740,11 @@ impl EditorView {
     pub fn content_height(&self) -> Option<Pixels> {
         self.frame.placed()?;
         Some(
-            (if self.single_line { px(0.) } else { self.style().trailing })
-                + self.style().padding * 2.
+            (if self.single_line {
+                px(0.)
+            } else {
+                self.style().trailing
+            }) + self.style().padding * 2.
                 + self.style().top_overlay
                 + self.style().bottom_overlay
                 + self.style().lead_in

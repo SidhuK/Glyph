@@ -259,13 +259,14 @@ fn fence(state: &EditorState, text: &str) -> Option<(Fragment, usize)> {
     if length < 3 || (fence_char == '`' && info.contains('`')) {
         return None;
     }
-    let language = info.split_whitespace().next().unwrap_or_default();
+    let (language, info) = crate::rules::split_info(info);
     let schema = state.schema();
     let code = schema
         .create(
             schema.node_id(md::CODE_BLOCK)?,
             attrs! {
                 "language" => language,
+                "info" => info,
                 "fence_char" => fence_char.to_string(),
                 "fence_length" => length as i64,
             },
