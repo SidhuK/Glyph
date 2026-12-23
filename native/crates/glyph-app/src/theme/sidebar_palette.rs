@@ -5,7 +5,10 @@ use gpui::{
     LayoutId, Pixels, TextStyleRefinement, Window,
 };
 
-use super::active::{ActiveTheme as _, sidebar_switch};
+use super::{
+    active::{ActiveTheme as _, own_sidebar, sidebar_switch},
+    component_theme,
+};
 
 pub struct SidebarPalette {
     switch: Rc<Cell<bool>>,
@@ -36,7 +39,10 @@ fn draw_in_sidebar<R>(
         color: Some(cx.theme().colors.text_primary),
         ..Default::default()
     };
-    window.with_text_style(Some(text), |window| draw(window, cx))
+    window.with_text_style(Some(text), |window| match own_sidebar(cx).cloned() {
+        Some(theme) => component_theme::with_colors_of(&theme, cx, |cx| draw(window, cx)),
+        None => draw(window, cx),
+    })
 }
 
 pub struct SidebarColored(AnyElement);

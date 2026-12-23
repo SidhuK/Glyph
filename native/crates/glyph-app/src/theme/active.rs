@@ -68,6 +68,10 @@ pub(super) fn sidebar_switch(cx: &App) -> Rc<Cell<bool>> {
     cx.global::<ActiveThemeState>().is_sidebar.clone()
 }
 
+pub(super) fn own_sidebar(cx: &App) -> Option<&Theme> {
+    cx.global::<ActiveThemeState>().sidebar.as_ref()
+}
+
 impl Theme {
     pub fn init(settings: AppearanceSettings, cx: &mut App) {
         let system = cx.window_appearance().into();
