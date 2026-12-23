@@ -24,7 +24,10 @@ impl Strip {
     }
 
     pub(super) fn measured(&mut self, excess: Pixels, room: Pixels, width: Pixels) -> bool {
-        let overflows = self.overflows_by(excess, room);
+        let overflows = match self.is_still() {
+            true => self.overflows_by(excess, room),
+            false => self.overflows,
+        };
         let changed = self.overflows != overflows;
         if changed || self.room != room {
             self.overflows = overflows;
@@ -38,10 +41,7 @@ impl Strip {
         if self.is_revealed {
             return false;
         }
-        let shown = self.shown();
-        let place = shown
-            .iter()
-            .position(|shown| Some(shown.tab.id) == self.active);
+        let place = self.tabs.iter().position(|tab| Some(tab.id) == self.active);
         let viewport = self.scroll.bounds().size.width;
         let Some(place) = place.filter(|_| viewport > px(0.)) else {
             return false;

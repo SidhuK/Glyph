@@ -1,6 +1,8 @@
+use std::time::Duration;
+
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement, Pixels, Role, Window, div, prelude::*, px,
-    rgb, white,
+    AnyElement, App, Context, FontWeight, IntoElement, Pixels, Role, Window, div, point,
+    prelude::*, px, rgb, white,
 };
 
 use super::{Shell, ShellLayout, ShellSettings};
@@ -11,10 +13,11 @@ use crate::{
     theme::{
         ActiveTheme as _, Theme,
         color::{fade, mix},
+        motion::UPDATE,
     },
     ui::{
-        FocusRing as _, Hint, Hinted as _, Icon, IconButton, Named as _, WindowDrag as _,
-        text_width,
+        FocusRing as _, Hint, Hinted as _, HoverFill, HoverFilled as _, Icon, IconButton,
+        Named as _, WindowDrag as _, arrival, drift, text_width,
     },
     updates::Updater,
 };
@@ -28,6 +31,7 @@ const UPDATE_ICON: Pixels = px(13.);
 const UPDATE_GAP: Pixels = px(3.);
 const UPDATE_LEFT: Pixels = px(5.);
 const UPDATE_RIGHT: Pixels = px(6.);
+const UPDATE_SHIFT: f32 = -6.;
 
 pub(super) fn collapsed_reserve(window: &Window, cx: &App) -> Pixels {
     let is_zen = ShellSettings::get(cx).zen;
@@ -45,8 +49,9 @@ pub(super) fn collapsed_reserve(window: &Window, cx: &App) -> Pixels {
     toggle + ACTION_GAP + UPDATE_LEFT + UPDATE_ICON + UPDATE_GAP + label + UPDATE_RIGHT
 }
 
-fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
+fn update_button(theme: &Theme, window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let version = Updater::ready_version(cx)?;
+    let shown = arrival("update", UPDATE, Duration::ZERO, window, cx);
     let color = rgb(UPDATE_COLOR).into();
     let hover = mix(color, 82., white());
     let button = div()
@@ -62,7 +67,7 @@ fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
         .border(px(0.5))
         .border_color(fade(white(), 28.))
         .bg(color)
-        .hover(move |style| style.bg(hover))
+        .hover_fill(HoverFill::new(hover, theme.radius.r8))
         .text_color(white())
         .text_size(theme.scale.text.xs)
         .line_height(gpui::relative(1.))
@@ -82,16 +87,18 @@ fn update_button(theme: &Theme, cx: &App) -> Option<AnyElement> {
         )
         .child(t!("updates.action"))
         .on_click(|_, window, cx| Updater::install(window, cx));
-    Some(button.into_any_element())
+    let shift = point(px(UPDATE_SHIFT * (1. - shown)), px(0.));
+    Some(drift(button, shown, shift).into_any_element())
 }
 
 impl Shell {
     pub(super) fn render_window_actions(
         &self,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let theme = cx.theme();
+        let theme = cx.theme().clone();
+        let update = update_button(&theme, window, cx);
         let centre = (theme.scale.px(48.) + px(6.)) / 2.;
         let layout = self.layout().read(cx);
         let can_toggle = !ShellLayout::is_too_narrow(window);
@@ -117,6 +124,6 @@ impl Shell {
                         window.dispatch_action(Box::new(RunCommand(Command::ToggleSidebar)), cx)
                     })
             }))
-            .children(update_button(theme, cx))
+            .children(update)
     }
 }

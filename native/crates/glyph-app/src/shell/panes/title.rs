@@ -1,16 +1,16 @@
 use glyph_core::rel_path::{basename, split_editable_file_name};
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Context, Entity, FontWeight, IntoElement,
-    MouseButton, Pixels, Role, SharedString, Subscription, Window, div, prelude::*, px, relative,
+    AnyElement, Context, Entity, FontWeight, IntoElement, MouseButton, Pixels, Role, SharedString,
+    Subscription, Window, div, prelude::*, px, relative,
 };
 
 use super::{PaneArea, PaneSnapshot, crumbs::opens_crumb_menu, trail::Part};
 use crate::{
     t,
-    theme::{ActiveTheme as _, motion::BASE},
+    theme::ActiveTheme as _,
     ui::{
         FocusRing as _, Hinted as _, HoverFill, HoverFilled as _, InlineRename, InlineRenameEvent,
-        WindowDrag as _,
+        MorphText, WindowDrag as _,
     },
 };
 
@@ -75,16 +75,16 @@ impl PaneArea {
             .iter()
             .find(|tab| Some(tab.id) == pane.active)
             .and_then(|tab| tab.renamed_from.clone());
-        let label = div().min_w_0().truncate().child(part.label.clone());
         let label = match renamed_from {
-            Some(from) => label
-                .with_animation(
-                    SharedString::from(format!("title-{from}-{}", part.path)),
-                    Animation::new(BASE),
-                    |label, progress| label.opacity(progress),
-                )
+            Some(from) => {
+                let old = split_editable_file_name(basename(&from)).0.to_owned();
+                MorphText::new(old, part.label.clone()).into_any_element()
+            }
+            None => div()
+                .min_w_0()
+                .truncate()
+                .child(part.label.clone())
                 .into_any_element(),
-            None => label.into_any_element(),
         };
         let path = part.path.clone();
         let name = basename(&part.path).to_owned();
