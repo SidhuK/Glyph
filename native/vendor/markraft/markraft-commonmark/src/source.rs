@@ -2644,7 +2644,8 @@ impl RowLine {
     fn set(&mut self, column: usize, text: String, header: &RowLine) {
         let (before, old, after) = &mut self.cells[column];
         if old.is_empty() {
-            let (pad_before, _, pad_after) = &header.cells[0];
+            let (pad_before, titled, pad_after) = &header.cells[0];
+            let pad_before = if titled.is_empty() { pad_after } else { pad_before };
             let pad = |side: &str| if side.is_empty() { "" } else { " " };
             *before = pad(pad_before).to_owned();
             *after = pad(pad_after).to_owned();

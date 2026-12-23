@@ -1231,6 +1231,11 @@ fn a_hand_written_tables_rows_keep_their_spelling_through_several_edits() {
             "| a | b |\n| - | - |\n| 1 | 2 |\n",
             "| a | b |\n| - | - |\n| 1 |  |\n",
         ),
+        // A new table, whose header is still empty.
+        (
+            "|     |     |\n| --- | --- |\n|     |     |\n",
+            "| a | b |\n| --- | --- |\n| c |     |\n",
+        ),
         // The paragraph after the table joined into its last cell.
         ("|a|b|\n|-|-|\n|1|2|\n\nb\n", "|a|b|\n|-|-|\n|1|2b|\n"),
         // The same, with a block after the one it took in.

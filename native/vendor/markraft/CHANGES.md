@@ -67,6 +67,8 @@ What an edit keeps:
   same goes for a line of an item's indented code block that looks like one.
 - **Fix.** `source.rs`: a table row whose last cell ends in `\|` no longer
   panics when it is edited.
+- **Fix.** `source.rs`: text typed into a table whose header is empty gets a
+  space on both sides, `| a |`. It was written `|a |`.
 - **Fix.** `aligned.rs`: a line that starts with a wide space, such as the one
   Japanese paragraphs begin with, no longer panics when it is written again.
 - **Fix.** `parse/inline.rs`, `rules/commonmark.rs`: a definition before an ATX
@@ -116,6 +118,8 @@ preset.
   in order, and are walked or searched as such. Each was looked through from the
   start for every piece of the line, which took minutes for a line of a megabyte.
   `surface/paint.rs` paints only the fills in view.
+- **Fix.** `surface/paint.rs`: a chip beside a picture sits on the line's text.
+  It was drawn in the middle of the picture's height.
 
 ## markraft-media
 
