@@ -52,7 +52,8 @@ impl Developer {
     fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pane.rows.update(cx, |rows, cx| rows.clear_error(cx));
         let core = core(cx).clone();
-        let folder = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+        let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+        let folder = home.join("Desktop");
         let name = diagnostics_default_file_name();
         let chosen = cx.prompt_for_new_path(&folder, Some(&name));
         let task = cx.spawn_in(window, async move |developer, cx| {

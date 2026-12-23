@@ -7,7 +7,7 @@ use gpui::{
 use super::NoteEditor;
 use crate::{
     editor::{NoteSpace, space::Attachment},
-    platform::{FilePicker, PICTURES},
+    platform::{FilePicker, PICTURES, Pick},
     t,
     ui::report_error,
 };
@@ -27,8 +27,8 @@ impl NoteEditor {
             return;
         };
         let picked = FilePicker {
-            prompt: t!("editor:ribbon.imageFilter"),
-            extensions: PICTURES,
+            prompt: Some(t!("editor:ribbon.imageFilter")),
+            pick: Pick::Files(PICTURES),
             folder: None,
             multiple: true,
         }

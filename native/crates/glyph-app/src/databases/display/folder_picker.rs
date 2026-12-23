@@ -1,14 +1,15 @@
-use std::{path::PathBuf, rc::Rc};
+use std::rc::Rc;
 
 use glyph_core::rel_path::{basename, normalize_rel_path};
 use glyph_core::space_fs::read_write::paths::space_relativize_path;
 use gpui::{
-    App, ElementId, FontWeight, IntoElement, PathPromptOptions, RenderOnce, Role, SharedString,
-    Window, div, prelude::*, px,
+    App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window, div,
+    prelude::*, px,
 };
 
 use crate::{
     assets::IconName,
+    platform::{FilePicker, Pick},
     shell::ShellContext,
     t,
     theme::{
@@ -29,20 +30,23 @@ pub struct FolderPicker {
     on_pick: PickHandler,
 }
 
-fn choose(context: &ShellContext, on_pick: PickHandler, window: &mut Window, cx: &mut App) {
-    let chosen = cx.prompt_for_paths(PathPromptOptions {
-        files: false,
-        directories: true,
-        multiple: false,
+fn choose(
+    context: &ShellContext,
+    shown: &str,
+    on_pick: PickHandler,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let chosen = FilePicker {
         prompt: None,
-    });
+        pick: Pick::Folder,
+        folder: Some(context.absolute(shown)),
+        multiple: false,
+    }
+    .open(cx);
     let access = context.access();
     let task = cx.spawn(async move |cx| {
-        let path: Option<PathBuf> = match chosen.await {
-            Ok(Ok(paths)) => paths.and_then(|paths| paths.into_iter().next()),
-            Ok(Err(error)) => return Err(error.to_string()),
-            Err(_) => None,
-        };
+        let path = chosen.await?.into_iter().next();
         let Some(path) = path else {
             return Ok(None);
         };
@@ -89,6 +93,7 @@ impl RenderOnce for FolderPicker {
         let theme = cx.theme();
         let colors = theme.colors;
         let accent = colors.interactive_accent;
+        let shown = self.value.clone();
         let (label, title) = match self.value.is_empty() {
             true => (self.placeholder.clone(), self.placeholder),
             false => (
@@ -122,7 +127,7 @@ impl RenderOnce for FolderPicker {
             .inner_focus_ring(cx)
             .child(Icon::new(IconName::Folder03Icon).size(theme.scale.icon.md))
             .child(div().min_w_0().truncate().child(label))
-            .on_click(move |_, window, cx| choose(&context, on_pick.clone(), window, cx))
+            .on_click(move |_, window, cx| choose(&context, &shown, on_pick.clone(), window, cx))
             .hinted(title)
     }
 }

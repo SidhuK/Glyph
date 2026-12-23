@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use glyph_core::note_text::extract::{extracted_note_title, suggested_note_title};
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, PathPromptOptions, Render, SharedString,
-    Subscription, WeakEntity, Window, div, prelude::*, px,
+    AppContext as _, Context, Entity, IntoElement, Render, SharedString, Subscription, WeakEntity,
+    Window, div, prelude::*, px,
 };
 use gpui_component::{
     WindowExt as _,
@@ -13,6 +13,7 @@ use gpui_component::{
 use super::FolderButton;
 use crate::{
     editor::{NoteEditor, NoteSpace, space::Extracted},
+    platform::{FilePicker, Pick},
     t,
     theme::ActiveTheme as _,
     ui::{Button, ButtonVariant, DialogSpec, TextField, report_error},
@@ -107,22 +108,21 @@ impl ExtractDialog {
 
     fn choose_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.folder_error = None;
-        let chosen = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
+        let chosen = FilePicker {
             prompt: Some(t!("editor:extract.folderLabel")),
-        });
+            pick: Pick::Folder,
+            folder: Some(self.space.root().join(&*self.folder)),
+            multiple: false,
+        }
+        .open(cx);
         cx.spawn_in(window, async move |this, cx| {
             let chosen = match chosen.await {
-                Ok(Ok(Some(paths))) => paths.into_iter().next(),
-                Ok(Ok(None)) => None,
-                Ok(Err(error)) => {
-                    this.update(cx, |dialog, cx| dialog.folder_failed(error.to_string(), cx))
+                Ok(paths) => paths.into_iter().next(),
+                Err(error) => {
+                    this.update(cx, |dialog, cx| dialog.folder_failed(error, cx))
                         .ok();
                     None
                 }
-                Err(_) => None,
             };
             if let Some(chosen) = chosen {
                 this.update(cx, |dialog, cx| dialog.use_folder(chosen, cx))
@@ -231,7 +231,7 @@ impl Render for ExtractDialog {
                     .mt(px(4.))
                     .child(
                         Button::new("extract-cancel", t!("editor:conflict.cancel"))
-                            .variant(ButtonVariant::Outline)
+                            .variant(ButtonVariant::Quiet)
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
                     .child(

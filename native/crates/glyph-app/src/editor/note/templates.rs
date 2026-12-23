@@ -13,7 +13,7 @@ use crate::{
         edits::{Blocks, Caret, retype},
         space::NoteSpace,
     },
-    platform::{FilePicker, MARKDOWN},
+    platform::{FilePicker, MARKDOWN, Pick},
     t,
     ui::{Toast, report_error},
 };
@@ -73,8 +73,8 @@ impl NoteEditor {
             };
             let picked = cx.update(|_, cx| {
                 FilePicker {
-                    prompt: t!("editor:slash.insertTemplate.title"),
-                    extensions: MARKDOWN,
+                    prompt: Some(t!("editor:slash.insertTemplate.title")),
+                    pick: Pick::Files(MARKDOWN),
                     folder: Some(space.root().join(&folder)),
                     multiple: false,
                 }
