@@ -22,10 +22,13 @@ pub fn compile(pattern: &str, any_case: bool) -> Option<Regex> {
         .ok()
 }
 
+pub fn is_any_case(pattern: &str) -> bool {
+    !pattern.chars().any(char::is_uppercase)
+}
+
 impl Search {
     pub fn typed(pattern: &str, forward: bool) -> Option<Self> {
-        let any_case = !pattern.chars().any(char::is_uppercase);
-        Self::new(pattern.to_owned(), any_case, forward)
+        Self::new(pattern.to_owned(), is_any_case(pattern), forward)
     }
 
     pub fn word(word: &str, whole: bool, forward: bool) -> Option<Self> {

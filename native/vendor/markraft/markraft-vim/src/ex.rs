@@ -17,8 +17,9 @@ pub struct Substitute {
     pub whole_note: bool,
     /// `g`: every hit of a line. Otherwise the first.
     pub every: bool,
-    /// `i`: letters match in either case. `I`, or neither, is exact case.
-    pub ignore_case: bool,
+    /// `i`: letters match in either case. `I`: exact case. `None` when the line
+    /// says neither.
+    pub ignore_case: Option<bool>,
 }
 
 /// Read `line`, the text after the `:`, as a substitution. `None` when it is
@@ -73,13 +74,13 @@ pub fn substitute(line: &str) -> Option<Substitute> {
         replacement,
         whole_note,
         every: false,
-        ignore_case: false,
+        ignore_case: None,
     };
     for flag in flags.trim().chars() {
         match flag {
             'g' => substitute.every = true,
-            'i' => substitute.ignore_case = true,
-            'I' => substitute.ignore_case = false,
+            'i' => substitute.ignore_case = Some(true),
+            'I' => substitute.ignore_case = Some(false),
             _ => return None,
         }
     }
@@ -91,7 +92,7 @@ pub fn substitute(line: &str) -> Option<Substitute> {
 mod tests {
     use super::*;
 
-    fn read(line: &str) -> (String, String, bool, bool, bool) {
+    fn read(line: &str) -> (String, String, bool, bool, Option<bool>) {
         let s = substitute(line).unwrap_or_else(|| panic!("{line:?} is a substitution"));
         (
             s.pattern,
@@ -106,15 +107,15 @@ mod tests {
     fn a_line_and_the_whole_note() {
         assert_eq!(
             read("s/old/new/"),
-            ("old".into(), "new".into(), false, false, false)
+            ("old".into(), "new".into(), false, false, None)
         );
         assert_eq!(
             read("%s/old/new/g"),
-            ("old".into(), "new".into(), true, true, false)
+            ("old".into(), "new".into(), true, true, None)
         );
         assert_eq!(
             read("% substitute/old/new/gi"),
-            ("old".into(), "new".into(), true, true, true)
+            ("old".into(), "new".into(), true, true, Some(true))
         );
         // The last delimiter, and the replacement with it, can be left out.
         assert_eq!(read("s/old/new").1, "new");
@@ -124,8 +125,8 @@ mod tests {
 
     #[test]
     fn the_last_case_flag_decides() {
-        assert!(read("s/a/b/iIi").4);
-        assert!(!read("s/a/b/iI").4);
+        assert_eq!(read("s/a/b/iIi").4, Some(true));
+        assert_eq!(read("s/a/b/iI").4, Some(false));
     }
 
     #[test]

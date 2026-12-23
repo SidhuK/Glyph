@@ -3,7 +3,10 @@ use std::ops::Range;
 use markraft_vim::ex::Substitute;
 use regex::Regex;
 
-use super::{search::compile, sheet::Sheet};
+use super::{
+    search::{compile, is_any_case},
+    sheet::Sheet,
+};
 
 fn template(text: &str) -> String {
     text.replace("\\n", "\n")
@@ -16,7 +19,10 @@ pub fn replace(
     lines: Range<usize>,
     sheet: &mut Sheet,
 ) -> Option<Option<usize>> {
-    let regex = compile(&wanted.pattern, wanted.ignore_case)?;
+    let any_case = wanted
+        .ignore_case
+        .unwrap_or_else(|| is_any_case(&wanted.pattern));
+    let regex = compile(&wanted.pattern, any_case)?;
     let with = template(&wanted.replacement);
     let limit = usize::from(!wanted.every);
     let mut changed = None;

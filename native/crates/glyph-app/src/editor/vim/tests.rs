@@ -334,6 +334,9 @@ fn command_lines_change_the_page() {
         ("a\nb\nc", ":1,2j<cr>", "a‸ b\nc"),
         ("a,b", ":s/,/\\n/<cr>", "a\n‸b"),
         ("a b", "*:s//x/<cr>", "‸x b"),
+        ("Head head", ":s/head/x/<cr>", "‸x head"),
+        ("head Head", ":s/Head/x/<cr>", "‸head x"),
+        ("Head head", ":s/head/x/I<cr>", "‸Head x"),
     ]);
     let page = page("a").keys(":wq<cr>");
     assert_eq!(page.effects, [Effect::Save, Effect::Close]);
