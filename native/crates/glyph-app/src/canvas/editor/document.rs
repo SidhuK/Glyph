@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{io::ErrorKind, rc::Rc};
 
 use futures::StreamExt as _;
 use glyph_core::api::{interface_state_load, space_read_text};
@@ -59,6 +59,20 @@ impl EventEmitter<CanvasEvent> for Canvas {}
 struct Found {
     disk: Disk,
     hint_seen: bool,
+}
+
+struct Unread {
+    error: String,
+    is_gone: bool,
+}
+
+impl From<String> for Unread {
+    fn from(error: String) -> Self {
+        Self {
+            error,
+            is_gone: false,
+        }
+    }
 }
 
 impl Canvas {
@@ -137,9 +151,12 @@ impl Canvas {
         let (file, path) = (self.context.absolute(&self.path), self.path.to_string());
         let space = self.context.space.clone();
         let read = self.context.run(cx, move |core, window| {
-            let size = std::fs::metadata(file).map_err(|error| error.to_string())?;
+            let size = std::fs::metadata(file).map_err(|error| Unread {
+                is_gone: error.kind() == ErrorKind::NotFound,
+                error: error.to_string(),
+            })?;
             if size.len() > LARGEST_FILE {
-                return Err(t!("canvas.tooLarge").to_string());
+                return Err(t!("canvas.tooLarge").to_string().into());
             }
             let document = space_read_text(core, window, path)?;
             let seen = interface_state_load(core)
@@ -165,13 +182,17 @@ impl Canvas {
         }));
     }
 
-    fn found(&mut self, found: Result<Found, String>, cx: &mut Context<Self>) {
+    fn found(&mut self, found: Result<Found, Unread>, cx: &mut Context<Self>) {
         self.loading = None;
         let found = match found {
             Ok(found) => found,
-            Err(error) if self.disk.is_none() => return self.fail(error, cx),
-            Err(error) => {
-                return tracing::warn!(%error, "the canvas could not be read again");
+            Err(unread) if self.disk.is_none() => return self.fail(unread.error, cx),
+            Err(Unread { error, is_gone }) => {
+                tracing::warn!(%error, "the canvas could not be read again");
+                if is_gone && self.saving.allows_reload() {
+                    self.keep_copy_then(cx, Self::drop_edits);
+                }
+                return;
             }
         };
         let is_same = self
@@ -181,6 +202,29 @@ impl Canvas {
         if is_same || self.has_stopped || !self.saving.allows_reload() {
             return;
         }
+        self.keep_copy_then(cx, |canvas, cx| canvas.show(found, cx));
+    }
+
+    fn keep_copy_then(
+        &mut self,
+        cx: &mut Context<Self>,
+        go_on: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+    ) {
+        let Some(copied) = self.copy_refused(cx) else {
+            return go_on(self, cx);
+        };
+        self.loading = Some(cx.spawn(async move |this, cx| {
+            let copied = copied.await;
+            this.update(cx, |canvas, cx| match copied {
+                Ok(()) if canvas.saving.allows_reload() => go_on(canvas, cx),
+                Ok(()) => {}
+                Err(error) => canvas.fail_to_save(&error, cx),
+            })
+            .ok();
+        }));
+    }
+
+    fn show(&mut self, found: Found, cx: &mut Context<Self>) {
         self.drop_edits(cx);
         self.disk = Some(found.disk);
         self.hint_seen |= found.hint_seen;

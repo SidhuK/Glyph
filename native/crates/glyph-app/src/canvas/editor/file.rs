@@ -107,11 +107,17 @@ impl CanvasFile {
         };
         let canvas = canvas.clone();
         let saved = canvas.update(cx, |canvas, cx| canvas.flush(cx));
-        cx.spawn(async move |_| {
-            if let Err(error) = saved.await {
-                tracing::error!(%error, "the last canvas edits could not be saved");
+        cx.spawn(async move |cx| {
+            let Err(error) = saved.await else {
+                return drop(canvas);
+            };
+            tracing::error!(%error, "the last canvas edits could not be saved");
+            let copied = canvas.update(cx, |canvas, cx| canvas.copy_refused(cx));
+            if let Some(copied) = copied
+                && let Err(error) = copied.await
+            {
+                tracing::error!(%error, "the last canvas edits are lost");
             }
-            drop(canvas);
         })
         .detach();
     }

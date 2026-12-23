@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use futures::FutureExt as _;
+use glyph_core::space_changes::PathChange;
 use gpui::TestAppContext;
 
 use super::page::{Drawn, EMPTY, PATH};
@@ -11,6 +12,7 @@ use crate::{
 
 const DRAWN: &str = "{\"type\":\"excalidraw\",\"elements\":[1]}";
 const ELSEWHERE: &str = "{\"type\":\"excalidraw\",\"elements\":[9]}";
+const COPY: &str = "Plans/Sketch (unsaved edits).excalidraw";
 const LONGER_THAN_THE_PATIENCE: Duration = Duration::from_secs(11);
 
 #[gpui::test]
@@ -24,7 +26,28 @@ fn a_newer_file_wins_over_a_late_save(cx: &mut TestAppContext) {
     drawn.settle();
     assert_eq!(drawn.space.text(PATH), ELSEWHERE);
     assert_eq!(drawn.page().loads().last().unwrap().1, ELSEWHERE);
+    assert_eq!(drawn.space.text(COPY), DRAWN);
     assert!(!drawn.is_dirty(PATH));
+}
+
+#[gpui::test]
+fn closing_a_canvas_that_changed_on_disk_keeps_both(cx: &mut TestAppContext) {
+    let mut drawn = Drawn::open(EMPTY, cx);
+    let context = drawn.space.context.clone();
+    drawn.page().draw(DRAWN);
+    drawn.space.cx.run_until_parked();
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::write(context.absolute(PATH), ELSEWHERE).unwrap();
+    drawn.space.cx.update(|_, cx| {
+        context.navigation.update(cx, |navigation, cx| {
+            let path = PATH.to_owned();
+            let recursive = false;
+            navigation.follow(&PathChange::Remove { path, recursive }, cx);
+        });
+    });
+    drawn.settle();
+    assert_eq!(drawn.space.text(PATH), ELSEWHERE);
+    assert_eq!(drawn.space.text(COPY), DRAWN);
 }
 
 #[gpui::test]
@@ -89,6 +112,8 @@ fn a_deleted_canvas_is_not_brought_back(cx: &mut TestAppContext) {
     std::fs::remove_file(context.absolute(PATH)).unwrap();
     drawn.settle();
     assert!(!context.absolute(PATH).exists());
+    assert_eq!(drawn.space.text(COPY), DRAWN);
+    assert!(!drawn.is_dirty(PATH));
 }
 
 #[gpui::test]
