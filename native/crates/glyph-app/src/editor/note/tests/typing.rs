@@ -53,6 +53,21 @@ fn enter_and_tab_work_in_tasks(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn tab_keeps_the_caret_in_the_note(cx: &mut TestAppContext) {
+    assert_eq!(typed("one\n", "", "<end|<tab|two", cx), "onetwo\n");
+    assert_eq!(typed("- a\n- b\n", "b", "<shift-tab|c", cx), "- a\n- cb\n");
+}
+
+#[gpui::test]
+fn a_third_enter_goes_below_a_code_block(cx: &mut TestAppContext) {
+    let text = "```\na\n```\n";
+    assert_eq!(
+        typed(text, "a", "<end|<enter|<enter|<enter|b", cx),
+        "```\na\n```\n\nb\n"
+    );
+}
+
+#[gpui::test]
 fn tab_and_enter_move_between_cells(cx: &mut TestAppContext) {
     let text = "| a | b |\n| - | - |\n| 1 | 2 |\n";
     let row = "| 1 | 2 |\n";

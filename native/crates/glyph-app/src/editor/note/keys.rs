@@ -1,5 +1,5 @@
 use gpui::{Context, InteractiveElement, Window};
-use markraft_gpui::{Enter, Outdent};
+use markraft_gpui::{Enter, Indent, Outdent};
 
 use super::NoteEditor;
 use crate::editor::edits;
@@ -9,11 +9,19 @@ impl NoteEditor {
         element
             .capture_action(cx.listener(Self::entered_line))
             .capture_action(cx.listener(Self::outdented))
+            .on_action(cx.listener(|note, _: &Indent, _, cx| note.keep_tab(cx)))
+            .on_action(cx.listener(|note, _: &Outdent, _, cx| note.keep_tab(cx)))
     }
 
     fn entered_line(&mut self, _: &Enter, _: &mut Window, cx: &mut Context<Self>) {
         if self.can_format(cx) && self.apply(cx, edits::enter) {
             cx.stop_propagation();
+        }
+    }
+
+    fn keep_tab(&self, cx: &mut Context<Self>) {
+        if !self.can_edit() {
+            cx.propagate();
         }
     }
 
