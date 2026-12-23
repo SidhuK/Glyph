@@ -155,8 +155,13 @@ pub fn toggles(frame: &Frame<'_>, window: &mut Window, cx: &mut App) -> Vec<Widg
                 .is_some_and(|details| details.open);
             let view = frame.view.clone();
             let from = line.from;
+            let title = if own.kind == BlockKind::WholeDetails {
+                own.text_left
+            } else {
+                own.left
+            };
             place(
-                frame.column.left() + own.left - side - px(4.),
+                frame.column.left() + title - side - px(4.),
                 line.text.top() + (own.line_height - side) / 2.,
                 Toggle {
                     id: ("details-toggle", from).into(),
