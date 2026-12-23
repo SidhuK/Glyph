@@ -355,7 +355,6 @@ fn handle_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_grok(
     cancel: &CancellationToken,
     core: &Core,

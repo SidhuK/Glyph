@@ -147,7 +147,6 @@ fn push_tool_event(
     });
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_codex(
     cancel: &CancellationToken,
     core: &Core,

@@ -530,7 +530,6 @@ fn handle_prompt_response(
     Ok((full, tool_events))
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_opencode(
     cancel: &CancellationToken,
     core: &Core,

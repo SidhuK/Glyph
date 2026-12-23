@@ -440,7 +440,6 @@ fn handle_event(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub async fn run_with_claude_code(
     cancel: &CancellationToken,
     core: &Core,
