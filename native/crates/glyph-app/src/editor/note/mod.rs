@@ -170,6 +170,7 @@ impl NoteEditor {
         ];
         let focus = cx.focus_handle();
         let focused = cx.on_focus_in(&focus, window, |note, window, cx| {
+            note.enter(cx);
             if !note.options.surface.fits_content() {
                 note_focused(cx.weak_entity(), window, cx);
             }
@@ -237,8 +238,16 @@ impl NoteEditor {
             Some(view) => {
                 let focus = view.read(cx).focus_handle(cx);
                 window.focus(&focus, cx);
+                self.enter(cx);
             }
             None => self.focus_on_open = true,
+        }
+    }
+
+    fn enter(&mut self, cx: &mut Context<Self>) {
+        let presenter = self.presenter.as_ref();
+        if presenter.is_some_and(|presenter| presenter.enter()) {
+            self.refresh_presentation(cx);
         }
     }
 }

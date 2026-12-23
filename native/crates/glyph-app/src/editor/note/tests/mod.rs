@@ -35,6 +35,18 @@ impl<'a> Opened<'a> {
     }
 
     fn in_mode(text: &str, mode: EditorMode, cx: &'a mut TestAppContext) -> Self {
+        let mut opened = Self::unfocused(text, mode, cx);
+        opened.focus();
+        opened
+    }
+
+    fn focus(&mut self) {
+        self.note
+            .update_in(self.cx, |note, window, cx| note.focus_text(window, cx));
+        self.cx.run_until_parked();
+    }
+
+    fn unfocused(text: &str, mode: EditorMode, cx: &'a mut TestAppContext) -> Self {
         let app = TestApp::start(cx);
         let host = MemoryHost::new(text);
         let shared = Arc::new(host.clone());
@@ -50,13 +62,10 @@ impl<'a> Opened<'a> {
         });
         cx.update(|window, _| window.activate_window());
         cx.run_until_parked();
-        let note = held.expect("the window built the note");
-        note.update_in(cx, |note, window, cx| note.focus_text(window, cx));
-        cx.run_until_parked();
         Self {
             _app: app,
             host,
-            note,
+            note: held.expect("the window built the note"),
             cx,
         }
     }

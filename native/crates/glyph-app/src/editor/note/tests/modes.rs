@@ -100,3 +100,17 @@ fn properties_set_in_raw_mode_take_the_place_of_the_old_ones(cx: &mut TestAppCon
     let body = body.replace("one", "Aone");
     assert_eq!(opened.saved(), format!("---\na: 1\n---\n{body}"));
 }
+
+#[gpui::test]
+fn a_block_at_the_top_shows_its_source_only_once_the_note_is_entered(cx: &mut TestAppContext) {
+    let mut opened = Opened::unfocused("![[Other]]\n\nafter", EditorMode::Edit, cx);
+    let touches_first_line = |opened: &mut Opened| {
+        opened.note.update(opened.cx, |note, _| {
+            let presenter = note.presenter.clone().expect("the note is open");
+            presenter.facts().touches_line(0)
+        })
+    };
+    assert!(!touches_first_line(&mut opened));
+    opened.focus();
+    assert!(touches_first_line(&mut opened));
+}

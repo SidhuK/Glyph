@@ -2,6 +2,7 @@ use std::{
     cell::{Cell, OnceCell, Ref, RefCell},
     collections::{HashMap, HashSet, hash_map::DefaultHasher},
     hash::{Hash as _, Hasher as _},
+    ops::Range,
     rc::Rc,
     sync::Arc,
     time::Instant,
@@ -34,6 +35,8 @@ use crate::{
     theme::Theme,
 };
 
+const NOWHERE: Range<usize> = usize::MAX..usize::MAX;
+
 pub trait WidgetSource {
     fn replaced_height(&self, facts: &Facts, index: usize) -> Option<Pixels>;
 
@@ -54,6 +57,7 @@ pub struct GlyphPresenter {
     widgets: RefCell<Option<Rc<dyn WidgetSource>>>,
     inks: RefCell<Vec<Ink>>,
     ink_step: Cell<u64>,
+    was_entered: Cell<bool>,
 }
 
 impl GlyphPresenter {
@@ -65,7 +69,7 @@ impl GlyphPresenter {
                 flow: Flow::default(),
                 outline: Outline::default(),
                 folded: Folded::default(),
-                selection: usize::MAX..usize::MAX,
+                selection: NOWHERE,
                 projection: None,
                 headings: OnceCell::new(),
                 lit: Vec::new(),
@@ -76,6 +80,7 @@ impl GlyphPresenter {
             widgets: RefCell::new(None),
             inks: RefCell::default(),
             ink_step: Cell::new(0),
+            was_entered: Cell::new(false),
         }
     }
 
@@ -89,6 +94,10 @@ impl GlyphPresenter {
 
     pub fn touch(&self) {
         self.revision.set(self.revision.get() + 1);
+    }
+
+    pub fn enter(&self) -> bool {
+        !self.was_entered.replace(true)
     }
 
     pub fn begin_ink(&self, before: usize, closes: bool, now: Instant) -> bool {
@@ -216,7 +225,11 @@ impl Presenter for GlyphPresenter {
     fn sync(&self, scene: &Scene<'_>) {
         let mut facts = self.facts.borrow_mut();
         let facts = &mut *facts;
-        facts.selection = scene.selection.clone();
+        facts.selection = if self.was_entered.get() {
+            scene.selection.clone()
+        } else {
+            NOWHERE
+        };
         facts.lit = if facts.metrics.mode == EditorMode::Edit {
             let writing = Writing {
                 doc: scene.doc,
