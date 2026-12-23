@@ -4,9 +4,9 @@ use chrono::NaiveDate;
 use futures::channel::oneshot;
 use glyph_core::{
     api::{TaskRecord, TaskView, TaskWriteOutcome},
+    rel_path::display_name_from_path,
     tasks::{
         create::{NewTask, TaskCreateError, TaskTarget, task_add},
-        title::note_path_label,
         views::TaskRow,
     },
 };
@@ -133,7 +133,7 @@ impl Tasks {
                     if matches!(created.outcome, TaskWriteOutcome::IndexFailed { .. }) {
                         warn_index_failed(window, cx);
                     }
-                    let note = note_path_label(&created.note_path).to_owned();
+                    let note = display_name_from_path(&created.note_path).to_owned();
                     Toast::success(t!("tasks.quickAdd.added", note = note)).show(window, cx);
                 }
                 Err(TaskCreateError::NoDailyFolder) => {
