@@ -20,15 +20,15 @@ impl Clipboard for Memory {
     }
 }
 
-struct Page {
+pub(super) struct Page {
     lines: Vec<String>,
     cursor: Spot,
     engine: Engine,
     clipboard: Memory,
-    effects: Vec<Effect>,
+    pub(super) effects: Vec<Effect>,
 }
 
-fn page(text: &str) -> Page {
+pub(super) fn page(text: &str) -> Page {
     let at = text.find('‸').unwrap_or(0);
     let before = &text[..at];
     let line = before.matches('\n').count();
@@ -65,7 +65,7 @@ impl Page {
         self.effects.extend(outcome.effects);
     }
 
-    fn keys(mut self, keys: &str) -> Self {
+    pub(super) fn keys(mut self, keys: &str) -> Self {
         let mut keys = keys_of(keys).into_iter();
         while let Some(key) = keys.next() {
             self.step(|engine, sheet, clipboard| engine.press(key, sheet, clipboard));
@@ -87,7 +87,7 @@ impl Page {
         self.step(|engine, sheet, clipboard| engine.answer(prompt, text, sheet, clipboard));
     }
 
-    fn shown(&self) -> String {
+    pub(super) fn shown(&self) -> String {
         let mut lines = self.lines.clone();
         let line = &mut lines[self.cursor.line];
         let at = super::sheet::byte_at(line, self.cursor.column);
@@ -97,7 +97,7 @@ impl Page {
 }
 
 #[track_caller]
-fn check(cases: &[(&str, &str, &str)]) {
+pub(super) fn check(cases: &[(&str, &str, &str)]) {
     let wrong: Vec<String> = cases
         .iter()
         .filter_map(|(text, keys, expected)| {

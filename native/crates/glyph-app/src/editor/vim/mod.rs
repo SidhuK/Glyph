@@ -4,17 +4,21 @@ mod answer;
 mod apply;
 mod area;
 mod command;
+mod confirm;
 mod engine;
 mod ex;
+mod expand;
 mod extension;
 mod follow;
 mod insert;
 mod key;
 mod keys;
+mod maps;
 mod motion;
 mod object;
 mod on_lines;
 mod operate;
+mod options;
 mod outcome;
 mod parse;
 mod parse_acts;
@@ -22,12 +26,15 @@ mod paste;
 mod prose;
 mod reach;
 mod registers;
+mod reindent;
 mod search;
 mod sheet;
 mod substitute;
 mod tag;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_changed_keys;
 mod typing;
 mod words;
 
