@@ -970,6 +970,34 @@ fn at_char(doc: &Node, nth: char, after: bool) -> usize {
     found.expect("the character is in the document")
 }
 
+/// Enter on an empty item leaves the list there: the items after it carry the
+/// count on, and an item only nested deeper starts a count of its own.
+#[test]
+fn a_numbered_list_cut_in_two_counts_on() {
+    let schema = commonmark_schema();
+    let item = schema.node_id("list_item").expect("items");
+    let doc = markraft_commonmark::from_markdown(&schema, "1. a\n2. b\n3. c\n4. d").expect("parses");
+    let at = at_char(&doc, 'c', true);
+    let state = start_from(doc, &schema, at);
+    let run = |state: &EditorState, command: &markraft_core::commands::Command| {
+        run_command(state, command)
+            .expect("the command applies")
+            .expect("the transaction resolves")
+            .state()
+            .clone()
+    };
+    let lifted = run(&state, &markraft_core::commands::lift_list_item(item));
+    assert_eq!(
+        markraft_commonmark::to_markdown(&schema, lifted.doc()),
+        "1. a\n2. b\n\nc\n\n3. d"
+    );
+    let sunk = run(&state, &markraft_core::commands::sink_list_item(item));
+    assert_eq!(
+        markraft_commonmark::to_markdown(&schema, sunk.doc()),
+        "1. a\n2. b\n   1. c\n3. d"
+    );
+}
+
 /// Typing or deleting over a range that runs from one block into another:
 /// the text after the range stays where it was, and so
 /// do the list, the quote or the list type it sits in, the items after it keep

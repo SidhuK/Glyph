@@ -251,7 +251,8 @@ fn merge_adjacent_lists(cx: &markraft_core::corrections::CorrectionContext<'_>) 
 /// before them, text and all: selecting a paragraph and the
 /// first item of `1. a` / `2. b` and deleting leaves `2. b`. Lifting the
 /// first item out takes the item but keeps its text, so the rest are
-/// numbered from the list's start as before.
+/// numbered from the list's start as before. A list cut in two by an item
+/// lifted out of its middle carries the count on in its second half.
 ///
 /// The list's first item is matched to the item of a list the transaction
 /// started with that it was, and the list starts at that item's number when
@@ -273,7 +274,9 @@ fn keep_numbers(cx: &CorrectionContext<'_>) -> Vec<Change> {
     };
     let ordered = cx.node.type_id();
     let mut number = None;
-    cx.start_state.doc().descendants(&mut |old, pos, _, _| {
+    let depth = |doc: &Node, pos: usize| doc.resolve(pos).ok().map(|at| at.depth());
+    let started = cx.start_state.doc();
+    started.descendants(&mut |old, pos, _, _| {
         if number.is_some() {
             return false;
         }
@@ -281,16 +284,25 @@ fn keep_numbers(cx: &CorrectionContext<'_>) -> Vec<Change> {
             return true;
         }
         let mut item = pos + 1;
+        // The items before this one still in a list, and whether every one
+        // before it is gone.
+        let (mut kept, mut all_gone) = (0, true);
         for (index, child) in old.children().enumerate() {
             // The item's open token and the first of what it held both
             // deleted: an item lifted out loses the one and keeps the other.
-            let gone = changes.map_pos(item, 1, TrackMode::After).is_none()
-                && changes.map_pos(item + 2, 1, TrackMode::After).is_none();
+            let stays = changes.map_pos(item, 1, TrackMode::After).is_some();
+            let gone = !stays && changes.map_pos(item + 2, 1, TrackMode::After).is_none();
             if !gone {
                 if changes.map_pos(item, 1, TrackMode::Simple) == Some(before + 1) {
-                    number = Some(start(old) + index as i64);
+                    if all_gone {
+                        number = Some(start(old) + index as i64);
+                    } else if stays && kept > 0 && depth(cx.doc, before) == depth(started, pos) {
+                        number = Some(start(old) + kept);
+                    }
+                    break;
                 }
-                break;
+                all_gone = false;
+                kept += i64::from(stays);
             }
             item += child.node_size();
         }

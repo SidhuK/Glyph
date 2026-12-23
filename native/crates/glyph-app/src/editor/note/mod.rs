@@ -6,6 +6,7 @@ mod files;
 mod folds;
 mod format;
 mod front;
+mod keys;
 mod link_hover;
 mod links;
 mod menu;

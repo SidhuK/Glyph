@@ -94,7 +94,7 @@ impl Render for NoteEditor {
         self.vim_keys(frame, cx)
             .children(self.notice(cx))
             .children(self.view.clone().map(|view| {
-                div()
+                self.edit_keys(div(), cx)
                     .relative()
                     .map(|frame| match height {
                         Some(height) => frame.h(height),

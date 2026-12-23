@@ -31,6 +31,8 @@ mod tests;
 mod typing;
 mod words;
 
+#[cfg(test)]
+pub use command::Mode;
 pub use command::{Place, Prompt, View};
 pub use extension::{Painted, VIM, VimState};
 pub use key::Key;
