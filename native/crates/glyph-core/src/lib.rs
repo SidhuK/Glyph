@@ -42,6 +42,7 @@ pub mod note_properties;
 pub mod note_session;
 pub mod note_text;
 pub mod notes;
+pub mod open_edits;
 pub mod palette;
 pub mod paths;
 pub mod pdf_notes;
