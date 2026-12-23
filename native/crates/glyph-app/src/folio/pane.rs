@@ -139,6 +139,7 @@ impl FolioPane {
             None => true,
         };
         let was_read = self.is_read();
+        let was_at = is_new.then(|| self.selected());
         let visibility = self.context.settings(cx).ui.folio_visibility.clone();
         let is_reshaped = visibility != self.rows.visibility;
         if is_new || is_reshaped || heights != self.rows.heights {
@@ -146,8 +147,10 @@ impl FolioPane {
             self.rows = Rows::new(items, heights, visibility, &self.source);
         }
         let open = self.context.open_path(cx).map(SharedString::from);
-        let shows_open = open != self.open || is_reshaped || (!was_read && self.is_read());
+        let is_other = open != self.open;
         self.open = open;
+        let has_moved = was_at.is_some_and(|was_at| was_at != self.selected());
+        let shows_open = is_other || has_moved || is_reshaped || (!was_read && self.is_read());
         if moved {
             self.scroll.base_handle().set_offset(Default::default());
         }

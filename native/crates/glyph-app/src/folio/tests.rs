@@ -123,6 +123,44 @@ fn a_note_is_renamed_in_its_row(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_renamed_note_is_scrolled_to_its_new_place(cx: &mut TestAppContext) {
+    let names: Vec<String> = (10..60).map(|at| format!("Note {at}.md")).collect();
+    let notes: Vec<_> = names.iter().map(|name| (name.as_str(), "Text\n")).collect();
+    let mut space = OpenedSpace::prepared(
+        &notes,
+        |app| setting_write(&app.core, &FOLIO_MODE, &true).unwrap(),
+        cx,
+    );
+    space.wait();
+    space.click(&row("Note 10.md"), 1);
+    let context = space.context.clone();
+    space.cx.update(|_, cx| {
+        context.files.update(cx, |files, cx| {
+            files.start_rename("Note 10.md", true, cx);
+        });
+    });
+    space.cx.run_until_parked();
+    space.write_over("Zebra");
+    space.wait();
+    assert!(space.is_shown(&row("Zebra.md")));
+    assert!(!space.is_shown(&row("Note 11.md")));
+}
+
+#[gpui::test]
+fn a_second_new_note_can_be_named_while_the_first_still_is(cx: &mut TestAppContext) {
+    let mut space = open(cx);
+    run(Command::NewNote, space.cx);
+    space.wait();
+    space.cx.simulate_input("First");
+    run(Command::NewNote, space.cx);
+    space.wait();
+    space.write_over("Second");
+    space.wait();
+    assert_eq!(space.open_path().as_deref(), Some("Second.md"));
+    assert!(space.is_shown(&row("First.md")));
+}
+
+#[gpui::test]
 fn the_list_follows_changes_made_elsewhere(cx: &mut TestAppContext) {
     let mut space = open(cx);
     space.save_elsewhere("Epsilon.md", "New words\n".into());
