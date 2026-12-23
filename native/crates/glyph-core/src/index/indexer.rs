@@ -9,7 +9,7 @@ use std::{
 use crate::utils::{self, file_timestamp_strings_if_exists};
 
 use super::checklists::reindex_note_checklist_items;
-use super::db::{open_db, resolve_title_to_id};
+use super::db::open_db;
 use super::frontmatter::{preview_from_markdown, split_frontmatter};
 use super::helpers::{path_to_slash_string, sha256_hex, should_skip_entry};
 use super::links::parse_outgoing_links;
@@ -18,6 +18,7 @@ use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
     parse_frontmatter_relationships, reindex_note_relationships,
 };
+use super::relink::{insert_links, notes_naming, relink};
 use super::tags::{
     expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
 };
@@ -146,14 +147,6 @@ fn record_file_fingerprint(
     Ok(())
 }
 
-fn link_kind_for_id(to_id: &str) -> &'static str {
-    if utils::is_markdown_path(Path::new(to_id)) {
-        "note"
-    } else {
-        "file"
-    }
-}
-
 pub fn index_note(space_root: &Path, note_id: &str, markdown: &str) -> Result<(), String> {
     let conn = open_db(space_root)?;
     let file_path = space_root.join(note_id);
@@ -206,6 +199,11 @@ pub(crate) fn index_note_with_conn(
     )
     .map_err(|e| e.to_string())?;
 
+    let waiting = match existing_etag {
+        Some(_) => Vec::new(),
+        None => notes_naming(&tx, note_id)?,
+    };
+
     tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
         .map_err(|e| e.to_string())?;
     let body = fts_body_with_frontmatter(markdown);
@@ -247,27 +245,9 @@ pub(crate) fn index_note_with_conn(
     reindex_note_relationships(&tx, note_id, markdown)?;
 
     let (to_ids, to_titles) = parse_outgoing_links(note_id, markdown);
-    let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
-
-    for to_id in to_ids {
-        let kind = link_kind_for_id(&to_id);
-        inserted.insert((Some(to_id), None, kind));
-    }
-
-    for to_title in to_titles {
-        if let Some(to_id) = resolve_title_to_id(&tx, &to_title)? {
-            inserted.insert((Some(to_id), None, "note"));
-        } else {
-            inserted.insert((None, Some(to_title), "wikilink"));
-        }
-    }
-
-    for (to_id, to_title, kind) in inserted {
-        tx.execute(
-            "INSERT OR IGNORE INTO links(from_id, to_id, to_title, kind) VALUES(?, ?, ?, ?)",
-            rusqlite::params![note_id, to_id, to_title, kind],
-        )
-        .map_err(|e| e.to_string())?;
+    insert_links(&tx, note_id, to_ids, to_titles)?;
+    if existing_etag.is_none() {
+        relink(&tx, &title, &waiting)?;
     }
 
     record_file_fingerprint(&tx, note_id, markdown, file_path)?;
@@ -320,28 +300,20 @@ pub(crate) fn remove_note_with_conn(
     note_id: &str,
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    let waiting = notes_naming(&tx, note_id)?;
     tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
         .map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
         .map_err(|e| e.to_string())?;
-    tx.execute(
-        "DELETE FROM links WHERE from_id = ? OR to_id = ?",
-        rusqlite::params![note_id, note_id],
-    )
-    .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM links WHERE from_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
         .map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
         .map_err(|e| e.to_string())?;
     delete_note_properties(&tx, note_id)?;
     delete_note_relationships(&tx, note_id)?;
-    tx.execute(
-        "UPDATE note_relationships
-         SET to_id = NULL, to_title = target_title
-         WHERE to_id = ?",
-        [note_id],
-    )
-    .map_err(|e| e.to_string())?;
+    relink(&tx, &utils::note_title_from_path(note_id), &waiting)?;
     tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
         .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
@@ -450,25 +422,8 @@ where
         }
     }
 
-    for (rel, to_ids, to_titles) in &link_data {
-        let mut inserted = HashSet::<(Option<String>, Option<String>, &'static str)>::new();
-        for to_id in to_ids {
-            inserted.insert((Some(to_id.clone()), None, link_kind_for_id(to_id)));
-        }
-        for to_title in to_titles {
-            if let Some(to_id) = resolve_title_to_id(&tx, to_title)? {
-                inserted.insert((Some(to_id), None, "note"));
-            } else {
-                inserted.insert((None, Some(to_title.clone()), "wikilink"));
-            }
-        }
-        for (to_id, to_title, kind) in inserted {
-            tx.execute(
-                "INSERT OR IGNORE INTO links(from_id, to_id, to_title, kind) VALUES(?, ?, ?, ?)",
-                rusqlite::params![rel, to_id, to_title, kind],
-            )
-            .map_err(|e| e.to_string())?;
-        }
+    for (rel, to_ids, to_titles) in link_data {
+        insert_links(&tx, &rel, to_ids, to_titles)?;
     }
 
     for (rel, relationships) in relationship_data {

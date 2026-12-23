@@ -257,6 +257,18 @@ fn extract_wikilink_targets(text: &str) -> Vec<String> {
     out
 }
 
+pub(super) fn retarget_relationships(conn: &Connection, title: &str) -> Result<(), String> {
+    let to_id = resolve_title_to_id(conn, title)?;
+    conn.execute(
+        "UPDATE note_relationships
+         SET to_id = ?1, to_title = CASE WHEN ?1 IS NULL THEN target_title END
+         WHERE target_title = ?2 COLLATE NOCASE",
+        rusqlite::params![to_id, title],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 fn resolve_title_to_id(conn: &Connection, title: &str) -> Result<Option<String>, String> {
     conn.query_row(
         "SELECT id FROM notes WHERE title = ? COLLATE NOCASE ORDER BY updated DESC LIMIT 1",
