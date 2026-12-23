@@ -1293,7 +1293,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "Could not restore the open tabs"
+		"restoreTabsFailed": "Could not restore the open tabs",
+		"unexpectedProblem": "Glyph ran into an unexpected problem"
 	},
 	"welcome": {
 		"tagline": "Write. Reflect. Discover.",

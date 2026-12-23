@@ -8,7 +8,7 @@ use markraft_core::{EditorState, EditorStateConfig, commands};
 
 use super::{
     AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, NoteSession, RETRY_DELAY, RETRY_LIMIT,
-    SaveState, SessionEvent,
+    SaveState, SessionEvent, closing::Unwritten,
 };
 use crate::editor::{
     EditorMode,
@@ -80,6 +80,10 @@ fn conflicts_of(
         })
     });
     (conflicts, subscription)
+}
+
+fn finish(cx: &mut TestAppContext) {
+    cx.update(|cx| Unwritten::of(cx).finish());
 }
 
 fn wait(delay: std::time::Duration, cx: &mut TestAppContext) {
@@ -212,7 +216,7 @@ fn closing_writes_the_last_edits(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "one two");
 }
 
@@ -225,7 +229,7 @@ fn closing_in_a_conflict_keeps_both_versions(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "theirs");
     assert_eq!(host.copies(), ["one two"]);
 }
@@ -239,7 +243,7 @@ fn closing_joins_the_last_edits_with_the_file(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "- [x] task\n\none mine");
     assert!(host.copies().is_empty());
 }
@@ -254,7 +258,7 @@ fn closing_during_a_save_writes_the_newest_text(cx: &mut TestAppContext) {
     let host = note.host.clone();
     drop(note);
     cx.update(|_| {});
-    super::closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "one two three");
     assert!(host.copies().is_empty());
 }
@@ -303,7 +307,7 @@ fn edits_nothing_could_hold_come_back_with_the_note(cx: &mut TestAppContext) {
     drop(note);
     cx.update(|_| {});
     cx.run_until_parked();
-    super::closing::finish_note(&host.id());
+    finish(cx);
     assert_eq!(host.text(), "one\n\ntwo");
     host.change_outside("ONE\n\ntwo");
     host.fail_with(None);

@@ -1280,7 +1280,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "No se pudieron restaurar las pestañas abiertas"
+		"restoreTabsFailed": "No se pudieron restaurar las pestañas abiertas",
+		"unexpectedProblem": "Glyph encontró un problema inesperado"
 	},
 	"welcome": {
 		"tagline": "Escribe. Reflexiona. Descubre.",

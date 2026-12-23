@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures::StreamExt as _;
 use glyph_core::{
     api::{
@@ -9,7 +11,8 @@ use glyph_core::{
 use gpui::SharedString;
 
 use super::{
-    DiskHost, DocumentHost, HostEvent, HostEvents, HostResult, StoredText, Version, WriteOutcome,
+    DiskHost, DocumentHost, HostEvent, HostEvents, HostResult, SharedHost, StoredText, Version,
+    WriteOutcome,
 };
 use crate::editor::space::NoteSpace;
 
@@ -119,6 +122,10 @@ impl DocumentHost for CoreHost {
             true => WriteOutcome::Saved(Version(made.mtime_ms)),
             false => WriteOutcome::Conflict,
         })
+    }
+
+    fn on_disk(&self) -> Option<SharedHost> {
+        Some(Arc::new(self.disk()))
     }
 
     fn keep_copy(&self, text: &str) -> HostResult<String> {

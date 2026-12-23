@@ -11,6 +11,7 @@ use super::{
     text::TextFacts,
 };
 use crate::{
+    careful::careful,
     editor::{
         NoteEditor, NoteEvent, SessionEvent,
         history::{HistoryTimeline, can_show_history},
@@ -227,11 +228,16 @@ impl InfoPanel {
         };
         let path = self.path(cx);
         let facts = cx.background_spawn(async move {
-            let (front, body) = FrontMatter::split(&text);
-            (TextFacts::of(&text, body, &path), front.block)
+            careful(|| {
+                let (front, body) = FrontMatter::split(&text);
+                Ok((TextFacts::of(&text, body, &path), front.block))
+            })
         });
         self.counting = Some(cx.spawn(async move |this, cx| {
-            let (facts, block) = facts.await;
+            let (facts, block) = match facts.await {
+                Ok(counted) => counted,
+                Err(error) => return tracing::error!(%error, "a note could not be counted"),
+            };
             this.update(cx, |panel, cx| {
                 let held = session.read(cx);
                 let is_current = held.document().is_some_and(|doc| doc.ptr_eq(&counted));

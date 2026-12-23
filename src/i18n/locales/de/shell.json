@@ -1248,7 +1248,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "Die offenen Tabs konnten nicht wiederhergestellt werden"
+		"restoreTabsFailed": "Die offenen Tabs konnten nicht wiederhergestellt werden",
+		"unexpectedProblem": "In Glyph ist ein unerwartetes Problem aufgetreten"
 	},
 	"welcome": {
 		"tagline": "Schreiben. Nachdenken. Entdecken.",

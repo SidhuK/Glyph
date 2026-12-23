@@ -1249,7 +1249,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "열려 있던 탭을 복원할 수 없습니다"
+		"restoreTabsFailed": "열려 있던 탭을 복원할 수 없습니다",
+		"unexpectedProblem": "Glyph에서 예기치 않은 문제가 발생했습니다"
 	},
 	"welcome": {
 		"tagline": "쓰고, 돌아보고, 발견하세요.",

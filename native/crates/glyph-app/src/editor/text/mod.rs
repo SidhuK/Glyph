@@ -7,7 +7,7 @@ pub mod raw_lines;
 mod table_text;
 mod web;
 
-pub use buffer::Buffer;
+pub use buffer::{Buffer, BufferSnapshot};
 pub use codecs::NoteCodecs;
 pub use front_matter::FrontMatter;
 pub use passage::passage;

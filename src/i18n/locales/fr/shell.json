@@ -1263,7 +1263,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "Impossible de restaurer les onglets ouverts"
+		"restoreTabsFailed": "Impossible de restaurer les onglets ouverts",
+		"unexpectedProblem": "Glyph a rencontré un problème inattendu"
 	},
 	"welcome": {
 		"tagline": "Écrire. Réfléchir. Découvrir.",

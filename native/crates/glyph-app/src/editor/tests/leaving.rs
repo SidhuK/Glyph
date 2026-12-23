@@ -11,7 +11,7 @@ use super::{
 use crate::{
     app::{self, core, testing::write},
     commands::Command,
-    editor::session::closing,
+    editor::session::closing::Unwritten,
     shell::{
         ShellContext,
         tests::{open_files, open_shell, paths, run},
@@ -56,7 +56,7 @@ fn a_tab_that_cannot_be_saved_stays_until_the_user_decides(cx: &mut TestAppConte
     click("unsaved-discard", cx);
     assert!(paths(&typing.context, cx).iter().all(|path| path == "-"));
     drop(typing.note);
-    closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     assert_eq!(names(&typing.folder), ["a.md", "b.md"]);
 }
 
@@ -107,7 +107,7 @@ fn another_note_in_the_tab_never_drops_unsaved_text(cx: &mut TestAppContext) {
     let held = typing.note.downgrade();
     drop(typing.note);
     assert!(held.upgrade().is_some());
-    closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     assert_eq!(names(&typing.folder), ["a.md", "b.md"]);
     cx.update(|_, cx| app::quit(cx));
     click("unsaved-copy", cx);
@@ -131,7 +131,7 @@ fn another_space_waits_for_the_answer(cx: &mut TestAppContext) {
     let context = context.expect("a space is open");
     assert!(context.navigation != typing.context.navigation);
     drop(typing.note);
-    closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     assert_eq!(on_disk(&typing.folder), "Theirs\n");
 }
 
@@ -173,7 +173,7 @@ fn a_property_name_still_being_typed_is_kept(cx: &mut TestAppContext) {
         type_a_name(&context, "status", cx);
         leave(&context, cx);
         cx.run_until_parked();
-        closing::finish();
+        cx.update(|_, cx| Unwritten::of(cx).finish());
         let text = fs::read_to_string(context.absolute("a.md"));
         assert_eq!(text.ok().as_deref(), Some("---\nstatus: ''\n---\nBody\n"));
         run(Command::ToggleNoteInfoSidebar, cx);
@@ -187,7 +187,7 @@ fn properties_never_make_a_second_block(cx: &mut TestAppContext) {
     let context = open_files(&[("a.md", unclosed)], &app, &shell, cx);
     type_a_name(&context, "status", cx);
     run(Command::CloseActiveTab, cx);
-    closing::finish();
+    cx.update(|_, cx| Unwritten::of(cx).finish());
     let text = fs::read_to_string(context.absolute("a.md"));
     assert_eq!(text.ok().as_deref(), Some(unclosed));
 }

@@ -338,6 +338,8 @@ A `DocumentHost` says where the text lives. Its methods run off the UI thread, e
 
 - `NoteEvent` reports `ModeChanged`, `Saved`, `Conflict`, `OpenNote(path)` for a clicked note link, and `Search(query)` for a clicked tag or person. The owner decides what the last two do.
 - `NoteSession` holds the text. It loads, saves 900 ms after the last edit, follows changes on disk, and writes the last edits when it is dropped. `is_dirty`, `text`, `save` and `flush` are the useful calls. `flush` returns an error when the note could not be saved.
+- `session/draft.rs` holds what a rescue needs for each open note, renewed on every change without writing any Markdown. When a panic starts, `session/crash.rs` writes that text and the edits of notes still closing from its own thread, with the rules of a normal save, and the panic waits at most three seconds for it. A session whose app goes on takes the rescued file as its own save.
+- `careful` (`src/careful.rs`) turns a panic into an error where work on a person's file starts: reading a note, its facts, previews, pictures, the index, search and import. Do not wrap other work in it; the rescue covers that.
 - `run(command, …)` runs an editor command. `go_to_task(byte, …)` and `scroll_to_anchor(heading, …)` move to a place. `open_note(&context, cx)` finds the editor that is on screen.
 - `note_preview(context, &NotePreview { … }, window, cx)` is a ready read-only preview.
 - `PropertiesPanel::new(space, front_matter, cx)` edits a front matter block alone and emits `PropertiesEvent::Changed(block)`. Only the edited property is rewritten.

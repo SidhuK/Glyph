@@ -11,7 +11,7 @@ use resvg::{
     },
 };
 
-use crate::assets::bundled_fonts;
+use crate::{assets::bundled_fonts, careful::careful};
 
 const LARGEST_SIDE: f32 = 4096.;
 const LONGEST_LEAD: usize = 1024;
@@ -86,6 +86,10 @@ impl Drawing {
     }
 
     pub fn lettered(svg: &str, ink: Hsla, family: &str) -> Result<Self, String> {
+        careful(|| Self::parsed(svg, ink, family))
+    }
+
+    fn parsed(svg: &str, ink: Hsla, family: &str) -> Result<Self, String> {
         let ink = Rgba::from(ink);
         let [red, green, blue] = [ink.r, ink.g, ink.b].map(|part| (part * 255.).round() as u8);
         let options = Options {
@@ -131,6 +135,10 @@ impl Drawing {
     }
 
     pub fn paint(&self, scale: f32) -> Result<Arc<RenderImage>, String> {
+        careful(|| self.painted(scale))
+    }
+
+    fn painted(&self, scale: f32) -> Result<Arc<RenderImage>, String> {
         let natural = self.size();
         let scale = scale.min(LARGEST_SIDE / natural.width.max(natural.height));
         let side = |length: f32| (length * scale).ceil().max(1.) as u32;

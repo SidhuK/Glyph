@@ -1250,7 +1250,8 @@
 		}
 	},
 	"app": {
-		"restoreTabsFailed": "開いていたタブを復元できませんでした"
+		"restoreTabsFailed": "開いていたタブを復元できませんでした",
+		"unexpectedProblem": "Glyph で予期しない問題が発生しました"
 	},
 	"welcome": {
 		"tagline": "書く。振り返る。発見する。",

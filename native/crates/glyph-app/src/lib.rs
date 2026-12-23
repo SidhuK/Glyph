@@ -7,6 +7,7 @@ mod areas;
 pub mod assets;
 pub mod calendar;
 pub mod canvas;
+mod careful;
 pub mod commands;
 pub mod community;
 pub mod connections;

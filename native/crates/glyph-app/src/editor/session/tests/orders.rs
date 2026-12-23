@@ -6,11 +6,13 @@ use markraft_core::{
     commands::{self, Command},
 };
 
-use super::{Conflicts, Fixture, conflicts_of, wait};
+use super::{Conflicts, Fixture, conflicts_of, finish, wait};
 use crate::editor::{
     EditorMode,
-    host::{DocumentHost as _, memory::MemoryHost},
-    session::{AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, SaveState, closing},
+    host::memory::MemoryHost,
+    session::{
+        AUTOSAVE_DELAY, AUTOSAVE_LIMIT, EXTERNAL_RELOAD_DELAY, SaveState, closing::Unwritten,
+    },
     text::{markdown, raw_lines},
 };
 
@@ -243,7 +245,7 @@ impl Story {
     fn step(&mut self, cx: &mut TestAppContext) {
         let pane = self.dice.below(self.panes.len());
         let session = self.panes[pane].note.session.clone();
-        match self.dice.below(20) {
+        match self.dice.below(21) {
             0..=5 => self.type_a_word(pane, cx),
             6 => self.take_a_word_back(pane, cx),
             7..=8 => self.change_the_file(),
@@ -270,6 +272,10 @@ impl Story {
             }
             13 if self.dice.below(3) == 0 => self.remove_the_file(),
             14 => self.settle_conflict(pane, cx),
+            20 => {
+                self.log.push("something panics".into());
+                cx.update(|cx| Unwritten::of(cx).rescue());
+            }
             17 if self.dice.below(3) == 0 => self.discard(pane, cx),
             15 | 16 => {
                 let ticks = self.dice.below(4);
@@ -289,6 +295,26 @@ impl Story {
                 wait(delay, cx);
             }
         }
+    }
+
+    fn check_that_no_word_is_lost(&self) {
+        let (text, copies) = (self.host.text(), self.host.copies().join("\n"));
+        let story = self.log.join("\n");
+        for word in &self.owed {
+            let kept = words(&text).chain(words(&copies)).any(|kept| kept == word);
+            assert!(kept, "{word} is lost from {text:?} and {copies:?}\n{story}");
+        }
+    }
+
+    fn crash(mut self, cx: &mut TestAppContext) {
+        self.log.push("the app crashes".into());
+        self.host.fail_with(None);
+        self.host.refuse_copies(false);
+        cx.update(|cx| Unwritten::of(cx).rescue());
+        self.check_that_no_word_is_lost();
+        self.panes.clear();
+        cx.update(|_| {});
+        finish(cx);
     }
 
     fn finish(mut self, cx: &mut TestAppContext) {
@@ -314,13 +340,10 @@ impl Story {
         }
         self.panes.clear();
         cx.update(|_| {});
-        closing::finish_note(&self.host.id());
+        finish(cx);
+        self.check_that_no_word_is_lost();
         let text = self.host.text();
         let copies = self.host.copies().join("\n");
-        for word in &self.owed {
-            let kept = words(&text).chain(words(&copies)).any(|kept| kept == word);
-            assert!(kept, "{word} is lost from {text:?} and {copies:?}\n{story}");
-        }
         let mut seen = BTreeSet::new();
         for word in words(&text) {
             assert!(seen.insert(word), "{word} is doubled in {text:?}\n{story}");
@@ -330,7 +353,7 @@ impl Story {
     }
 }
 
-fn play(seed: u64, panes: usize, cx: &mut TestAppContext) {
+fn story(seed: u64, panes: usize, steps: usize, cx: &mut TestAppContext) -> Story {
     let host = MemoryHost::new(NOTE);
     let mut story = Story {
         panes: (0..panes).map(|_| Pane::open(host.clone(), cx)).collect(),
@@ -341,10 +364,14 @@ fn play(seed: u64, panes: usize, cx: &mut TestAppContext) {
         taken_back: BTreeSet::new(),
         log: vec![format!("seed {seed}")],
     };
-    for _ in 0..STEPS {
+    for _ in 0..steps {
         story.step(cx);
     }
-    story.finish(cx);
+    story
+}
+
+fn play(seed: u64, panes: usize, cx: &mut TestAppContext) {
+    story(seed, panes, STEPS, cx).finish(cx);
 }
 
 fn seeds() -> std::ops::Range<u64> {
@@ -363,5 +390,15 @@ fn no_order_of_events_loses_a_word(cx: &mut TestAppContext) {
 fn two_panes_on_one_note_lose_no_word(cx: &mut TestAppContext) {
     for seed in seeds() {
         play(seed, 2, cx);
+    }
+}
+
+#[gpui::test]
+fn a_crash_at_any_moment_loses_no_word(cx: &mut TestAppContext) {
+    for seed in seeds() {
+        let steps = usize::try_from(seed).unwrap_or(0) % STEPS;
+        for panes in 1..=2 {
+            story(seed, panes, steps + 1, cx).crash(cx);
+        }
     }
 }

@@ -36,6 +36,10 @@ pub trait DocumentHost: Send + Sync + 'static {
         self.write(text, None)
     }
 
+    fn on_disk(&self) -> Option<SharedHost> {
+        None
+    }
+
     fn keep_copy(&self, text: &str) -> HostResult<String>;
 
     fn picture(&self, source: &str) -> HostResult<Vec<u8>> {

@@ -2,7 +2,10 @@ use glyph_core::{CoreEvent, api::index_sync, index::IndexProgress};
 use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Task};
 
 use super::{SpaceChanges, SpaceEvent};
-use crate::app::{core, core_events};
+use crate::{
+    app::{core, core_events},
+    careful::careful,
+};
 
 pub struct Indexing {
     progress: Option<IndexProgress>,
@@ -23,7 +26,7 @@ impl Indexing {
             }
         });
         let core = core(cx).clone();
-        let synced = cx.background_spawn(async move { index_sync(&core, &window) });
+        let synced = cx.background_spawn(async move { careful(|| index_sync(&core, &window)) });
         let changes = changes.downgrade();
         let running = cx.spawn(async move |indexing, cx| {
             let has_news = match synced.await {

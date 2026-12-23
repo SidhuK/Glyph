@@ -32,6 +32,7 @@ impl NoteSession {
         self.changed_since_save = false;
         self.autosave = None;
         self.failures = 0;
+        self.keep_draft();
         match self.saving {
             Some(_) => self.is_given_up = true,
             None => self.load(cx),

@@ -16,6 +16,12 @@ pub(super) async fn with_disk(
         let Ok((mode, base, ours, revision)) = held else {
             return Ok(Settled::Conflict(found));
         };
+        if session
+            .read_with(cx, |session, _| session.draft.is_rescued())
+            .is_ok_and(|rescued| rescued)
+        {
+            return Ok(Settled::Merged);
+        }
         let (ours, theirs) = (ours?, found.text.clone());
         let work = cx.background_spawn(async move {
             let merged = merge(&base, &ours, &theirs)?;
@@ -26,9 +32,9 @@ pub(super) async fn with_disk(
         };
         let opened = opened?;
         let adopted = session.update(cx, |session, cx| {
-            let is_same = session.revision == revision;
+            let is_same = session.revision == revision && !session.draft.is_rescued();
             if is_same {
-                session.saved = found.clone();
+                session.saved = found.clone().into();
                 session.is_gone = false;
                 session.adopt(opened);
                 session.changed_since_save = true;

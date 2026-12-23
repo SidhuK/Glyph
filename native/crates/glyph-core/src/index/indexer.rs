@@ -6,6 +6,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use crate::diagnostics::{contained, Panicked};
 use crate::utils::{self, file_timestamp_strings_if_exists};
 
 use super::checklists::reindex_note_checklist_items;
@@ -16,7 +17,7 @@ use super::links::parse_outgoing_links;
 use super::properties::{delete_note_properties, reindex_note_properties};
 use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
-    parse_frontmatter_relationships, reindex_note_relationships,
+    parse_frontmatter_relationships, reindex_note_relationships, FrontmatterRelationship,
 };
 use super::relink::{insert_links, notes_naming, relink};
 use super::tags::{
@@ -159,6 +160,39 @@ pub(crate) fn index_note_with_conn(
     markdown: &str,
     file_path: &Path,
 ) -> Result<(), String> {
+    match index_or_leave_out(conn, note_id, markdown, file_path)? {
+        true => Ok(()),
+        false => Err(Panicked.into()),
+    }
+}
+
+fn index_or_leave_out(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    markdown: &str,
+    file_path: &Path,
+) -> Result<bool, String> {
+    match contained(|| store_note(conn, note_id, markdown, file_path)) {
+        Ok(stored) => stored.map(|()| true),
+        Err(Panicked) => {
+            report_left_out(note_id);
+            remove_note_with_conn(conn, note_id).map(|()| false)
+        }
+    }
+}
+
+fn report_left_out(note_id: &str) {
+    tracing::error!(%note_id, "reading this note panicked, so it is left out of the index");
+}
+
+fn store_note(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    markdown: &str,
+    file_path: &Path,
+) -> Result<(), String> {
+    #[cfg(test)]
+    tests::panic_if_asked(markdown);
     let etag = sha256_hex(markdown.as_bytes());
     let existing_etag: Option<String> = conn
         .query_row(
@@ -320,6 +354,75 @@ pub(crate) fn remove_note_with_conn(
     Ok(())
 }
 
+type NoteLinks = (HashSet<String>, HashSet<String>);
+
+fn store_new_note(
+    conn: &rusqlite::Connection,
+    rel: &str,
+    path: &Path,
+    markdown: &str,
+) -> Result<(NoteLinks, Vec<FrontmatterRelationship>), String> {
+    #[cfg(test)]
+    tests::panic_if_asked(markdown);
+    let title = utils::note_title_from_path(rel);
+    let (created, updated) = utils::file_timestamp_strings(path);
+    let etag = sha256_hex(markdown.as_bytes());
+    let preview = preview_from_markdown(markdown);
+    let (checklist_total, checklist_completed) = reindex_note_checklist_items(conn, rel, markdown)?;
+
+    conn.execute(
+        "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        rusqlite::params![
+            rel,
+            title,
+            created,
+            updated,
+            rel,
+            etag,
+            preview,
+            checklist_total,
+            checklist_completed
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+
+    let body = fts_body_with_frontmatter(markdown);
+    conn.execute(
+        "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
+        rusqlite::params![rel, title, body],
+    )
+    .map_err(|e| e.to_string())?;
+
+    let people_tags = if people_mentions_as_tags_enabled() {
+        expand_indexed_people(&parse_inline_people(markdown))
+    } else {
+        Vec::new()
+    };
+    for tag in expand_indexed_tags(&parse_all_tags(markdown))
+        .into_iter()
+        .chain(people_tags)
+    {
+        conn.execute(
+            "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
+            rusqlite::params![rel, tag.tag, if tag.is_explicit { 1 } else { 0 }],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    if let Err(error) = reindex_note_properties(conn, rel, markdown) {
+        tracing::warn!(
+            note_id = rel,
+            rel_path = rel,
+            error = %error,
+            "Skipping note property indexing during rebuild after frontmatter parse error"
+        );
+    }
+    record_file_fingerprint(conn, rel, markdown, path)?;
+    Ok((
+        parse_outgoing_links(rel, markdown),
+        parse_frontmatter_relationships(markdown),
+    ))
+}
+
 pub fn rebuild_with_progress<F>(
     space_root: &Path,
     mut on_progress: F,
@@ -328,8 +431,7 @@ where
     F: FnMut(usize, usize),
 {
     let mut conn = open_db(space_root)?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    let people_tags_enabled = people_mentions_as_tags_enabled();
+    let mut tx = conn.transaction().map_err(|e| e.to_string())?;
 
     tx.execute("DELETE FROM notes", [])
         .map_err(|e| e.to_string())?;
@@ -349,8 +451,7 @@ where
         .map_err(|e| e.to_string())?;
 
     let note_paths = collect_markdown_files(space_root)?;
-    let mut link_data: Vec<(String, HashSet<String>, HashSet<String>)> =
-        Vec::with_capacity(note_paths.len());
+    let mut link_data = Vec::with_capacity(note_paths.len());
     let mut relationship_data = Vec::with_capacity(note_paths.len());
     let count = note_paths.len();
     on_progress(0, count);
@@ -360,69 +461,22 @@ where
             continue;
         };
 
-        let title = utils::note_title_from_path(rel);
-        let (created, updated) = utils::file_timestamp_strings(path);
-        let etag = sha256_hex(markdown.as_bytes());
-        let preview = preview_from_markdown(&markdown);
-        let (checklist_total, checklist_completed) =
-            reindex_note_checklist_items(&tx, rel, &markdown)?;
-
-        tx.execute(
-            "INSERT OR REPLACE INTO notes(id, title, created, updated, path, etag, preview, checklist_total, checklist_completed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            rusqlite::params![
-                rel,
-                title,
-                created,
-                updated,
-                rel,
-                etag,
-                preview,
-                checklist_total,
-                checklist_completed
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-
-        let body = fts_body_with_frontmatter(&markdown);
-        tx.execute(
-            "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
-            rusqlite::params![rel, title, body],
-        )
-        .map_err(|e| e.to_string())?;
-
-        let people_tags = if people_tags_enabled {
-            expand_indexed_people(&parse_inline_people(&markdown))
-        } else {
-            Vec::new()
+        let note = tx.savepoint().map_err(|e| e.to_string())?;
+        let stored = contained(|| store_new_note(&note, rel, path, &markdown));
+        let Ok(stored) = stored else {
+            report_left_out(rel);
+            continue;
         };
-        for tag in expand_indexed_tags(&parse_all_tags(&markdown))
-            .into_iter()
-            .chain(people_tags)
-        {
-            tx.execute(
-                "INSERT OR IGNORE INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
-                rusqlite::params![rel, tag.tag, if tag.is_explicit { 1 } else { 0 }],
-            )
-            .map_err(|e| e.to_string())?;
-        }
-        if let Err(error) = reindex_note_properties(&tx, rel, &markdown) {
-            tracing::warn!(
-                note_id = rel,
-                rel_path = rel,
-                error = %error,
-                "Skipping note property indexing during rebuild after frontmatter parse error"
-            );
-        }
-        let (to_ids, to_titles) = parse_outgoing_links(rel, &markdown);
-        link_data.push((rel.clone(), to_ids, to_titles));
-        relationship_data.push((rel.clone(), parse_frontmatter_relationships(&markdown)));
-        record_file_fingerprint(&tx, rel, &markdown, path)?;
+        let (links, relationships) = stored?;
+        note.commit().map_err(|e| e.to_string())?;
+        link_data.push((rel.clone(), links));
+        relationship_data.push((rel.clone(), relationships));
         if index + 1 < count {
             on_progress(index + 1, count);
         }
     }
 
-    for (rel, to_ids, to_titles) in link_data {
+    for (rel, (to_ids, to_titles)) in link_data {
         insert_links(&tx, &rel, to_ids, to_titles)?;
     }
 
@@ -478,8 +532,9 @@ where
     for (position, (note_id, path)) in note_paths.iter().enumerate() {
         if tracked.get(note_id) != file_fingerprint(path).ok().as_ref() {
             if let Some(markdown) = read_indexable(note_id, path) {
-                index_note_with_conn(&conn, note_id, &markdown, path)?;
-                indexed += 1;
+                if index_or_leave_out(&conn, note_id, &markdown, path)? {
+                    indexed += 1;
+                }
             }
         }
         on_progress(position + 1, total);
@@ -601,6 +656,40 @@ mod tests {
         std::fs::write(root.join("c.md"), "# C").unwrap();
         super::sync(root, |_, _| {}).unwrap();
         assert_eq!(ids(), ["a.md", "c.md"]);
+    }
+
+    const PANICS: &str = "this note makes the index panic";
+
+    pub(super) fn panic_if_asked(markdown: &str) {
+        assert!(!markdown.contains(PANICS), "a test asked for a panic");
+    }
+
+    #[test]
+    fn a_note_that_makes_the_index_panic_is_left_out_every_time() {
+        let _guard = paths::test_index_root_lock();
+        let temp_space = TempSpace::new();
+        let root = temp_space.path();
+        paths::init_test_index_root(root.join(".index"));
+        let write = |note: &str, text: &str| std::fs::write(root.join(note), text).unwrap();
+        write("a.md", "# A");
+        write("b.md", PANICS);
+        write("c.md", "[[b]]");
+        let ids = || {
+            let conn = open_db(root).unwrap();
+            let mut statement = conn.prepare("SELECT id FROM notes ORDER BY id").unwrap();
+            let rows = statement.query_map([], |row| row.get::<_, String>(0));
+            rows.unwrap().collect::<Result<Vec<_>, _>>().unwrap()
+        };
+        for _ in 0..2 {
+            super::sync(root, |_, _| {}).unwrap();
+            assert_eq!(ids(), ["a.md", "c.md"]);
+        }
+        write("a.md", PANICS);
+        write("b.md", "# Repaired");
+        assert_eq!(super::sync(root, |_, _| {}).unwrap().indexed, 1);
+        assert_eq!(ids(), ["b.md", "c.md"]);
+        assert!(index_note(root, "c.md", PANICS).is_err());
+        assert_eq!(ids(), ["b.md"]);
     }
 
     #[test]

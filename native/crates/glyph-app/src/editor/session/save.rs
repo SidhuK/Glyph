@@ -5,10 +5,10 @@ use gpui::{AppContext as _, Context, Task};
 
 use super::{
     AUTOSAVE_DELAY, AUTOSAVE_LIMIT, NoteSession, RETRY_DELAY, RETRY_LIMIT, SaveState, SessionEvent,
-    closing::{self, LastEdits},
-    settle,
+    last_edits::LastEdits, settle,
 };
 use crate::{
+    careful::careful,
     editor::host::{HostResult, SharedHost, StoredText, Version, WriteOutcome},
     t,
 };
@@ -25,6 +25,10 @@ pub(super) enum Settled {
 }
 
 pub(super) fn write(host: &SharedHost, text: String, expected: Version) -> HostResult<Written> {
+    careful(|| write_or_find(host, text, expected))
+}
+
+fn write_or_find(host: &SharedHost, text: String, expected: Version) -> HostResult<Written> {
     match host.write(&text, Some(expected))? {
         WriteOutcome::Saved(version) => Ok(Written::Saved(StoredText { text, version })),
         WriteOutcome::Conflict => {
@@ -74,6 +78,7 @@ impl NoteSession {
         }
         self.autosave = None;
         self.save_by = None;
+        self.accept_rescue();
         let text = match self.text() {
             Ok(text) => text,
             Err(error) => return self.save_failed(error, cx),
@@ -88,7 +93,7 @@ impl NoteSession {
         }
         let host = self.host.clone();
         let (expected, target) = (self.saved.version, host.clone());
-        self.writing = Some(text.clone());
+        self.writing = Some(text.as_str().into());
         let is_gone = self.is_gone;
         let work = cx.background_spawn(async move {
             if is_gone && let WriteOutcome::Saved(version) = host.write_again(&text)? {
@@ -112,6 +117,7 @@ impl NoteSession {
             .ok();
         });
         self.saving = Some(saving.shared());
+        self.keep_draft();
     }
 
     fn wrote(&mut self, result: HostResult<Settled>, cx: &mut Context<Self>) {
@@ -120,13 +126,20 @@ impl NoteSession {
         if std::mem::take(&mut self.is_given_up) {
             return self.give_up(cx);
         }
+        let result = match self.accept_rescue() {
+            true => {
+                self.changed_since_save = true;
+                Ok(Settled::Merged)
+            }
+            false => result,
+        };
         if result.is_ok() {
             self.failures = 0;
             self.is_asked = false;
         }
         match result {
             Ok(Settled::Saved(stored)) => {
-                self.saved = stored;
+                self.saved = stored.into();
                 self.is_gone = false;
                 cx.emit(SessionEvent::Saved);
                 if self.changed_since_save {
@@ -148,16 +161,19 @@ impl NoteSession {
             }
             Err(error) => self.save_failed(error, cx),
         }
+        self.keep_draft();
     }
 
     pub(super) fn settled(&mut self, cx: &mut Context<Self>) {
         self.failures = 0;
+        self.keep_draft();
         self.set_state(SaveState::Saved, cx);
         self.look_again(cx);
     }
 
     fn save_failed(&mut self, error: String, cx: &mut Context<Self>) {
         self.changed_since_save = true;
+        self.keep_draft();
         self.set_state(SaveState::Failed(error.clone()), cx);
         let is_news = std::mem::take(&mut self.is_asked) || self.failures == 0;
         self.save_after(
@@ -171,7 +187,7 @@ impl NoteSession {
     }
 
     pub fn overwrite(&mut self, found: StoredText, cx: &mut Context<Self>) {
-        self.saved = found;
+        self.saved = found.into();
         self.changed_since_save = true;
         self.save(cx);
     }
@@ -180,6 +196,7 @@ impl NoteSession {
         self.changed_since_save = false;
         self.autosave = None;
         self.missed_change = true;
+        self.keep_draft();
         self.replace_with(found, cx);
     }
 
@@ -209,14 +226,15 @@ impl NoteSession {
         })
     }
 
-    fn last_edits(&self) -> Option<LastEdits> {
+    fn last_edits(&mut self) -> Option<LastEdits> {
+        self.accept_rescue();
         if !self.changed_since_save && self.saving.is_none() {
             return None;
         }
         match self.text() {
             Ok(text) => (self.saving.is_some() || text != self.saved.text).then(|| LastEdits {
                 text,
-                saved: self.saved.clone(),
+                saved: StoredText::clone(&self.saved),
                 writing: self.writing.clone(),
             }),
             Err(error) => {
@@ -228,16 +246,18 @@ impl NoteSession {
 
     pub(super) fn closed(&mut self) {
         if let Some(edits) = self.last_edits() {
-            closing::write_in_background(self.host.clone(), edits);
+            self.unwritten.write_in_background(self.host.clone(), edits);
+            self.draft.clear();
         }
     }
 
     pub(super) fn quitting(&mut self) {
         if let Some(edits) = self.last_edits() {
-            closing::write_last_edits(&self.host, edits);
+            self.unwritten.write(&self.host, &edits);
             self.changed_since_save = false;
             self.saving = None;
+            self.keep_draft();
         }
-        closing::finish_note(&self.host.id());
+        self.unwritten.finish_note(&self.host.id());
     }
 }
