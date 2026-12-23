@@ -33,10 +33,10 @@ const CARD_PADDING = 34;
 const WIDE_LETTERS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/g;
 
 export function layoutShelf(count: number, width: number) {
-	const fit = Math.floor((width + FOLDER_GAP.least) / (FOLDER.width + FOLDER_GAP.least));
+	const filling = Math.ceil((width + FOLDER_GAP.most) / (FOLDER.width + FOLDER_GAP.most));
 	const least = width >= WIDE_SHELF.room ? WIDE_SHELF.columns : LEAST_COLUMNS;
-	const rows = Math.max(1, Math.ceil(count / Math.max(least, fit)));
-	const columns = Math.max(1, Math.ceil(count / rows));
+	const rows = Math.max(1, Math.ceil(count / Math.max(least, filling)));
+	const columns = Math.max(1, Math.ceil(count / rows), Math.min(count, filling));
 	const room = (width - FOLDER_GAP.least * (columns - 1)) / columns;
 	const scale = Math.min(1, room / FOLDER.width);
 	const folderWidth = FOLDER.width * scale;
