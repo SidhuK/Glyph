@@ -9,8 +9,8 @@ use glyph_core::{
     settings::SidebarCalendarLayout,
 };
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, MouseButton, SharedString, div, prelude::*, px,
-    rems,
+    AnyElement, ClickEvent, Context, FontWeight, IntoElement, MouseButton, Role, SharedString, div,
+    prelude::*, px, rems,
 };
 
 use super::view::Calendar;
@@ -18,7 +18,7 @@ use crate::{
     i18n::{DateStyle, format_date},
     t,
     theme::ActiveTheme as _,
-    ui::{FocusRing as _, Pressable, tabular},
+    ui::{FocusRing as _, Named as _, Pressable, tabular},
 };
 
 pub(super) const WEEK_COLUMN: f32 = 22.;
@@ -168,6 +168,8 @@ impl Calendar {
         let day = div()
             .id(key)
             .debug_selector(move || selector)
+            .named(Role::GridCell, format_date(date, DateStyle::Full))
+            .aria_selected(is_selected)
             .relative()
             .flex()
             .size(rems(DAY_SIZE))
@@ -179,17 +181,22 @@ impl Calendar {
             .font_weight(weight)
             .font_features(tabular())
             .text_color(ink)
-            .focus_ring(cx)
             .map(|day| match is_selected {
-                true => day.bg(colors.text_primary),
-                false => day.hover(move |style| style.bg(colors.bg_active)),
+                true => day.bg(colors.text_primary).focus_ring(cx),
+                false => day
+                    .hover(move |style| style.bg(colors.bg_active))
+                    .inner_focus_ring(cx),
             })
             .when(is_tab_stop, |day| {
                 day.track_focus(&self.day_focus).tab_index(0)
             })
-            .on_click(cx.listener(move |calendar, _, window, cx| {
-                calendar.select(date, window, cx);
-            }))
+            .on_click(
+                cx.listener(move |calendar, event: &ClickEvent, window, cx| {
+                    if !event.is_keyboard() {
+                        calendar.select(date, window, cx);
+                    }
+                }),
+            )
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |calendar, event, window, cx| {
