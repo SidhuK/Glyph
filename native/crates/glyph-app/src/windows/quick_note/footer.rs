@@ -11,6 +11,7 @@ use crate::{
     ui::{Hint, Icon, Pressable, tabular},
 };
 
+const BUTTON: f32 = 32.;
 const SAVED_WIDTH: f32 = 260.;
 
 impl QuickNote {
@@ -83,7 +84,7 @@ impl QuickNote {
             .child(
                 Pressable::new("quick-note-cancel")
                     .selector("quick-note-cancel")
-                    .h(px(28.))
+                    .h(theme.scale.px(BUTTON))
                     .px(px(10.))
                     .text_size(theme.scale.text.sm)
                     .line_height(relative(1.4))
@@ -152,7 +153,7 @@ impl QuickNote {
             .debug_selector(|| "quick-note-save".into())
             .flex()
             .flex_none()
-            .h(px(28.))
+            .h(theme.scale.px(BUTTON))
             .items_center()
             .justify_center()
             .gap(px(8.))
@@ -162,6 +163,7 @@ impl QuickNote {
             .bg(fill)
             .text_color(ink)
             .when(is_saved, |button| button.max_w(px(SAVED_WIDTH)))
+            .when(!is_lit, |button| button.opacity(0.5))
             .child(Icon::new(icon).size(theme.scale.icon.lg).color(ink))
             .child(
                 div()

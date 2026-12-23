@@ -82,7 +82,7 @@ fn save_or(
     refuse: impl FnOnce(&mut App) + 'static,
 ) {
     if cx.global::<Quitting>().0.is_some() {
-        return;
+        return refuse(cx);
     }
     let saves: Vec<_> = cx
         .windows()
