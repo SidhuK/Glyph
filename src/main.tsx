@@ -33,7 +33,7 @@ import { installDiagnosticsForwarding } from "./lib/diagnostics";
 import { isEditorViewMode, setCachedDefaultEditorViewMode } from "./lib/editorMode";
 import { applyEditorHeadingPalette, isHeadingPaletteId } from "./lib/headingPalettes";
 import { resolveInitialSpace } from "./lib/initialSpace";
-import { armStartupReveal, revealWhenStartupSettles } from "./lib/startupReveal";
+import { markWindowRevealed, trackStartupWork, whenStartupSettles } from "./lib/startupReveal";
 import { queryClient } from "./lib/queryClient";
 import type {
 	AppSettings,
@@ -410,7 +410,8 @@ async function loadWindowRoot(): Promise<WindowRoot> {
 }
 
 if (windowLabel === MAIN_WINDOW_LABEL) {
-	armStartupReveal();
+	trackStartupWork();
+	window.addEventListener("focus", markWindowRevealed, { once: true });
 	void loadMarkdownEditorPane();
 }
 
@@ -433,7 +434,11 @@ void Promise.all([initI18n().catch(() => undefined), loadWindowRoot()]).then(([,
 		),
 	);
 	if (windowLabel === MAIN_WINDOW_LABEL) {
-		revealWhenStartupSettles(() => void invoke("reveal_main_window_after_startup").catch(() => {}));
+		whenStartupSettles(() => {
+			void invoke("reveal_main_window_after_startup").then(markWindowRevealed, (error: unknown) => {
+				console.warn("Failed to reveal the main window after startup", error);
+			});
+		});
 	}
 	for (const message of startupErrors) toast.error(message, { id: "glyph-space-error" });
 });

@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "Continue",
+		"back": "Back",
+		"skip": "Skip setup",
+		"open": "Open Glyph",
+		"opening": "Opening…",
+		"chooseFolder": "Choose Folder",
+		"progress": "Setup step {{step}} of {{total}}"
+	},
+	"welcome": {
+		"title": "Welcome to Glyph",
+		"body": "Your notes are plain Markdown files in a folder you own."
+	},
+	"colors": {
+		"title": "Pick your colors",
+		"body": "The whole window follows along.",
+		"mode": "Mode",
+		"auto": "Auto",
+		"light": "Light",
+		"dark": "Dark",
+		"theme": "Theme"
+	},
+	"layout": {
+		"title": "Arrange your window",
+		"body": "Keep in view what you use most.",
+		"workspace": "Workspace",
+		"withNoteList": "With note list",
+		"pageOnly": "Page only",
+		"window": "Window",
+		"frame": "Frame",
+		"frameless": "Frameless",
+		"corners": "Corners",
+		"square": "Square",
+		"default": "Default",
+		"soft": "Soft",
+		"sidebar": "Also in the sidebar",
+		"inbox": "Inbox",
+		"tasks": "Tasks",
+		"calendar": "Calendar",
+		"search": "Search",
+		"agent": "Agent"
+	},
+	"writing": {
+		"title": "Set up the page",
+		"body": "You’ll spend most of your time here.",
+		"font": "Font",
+		"textSize": "Text size",
+		"headingColors": "Heading colors",
+		"plain": "Plain",
+		"theme": "Theme",
+		"classy": "Classy",
+		"seaside": "Seaside",
+		"sunset": "Sunset"
+	},
+	"folder": {
+		"title": "Where should notes live?",
+		"body": "Glyph works straight from a folder on your Mac.",
+		"groupLabel": "Notes folder",
+		"newTitle": "Start a new folder",
+		"newBody": "In your Documents",
+		"nameLabel": "Folder name",
+		"defaultName": "Notes",
+		"existingTitle": "Use a folder I have",
+		"existingBody": "Obsidian vaults work too",
+		"pickerTitle": "Select a space folder",
+		"chooseToBegin": "Choose a folder to begin",
+		"documents": "Documents",
+		"withDaily": "{{location}}, with a Daily folder inside",
+		"daily": "Keep a daily note",
+		"dailyBody": "A fresh page each day, in a Daily folder",
+		"nameTaken": "Documents already has a folder called “{{name}}” with files in it. Try another name.",
+		"nameInvalid": "Use a name without slashes or a leading dot.",
+		"failed": "Glyph couldn’t open that folder. {{message}}",
+		"accessDenied": "Allow Glyph to use your Documents folder in System Settings › Privacy & Security › Files & Folders, then try again.",
+		"busy": "Another folder is still opening.",
+		"dailyFailed": "Couldn’t save the daily note setting"
+	},
+	"preview": {
+		"newNote": "New note",
+		"allNotes": "All notes",
+		"collections": "Collections",
+		"connections": "Connections",
+		"files": "Files",
+		"filter": "Filter notes",
+		"folders": {
+			"garden": "Garden",
+			"home": "Home",
+			"journal": "Journal",
+			"projects": "Projects",
+			"walks": "Walks"
+		},
+		"tags": {
+			"walks": "walks",
+			"kitchen": "kitchen",
+			"home": "home",
+			"ideas": "ideas"
+		},
+		"notes": {
+			"walk": {
+				"title": "Walking Dedham Vale",
+				"time": "2h ago",
+				"text": "Out along the river before the mist lifts, home by the mill road."
+			},
+			"bread": {
+				"title": "Sourdough, attempt 9",
+				"time": "Yesterday",
+				"text": "Wetter dough this time, and I finally left it alone overnight."
+			},
+			"reading": {
+				"title": "Reading list",
+				"time": "3d ago",
+				"text": "Everything people told me to read this year, in the order I trust them."
+			},
+			"garden": {
+				"title": "Kitchen garden",
+				"time": "1w ago",
+				"text": "The basil gave up. The tomatoes, somehow, have not."
+			},
+			"questions": {
+				"title": "Questions for Ana",
+				"time": "2w ago",
+				"text": "Ask about the lease, the bikes, and whether the piano stays."
+			},
+			"light": {
+				"title": "Notes on light",
+				"time": "2w ago",
+				"text": "Painters talk about it the way sailors talk about wind."
+			},
+			"winter": {
+				"title": "Winter plans",
+				"time": "3w ago",
+				"text": "Fewer things, done properly. A train north if the snow holds."
+			},
+			"letters": {
+				"title": "Letters to keep",
+				"time": "1mo ago",
+				"text": "The one from the lighthouse, and both of the short ones."
+			}
+		},
+		"page": {
+			"routeFrom": "The route came from",
+			"beforeWeGo": "Before we go",
+			"ferry": "Check the ferry times",
+			"map": "Borrow the good map",
+			"saw": "What Constable saw",
+			"sawBody": "He grew up a mile from here, and painted this stretch for years.",
+			"imageAlt": "Flatford Mill, a painting by John Constable",
+			"caption": "John Constable, Flatford Mill, 1817"
+		}
+	}
+}

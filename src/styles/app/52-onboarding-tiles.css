@@ -1,0 +1,199 @@
+.onboardingGroupLabel,
+.onboardingInlineLabel {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--text-secondary);
+}
+
+.onboardingGroupLabel {
+	flex: none;
+	margin-bottom: 10px;
+}
+
+.onboardingLayer .onboardingHiddenInput {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: default;
+}
+
+.onboardingTileGroup {
+	--tile-columns: 3;
+	--tile-gap: 12px;
+	--tile-height: 68px;
+}
+
+.onboardingTileGroup[data-size="workspace"] {
+	--tile-columns: 2;
+	--tile-height: 64px;
+}
+
+.onboardingTileGroup[data-size="window"] {
+	--tile-columns: 2;
+	--tile-height: 58px;
+}
+
+.onboardingTileGroup[data-size="theme"] {
+	--tile-height: 62px;
+	--tile-row-gap: 15px;
+
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.onboardingTileGroup[data-size="font"] {
+	--tile-height: 52px;
+	--tile-row-gap: 14px;
+}
+
+.onboardingTileGroup[data-size="palette"] {
+	--tile-columns: 5;
+	--tile-height: 44px;
+}
+
+.onboardingTiles {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr));
+	gap: var(--tile-row-gap, 0) var(--tile-gap);
+}
+
+.onboardingTileGroup[data-size="theme"] .onboardingTileFrame {
+	flex: 1;
+	min-height: 0;
+	margin: -6px -10px 0;
+	padding: 6px 10px 34px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+}
+
+.onboardingTileGroup[data-size="theme"] .onboardingTileFrame::-webkit-scrollbar {
+	display: none;
+}
+
+.onboardingTile {
+	position: relative;
+	display: block;
+	font-size: 12px;
+	line-height: 16px;
+	text-align: center;
+	color: var(--text-secondary);
+}
+
+.onboardingTilePicture {
+	position: relative;
+	display: block;
+	height: var(--tile-height);
+	border-radius: var(--onboarding-tile-radius);
+	overflow: hidden;
+	transition: scale 0.14s var(--onboarding-ease);
+}
+
+.onboardingTile:active .onboardingTilePicture {
+	scale: 0.97;
+}
+
+.onboardingTile::before,
+.onboardingRing::before {
+	content: "";
+	position: absolute;
+	inset: -4.5px;
+	border: 2.5px solid var(--interactive-accent);
+	border-radius: calc(var(--onboarding-tile-radius) + 4.5px);
+	pointer-events: none;
+}
+
+.onboardingTile::before {
+	bottom: auto;
+	height: calc(var(--tile-height) + 9px);
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+
+.onboardingTile:hover:not(:has(:checked))::before {
+	opacity: 0.22;
+}
+
+.onboardingRing {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	width: calc((100% + var(--tile-gap)) / var(--tile-columns));
+	height: var(--tile-height);
+	pointer-events: none;
+}
+
+.onboardingRing::before {
+	right: calc(var(--tile-gap) - 4.5px);
+}
+
+:root[data-corner-radius-style="sharp"] :is(.onboardingTile, .onboardingRing)::before {
+	border-radius: 0;
+}
+
+.onboardingTiles:has(input:focus-visible) > .onboardingRing::before,
+.onboardingTiles:not(:has(> .onboardingRing)) .onboardingTile:has(:focus-visible)::before {
+	outline: 2px solid var(--text-primary);
+	outline-offset: 2px;
+}
+
+.onboardingTiles:not(:has(> .onboardingRing)) .onboardingTile:has(:focus-visible)::before {
+	opacity: 1;
+}
+
+.onboardingTileName {
+	display: block;
+	margin-top: 9px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.onboardingPane[data-step="layout"] .onboardingTileName {
+	margin-top: 8px;
+}
+
+.onboardingTile :checked ~ .onboardingTileName {
+	font-weight: 500;
+	color: var(--text-primary);
+}
+
+.onboardingTileGroup[data-size="theme"] .onboardingTileName {
+	margin-inline: -5px;
+	letter-spacing: -0.018em;
+}
+
+.onboardingFontSample {
+	display: grid;
+	place-items: center;
+	background: var(--bg-primary);
+	box-shadow: inset 0 0 0 1px var(--onboarding-hairline);
+	color: var(--text-primary);
+	font-size: 25px;
+	line-height: 1;
+}
+
+.onboardingHeadingBars {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding-left: 14px;
+	background: var(--bg-primary);
+	box-shadow: inset 0 0 0 1px var(--onboarding-hairline);
+}
+
+.onboardingHeadingBars > span {
+	height: 4px;
+	border-radius: 3px;
+}

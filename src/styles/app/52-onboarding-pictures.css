@@ -1,0 +1,206 @@
+.onboardingScene {
+	background: color-mix(in oklab, var(--interactive-accent) 24%, var(--bg-primary));
+}
+
+.onboardingSceneFolder {
+	position: absolute;
+	top: -6%;
+	left: -14%;
+	width: 150%;
+	fill: color-mix(in oklab, var(--interactive-accent) 38%, var(--bg-primary));
+}
+
+.onboardingTileGroup:is([data-size="workspace"], [data-size="window"]) .onboardingSceneFolder {
+	top: 18%;
+	left: -6%;
+	width: 112%;
+}
+
+.onboardingMini {
+	--mini-page: var(--bg-primary);
+	--mini-side: var(--bg-secondary);
+	--mini-ink: color-mix(in srgb, var(--text-primary) 26%, transparent);
+	--mini-line: var(--border-default);
+
+	position: absolute;
+	top: 17%;
+	right: 17%;
+	bottom: -8px;
+	left: 17%;
+	display: flex;
+	border-radius: 6px 6px 0 0;
+	overflow: hidden;
+	background: var(--mini-page);
+	box-shadow:
+		0 0 0 0.5px rgb(0 0 0 / 20%),
+		0 1px 2px rgb(0 0 0 / 10%),
+		0 6px 14px rgb(0 0 0 / 18%);
+}
+
+.onboardingTileGroup[data-size="window"] .onboardingMini {
+	top: 15%;
+	right: 22%;
+	left: 22%;
+}
+
+.onboardingMini[data-tone="light"] {
+	--mini-page: #fff;
+	--mini-side: #f4f2ee;
+	--mini-ink: #cfccc5;
+	--mini-line: #e8e5df;
+}
+
+.onboardingMini[data-tone="dark"] {
+	--mini-page: #222;
+	--mini-side: #181818;
+	--mini-ink: #575757;
+	--mini-line: #353535;
+}
+
+.onboardingMini.is-half {
+	clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+	box-shadow: none;
+}
+
+.onboardingMini.is-framed {
+	background: var(--mini-side);
+}
+
+.onboardingMiniSidebar {
+	position: relative;
+	flex: none;
+	width: 27%;
+	padding-top: 9px;
+	background: var(--mini-side);
+}
+
+.onboardingMiniSidebar::before {
+	content: "";
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 2.5px;
+	height: 2.5px;
+	border-radius: 50%;
+	background: #ff5f57;
+	box-shadow:
+		4px 0 #febc2e,
+		8px 0 #28c840;
+}
+
+.onboardingMiniList {
+	flex: none;
+	width: 27%;
+	padding-top: 5px;
+	border-right: 0.5px solid var(--mini-line);
+}
+
+.onboardingMiniPage {
+	flex: 1;
+	padding: 5px 3px;
+}
+
+.onboardingMini.is-framed .onboardingMiniPage {
+	margin: 4px 4px 0 0;
+	border-radius: 4px 4px 0 0;
+	background: var(--mini-page);
+	box-shadow: 0 0 0 0.5px var(--mini-ink);
+}
+
+.onboardingMiniLine {
+	display: block;
+	height: 2.5px;
+	margin: 3.5px 4px 0;
+	border-radius: 2px;
+	background: var(--mini-ink);
+}
+
+.onboardingMiniLine[data-kind="accent"] {
+	background: var(--interactive-accent);
+}
+
+.onboardingMiniLine[data-kind="heading"] {
+	width: 58%;
+	height: 4px;
+	background: color-mix(in srgb, var(--mini-ink) 60%, var(--interactive-accent));
+}
+
+.onboardingMiniLine[data-length="half"] {
+	width: 48%;
+}
+
+.onboardingMiniLine[data-length="short"] {
+	width: 40%;
+}
+
+.onboardingLayer .onboardingSwatch {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 9px;
+	padding: 0 10px;
+	background: var(--bg-primary);
+	box-shadow: inset 0 0 0 1px var(--border-default);
+	color: var(--text-primary);
+}
+
+.onboardingSwatchTop {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.onboardingSwatchSample {
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.02em;
+}
+
+.onboardingSwatchAccent {
+	width: 22px;
+	height: 13px;
+	margin-left: auto;
+	border-radius: 5px;
+	background: var(--interactive-accent);
+}
+
+.onboardingSwatchDots {
+	display: flex;
+	gap: 3px;
+}
+
+.onboardingSwatchDot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--onboarding-tone);
+}
+
+.onboardingLayer [data-tone="red"] {
+	--onboarding-tone: var(--palette-red);
+}
+
+.onboardingLayer [data-tone="orange"] {
+	--onboarding-tone: var(--palette-orange);
+}
+
+.onboardingLayer [data-tone="yellow"] {
+	--onboarding-tone: var(--palette-yellow);
+}
+
+.onboardingLayer [data-tone="green"] {
+	--onboarding-tone: var(--palette-green);
+}
+
+.onboardingLayer [data-tone="cyan"] {
+	--onboarding-tone: var(--palette-cyan);
+}
+
+.onboardingLayer [data-tone="blue"] {
+	--onboarding-tone: var(--palette-blue);
+}
+
+.onboardingLayer [data-tone="purple"] {
+	--onboarding-tone: var(--palette-purple);
+}

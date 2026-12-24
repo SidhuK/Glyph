@@ -1,4 +1,5 @@
 import { extractErrorMessage } from "./errorUtils";
+import { isOnboardingDue, recordOnboardingCompleted } from "./onboardingState";
 import { queryClient } from "./queryClient";
 import { type AppSettings, loadSettings } from "./settings";
 import { SETTINGS_QUERY_KEY } from "./settingsStore";
@@ -17,6 +18,7 @@ export interface InitialSpace {
 	welcomeNotePath: string | null;
 	recentSpaces: string[];
 	settings: AppSettings | null;
+	showOnboarding: boolean;
 	error: string;
 }
 
@@ -40,6 +42,7 @@ export async function resolveInitialSpace(): Promise<InitialSpace> {
 		welcomeNotePath: null,
 		recentSpaces: [],
 		settings: null,
+		showOnboarding: false,
 		error: "",
 	};
 	try {
@@ -63,7 +66,12 @@ export async function resolveInitialSpace(): Promise<InitialSpace> {
 			(savedSpacePath
 				? await invoke("space_open", { path: savedSpacePath }).catch(() => null)
 				: null);
-		if (space) {
+		if (!space) {
+			initial.showOnboarding = await isOnboardingDue(settings);
+		} else {
+			void recordOnboardingCompleted().catch((error: unknown) => {
+				console.warn("Failed to record that onboarding is complete", error);
+			});
 			initial.spacePath = space.root;
 			initial.welcomeNotePath = space.welcome_note_path ?? null;
 			const [spaceSettings, fileTree] = await Promise.all([

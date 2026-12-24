@@ -1205,6 +1205,17 @@
 			"commandPalette": true,
 			"menuId": "help.shortcuts"
 		},
+		"rerun-onboarding": {
+			"id": "rerun-onboarding",
+			"label": "Re-run Onboarding\u2026",
+			"description": "Go through the first-launch setup again.",
+			"category": "settings",
+			"context": "global",
+			"defaultBinding": null,
+			"allowInEditable": false,
+			"commandPalette": false,
+			"menuId": "help.onboarding"
+		},
 		"open-glyph-website": {
 			"id": "open-glyph-website",
 			"label": "Glyph Website",

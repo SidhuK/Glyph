@@ -1103,6 +1103,14 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         true,
         None,
     )?;
+    let help_onboarding = menu_item_with_shortcut(
+        app,
+        menu_labels,
+        menu_shortcuts,
+        "help.onboarding",
+        true,
+        None,
+    )?;
     const HELP_LINK_GROUPS: &[&[&str]] = &[
         &[
             "help.website",
@@ -1119,7 +1127,10 @@ fn build_main_menu<R: tauri::Runtime, M: Manager<R>>(
         let builder = builder
             .item(&PredefinedMenuItem::about(app, None, None)?)
             .separator();
-        let builder = builder.item(&help_shortcuts).separator();
+        let builder = builder
+            .item(&help_shortcuts)
+            .item(&help_onboarding)
+            .separator();
         let mut builder = builder;
         for (group_index, group) in HELP_LINK_GROUPS.iter().enumerate() {
             if group_index > 0 {
@@ -2084,6 +2095,7 @@ pub fn run() {
             git_sync::commands::git_history_diff,
             git_sync::commands::git_history_note_text,
             space::commands::space_create,
+            space::commands::space_create_named,
             space::commands::space_open,
             space::commands::space_get_current,
             space::commands::space_get_current_info,

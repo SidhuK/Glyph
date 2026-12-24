@@ -1,0 +1,140 @@
+.onboardingNav,
+.onboardingSkipPlace {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 6;
+	width: max-content;
+}
+
+.onboardingSkipPlace {
+	z-index: 5;
+}
+
+.onboardingNavRow {
+	display: flex;
+	width: max-content;
+}
+
+.onboardingBackSlot {
+	display: block;
+	flex: none;
+	height: 36px;
+}
+
+.onboardingLayer .onboardingBack,
+.onboardingLayer .onboardingGo,
+.onboardingLayer .onboardingSkip {
+	height: 36px;
+	border-radius: var(--radius-10);
+	font: 500 14px/20px var(--font-sans);
+	cursor: default;
+}
+
+.onboardingLayer .onboardingBack {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	padding: 0;
+	background: var(--bg-hover);
+	color: var(--text-secondary);
+	transition:
+		background-color 0.1s,
+		scale 0.14s var(--onboarding-ease);
+}
+
+.onboardingLayer .onboardingBack:hover {
+	background: var(--bg-active);
+	color: var(--text-primary);
+}
+
+.onboardingLayer .onboardingBack:active,
+.onboardingLayer .onboardingGo:active {
+	scale: 0.97;
+}
+
+.onboardingLayer .onboardingBack:disabled {
+	background: var(--bg-hover);
+	color: var(--text-secondary);
+	opacity: 0.5;
+	scale: none;
+}
+
+.onboardingLayer .onboardingGo {
+	display: flex;
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 0 13px 0 17px;
+	background: var(--interactive-accent);
+	color: var(--text-inverse);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 18%),
+		0 1px 2px color-mix(in srgb, var(--onboarding-shade) 24%, transparent);
+	transition:
+		background-color 0.1s,
+		opacity 0.16s,
+		scale 0.14s var(--onboarding-ease);
+}
+
+.onboardingLayer .onboardingGo:hover {
+	background: var(--interactive-accent-hover);
+	color: var(--text-inverse);
+}
+
+.onboardingLayer .onboardingGo:active {
+	background: var(--interactive-accent-hover);
+}
+
+.onboardingLayer .onboardingGo[aria-disabled="true"] {
+	background: var(--interactive-accent);
+	opacity: 0.7;
+	scale: none;
+}
+
+.onboardingLayer .onboardingGo > svg {
+	flex: none;
+	transition: translate 0.2s var(--onboarding-ease);
+}
+
+.onboardingLayer .onboardingGo:hover:not([aria-disabled="true"]) > svg {
+	translate: 2px 0;
+}
+
+.onboardingGoLabel {
+	display: block;
+	overflow: hidden;
+	text-align: left;
+}
+
+.onboardingGoText {
+	display: block;
+	width: max-content;
+}
+
+.onboardingLayer .onboardingSkip {
+	padding: 0 12px;
+	background: transparent;
+	color: var(--text-secondary);
+	font-size: 13px;
+	font-weight: 400;
+	transition: color 0.1s;
+}
+
+.onboardingLayer .onboardingSkip:hover,
+.onboardingLayer .onboardingSkip:active {
+	background: transparent;
+	color: var(--text-primary);
+}
+
+.onboardingLayer button:focus-visible {
+	outline: 2px solid var(--text-primary);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.onboardingLayer *,
+	.onboardingLayer *::before,
+	.onboardingLayer *::after {
+		transition-property: opacity, color, background-color, fill !important;
+	}
+}

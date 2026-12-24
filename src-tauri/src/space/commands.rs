@@ -1,10 +1,11 @@
 use std::path::PathBuf;
-use tauri::State;
+use tauri::{Manager, State};
 
 use crate::note_mutation::{emit_changed, SpaceChange};
 use crate::{index::db::reset_schema_cache, window_geometry};
 
 use super::helpers::{canonicalize_dir, create_or_open_impl, SpaceInfo};
+use super::named::{prepare_named_folder, CreateNamedSpaceError};
 use super::state::SpaceState;
 use super::watcher::create_notes_watcher;
 
@@ -54,16 +55,13 @@ pub(crate) fn update_close_space_menu(app: &tauri::AppHandle, state: &SpaceState
     }
 }
 
-#[tauri::command]
-pub async fn space_create(
+async fn open_root(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
-    state: State<'_, SpaceState>,
-    path: String,
+    state: &SpaceState,
+    root: PathBuf,
 ) -> Result<SpaceInfo, String> {
-    let root = PathBuf::from(path);
     let (info, welcome_note_created) = tauri::async_runtime::spawn_blocking(move || {
-        std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
         let root = canonicalize_dir(&root)?;
         create_or_open_impl(&root)
     })
@@ -73,13 +71,44 @@ pub async fn space_create(
     reset_schema_cache();
     install_window_session(
         app.clone(),
-        &state,
+        state,
         window.label().to_string(),
         PathBuf::from(&info.root),
     )?;
     emit_welcome_note_created(&app, &window, &info, welcome_note_created);
-    update_close_space_menu(&app, &state);
+    update_close_space_menu(&app, state);
     Ok(info)
+}
+
+#[tauri::command]
+pub async fn space_create(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    state: State<'_, SpaceState>,
+    path: String,
+) -> Result<SpaceInfo, String> {
+    let root = PathBuf::from(path);
+    let new_folder = root.clone();
+    tauri::async_runtime::spawn_blocking(move || std::fs::create_dir_all(new_folder))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    open_root(app, window, &state, root).await
+}
+
+#[tauri::command]
+pub async fn space_create_named(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    state: State<'_, SpaceState>,
+    name: String,
+) -> Result<SpaceInfo, CreateNamedSpaceError> {
+    let documents = app.path().document_dir().map_err(|e| e.to_string())?;
+    let root =
+        tauri::async_runtime::spawn_blocking(move || prepare_named_folder(&documents, &name))
+            .await
+            .map_err(|e| e.to_string())??;
+    Ok(open_root(app, window, &state, root).await?)
 }
 
 #[tauri::command]
@@ -89,24 +118,7 @@ pub async fn space_open(
     state: State<'_, SpaceState>,
     path: String,
 ) -> Result<SpaceInfo, String> {
-    let root = PathBuf::from(path);
-    let (info, welcome_note_created) = tauri::async_runtime::spawn_blocking(move || {
-        let root = canonicalize_dir(&root)?;
-        create_or_open_impl(&root)
-    })
-    .await
-    .map_err(|e| e.to_string())??;
-
-    reset_schema_cache();
-    install_window_session(
-        app.clone(),
-        &state,
-        window.label().to_string(),
-        PathBuf::from(&info.root),
-    )?;
-    emit_welcome_note_created(&app, &window, &info, welcome_note_created);
-    update_close_space_menu(&app, &state);
-    Ok(info)
+    open_root(app, window, &state, PathBuf::from(path)).await
 }
 
 #[tauri::command]

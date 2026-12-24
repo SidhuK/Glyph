@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "계속",
+		"back": "뒤로",
+		"skip": "설정 건너뛰기",
+		"open": "Glyph 열기",
+		"opening": "여는 중…",
+		"chooseFolder": "폴더 선택",
+		"progress": "설정 {{total}}단계 중 {{step}}단계"
+	},
+	"welcome": {
+		"title": "Glyph에 오신 것을 환영합니다",
+		"body": "노트는 내 폴더에 저장되는 일반 Markdown 파일입니다."
+	},
+	"colors": {
+		"title": "색상 고르기",
+		"body": "창 전체에 바로 적용됩니다.",
+		"mode": "모드",
+		"auto": "자동",
+		"light": "라이트",
+		"dark": "다크",
+		"theme": "테마"
+	},
+	"layout": {
+		"title": "창 배치하기",
+		"body": "자주 쓰는 것을 잘 보이는 곳에 두세요.",
+		"workspace": "작업 공간",
+		"withNoteList": "노트 목록 포함",
+		"pageOnly": "페이지만",
+		"window": "창",
+		"frame": "프레임",
+		"frameless": "프레임 없음",
+		"corners": "모서리",
+		"square": "각지게",
+		"default": "기본",
+		"soft": "소프트",
+		"sidebar": "사이드바에 함께 표시",
+		"inbox": "인박스",
+		"tasks": "작업",
+		"calendar": "캘린더",
+		"search": "검색",
+		"agent": "에이전트"
+	},
+	"writing": {
+		"title": "페이지 꾸미기",
+		"body": "가장 오래 머무를 곳입니다.",
+		"font": "글꼴",
+		"textSize": "글자 크기",
+		"headingColors": "제목 색상",
+		"plain": "단색",
+		"theme": "테마",
+		"classy": "클래시",
+		"seaside": "해변",
+		"sunset": "노을"
+	},
+	"folder": {
+		"title": "노트를 어디에 둘까요?",
+		"body": "Glyph는 Mac에 있는 폴더를 그대로 사용합니다.",
+		"groupLabel": "노트 폴더",
+		"newTitle": "새 폴더 만들기",
+		"newBody": "문서 폴더 안에",
+		"nameLabel": "폴더 이름",
+		"defaultName": "노트",
+		"existingTitle": "기존 폴더 사용",
+		"existingBody": "Obsidian 보관함도 사용할 수 있습니다",
+		"pickerTitle": "스페이스 폴더 선택",
+		"chooseToBegin": "시작하려면 폴더를 선택하세요",
+		"documents": "문서",
+		"withDaily": "{{location}}, 안에 Daily 폴더 포함",
+		"daily": "데일리 노트 쓰기",
+		"dailyBody": "매일 새 페이지를 Daily 폴더에 만듭니다",
+		"nameTaken": "문서에 파일이 들어 있는 “{{name}}” 폴더가 이미 있습니다. 다른 이름을 사용해 보세요.",
+		"nameInvalid": "슬래시가 없고 점으로 시작하지 않는 이름을 사용하세요.",
+		"failed": "폴더를 열 수 없습니다. {{message}}",
+		"accessDenied": "시스템 설정 › 개인정보 보호 및 보안 › 파일 및 폴더에서 Glyph의 문서 폴더 접근을 허용한 다음 다시 시도하세요.",
+		"busy": "다른 폴더를 아직 여는 중입니다.",
+		"dailyFailed": "데일리 노트 설정을 저장할 수 없습니다"
+	},
+	"preview": {
+		"newNote": "새 노트",
+		"allNotes": "모든 노트",
+		"collections": "컬렉션",
+		"connections": "연결",
+		"files": "파일",
+		"filter": "노트 필터링",
+		"folders": {
+			"garden": "정원",
+			"home": "집",
+			"journal": "일기",
+			"projects": "프로젝트",
+			"walks": "산책"
+		},
+		"tags": {
+			"walks": "산책",
+			"kitchen": "주방",
+			"home": "집",
+			"ideas": "아이디어"
+		},
+		"notes": {
+			"walk": {
+				"title": "데덤 베일 걷기",
+				"time": "2시간 전",
+				"text": "안개가 걷히기 전에 강을 따라 걷고, 방앗간 길로 돌아온다."
+			},
+			"bread": {
+				"title": "사워도우, 아홉 번째 시도",
+				"time": "어제",
+				"text": "이번에는 반죽을 더 질게 했고, 드디어 밤새 가만히 두었다."
+			},
+			"reading": {
+				"title": "읽을 책 목록",
+				"time": "3일 전",
+				"text": "올해 추천받은 책 전부, 믿음이 가는 순서대로."
+			},
+			"garden": {
+				"title": "텃밭",
+				"time": "1주 전",
+				"text": "바질은 포기했다. 토마토는 어쩐지 버티고 있다."
+			},
+			"questions": {
+				"title": "아나에게 물어볼 것",
+				"time": "2주 전",
+				"text": "임대 계약과 자전거, 피아노를 두고 가는지 물어보기."
+			},
+			"light": {
+				"title": "빛에 관한 노트",
+				"time": "2주 전",
+				"text": "화가들은 뱃사람이 바람을 이야기하듯 빛을 이야기한다."
+			},
+			"winter": {
+				"title": "겨울 계획",
+				"time": "3주 전",
+				"text": "적게, 제대로. 눈이 녹지 않으면 기차를 타고 북쪽으로."
+			},
+			"letters": {
+				"title": "간직할 편지",
+				"time": "1개월 전",
+				"text": "등대에서 온 편지와 짧은 편지 두 통."
+			}
+		},
+		"page": {
+			"routeFrom": "이 길을 알려 준 곳은",
+			"beforeWeGo": "떠나기 전에",
+			"ferry": "페리 시간 확인하기",
+			"map": "좋은 지도 빌리기",
+			"saw": "컨스터블이 본 풍경",
+			"sawBody": "그는 여기서 1마일 떨어진 곳에서 자랐고, 오랫동안 이 일대를 그렸다.",
+			"imageAlt": "존 컨스터블의 그림 〈플랫퍼드 방앗간〉",
+			"caption": "존 컨스터블, 〈플랫퍼드 방앗간〉, 1817"
+		}
+	}
+}

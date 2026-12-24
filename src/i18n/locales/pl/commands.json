@@ -452,6 +452,11 @@
 			"menuLabel": "Skróty klawiszowe…",
 			"description": "Otwórz sekcję skrótów klawiszowych w ustawieniach."
 		},
+		"rerun-onboarding": {
+			"label": "Uruchom konfigurację ponownie…",
+			"menuLabel": "Uruchom konfigurację ponownie…",
+			"description": "Przejdź ponownie konfigurację z pierwszego uruchomienia."
+		},
 		"open-glyph-website": {
 			"label": "Strona Glyph",
 			"menuLabel": "Strona Glyph",

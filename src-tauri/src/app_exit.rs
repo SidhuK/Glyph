@@ -4,6 +4,8 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager, State};
 use tracing::{error, warn};
 
+use crate::space::SpaceState;
+
 #[derive(Default)]
 enum AppExitStatus {
     #[default]
@@ -119,11 +121,13 @@ pub(crate) fn handle_exit_requested(app: &tauri::AppHandle, api: &tauri::ExitReq
     if matches!(inner.status, AppExitStatus::Confirmed) {
         return false;
     }
+    let spaces = app.state::<SpaceState>();
     let labels = app
         .webview_windows()
         .into_keys()
         .filter(|label| super::is_main_window_label(label))
         .filter(|label| !inner.unavailable_windows.contains(label))
+        .filter(|label| spaces.root_for_window_label(label).is_ok())
         .collect::<HashSet<_>>();
     if labels.is_empty() {
         return false;

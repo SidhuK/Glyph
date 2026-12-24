@@ -15,6 +15,7 @@ export const namespaces = [
 	"settings.search",
 	"editor",
 	"menu",
+	"onboarding",
 ] as const;
 
 type LocaleModule = Record<string, unknown>;

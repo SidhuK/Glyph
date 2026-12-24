@@ -1,0 +1,217 @@
+.onboardingField {
+	position: absolute;
+	z-index: 2;
+	overflow: hidden;
+	pointer-events: none;
+	isolation: isolate;
+}
+
+.onboardingStage,
+.onboardingBlue,
+.onboardingGrain,
+.onboardingHair {
+	position: absolute;
+	inset: 0;
+}
+
+.onboardingStage {
+	background:
+		radial-gradient(
+			120% 90% at 12% 0,
+			color-mix(in oklab, var(--onboarding-stage) 66%, var(--bg-primary)),
+			transparent 70%
+		),
+		var(--onboarding-stage);
+}
+
+:root.dark .onboardingStage {
+	background:
+		radial-gradient(
+			120% 90% at 12% 0,
+			color-mix(in oklab, var(--onboarding-stage) 86%, var(--interactive-accent)),
+			transparent 72%
+		),
+		var(--onboarding-stage);
+}
+
+.onboardingBlue {
+	background:
+		radial-gradient(
+			110% 80% at 50% -8%,
+			color(display-p3 0.42 0.6 1 / 0.75) 0,
+			color(display-p3 0.42 0.6 1 / 0) 70%
+		),
+		linear-gradient(color(display-p3 0.269 0.476 0.966), color(display-p3 0.108 0.274 0.755));
+}
+
+.onboardingGrain {
+	background: url("../../assets/onboarding-grain.png");
+	opacity: 0.045;
+	mix-blend-mode: overlay;
+}
+
+.onboardingHair {
+	z-index: 6;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--onboarding-hairline);
+}
+
+.onboardingIconShadow {
+	position: absolute;
+	z-index: 1;
+	top: calc(50% - 202px);
+	left: calc(50% - 72px);
+	width: 144px;
+	height: 144px;
+	border-radius: 33px;
+	box-shadow:
+		0 1px 2px rgb(18 57 160 / 24%),
+		0 4px 8px rgb(18 57 160 / 18%),
+		0 14px 28px rgb(18 57 160 / 22%),
+		0 28px 56px rgb(18 57 160 / 18%);
+	pointer-events: none;
+}
+
+:root.dark .onboardingIconShadow {
+	box-shadow:
+		0 2px 4px rgb(0 0 0 / 27%),
+		0 14px 28px rgb(0 0 0 / 33%),
+		0 24px 70px rgb(42 98 255 / 18%);
+}
+
+.onboardingFolderLayer {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 512px;
+	height: 512px;
+	margin: -256px 0 0 -256px;
+}
+
+.onboardingFolderSeat,
+.onboardingFolderBack,
+.onboardingFolderTilt,
+.onboardingFolderFront {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.onboardingFolderBack {
+	fill: #9db4f7;
+	transition: fill 0.35s;
+}
+
+.onboardingField[data-staged="true"] .onboardingFolderBack {
+	fill: color-mix(in oklab, var(--interactive-accent) 74%, var(--bg-primary));
+}
+
+.onboardingFolderTilt {
+	transform-origin: 50% 94%;
+	filter: drop-shadow(0 -1px 2px color-mix(in srgb, var(--onboarding-shade) 16%, transparent))
+		drop-shadow(0 2px 3px color-mix(in srgb, var(--onboarding-shade) 14%, transparent))
+		drop-shadow(0 26px 30px color-mix(in srgb, var(--onboarding-shade) 20%, transparent));
+}
+
+:root.dark .onboardingField[data-staged="true"] .onboardingFolderFront {
+	filter: brightness(0.94);
+}
+
+.onboardingFolderStar {
+	position: absolute;
+	top: 71px;
+	left: 94px;
+	width: 98px;
+	height: 98px;
+	fill: #fff;
+	transition: fill 0.35s;
+}
+
+.onboardingField[data-staged="true"] .onboardingFolderStar {
+	fill: var(--interactive-accent);
+}
+
+.onboardingFolderStar svg {
+	width: 100%;
+	height: 100%;
+}
+
+.onboardingPaper {
+	position: absolute;
+	top: 170px;
+	left: 138px;
+	width: 236px;
+	height: 290px;
+	padding: 20px;
+	border-radius: 12px;
+	overflow: hidden;
+	background: #fffefb;
+	box-shadow:
+		0 0 0 0.5px rgb(0 0 0 / 12%),
+		0 1px 2px rgb(0 0 0 / 6%),
+		0 6px 14px rgb(0 0 0 / 10%);
+	color: #2b2927;
+	font-size: 15px;
+}
+
+.onboardingPaper[data-paper="photo"] {
+	z-index: 1;
+}
+
+.onboardingPaper[data-paper="day"] {
+	z-index: 2;
+}
+
+.onboardingPaperTitle {
+	display: block;
+	margin-bottom: 14px;
+	overflow: hidden;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.onboardingPaperLine {
+	display: block;
+	height: 4px;
+	margin-top: 9px;
+	border-radius: 4px;
+	background: #e6e2da;
+}
+
+.onboardingLayer .onboardingPaper img {
+	display: block;
+	width: 100%;
+	height: 130px;
+	border-radius: 5px;
+	object-fit: cover;
+}
+
+.onboardingFolderLabel {
+	position: absolute;
+	right: 24px;
+	left: 24px;
+	text-align: center;
+	color: var(--text-primary);
+}
+
+.onboardingFolderLabel b,
+.onboardingFolderLabel span {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.onboardingFolderLabel b {
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: -0.012em;
+}
+
+.onboardingFolderLabel span {
+	font-size: 13px;
+	color: var(--text-secondary);
+}

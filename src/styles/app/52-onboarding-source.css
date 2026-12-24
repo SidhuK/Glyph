@@ -1,0 +1,133 @@
+.onboardingSource {
+	position: relative;
+	display: grid;
+	grid-template-columns: 18px minmax(0, 1fr);
+	gap: 12px;
+}
+
+.onboardingRadio {
+	width: 18px;
+	height: 18px;
+	margin-top: 1px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1.5px var(--border-strong);
+	pointer-events: none;
+	transition: box-shadow 0.16s var(--onboarding-ease);
+}
+
+.onboardingSource :checked ~ .onboardingRadio {
+	box-shadow: inset 0 0 0 5.5px var(--interactive-accent);
+}
+
+.onboardingSourceBody {
+	position: relative;
+	min-width: 0;
+	pointer-events: none;
+}
+
+.onboardingSourceLabel {
+	display: block;
+}
+
+.onboardingChoiceTitle,
+.onboardingChoiceBody {
+	display: block;
+}
+
+.onboardingChoiceTitle {
+	font-weight: 500;
+}
+
+.onboardingChoiceBody {
+	font-size: 13px;
+	color: var(--text-secondary);
+}
+
+.onboardingPath {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.onboardingLayer .onboardingNameInput {
+	width: 100%;
+	height: 34px;
+	margin-top: 12px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: var(--radius-10);
+	background: var(--bg-primary);
+	box-shadow: inset 0 0 0 1px var(--border-default);
+	color: var(--text-primary);
+	font: 400 14px/1.45 var(--font-sans);
+	outline: none;
+	pointer-events: auto;
+	transition: opacity 0.16s;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.onboardingLayer .onboardingNameInput:focus {
+	box-shadow:
+		inset 0 0 0 1px var(--interactive-accent),
+		0 0 0 3px color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+
+.onboardingLayer .onboardingNameInput[aria-invalid="true"]:not(:focus) {
+	box-shadow: inset 0 0 0 1px var(--status-danger-fg);
+}
+
+.onboardingLayer .onboardingNameInput[data-muted="true"]:not(:focus) {
+	opacity: 0.45;
+}
+
+.onboardingSwitchRow {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 20px 18px 0;
+}
+
+.onboardingSwitch {
+	position: relative;
+	flex: none;
+	width: 36px;
+	height: 20px;
+	border-radius: 99px;
+	background: color-mix(in srgb, var(--text-primary) 24%, transparent);
+	transition: background-color 0.2s;
+}
+
+.onboardingSwitch::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 99px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+	transition:
+		translate 0.22s var(--onboarding-ease),
+		width 0.15s;
+}
+
+.onboardingSwitchRow:active .onboardingSwitch::after {
+	width: 19px;
+}
+
+.onboardingSwitchRow :checked ~ .onboardingSwitch {
+	background: var(--interactive-accent);
+}
+
+.onboardingSwitchRow :checked ~ .onboardingSwitch::after {
+	translate: 16px 0;
+	background: var(--text-inverse);
+}
+
+.onboardingSwitchRow:active :checked ~ .onboardingSwitch::after {
+	translate: 13px 0;
+}

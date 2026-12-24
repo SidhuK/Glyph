@@ -9,6 +9,8 @@ import { useTauriEvent } from "../lib/tauriEvents";
 import { toast } from "../lib/toast";
 
 interface UseMenuListenersProps {
+	enabled: boolean;
+	onRerunOnboarding: () => void;
 	onNewNote: () => void;
 	onCreateFromTemplate: () => void;
 	onImportFiles: () => void;
@@ -81,6 +83,8 @@ const EDITOR_MENU_COMMANDS = [
 ] as const;
 
 export function useMenuListeners({
+	enabled,
+	onRerunOnboarding,
 	onNewNote,
 	onCreateFromTemplate,
 	onImportFiles,
@@ -111,12 +115,13 @@ export function useMenuListeners({
 	);
 	const handleOpenRecentSpace = useCallback(
 		(payload: { path: string }) => {
-			void onOpenRecentSpaceAtPath(payload.path);
+			if (enabled) void onOpenRecentSpaceAtPath(payload.path);
 		},
-		[onOpenRecentSpaceAtPath],
+		[enabled, onOpenRecentSpaceAtPath],
 	);
 	const handleAppCommand = useCallback(
 		(payload: AppMenuCommand) => {
+			if (!enabled) return;
 			void dispatchAppCommand(payload.command_id, {
 				"new-note": onNewNote,
 				"create-from-template": onCreateFromTemplate,
@@ -140,6 +145,7 @@ export function useMenuListeners({
 				"open-about": () => openSettings("about"),
 				"open-settings": () => openSettings(),
 				...helpMenuCommandHandlers,
+				"rerun-onboarding": onRerunOnboarding,
 				"toggle-ai": onToggleAiPane,
 				"ai-attach-current-note": onAttachCurrentNoteToAi,
 				"ai-attach-all-open-notes": onAttachAllOpenNotesToAi,
@@ -159,6 +165,7 @@ export function useMenuListeners({
 		},
 		[
 			closeSpace,
+			enabled,
 			helpMenuCommandHandlers,
 			onAttachAllOpenNotesToAi,
 			onAttachCurrentNoteToAi,
@@ -177,6 +184,7 @@ export function useMenuListeners({
 			onOpenSpace,
 			onOpenSpaceSettings,
 			onPrintNote,
+			onRerunOnboarding,
 			onRevealSpace,
 			onSaveNote,
 			onToggleAiPane,

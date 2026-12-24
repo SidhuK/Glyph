@@ -92,6 +92,16 @@
 @import "./styles/app/50-notes-home-shelf.css";
 @import "./styles/app/50-notes-home-cards.css";
 @import "./styles/app/50d-year-tray.css";
+@import "./styles/app/52-onboarding.css";
+@import "./styles/app/52-onboarding-nav.css";
+@import "./styles/app/52-onboarding-tiles.css";
+@import "./styles/app/52-onboarding-pictures.css";
+@import "./styles/app/52-onboarding-controls.css";
+@import "./styles/app/52-onboarding-source.css";
+@import "./styles/app/52-onboarding-folder.css";
+@import "./styles/app/52-onboarding-preview.css";
+@import "./styles/app/52-onboarding-notes.css";
+@import "./styles/app/52-onboarding-page.css";
 
 .shadow,
 .shadow-xs,

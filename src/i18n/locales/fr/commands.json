@@ -442,6 +442,11 @@
 			"menuLabel": "Raccourcis clavier…",
 			"description": "Ouvrir la section des raccourcis clavier dans les réglages."
 		},
+		"rerun-onboarding": {
+			"label": "Relancer la configuration initiale…",
+			"menuLabel": "Relancer la configuration initiale…",
+			"description": "Refaire la configuration du premier lancement."
+		},
 		"open-glyph-website": {
 			"label": "Site web de Glyph",
 			"menuLabel": "Site web de Glyph",

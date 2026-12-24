@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "Weiter",
+		"back": "Zurück",
+		"skip": "Einrichtung überspringen",
+		"open": "Glyph öffnen",
+		"opening": "Wird geöffnet …",
+		"chooseFolder": "Ordner wählen",
+		"progress": "Einrichtungsschritt {{step}} von {{total}}"
+	},
+	"welcome": {
+		"title": "Willkommen bei Glyph",
+		"body": "Deine Notizen sind einfache Markdown-Dateien in einem Ordner, der dir gehört."
+	},
+	"colors": {
+		"title": "Wähle deine Farben",
+		"body": "Das ganze Fenster passt sich an.",
+		"mode": "Modus",
+		"auto": "Auto",
+		"light": "Hell",
+		"dark": "Dunkel",
+		"theme": "Design"
+	},
+	"layout": {
+		"title": "Richte dein Fenster ein",
+		"body": "Behalte im Blick, was du am meisten brauchst.",
+		"workspace": "Arbeitsbereich",
+		"withNoteList": "Mit Notizenliste",
+		"pageOnly": "Nur Seite",
+		"window": "Fenster",
+		"frame": "Rahmen",
+		"frameless": "Rahmenlos",
+		"corners": "Ecken",
+		"square": "Eckig",
+		"default": "Standard",
+		"soft": "Weich",
+		"sidebar": "Auch in der Seitenleiste",
+		"inbox": "Eingang",
+		"tasks": "Aufgaben",
+		"calendar": "Kalender",
+		"search": "Suche",
+		"agent": "Agent"
+	},
+	"writing": {
+		"title": "Richte die Seite ein",
+		"body": "Hier verbringst du die meiste Zeit.",
+		"font": "Schrift",
+		"textSize": "Textgröße",
+		"headingColors": "Überschriftenfarben",
+		"plain": "Schlicht",
+		"theme": "Design",
+		"classy": "Klassisch",
+		"seaside": "Meeresküste",
+		"sunset": "Sonnenuntergang"
+	},
+	"folder": {
+		"title": "Wo sollen deine Notizen liegen?",
+		"body": "Glyph arbeitet direkt mit einem Ordner auf deinem Mac.",
+		"groupLabel": "Notizordner",
+		"newTitle": "Neuen Ordner anlegen",
+		"newBody": "In deinen Dokumenten",
+		"nameLabel": "Ordnername",
+		"defaultName": "Notizen",
+		"existingTitle": "Vorhandenen Ordner nutzen",
+		"existingBody": "Auch Obsidian-Vaults funktionieren",
+		"pickerTitle": "Ordner für den Bereich auswählen",
+		"chooseToBegin": "Wähle zum Start einen Ordner",
+		"documents": "Dokumente",
+		"withDaily": "{{location}}, mit einem Ordner „Daily“ darin",
+		"daily": "Tagesnotiz führen",
+		"dailyBody": "Jeden Tag eine neue Seite im Ordner „Daily“",
+		"nameTaken": "In „Dokumente“ gibt es bereits einen Ordner „{{name}}“ mit Dateien. Versuche einen anderen Namen.",
+		"nameInvalid": "Verwende einen Namen ohne Schrägstriche und ohne Punkt am Anfang.",
+		"failed": "Glyph konnte den Ordner nicht öffnen. {{message}}",
+		"accessDenied": "Erlaube Glyph den Zugriff auf „Dokumente“ unter Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner und versuche es erneut.",
+		"busy": "Es wird noch ein anderer Ordner geöffnet.",
+		"dailyFailed": "Einstellung für die Tagesnotiz konnte nicht gespeichert werden"
+	},
+	"preview": {
+		"newNote": "Neue Notiz",
+		"allNotes": "Alle Notizen",
+		"collections": "Sammlungen",
+		"connections": "Verbindungen",
+		"files": "Dateien",
+		"filter": "Notizen filtern",
+		"folders": {
+			"garden": "Garten",
+			"home": "Zuhause",
+			"journal": "Tagebuch",
+			"projects": "Projekte",
+			"walks": "Spaziergänge"
+		},
+		"tags": {
+			"walks": "spaziergänge",
+			"kitchen": "küche",
+			"home": "zuhause",
+			"ideas": "ideen"
+		},
+		"notes": {
+			"walk": {
+				"title": "Wandern im Dedham Vale",
+				"time": "Vor 2 Std.",
+				"text": "Am Fluss entlang, bevor sich der Nebel hebt, und über die Mühlenstraße zurück."
+			},
+			"bread": {
+				"title": "Sauerteig, Versuch 9",
+				"time": "Gestern",
+				"text": "Der Teig war diesmal feuchter, und ich habe ihn endlich über Nacht in Ruhe gelassen."
+			},
+			"reading": {
+				"title": "Leseliste",
+				"time": "Vor 3 T.",
+				"text": "Alles, was mir dieses Jahr empfohlen wurde, geordnet nach Vertrauen."
+			},
+			"garden": {
+				"title": "Küchengarten",
+				"time": "Vor 1 Wo.",
+				"text": "Das Basilikum hat aufgegeben. Die Tomaten irgendwie nicht."
+			},
+			"questions": {
+				"title": "Fragen an Ana",
+				"time": "Vor 2 Wo.",
+				"text": "Nach dem Mietvertrag, den Fahrrädern und dem Klavier fragen."
+			},
+			"light": {
+				"title": "Notizen über Licht",
+				"time": "Vor 2 Wo.",
+				"text": "Maler sprechen darüber wie Seeleute über den Wind."
+			},
+			"winter": {
+				"title": "Winterpläne",
+				"time": "Vor 3 Wo.",
+				"text": "Weniger, dafür richtig. Mit dem Zug nach Norden, falls der Schnee liegen bleibt."
+			},
+			"letters": {
+				"title": "Briefe zum Aufheben",
+				"time": "Vor 1 Mon.",
+				"text": "Der vom Leuchtturm und die beiden kurzen."
+			}
+		},
+		"page": {
+			"routeFrom": "Die Route stammt aus",
+			"beforeWeGo": "Bevor wir losgehen",
+			"ferry": "Fährzeiten prüfen",
+			"map": "Die gute Karte ausleihen",
+			"saw": "Was Constable sah",
+			"sawBody": "Er wuchs eine Meile von hier auf und malte diese Gegend jahrelang.",
+			"imageAlt": "Die Mühle von Flatford, ein Gemälde von John Constable",
+			"caption": "John Constable, Die Mühle von Flatford, 1817"
+		}
+	}
+}

@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "Dalej",
+		"back": "Wstecz",
+		"skip": "Pomiń konfigurację",
+		"open": "Otwórz Glyph",
+		"opening": "Otwieranie…",
+		"chooseFolder": "Wybierz folder",
+		"progress": "Krok konfiguracji {{step}} z {{total}}"
+	},
+	"welcome": {
+		"title": "Witaj w Glyph",
+		"body": "Twoje notatki to zwykłe pliki Markdown w folderze, który należy do Ciebie."
+	},
+	"colors": {
+		"title": "Wybierz kolory",
+		"body": "Zmieni się całe okno.",
+		"mode": "Tryb",
+		"auto": "Auto",
+		"light": "Jasny",
+		"dark": "Ciemny",
+		"theme": "Motyw"
+	},
+	"layout": {
+		"title": "Urządź swoje okno",
+		"body": "Miej pod ręką to, czego używasz najczęściej.",
+		"workspace": "Przestrzeń robocza",
+		"withNoteList": "Z listą notatek",
+		"pageOnly": "Tylko strona",
+		"window": "Okno",
+		"frame": "Ramka",
+		"frameless": "Bez ramki",
+		"corners": "Narożniki",
+		"square": "Proste",
+		"default": "Domyślny",
+		"soft": "Miękki",
+		"sidebar": "Także na pasku bocznym",
+		"inbox": "Skrzynka",
+		"tasks": "Zadania",
+		"calendar": "Kalendarz",
+		"search": "Szukaj",
+		"agent": "Agent"
+	},
+	"writing": {
+		"title": "Przygotuj stronę",
+		"body": "To tu spędzisz najwięcej czasu.",
+		"font": "Czcionka",
+		"textSize": "Rozmiar tekstu",
+		"headingColors": "Kolory nagłówków",
+		"plain": "Zwykłe",
+		"theme": "Motyw",
+		"classy": "Elegancka",
+		"seaside": "Nadmorska",
+		"sunset": "Zachód słońca"
+	},
+	"folder": {
+		"title": "Gdzie trzymać notatki?",
+		"body": "Glyph działa bezpośrednio na folderze na Twoim Macu.",
+		"groupLabel": "Folder notatek",
+		"newTitle": "Utwórz nowy folder",
+		"newBody": "W Twoich Dokumentach",
+		"nameLabel": "Nazwa folderu",
+		"defaultName": "Notatki",
+		"existingTitle": "Użyj folderu, który mam",
+		"existingBody": "Działają też sejfy Obsidian",
+		"pickerTitle": "Wybierz folder przestrzeni",
+		"chooseToBegin": "Wybierz folder, aby zacząć",
+		"documents": "Dokumenty",
+		"withDaily": "{{location}}, z folderem Daily w środku",
+		"daily": "Prowadź notatkę dzienną",
+		"dailyBody": "Nowa strona każdego dnia, w folderze Daily",
+		"nameTaken": "W Dokumentach jest już folder „{{name}}” z plikami. Spróbuj innej nazwy.",
+		"nameInvalid": "Użyj nazwy bez ukośników i bez kropki na początku.",
+		"failed": "Glyph nie może otworzyć tego folderu. {{message}}",
+		"accessDenied": "Zezwól Glyph na dostęp do folderu Dokumenty w Ustawieniach systemowych › Prywatność i ochrona › Pliki i foldery, a potem spróbuj ponownie.",
+		"busy": "Trwa jeszcze otwieranie innego folderu.",
+		"dailyFailed": "Nie udało się zapisać ustawienia notatki dziennej"
+	},
+	"preview": {
+		"newNote": "Nowa notatka",
+		"allNotes": "Wszystkie notatki",
+		"collections": "Kolekcje",
+		"connections": "Graf",
+		"files": "Pliki",
+		"filter": "Filtruj notatki",
+		"folders": {
+			"garden": "Ogród",
+			"home": "Dom",
+			"journal": "Dziennik",
+			"projects": "Projekty",
+			"walks": "Spacery"
+		},
+		"tags": {
+			"walks": "spacery",
+			"kitchen": "kuchnia",
+			"home": "dom",
+			"ideas": "pomysły"
+		},
+		"notes": {
+			"walk": {
+				"title": "Spacer po Dedham Vale",
+				"time": "2 godz. temu",
+				"text": "Wzdłuż rzeki, zanim opadnie mgła, i z powrotem drogą przy młynie."
+			},
+			"bread": {
+				"title": "Chleb na zakwasie, próba 9",
+				"time": "Wczoraj",
+				"text": "Tym razem ciasto było luźniejsze i wreszcie zostało w spokoju na noc."
+			},
+			"reading": {
+				"title": "Lista lektur",
+				"time": "3 dni temu",
+				"text": "Wszystko, co polecono mi w tym roku, według zaufania do polecających."
+			},
+			"garden": {
+				"title": "Ogródek warzywny",
+				"time": "1 tydz. temu",
+				"text": "Bazylia się poddała. Pomidory jakimś cudem nie."
+			},
+			"questions": {
+				"title": "Pytania do Any",
+				"time": "2 tyg. temu",
+				"text": "Zapytać o umowę najmu, rowery i o to, czy pianino zostaje."
+			},
+			"light": {
+				"title": "Notatki o świetle",
+				"time": "2 tyg. temu",
+				"text": "Malarze mówią o nim tak, jak żeglarze mówią o wietrze."
+			},
+			"winter": {
+				"title": "Plany na zimę",
+				"time": "3 tyg. temu",
+				"text": "Mniej rzeczy, ale porządnie. Pociąg na północ, jeśli śnieg się utrzyma."
+			},
+			"letters": {
+				"title": "Listy do zachowania",
+				"time": "1 mies. temu",
+				"text": "Ten z latarni morskiej i oba krótkie."
+			}
+		},
+		"page": {
+			"routeFrom": "Trasa pochodzi z",
+			"beforeWeGo": "Zanim wyruszymy",
+			"ferry": "Sprawdzić godziny promu",
+			"map": "Pożyczyć dobrą mapę",
+			"saw": "Co widział Constable",
+			"sawBody": "Dorastał milę stąd i przez lata malował tę okolicę.",
+			"imageAlt": "Młyn we Flatford, obraz Johna Constable’a",
+			"caption": "John Constable, Młyn we Flatford, 1817"
+		}
+	}
+}
