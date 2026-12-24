@@ -12,30 +12,18 @@ pub struct SpaceInfo {
 }
 
 pub const VAULT_SCHEMA_VERSION: u32 = 1;
-const WELCOME_NOTE_PATH: &str = "Welcome to Glyph.md";
+const WELCOME_NOTE_PATH: &str = "Start here.md";
 const WELCOME_NOTE_MARKER: &str = "onboarding-note-v2.json";
-const WELCOME_NOTE_CONTENT: &str = r#"# Welcome to Glyph
+const WELCOME_NOTE_CONTENT: &str = r#"# Start here
 
-This is your space for plain Markdown notes. Everything you write here stays in the folder you chose, so it remains yours and works with other Markdown apps too.
+This folder is yours. Every note in it is a plain Markdown file, so other apps can read it too.
 
-## Get started
+## Three things to try
 
-- [ ] Create a note with ⌘N
-- [ ] Type `/` on an empty line to insert headings, lists, tables and more
-- [ ] Link notes by typing `[[`, like [[My First Note]]
-- [ ] Tag a note with #ideas so you can find it later
-- [ ] Open today's daily note with ⌘⇧D
+- [ ] Make a note with ⌘N
+- [ ] Link to another note by typing `[[`
+- [ ] Find anything with ⌘P
 
-## Find your way around
-
-| Shortcut | What it does |
-| --- | --- |
-| ⌘K | Command palette (every action) |
-| ⌘P | Quick open a note |
-| ⌘⇧B | Toggle the sidebar |
-| ⌘, | Settings and themes |
-
-This note is fully editable—keep it, change it, or delete it whenever you like.
 "#;
 
 pub fn ensure_glyph_dirs(root: &Path) -> Result<(), String> {

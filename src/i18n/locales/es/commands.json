@@ -442,6 +442,11 @@
 			"menuLabel": "Atajos de teclado…",
 			"description": "Abrir la sección de atajos de teclado en ajustes."
 		},
+		"rerun-onboarding": {
+			"label": "Repetir la configuración inicial…",
+			"menuLabel": "Repetir la configuración inicial…",
+			"description": "Volver a hacer la configuración del primer inicio."
+		},
 		"open-glyph-website": {
 			"label": "Sitio web de Glyph",
 			"menuLabel": "Sitio web de Glyph",

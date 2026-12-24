@@ -440,6 +440,11 @@
 			"menuLabel": "Tastenkürzel…",
 			"description": "Den Tastenkürzel-Bereich in den Einstellungen öffnen."
 		},
+		"rerun-onboarding": {
+			"label": "Einrichtung erneut starten…",
+			"menuLabel": "Einrichtung erneut starten…",
+			"description": "Die Einrichtung vom ersten Start noch einmal durchgehen."
+		},
 		"open-glyph-website": {
 			"label": "Glyph-Website",
 			"menuLabel": "Glyph-Website",

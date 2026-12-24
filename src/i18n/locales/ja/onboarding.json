@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "続ける",
+		"back": "戻る",
+		"skip": "設定をスキップ",
+		"open": "Glyph を開く",
+		"opening": "開いています…",
+		"chooseFolder": "フォルダーを選択",
+		"progress": "設定ステップ {{step}}/{{total}}"
+	},
+	"welcome": {
+		"title": "Glyph へようこそ",
+		"body": "ノートは、あなたのフォルダーに置かれるプレーンな Markdown ファイルです。"
+	},
+	"colors": {
+		"title": "色を選ぶ",
+		"body": "ウィンドウ全体に反映されます。",
+		"mode": "モード",
+		"auto": "自動",
+		"light": "ライト",
+		"dark": "ダーク",
+		"theme": "テーマ"
+	},
+	"layout": {
+		"title": "ウィンドウを整える",
+		"body": "よく使うものを見える場所に。",
+		"workspace": "ワークスペース",
+		"withNoteList": "ノート一覧あり",
+		"pageOnly": "ページのみ",
+		"window": "ウィンドウ",
+		"frame": "フレーム",
+		"frameless": "フレームなし",
+		"corners": "角",
+		"square": "四角",
+		"default": "デフォルト",
+		"soft": "ソフト",
+		"sidebar": "サイドバーにも表示",
+		"inbox": "インボックス",
+		"tasks": "タスク",
+		"calendar": "カレンダー",
+		"search": "検索",
+		"agent": "エージェント"
+	},
+	"writing": {
+		"title": "ページを整える",
+		"body": "いちばん長く過ごす場所です。",
+		"font": "フォント",
+		"textSize": "文字サイズ",
+		"headingColors": "見出しの色",
+		"plain": "なし",
+		"theme": "テーマ",
+		"classy": "クラッシー",
+		"seaside": "シーサイド",
+		"sunset": "サンセット"
+	},
+	"folder": {
+		"title": "ノートの保存場所は?",
+		"body": "Glyph は Mac 上のフォルダーをそのまま使います。",
+		"groupLabel": "ノートのフォルダー",
+		"newTitle": "新しいフォルダーを作る",
+		"newBody": "「書類」の中に作成",
+		"nameLabel": "フォルダー名",
+		"defaultName": "ノート",
+		"existingTitle": "手持ちのフォルダーを使う",
+		"existingBody": "Obsidian の保管庫も使えます",
+		"pickerTitle": "スペースのフォルダーを選択",
+		"chooseToBegin": "始めるにはフォルダーを選択してください",
+		"documents": "書類",
+		"withDaily": "{{location}}(中に Daily フォルダー)",
+		"daily": "デイリーノートをつける",
+		"dailyBody": "毎日新しいページを Daily フォルダーに作成",
+		"nameTaken": "「書類」にはすでにファイルの入った「{{name}}」フォルダーがあります。別の名前をお試しください。",
+		"nameInvalid": "スラッシュを含まず、ドットで始まらない名前にしてください。",
+		"failed": "フォルダーを開けませんでした。{{message}}",
+		"accessDenied": "「システム設定」›「プライバシーとセキュリティ」›「ファイルとフォルダ」で Glyph に「書類」フォルダーの使用を許可してから、もう一度お試しください。",
+		"busy": "別のフォルダーを開いている途中です。",
+		"dailyFailed": "デイリーノートの設定を保存できませんでした"
+	},
+	"preview": {
+		"newNote": "新規ノート",
+		"allNotes": "すべてのノート",
+		"collections": "コレクション",
+		"connections": "接続",
+		"files": "ファイル",
+		"filter": "ノートを絞り込む",
+		"folders": {
+			"garden": "庭",
+			"home": "家",
+			"journal": "日記",
+			"projects": "プロジェクト",
+			"walks": "散歩"
+		},
+		"tags": {
+			"walks": "散歩",
+			"kitchen": "台所",
+			"home": "家",
+			"ideas": "アイデア"
+		},
+		"notes": {
+			"walk": {
+				"title": "デダム・ヴェールを歩く",
+				"time": "2 時間前",
+				"text": "霧が晴れる前に川沿いを歩き、水車小屋の道を通って帰る。"
+			},
+			"bread": {
+				"title": "サワードウ、9 回目",
+				"time": "昨日",
+				"text": "今回は水分を多めに。ようやく一晩そっとしておけた。"
+			},
+			"reading": {
+				"title": "読書リスト",
+				"time": "3 日前",
+				"text": "今年すすめられた本を、信頼できる順に全部。"
+			},
+			"garden": {
+				"title": "家庭菜園",
+				"time": "1 週間前",
+				"text": "バジルは力尽きた。トマトはなぜか元気だ。"
+			},
+			"questions": {
+				"title": "アナへの質問",
+				"time": "2 週間前",
+				"text": "賃貸契約と自転車のこと、ピアノは残すのかを聞く。"
+			},
+			"light": {
+				"title": "光についてのノート",
+				"time": "2 週間前",
+				"text": "画家は、船乗りが風を語るように光を語る。"
+			},
+			"winter": {
+				"title": "冬の計画",
+				"time": "3 週間前",
+				"text": "数を絞って、丁寧に。雪が残れば列車で北へ。"
+			},
+			"letters": {
+				"title": "とっておく手紙",
+				"time": "1 か月前",
+				"text": "灯台からの一通と、短い二通。"
+			}
+		},
+		"page": {
+			"routeFrom": "ルートの出典は",
+			"beforeWeGo": "出かける前に",
+			"ferry": "フェリーの時刻を確認する",
+			"map": "いい地図を借りる",
+			"saw": "コンスタブルが見たもの",
+			"sawBody": "彼はここから 1 マイルの場所で育ち、何年もこの一帯を描いた。",
+			"imageAlt": "ジョン・コンスタブルの絵画「フラットフォードの製粉所」",
+			"caption": "ジョン・コンスタブル「フラットフォードの製粉所」1817 年"
+		}
+	}
+}

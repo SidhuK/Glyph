@@ -442,6 +442,11 @@
 			"menuLabel": "キーボードショートカット…",
 			"description": "設定のキーボードショートカットセクションを開きます。"
 		},
+		"rerun-onboarding": {
+			"label": "初期設定をやり直す…",
+			"menuLabel": "初期設定をやり直す…",
+			"description": "初回起動時の設定をもう一度行います。"
+		},
 		"open-glyph-website": {
 			"label": "Glyph ウェブサイト",
 			"menuLabel": "Glyph ウェブサイト",

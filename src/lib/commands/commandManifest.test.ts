@@ -23,6 +23,7 @@ const FRONTEND_MENU_COMMAND_IDS = [
 	"ai-attach-all-open-notes",
 	"open-ai-settings",
 	"open-shortcuts-settings",
+	"rerun-onboarding",
 	"open-glyph-website",
 	"open-glyph-changelog",
 	"open-glyph-privacy",

@@ -479,6 +479,11 @@
 			"menuLabel": "Keyboard Shortcuts…",
 			"description": "Open the keyboard shortcuts section in settings."
 		},
+		"rerun-onboarding": {
+			"label": "Re-run onboarding…",
+			"menuLabel": "Re-run Onboarding…",
+			"description": "Go through the first-launch setup again."
+		},
 		"open-glyph-website": {
 			"label": "Glyph website",
 			"menuLabel": "Glyph Website",

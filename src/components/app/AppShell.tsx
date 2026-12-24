@@ -113,7 +113,12 @@ function showGitSyncErrorToast(message: string) {
 	});
 }
 
-export function AppShell() {
+interface AppShellProps {
+	isOnboarding: boolean;
+	onRerunOnboarding: () => void;
+}
+
+export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 	const { t } = useTranslation("shell");
 	const space = useSpace();
 	const {
@@ -168,6 +173,7 @@ export function AppShell() {
 		zenMode,
 		settingsOpen,
 		openSettings,
+		closeSettings,
 	} = useUILayoutContext();
 	const zenModeRef = useRef(zenMode);
 	zenModeRef.current = zenMode;
@@ -749,6 +755,13 @@ export function AppShell() {
 		setTagPickerAction(null);
 	}, [setPaletteOpen]);
 
+	const handleRerunOnboarding = useCallback(() => {
+		closeSettings();
+		closePalette();
+		closeCalendar();
+		onRerunOnboarding();
+	}, [closeCalendar, closePalette, closeSettings, onRerunOnboarding]);
+
 	useWorkspaceLinkEvents({
 		activeMarkdownTabPath,
 		fileTree,
@@ -1126,6 +1139,8 @@ export function AppShell() {
 	}, [closeActiveTab, tabs.length]);
 
 	useMenuListeners({
+		enabled: !isOnboarding,
+		onRerunOnboarding: handleRerunOnboarding,
 		onNewNote: handleNewNoteFromMenu,
 		onCreateFromTemplate: handleCreateFromTemplateFromMenu,
 		onImportFiles: handleImportFilesFromMenu,
@@ -1278,7 +1293,7 @@ export function AppShell() {
 
 	useCommandShortcuts({
 		// The settings dialog and the community invite own the keyboard while open.
-		handlers: settingsOpen || communityInviteOpen ? [] : shortcutHandlers,
+		handlers: isOnboarding || settingsOpen || communityInviteOpen ? [] : shortcutHandlers,
 		paletteOpen,
 	});
 	useEffect(() => {

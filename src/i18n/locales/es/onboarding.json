@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "Continuar",
+		"back": "Atrás",
+		"skip": "Omitir configuración",
+		"open": "Abrir Glyph",
+		"opening": "Abriendo…",
+		"chooseFolder": "Elegir carpeta",
+		"progress": "Paso {{step}} de {{total}} de la configuración"
+	},
+	"welcome": {
+		"title": "Te damos la bienvenida a Glyph",
+		"body": "Tus notas son simples archivos Markdown en una carpeta tuya."
+	},
+	"colors": {
+		"title": "Elige tus colores",
+		"body": "Toda la ventana cambia contigo.",
+		"mode": "Modo",
+		"auto": "Auto",
+		"light": "Claro",
+		"dark": "Oscuro",
+		"theme": "Tema"
+	},
+	"layout": {
+		"title": "Organiza tu ventana",
+		"body": "Ten a la vista lo que más usas.",
+		"workspace": "Espacio de trabajo",
+		"withNoteList": "Con lista de notas",
+		"pageOnly": "Solo página",
+		"window": "Ventana",
+		"frame": "Marco",
+		"frameless": "Sin marco",
+		"corners": "Esquinas",
+		"square": "Rectas",
+		"default": "Predeterminado",
+		"soft": "Suave",
+		"sidebar": "También en la barra lateral",
+		"inbox": "Bandeja de entrada",
+		"tasks": "Tareas",
+		"calendar": "Calendario",
+		"search": "Buscar",
+		"agent": "Agente"
+	},
+	"writing": {
+		"title": "Prepara la página",
+		"body": "Aquí pasarás la mayor parte del tiempo.",
+		"font": "Fuente",
+		"textSize": "Tamaño del texto",
+		"headingColors": "Colores de encabezados",
+		"plain": "Sencillo",
+		"theme": "Tema",
+		"classy": "Elegante",
+		"seaside": "Costa",
+		"sunset": "Atardecer"
+	},
+	"folder": {
+		"title": "¿Dónde guardamos tus notas?",
+		"body": "Glyph trabaja directamente en una carpeta de tu Mac.",
+		"groupLabel": "Carpeta de notas",
+		"newTitle": "Crear una carpeta nueva",
+		"newBody": "En tus Documentos",
+		"nameLabel": "Nombre de la carpeta",
+		"defaultName": "Notas",
+		"existingTitle": "Usar una carpeta que ya tengo",
+		"existingBody": "También sirven las bóvedas de Obsidian",
+		"pickerTitle": "Selecciona una carpeta para el espacio",
+		"chooseToBegin": "Elige una carpeta para empezar",
+		"documents": "Documentos",
+		"withDaily": "{{location}}, con una carpeta Daily dentro",
+		"daily": "Llevar una nota diaria",
+		"dailyBody": "Una página nueva cada día, en una carpeta Daily",
+		"nameTaken": "Documentos ya tiene una carpeta «{{name}}» con archivos. Prueba con otro nombre.",
+		"nameInvalid": "Usa un nombre sin barras ni punto inicial.",
+		"failed": "Glyph no pudo abrir esa carpeta. {{message}}",
+		"accessDenied": "Permite que Glyph use la carpeta Documentos en Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas e inténtalo de nuevo.",
+		"busy": "Todavía se está abriendo otra carpeta.",
+		"dailyFailed": "No se pudo guardar el ajuste de la nota diaria"
+	},
+	"preview": {
+		"newNote": "Nueva nota",
+		"allNotes": "Todas las notas",
+		"collections": "Colecciones",
+		"connections": "Conexiones",
+		"files": "Archivos",
+		"filter": "Filtrar notas",
+		"folders": {
+			"garden": "Jardín",
+			"home": "Casa",
+			"journal": "Diario",
+			"projects": "Proyectos",
+			"walks": "Paseos"
+		},
+		"tags": {
+			"walks": "paseos",
+			"kitchen": "cocina",
+			"home": "casa",
+			"ideas": "ideas"
+		},
+		"notes": {
+			"walk": {
+				"title": "Un paseo por Dedham Vale",
+				"time": "Hace 2 h",
+				"text": "Junto al río antes de que se levante la niebla y de vuelta por el camino del molino."
+			},
+			"bread": {
+				"title": "Masa madre, intento 9",
+				"time": "Ayer",
+				"text": "Esta vez la masa estaba más húmeda y por fin la dejé reposar toda la noche."
+			},
+			"reading": {
+				"title": "Lista de lectura",
+				"time": "Hace 3 d",
+				"text": "Todo lo que me han recomendado este año, según cuánto me fío de cada uno."
+			},
+			"garden": {
+				"title": "Huerto de cocina",
+				"time": "Hace 1 sem",
+				"text": "La albahaca se rindió. Los tomates, no sé cómo, no."
+			},
+			"questions": {
+				"title": "Preguntas para Ana",
+				"time": "Hace 2 sem",
+				"text": "Preguntar por el alquiler, las bicis y si el piano se queda."
+			},
+			"light": {
+				"title": "Notas sobre la luz",
+				"time": "Hace 2 sem",
+				"text": "Los pintores hablan de ella como los marineros hablan del viento."
+			},
+			"winter": {
+				"title": "Planes de invierno",
+				"time": "Hace 3 sem",
+				"text": "Menos cosas, bien hechas. Un tren al norte si aguanta la nieve."
+			},
+			"letters": {
+				"title": "Cartas para guardar",
+				"time": "Hace 1 mes",
+				"text": "La del faro y las dos cortas."
+			}
+		},
+		"page": {
+			"routeFrom": "La ruta salió de",
+			"beforeWeGo": "Antes de salir",
+			"ferry": "Mirar el horario del ferri",
+			"map": "Pedir prestado el mapa bueno",
+			"saw": "Lo que vio Constable",
+			"sawBody": "Creció a una milla de aquí y pintó este tramo durante años.",
+			"imageAlt": "El molino de Flatford, un cuadro de John Constable",
+			"caption": "John Constable, El molino de Flatford, 1817"
+		}
+	}
+}

@@ -1,0 +1,152 @@
+{
+	"nav": {
+		"continue": "Continuer",
+		"back": "Retour",
+		"skip": "Ignorer la configuration",
+		"open": "Ouvrir Glyph",
+		"opening": "Ouverture…",
+		"chooseFolder": "Choisir un dossier",
+		"progress": "Étape {{step}} sur {{total}} de la configuration"
+	},
+	"welcome": {
+		"title": "Bienvenue dans Glyph",
+		"body": "Vos notes sont de simples fichiers Markdown dans un dossier qui vous appartient."
+	},
+	"colors": {
+		"title": "Choisissez vos couleurs",
+		"body": "Toute la fenêtre s’adapte.",
+		"mode": "Mode",
+		"auto": "Auto",
+		"light": "Clair",
+		"dark": "Sombre",
+		"theme": "Thème"
+	},
+	"layout": {
+		"title": "Organisez votre fenêtre",
+		"body": "Gardez sous les yeux ce que vous utilisez le plus.",
+		"workspace": "Espace de travail",
+		"withNoteList": "Avec liste des notes",
+		"pageOnly": "Page seule",
+		"window": "Fenêtre",
+		"frame": "Cadre",
+		"frameless": "Sans cadre",
+		"corners": "Coins",
+		"square": "Carrés",
+		"default": "Par défaut",
+		"soft": "Doux",
+		"sidebar": "Aussi dans la barre latérale",
+		"inbox": "Boîte de réception",
+		"tasks": "Tâches",
+		"calendar": "Calendrier",
+		"search": "Recherche",
+		"agent": "Agent"
+	},
+	"writing": {
+		"title": "Préparez la page",
+		"body": "C’est ici que vous passerez le plus de temps.",
+		"font": "Police",
+		"textSize": "Taille du texte",
+		"headingColors": "Couleurs des titres",
+		"plain": "Simple",
+		"theme": "Thème",
+		"classy": "Élégante",
+		"seaside": "Bord de mer",
+		"sunset": "Coucher de soleil"
+	},
+	"folder": {
+		"title": "Où ranger vos notes ?",
+		"body": "Glyph travaille directement dans un dossier de votre Mac.",
+		"groupLabel": "Dossier de notes",
+		"newTitle": "Créer un nouveau dossier",
+		"newBody": "Dans vos Documents",
+		"nameLabel": "Nom du dossier",
+		"defaultName": "Notes",
+		"existingTitle": "Utiliser un dossier existant",
+		"existingBody": "Les coffres Obsidian conviennent aussi",
+		"pickerTitle": "Sélectionnez un dossier pour l’espace",
+		"chooseToBegin": "Choisissez un dossier pour commencer",
+		"documents": "Documents",
+		"withDaily": "{{location}}, avec un dossier Daily à l’intérieur",
+		"daily": "Tenir une note quotidienne",
+		"dailyBody": "Une nouvelle page chaque jour, dans un dossier Daily",
+		"nameTaken": "Documents contient déjà un dossier « {{name}} » avec des fichiers. Essayez un autre nom.",
+		"nameInvalid": "Utilisez un nom sans barre oblique ni point au début.",
+		"failed": "Glyph n’a pas pu ouvrir ce dossier. {{message}}",
+		"accessDenied": "Autorisez Glyph à utiliser le dossier Documents dans Réglages Système › Confidentialité et sécurité › Fichiers et dossiers, puis réessayez.",
+		"busy": "Un autre dossier est encore en cours d’ouverture.",
+		"dailyFailed": "Impossible d’enregistrer le réglage de la note quotidienne"
+	},
+	"preview": {
+		"newNote": "Nouvelle note",
+		"allNotes": "Toutes les notes",
+		"collections": "Collections",
+		"connections": "Connexions",
+		"files": "Fichiers",
+		"filter": "Filtrer les notes",
+		"folders": {
+			"garden": "Jardin",
+			"home": "Maison",
+			"journal": "Journal",
+			"projects": "Projets",
+			"walks": "Balades"
+		},
+		"tags": {
+			"walks": "balades",
+			"kitchen": "cuisine",
+			"home": "maison",
+			"ideas": "idées"
+		},
+		"notes": {
+			"walk": {
+				"title": "Balade à Dedham Vale",
+				"time": "Il y a 2 h",
+				"text": "Le long de la rivière avant que la brume se lève, puis retour par le chemin du moulin."
+			},
+			"bread": {
+				"title": "Pain au levain, essai 9",
+				"time": "Hier",
+				"text": "Une pâte plus humide cette fois, et je l’ai enfin laissée tranquille toute la nuit."
+			},
+			"reading": {
+				"title": "Liste de lecture",
+				"time": "Il y a 3 j",
+				"text": "Tout ce qu’on m’a conseillé de lire cette année, par ordre de confiance."
+			},
+			"garden": {
+				"title": "Potager",
+				"time": "Il y a 1 sem.",
+				"text": "Le basilic a abandonné. Les tomates, étrangement, non."
+			},
+			"questions": {
+				"title": "Questions pour Ana",
+				"time": "Il y a 2 sem.",
+				"text": "Demander pour le bail, les vélos et si le piano reste."
+			},
+			"light": {
+				"title": "Notes sur la lumière",
+				"time": "Il y a 2 sem.",
+				"text": "Les peintres en parlent comme les marins parlent du vent."
+			},
+			"winter": {
+				"title": "Projets d’hiver",
+				"time": "Il y a 3 sem.",
+				"text": "Moins de choses, mais bien faites. Un train vers le nord si la neige tient."
+			},
+			"letters": {
+				"title": "Lettres à garder",
+				"time": "Il y a 1 mois",
+				"text": "Celle du phare, et les deux courtes."
+			}
+		},
+		"page": {
+			"routeFrom": "L’itinéraire vient de",
+			"beforeWeGo": "Avant de partir",
+			"ferry": "Vérifier les horaires du ferry",
+			"map": "Emprunter la bonne carte",
+			"saw": "Ce que Constable a vu",
+			"sawBody": "Il a grandi à un mile d’ici et a peint ce coin pendant des années.",
+			"imageAlt": "Le Moulin de Flatford, un tableau de John Constable",
+			"caption": "John Constable, Le Moulin de Flatford, 1817"
+		}
+	}
+}

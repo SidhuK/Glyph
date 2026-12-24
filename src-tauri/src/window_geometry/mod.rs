@@ -19,9 +19,9 @@ const MIN_INNER_WIDTH: f64 = 680.0;
 /// Must match `tauri.conf.json` `minWidth` / `minHeight` for the main window.
 const MIN_INNER_HEIGHT: f64 = 460.0;
 /// Must match `tauri.conf.json` `width` for the main window.
-const DEFAULT_INNER_WIDTH: f64 = 800.0;
+const DEFAULT_INNER_WIDTH: f64 = 1100.0;
 /// Must match `tauri.conf.json` `height` for the main window.
-const DEFAULT_INNER_HEIGHT: f64 = 600.0;
+const DEFAULT_INNER_HEIGHT: f64 = 720.0;
 
 const MIN_VISIBLE_WIDTH: f64 = 200.0;
 const MIN_VISIBLE_HEIGHT: f64 = 80.0;
@@ -123,12 +123,35 @@ fn should_restore_record(record: &WindowGeometryRecord, monitors: &[Monitor]) ->
     )
 }
 
+fn default_size_within(available: LogicalSize<f64>) -> LogicalSize<f64> {
+    LogicalSize::new(
+        DEFAULT_INNER_WIDTH
+            .min(available.width)
+            .max(MIN_INNER_WIDTH),
+        DEFAULT_INNER_HEIGHT
+            .min(available.height)
+            .max(MIN_INNER_HEIGHT),
+    )
+}
+
+fn default_size_for(window: &WebviewWindow) -> tauri::Result<LogicalSize<f64>> {
+    let monitor = match window.current_monitor()? {
+        Some(monitor) => Some(monitor),
+        None => window.primary_monitor()?,
+    };
+    Ok(monitor.map_or(
+        LogicalSize::new(DEFAULT_INNER_WIDTH, DEFAULT_INNER_HEIGHT),
+        |monitor| {
+            let available = monitor.work_area().size;
+            default_size_within(available.to_logical(monitor.scale_factor()))
+        },
+    ))
+}
+
 fn apply_default_centered_geometry(window: &WebviewWindow) -> Result<(), String> {
+    let size = default_size_for(window).map_err(|error| error.to_string())?;
     window
-        .set_size(Size::Logical(LogicalSize::new(
-            DEFAULT_INNER_WIDTH,
-            DEFAULT_INNER_HEIGHT,
-        )))
+        .set_size(Size::Logical(size))
         .map_err(|error| error.to_string())?;
     window.center().map_err(|error| error.to_string())
 }

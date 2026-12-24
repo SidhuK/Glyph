@@ -442,6 +442,11 @@
 			"menuLabel": "키보드 단축키…",
 			"description": "설정의 키보드 단축키 섹션을 엽니다."
 		},
+		"rerun-onboarding": {
+			"label": "초기 설정 다시 실행…",
+			"menuLabel": "초기 설정 다시 실행…",
+			"description": "처음 실행할 때의 설정을 다시 진행합니다."
+		},
 		"open-glyph-website": {
 			"label": "Glyph 웹사이트",
 			"menuLabel": "Glyph 웹사이트",

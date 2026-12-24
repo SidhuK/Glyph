@@ -1017,6 +1017,7 @@ interface TauriCommands {
 	license_activate: CommandDef<{ license_key: string }, LicenseActivateResult>;
 	license_clear_local: CommandDef<void, LicenseActivateResult>;
 	space_create: CommandDef<{ path: string }, SpaceInfo>;
+	space_create_named: CommandDef<{ name: string }, SpaceInfo>;
 	space_open: CommandDef<{ path: string }, SpaceInfo>;
 	space_get_current: CommandDef<void, string | null>;
 	space_get_current_info: CommandDef<void, SpaceInfo | null>;
