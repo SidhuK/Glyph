@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { type LineEnding, toLf } from "../../../../lib/noteSource";
 import { preprocessMarkdownForEditor } from "../editorMarkdownBridge";
 import { type BlockItem, blockItems } from "./blockItems";
-import { parseBlocks } from "./markdownBlocks";
+import { type MarkdownPosition, parseBlocks } from "./markdownBlocks";
 import { type Piece, serializeItems, splitIntoPieces } from "./pieces";
 import { type Joint, keepsBlocksApart, newSeparator, reusableGap } from "./separators";
 import type { SourceDocument, SourceGap } from "./sourceDocument";
@@ -43,23 +43,26 @@ function withoutTrailingEditorParagraph(source: SourceDocument): SourceDocument 
 	return { ...source, gaps: [...source.gaps.slice(0, -1), { ...lastGap, blanks }] };
 }
 
-function parsedItems({ editor, source }: WriteContext, text: string): readonly BlockItem[] {
-	const preprocessed = preprocessMarkdownForEditor(toLf(text));
-	return blockItems(parseBlocks(editor, preprocessed, source.definitions)).items;
-}
-
-function reopenedItems(context: WriteContext, piece: Piece): readonly BlockItem[] {
-	return piece.isOriginal ? piece.items : parsedItems(context, piece.text);
+function parsedItems(
+	editor: Editor,
+	text: string,
+	position: MarkdownPosition,
+): readonly BlockItem[] {
+	return blockItems(parseBlocks(editor, preprocessMarkdownForEditor(toLf(text)), position)).items;
 }
 
 function staysSeparate(
-	context: WriteContext,
+	{ editor, source }: WriteContext,
 	{ left, separator, right }: JoinedPieces,
 	blanks: number,
 ): boolean {
-	const actual = parsedItems(context, left.text + separator + right.text);
-	const leftItems = reopenedItems(context, left);
-	const expected = [...leftItems, ...reopenedItems(context, right)];
+	const block = left.block ?? right.block;
+	const position = block === null ? source.end : source.blocks[block].position;
+	const reopenedItems = (piece: Piece) =>
+		piece.isOriginal ? piece.items : parsedItems(editor, piece.text, position);
+	const actual = parsedItems(editor, left.text + separator + right.text, position);
+	const leftItems = reopenedItems(left);
+	const expected = [...leftItems, ...reopenedItems(right)];
 	if (actual.length !== expected.length) return false;
 	return actual.every((item, index) => {
 		if (item.key !== expected[index].key) return false;

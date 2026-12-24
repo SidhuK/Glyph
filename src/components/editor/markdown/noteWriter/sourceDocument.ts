@@ -2,7 +2,13 @@ import type { Editor } from "@tiptap/core";
 import { toLf } from "../../../../lib/noteSource";
 import { preprocessMarkdownWithSourceLines } from "../editorMarkdownBridge";
 import { type BlockItem, blockItems } from "./blockItems";
-import { type TokenSpan, parseBlocks, tokenizeBlocks } from "./markdownBlocks";
+import {
+	type MarkdownPosition,
+	STANDALONE,
+	type TokenSpan,
+	parseBlocks,
+	tokenizeBlocks,
+} from "./markdownBlocks";
 
 const SOURCE_LINE_RE = /[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g;
 const LINE_BREAK_END_RE = /(?:\r\n|\r|\n)$/;
@@ -11,6 +17,7 @@ const PARAGRAPH_STAND_IN = "x";
 interface SourceBlock {
 	text: string;
 	items: readonly BlockItem[];
+	position: MarkdownPosition;
 }
 
 export interface SourceGap {
@@ -22,7 +29,7 @@ export interface SourceGap {
 export interface SourceDocument {
 	blocks: readonly SourceBlock[];
 	gaps: readonly SourceGap[];
-	definitions: string;
+	end: MarkdownPosition;
 }
 
 type SourceLines = readonly (number | null)[];
@@ -62,10 +69,19 @@ function sourceLineOffsets(body: string): number[] {
 	return offsets;
 }
 
-function countBlanks(editor: Editor, before: string, gap: string, isLast: boolean): number {
-	if (gap === "" || gap === "\n" || (gap === "\n\n" && before && !isLast)) return 0;
-	const probe = `${before}${gap}${isLast ? "" : PARAGRAPH_STAND_IN}`;
-	const { items, trailingBlanks } = blockItems(parseBlocks(editor, probe, ""));
+function countBlanks(
+	editor: Editor,
+	previousBlock: string,
+	gap: string,
+	position: MarkdownPosition,
+	isLast: boolean,
+): number {
+	if (gap === "" || gap === "\n" || (gap === "\n\n" && previousBlock && !isLast)) return 0;
+	const probe = `${previousBlock}${gap}${isLast ? "" : PARAGRAPH_STAND_IN}`;
+	const definitions = position.definitions.filter(({ line }) => line < position.line);
+	const { items, trailingBlanks } = blockItems(
+		parseBlocks(editor, probe, { ...position, definitions }),
+	);
 	return isLast ? trailingBlanks : (items[items.length - 1]?.blanksBefore ?? 0);
 }
 
@@ -81,9 +97,10 @@ export function parseSourceDocument(editor: Editor, body: string): SourceDocumen
 	let hidden: string[] = [];
 	let gapStart = 0;
 	let previousBlock = "";
+	let previousPosition = STANDALONE;
 	const closeGap = (gapEnd: number, isLast: boolean) => {
 		const gap = body.slice(gapStart, gapEnd);
-		const blanks = countBlanks(editor, previousBlock, toLf(gap), isLast);
+		const blanks = countBlanks(editor, previousBlock, toLf(gap), previousPosition, isLast);
 		gaps.push({ text: gap, blanks, hidden });
 		hidden = [];
 	};
@@ -93,17 +110,19 @@ export function parseSourceDocument(editor: Editor, body: string): SourceDocumen
 		const end = offsetOfLine(mappedLine(sourceLines, span.to, 1));
 		const source = body.slice(start, end).replace(LINE_BREAK_END_RE, "");
 		const preprocessed = lines.slice(span.from, span.to).join("\n");
-		const nodes = parseBlocks(editor, preprocessed, definitions);
-		const { items } = blockItems(nodes);
+		const position = { line: span.from, definitions };
+		const { items } = blockItems(parseBlocks(editor, preprocessed, position));
 		if (items.length === 0) {
-			if (nodes.length === 0) hidden.push(source);
+			const isHidden = parseBlocks(editor, preprocessed, STANDALONE).length === 0;
+			if (isHidden) hidden.push(source);
 			continue;
 		}
 		closeGap(start, false);
-		blocks.push({ text: source, items });
+		blocks.push({ text: source, items, position });
 		gapStart = start + source.length;
 		previousBlock = preprocessed;
+		previousPosition = position;
 	}
 	closeGap(body.length, true);
-	return { blocks, gaps, definitions };
+	return { blocks, gaps, end: { line: lines.length, definitions } };
 }

@@ -59,6 +59,10 @@ const UNTOUCHED_SAMPLES: [string, string][] = [
 	["unused definition", "Edit me.\n\n[id]: https://example.com\n\nEnd.\n"],
 	["repeated definition", "Edit me.\n\n[id]: https://a.com\n[id]: https://b.com\n\nSee [x][id].\n"],
 	["reference link", "Edit me.\n\nSee [x][id].\n\n[id]: https://example.com\n"],
+	["definition in a quote", "Edit me.\n\n> [id]: https://example.com\n\nSee [x][id].\n"],
+	["definition in a list", "Edit me.\n\n- a\n\n  [id]: https://example.com\n\nSee [x][id].\n"],
+	["two comments", "[//]: # (one)\n\nEdit me.\n\n[//]: # (two)\n"],
+	["unclosed fence", "[id]: https://example.com\n\nEdit me.\n\n~~~~txt\n[x]\n"],
 	["footnote paragraphs", "Edit me.\n\nA[^1]\n\n[^1]: one\n\n    second\n"],
 	["non-breaking space", "Edit me.\n\n10\u00a0km\n"],
 	["non-breaking space entity", "Edit me.\n\n10&nbsp;km\n"],
@@ -94,11 +98,14 @@ describe("noteWriter", () => {
 		expect(save(editor, markdown)).toBe("One.\n\n|a|b|\n|-|-|\n|c|d|\n\n10&nbsp;km\n\nTwo.\n");
 	});
 
-	it("keeps a definition when the block after it is deleted", () => {
-		const markdown = "One.\n\n[id]: https://example.com\n\nTwo.\n\nThree.\n";
-		const editor = openNote(markdown);
-		editor.commands.deleteRange(blockRange(editor, 1));
-		expect(save(editor, markdown)).toBe("One.\n\n[id]: https://example.com\n\nThree.\n");
+	it("keeps a hidden comment when the block before or after it is deleted", () => {
+		const markdown = "One.\n\n[//]: # (note)\n\nTwo.\n\nThree.\n";
+		const beforeDeleted = openNote(markdown);
+		beforeDeleted.commands.deleteRange(blockRange(beforeDeleted, 0));
+		expect(save(beforeDeleted, markdown)).toBe("[//]: # (note)\n\nTwo.\n\nThree.\n");
+		const afterDeleted = openNote(markdown);
+		afterDeleted.commands.deleteRange(blockRange(afterDeleted, 1));
+		expect(save(afterDeleted, markdown)).toBe("One.\n\n[//]: # (note)\n\nThree.\n");
 	});
 
 	it("reopens an added empty paragraph as the same content", () => {
