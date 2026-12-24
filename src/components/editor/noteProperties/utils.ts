@@ -113,10 +113,6 @@ export function splitTagPath(tag: string): TagPath {
 	return { parent: name.slice(0, slash + 1), leaf: name.slice(slash + 1) };
 }
 
-export function isKindLocked(property: NoteProperty): boolean {
-	return property.kind === "nested" || (property.kind === "list" && property.value_list.length > 1);
-}
-
 export function normalizeForKind(property: NoteProperty): NoteProperty {
 	switch (property.kind) {
 		case "checkbox":

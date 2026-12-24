@@ -6,7 +6,7 @@ import { Input } from "../../ui/shadcn/input";
 import type { EditorTextColor } from "../textColors";
 import { NotePropertyValueField, type NotePropertyValuePatch } from "./NotePropertyValueField";
 import { PropertyKindBadge } from "./PropertyKindBadge";
-import { humanizePropertyKey, isKindLocked } from "./utils";
+import { humanizePropertyKey } from "./utils";
 
 interface NotePropertyRowProps {
 	rowId: string;
@@ -61,7 +61,10 @@ export function NotePropertyRow({
 			<div className="notePropertyIdentity">
 				<PropertyKindBadge
 					kind={property.kind}
-					locked={isKindLocked(property)}
+					locked={
+						property.kind === "nested" ||
+						(property.kind === "list" && property.value_list.length > 1)
+					}
 					propertyKey={property.key}
 					onSelect={(kind) => onUpdate(index, { kind })}
 				/>

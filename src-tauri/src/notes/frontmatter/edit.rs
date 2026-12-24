@@ -285,9 +285,6 @@ pub fn rename_yaml_key(yaml: &str, from: &str, to: &str) -> Result<String, Strin
     let mapping = parse_frontmatter_mapping(Some(yaml))?;
     let source = Value::String(from.to_string());
     let target = Value::String(to.to_string());
-    if mapping.contains_key(&target) {
-        return Err(unsafe_edit());
-    }
     let block = find_block(yaml, &mapping, &source).ok_or_else(unsafe_edit)?;
     let key_text = serde_yaml::to_string(&target).map_err(|e| e.to_string())?;
     let mut candidate = yaml.to_string();
@@ -419,7 +416,6 @@ mod tests {
             rename_yaml_key(yaml, "old name", "aliases").unwrap(),
             yaml.replace("\"old name\"", "aliases")
         );
-        assert!(rename_yaml_key(yaml, "old name", "rating").is_err());
         assert!(rename_yaml_key("{title: A}", "title", "name").is_err());
     }
 

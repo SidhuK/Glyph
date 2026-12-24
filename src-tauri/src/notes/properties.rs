@@ -88,21 +88,6 @@ fn priority_text(value: &Value) -> String {
     }
 }
 
-fn list_property(key: &str, values: Vec<String>) -> NoteProperty {
-    let kind = if key.eq_ignore_ascii_case("tags") {
-        "tags"
-    } else {
-        "list"
-    };
-    NoteProperty {
-        key: key.to_string(),
-        kind: kind.to_string(),
-        value_text: None,
-        value_bool: None,
-        value_list: values,
-    }
-}
-
 fn text_property(key: &str, kind: &str, text: String) -> NoteProperty {
     NoteProperty {
         key: key.to_string(),
@@ -125,7 +110,18 @@ fn yaml_value_to_property(key: &str, value: &Value) -> NoteProperty {
         return text_property(key, "nested", property_text(value));
     }
     if let Value::Sequence(items) = value {
-        return list_property(key, items.iter().filter_map(scalar_text).collect());
+        let kind = if key.eq_ignore_ascii_case("tags") {
+            "tags"
+        } else {
+            "list"
+        };
+        return NoteProperty {
+            key: key.to_string(),
+            kind: kind.to_string(),
+            value_text: None,
+            value_bool: None,
+            value_list: items.iter().filter_map(scalar_text).collect(),
+        };
     }
     if is_status_key(key) {
         return text_property(key, "status", property_text(value));

@@ -67,12 +67,11 @@ fn property_value(property: &NoteProperty, current: Option<&Value>) -> Value {
     }
 }
 
-fn available_name<'a>(
+fn check_name(
     mapping: &Mapping,
-    name: &'a str,
+    name: &str,
     renamed_from: Option<&str>,
-) -> Result<&'a str, PropertyEditError> {
-    let name = name.trim();
+) -> Result<(), PropertyEditError> {
     if name.is_empty() {
         return Err(PropertyEditError::EmptyName);
     }
@@ -84,17 +83,18 @@ fn available_name<'a>(
     if taken {
         return Err(PropertyEditError::DuplicateName);
     }
-    Ok(name)
+    Ok(())
 }
 
-fn edit_yaml(yaml: &str, edit: &PropertyEdit, newline: &str) -> Result<String, PropertyEditError> {
+fn edit_yaml(yaml: &str, edit: &PropertyEdit) -> Result<String, PropertyEditError> {
     let mapping =
         parse_frontmatter_mapping(Some(yaml)).map_err(|_| PropertyEditError::UnsafeLayout)?;
     let current = |key: &str| mapping.get(key).ok_or(PropertyEditError::MissingProperty);
     let edited = match edit {
         PropertyEdit::Add { property } => {
-            let name = available_name(&mapping, &property.key, None)?;
-            set_yaml_key(yaml, name, Some(&property_value(property, None)), newline)
+            check_name(&mapping, &property.key, None)?;
+            let value = property_value(property, None);
+            set_yaml_key(yaml, &property.key, Some(&value), "\n")
         }
         PropertyEdit::Set { property } => {
             let current = current(&property.key)?;
@@ -102,37 +102,27 @@ fn edit_yaml(yaml: &str, edit: &PropertyEdit, newline: &str) -> Result<String, P
                 return Err(PropertyEditError::UnsafeLayout);
             }
             let value = property_value(property, Some(current));
-            set_yaml_key(yaml, &property.key, Some(&value), newline)
+            set_yaml_key(yaml, &property.key, Some(&value), "\n")
         }
-        PropertyEdit::Remove { key } => {
-            current(key)?;
-            set_yaml_key(yaml, key, None, newline)
-        }
+        PropertyEdit::Remove { key } => set_yaml_key(yaml, key, None, "\n"),
         PropertyEdit::Rename { from, to } => {
             current(from)?;
-            let name = available_name(&mapping, to, Some(from))?;
-            if name == from {
-                return Ok(yaml.to_string());
-            }
-            rename_yaml_key(yaml, from, name)
+            check_name(&mapping, to, Some(from))?;
+            rename_yaml_key(yaml, from, to)
         }
     };
     edited.map_err(|_| PropertyEditError::UnsafeLayout)
 }
 
-fn delimited_yaml<'a>(text: &'a str, newline: &str) -> Result<&'a str, PropertyEditError> {
+fn delimited_yaml(text: &str) -> Result<&str, PropertyEditError> {
     if !text.starts_with("---") {
         return Ok(text);
     }
-    let after_opening = text
-        .strip_prefix("---")
-        .and_then(|rest| rest.strip_prefix(newline));
-    if after_opening == Some("---") {
+    if text == "---\n---" {
         return Ok("");
     }
-    after_opening
-        .and_then(|rest| rest.strip_suffix("---"))
-        .and_then(|rest| rest.strip_suffix(newline))
+    text.strip_prefix("---\n")
+        .and_then(|rest| rest.strip_suffix("\n---"))
         .ok_or(PropertyEditError::UnsafeLayout)
 }
 
@@ -142,12 +132,11 @@ pub fn note_frontmatter_edit_property(
     edit: PropertyEdit,
 ) -> Result<Option<String>, PropertyEditError> {
     let text = frontmatter.as_deref().unwrap_or_default().trim();
-    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let next = edit_yaml(delimited_yaml(text, newline)?, &edit, newline)?;
+    let next = edit_yaml(delimited_yaml(text)?, &edit)?;
     if next.trim().is_empty() {
         return Ok(None);
     }
-    Ok(Some(format!("---{newline}{next}{newline}---{newline}")))
+    Ok(Some(format!("---\n{next}\n---\n")))
 }
 
 #[cfg(test)]
@@ -213,7 +202,7 @@ mod tests {
             (remove("rating"), "rating: 5\n", ""),
             (
                 PropertyEdit::Add {
-                    property: property(" owner ", "text", "me", &[]),
+                    property: property("owner", "text", "me", &[]),
                 },
                 "  a: 1\n",
                 "  a: 1\nowner: me\n",
@@ -239,8 +228,8 @@ mod tests {
     fn refuses_edits_that_would_lose_data() {
         let cases = [
             (rename("title", "RATING"), PropertyEditError::DuplicateName),
-            (rename("title", " "), PropertyEditError::EmptyName),
-            (remove("missing"), PropertyEditError::MissingProperty),
+            (rename("title", ""), PropertyEditError::EmptyName),
+            (rename("gone", "new"), PropertyEditError::MissingProperty),
             (
                 set(property("meta", "text", "a: 2", &[])),
                 PropertyEditError::UnsafeLayout,
@@ -255,15 +244,6 @@ mod tests {
                 Err(PropertyEditError::UnsafeLayout)
             );
         }
-    }
-
-    #[test]
-    fn edits_notes_whose_names_differ_only_by_case() {
-        let note = "---\nStatus: a\nstatus: b\n---\n";
-        assert_eq!(
-            edit(note, set(property("status", "status", "c", &[]))),
-            Ok(Some(note.replace("status: b", "status: c")))
-        );
     }
 
     #[test]

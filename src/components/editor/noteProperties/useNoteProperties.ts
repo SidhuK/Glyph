@@ -9,14 +9,6 @@ import { emptyProperty, normalizeForKind } from "./utils";
 
 const NOTE_CHANGED = "note_changed";
 
-const PROPERTY_EDIT_ERRORS = [
-	"empty_name",
-	"duplicate_name",
-	"missing_property",
-	"unsafe_layout",
-	NOTE_CHANGED,
-] as const;
-
 interface PropertyRow {
 	id: string;
 	property: NoteProperty;
@@ -54,8 +46,6 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 	});
 	const rowIdCounterRef = useRef(0);
 	const parseRequestIdRef = useRef(0);
-
-	const nextRowId = () => `property-row-${rowIdCounterRef.current++}`;
 
 	useEffect(() => {
 		const requestId = ++parseRequestIdRef.current;
@@ -111,16 +101,18 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 				current.flatMap((row) => {
 					if (row.id !== rowId) return [row];
 					if (!property) return [];
-					const hasNewerEdit = row.property !== row.savedProperty && row.property !== property;
 					return [
-						{ ...row, property: hasNewerEdit ? row.property : property, savedProperty: property },
+						{
+							...row,
+							property: row.property === row.savedProperty ? property : row.property,
+							savedProperty: property,
+						},
 					];
 				}),
 			);
 			const saved = normalizeFrontmatter(next);
 			if (saved === previous) return;
-			const synced = syncedRef.current;
-			if (synced.sourcePath === editedPath && synced.frontmatter === previous) {
+			if (syncedRef.current.frontmatter === previous) {
 				syncedRef.current = { sourcePath: editedPath, frontmatter: saved };
 			}
 			setRawDraft(next ?? "");
@@ -128,9 +120,8 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 		},
 		onError: (error, { rowId }) => {
 			const message = extractErrorMessage(error);
-			const code = PROPERTY_EDIT_ERRORS.find((known) => known === message);
 			toast.error(t("properties.saveFailed"), {
-				description: code ? t(`properties.errors.${code}`) : message,
+				description: t(`properties.errors.${message}`, { defaultValue: message }),
 			});
 			setRows((current) =>
 				current.map((row) =>
@@ -144,7 +135,6 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 
 	const updateProperty = (index: number, patch: NotePropertyValuePatch) => {
 		const row = rows[index];
-		if (!row) return;
 		const property = normalizeForKind({ ...row.property, ...patch });
 		const savedProperty = property.key ? row.savedProperty : property;
 		setRows((current) =>
@@ -158,7 +148,6 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 
 	const renameProperty = (index: number, name: string) => {
 		const row = rows[index];
-		if (!row) return;
 		const property = { ...row.property, key: name };
 		const edit: NotePropertyEdit = row.property.key
 			? { type: "rename", from: row.property.key, to: name }
@@ -168,7 +157,6 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 
 	const removeProperty = (index: number) => {
 		const row = rows[index];
-		if (!row) return;
 		if (!row.property.key) {
 			setRows(rows.filter((current) => current !== row));
 			return;
@@ -182,8 +170,9 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 	};
 
 	const addProperty = () => {
+		const id = `property-row-${rowIdCounterRef.current++}`;
 		const property = emptyProperty();
-		setRows([...rows, { id: nextRowId(), property, savedProperty: property, resetCount: 0 }]);
+		setRows([...rows, { id, property, savedProperty: property, resetCount: 0 }]);
 	};
 
 	const changeRaw = (value: string | null, rawText: string) => {
