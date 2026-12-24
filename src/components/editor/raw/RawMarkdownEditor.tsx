@@ -1,4 +1,5 @@
-import { Compartment, EditorState, Transaction } from "@codemirror/state";
+import { history } from "@codemirror/commands";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { applyDomSpellCheck, useRawMarkdownSettings } from "../hooks/useEditorSpellCheck";
@@ -44,6 +45,7 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 		const lastEmittedMarkdownRef = useRef(markdown);
 		const vimModeCompartmentRef = useRef(new Compartment());
 		const livePreviewCompartmentRef = useRef(new Compartment());
+		const historyCompartmentRef = useRef(new Compartment());
 		const {
 			spellCheck: spellCheckEnabled,
 			rawMarkdownVimMode: vimModeEnabled,
@@ -91,6 +93,7 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 						[
 							vimModeCompartmentRef.current.of(createRawMarkdownVimMode(vimModeEnabledRef.current)),
 							livePreviewCompartmentRef.current.of(rawMarkdownLivePreview.of(false)),
+							historyCompartmentRef.current.of(history()),
 						],
 					),
 				}),
@@ -155,9 +158,13 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 				changes:
 					currentMarkdown === markdown ? undefined : diffMarkdownChange(currentMarkdown, markdown),
 				selection,
-				effects: didChangeDocument ? EditorView.scrollIntoView(0, { y: "start" }) : [],
-				annotations: [externalRawMarkdownUpdate.of(true), Transaction.addToHistory.of(false)],
+				effects: [
+					historyCompartmentRef.current.reconfigure([]),
+					...(didChangeDocument ? [EditorView.scrollIntoView(0, { y: "start" })] : []),
+				],
+				annotations: externalRawMarkdownUpdate.of(true),
 			});
+			view.dispatch({ effects: historyCompartmentRef.current.reconfigure(history()) });
 		}, [markdown, relPath]);
 
 		useImperativeHandle(

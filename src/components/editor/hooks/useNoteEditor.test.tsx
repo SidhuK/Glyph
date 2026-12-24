@@ -366,6 +366,7 @@ describe("useNoteEditor", () => {
 		mockEditor.chain.mockClear();
 		mockEditor.can.mockClear();
 		chainCommands.setContent.mockClear();
+		chainCommands.setMeta.mockClear();
 		mockEditor.commands.setHeadingCollapseEnabled.mockReset();
 		mockEditor.commands.setListCollapseEnabled.mockReset();
 		mockEditor.commands.setListCollapseKeys.mockReset();
