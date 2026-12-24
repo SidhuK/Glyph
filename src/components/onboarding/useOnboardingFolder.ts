@@ -65,7 +65,7 @@ export function useOnboardingFolder(
 				...current,
 				source: "existing",
 				path: picked.path,
-				keepDailyNote: current.keepDailyNote || picked.keepsDailyNote,
+				keepDailyNote: picked.keepsDailyNote || (current.path === null && current.keepDailyNote),
 			}));
 		},
 	});
