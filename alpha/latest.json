@@ -1,15 +1,15 @@
 {
-  "version": "0.9.9-alpha.2",
-  "notes": "## What's Changed\n* Turn All notes into a folder shelf with recent cards and a year strip by @SidhuK in https://github.com/SidhuK/Glyph/pull/761\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.9-alpha.1...v0.9.9-alpha.2",
-  "pub_date": "2026-12-22T10:51:04.737Z",
+  "version": "0.9.9-alpha.3",
+  "notes": "## What's Changed\n* Count keyword and description matches in pane-name settings searches by @SidhuK in https://github.com/SidhuK/Glyph/pull/762\n* Fix the Folio list going blank when returning to All notes by @SidhuK in https://github.com/SidhuK/Glyph/pull/765\n* Add Folio settings for what the list, page and cards show by @SidhuK in https://github.com/SidhuK/Glyph/pull/766\n* Show folder art on the blank screen by @SidhuK in https://github.com/SidhuK/Glyph/pull/770\n* Edit one frontmatter property at a time in the properties panel by @SidhuK in https://github.com/SidhuK/Glyph/pull/764\n* Stop undo from going past the text a note was opened with by @SidhuK in https://github.com/SidhuK/Glyph/pull/771\n* Save only the blocks of a note that changed in the Rich editor by @SidhuK in https://github.com/SidhuK/Glyph/pull/772\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.9-alpha.2...v0.9.9-alpha.3",
+  "pub_date": "2026-12-24T08:54:20.717Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHdaa2J5Y1BtU0VLclhsVjc4TWlWandUR0lQWi9WNUN3RklYZDhBakF4VTNoR2k5cDRMR3htaWF4aStOeEpWQ0d0ZHlibVVQbkNxeVUreXpEQW0zY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTM2NjU2CWZpbGU6R2x5cGguYXBwLnRhci5nego3eWRCVW9PYzVTV1Jjd0hUb3hBcWxqWnZhK2NBUkcrMWxkWGhqUk1Qc2YxVXNvNk5FUXZuczd2L3pJcnFxQ2tiZUNLck1KaC9ML3lkNXkrOUkzQ0lDUT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.2/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg0TWJBdVVmTnlZdkp4NDMyQ1JzQ1dXQVpuOFBRdGY1TDFVNE1wbGZBWWM5ZkNyOVdmL0xXRDExVEZydWllR1FYSy9rWmJBT0xNQkpudVRZS3JMbWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTAyNDMwCWZpbGU6R2x5cGguYXBwLnRhci5negpySnBoci83VUtTRnVNcUF5V3lrajJaczM2Y3Bpd2dOV2JjQXRaSkh6anUwQTZkSUV5L3RsMS96QzVBajQ0SjBaMG5JaU41RmtMUWdqS05xNldVOXNCQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.3/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHdaa2J5Y1BtU0VLclhsVjc4TWlWandUR0lQWi9WNUN3RklYZDhBakF4VTNoR2k5cDRMR3htaWF4aStOeEpWQ0d0ZHlibVVQbkNxeVUreXpEQW0zY1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTM2NjU2CWZpbGU6R2x5cGguYXBwLnRhci5nego3eWRCVW9PYzVTV1Jjd0hUb3hBcWxqWnZhK2NBUkcrMWxkWGhqUk1Qc2YxVXNvNk5FUXZuczd2L3pJcnFxQ2tiZUNLck1KaC9ML3lkNXkrOUkzQ0lDUT09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.2/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg0TWJBdVVmTnlZdkp4NDMyQ1JzQ1dXQVpuOFBRdGY1TDFVNE1wbGZBWWM5ZkNyOVdmL0xXRDExVEZydWllR1FYSy9rWmJBT0xNQkpudVRZS3JMbWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTAyNDMwCWZpbGU6R2x5cGguYXBwLnRhci5negpySnBoci83VUtTRnVNcUF5V3lrajJaczM2Y3Bpd2dOV2JjQXRaSkh6anUwQTZkSUV5L3RsMS96QzVBajQ0SjBaMG5JaU41RmtMUWdqS05xNldVOXNCQT09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.3/Glyph_aarch64.app.tar.gz"
     }
   }
 }
