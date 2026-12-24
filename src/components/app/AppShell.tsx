@@ -177,7 +177,7 @@ export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 	} = useUILayoutContext();
 	const zenModeRef = useRef(zenMode);
 	zenModeRef.current = zenMode;
-	const communityInviteMounted = Boolean(spacePath) && !zenMode;
+	const communityInviteMounted = Boolean(spacePath) && !zenMode && !isOnboarding;
 	const communityInviteOpen =
 		useCommunityInviteLaunch({ claim: false }).open && communityInviteMounted;
 	const { aiEnabled, setAiPanelOpen } = useAISidebarContext();

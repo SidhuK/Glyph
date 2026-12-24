@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { selectSpaceFolder } from "../../lib/selectSpaceFolder";
+import { loadSettings } from "../../lib/settings";
 import { basename, parentDir } from "../../utils/path";
 import type {
 	OnboardingCurrentFolder,
@@ -11,7 +12,7 @@ import type {
 	OnboardingRequest,
 } from "./onboardingContract";
 
-const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
+export const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
 
 export type FolderPose = "closed" | "daily" | "full" | "fullDaily";
 
@@ -51,10 +52,21 @@ export function useOnboardingFolder(
 	});
 	const picking = useMutation({
 		mutationKey: FOLDER_ACTION_KEY,
-		mutationFn: () => selectSpaceFolder(t("folder.pickerTitle")),
+		mutationFn: async () => {
+			const path = await selectSpaceFolder(t("folder.pickerTitle"));
+			if (path === null) return null;
+			const { dailyNotes } = await loadSettings({ spacePath: path });
+			return { path, keepsDailyNote: dailyNotes.folder !== null };
+		},
 		networkMode: "always",
-		onSuccess: (path) => {
-			if (path !== null) setDraft((current) => ({ ...current, source: "existing", path }));
+		onSuccess: (picked) => {
+			if (picked === null) return;
+			setDraft((current) => ({
+				...current,
+				source: "existing",
+				path: picked.path,
+				keepDailyNote: current.keepDailyNote || picked.keepsDailyNote,
+			}));
 		},
 	});
 
