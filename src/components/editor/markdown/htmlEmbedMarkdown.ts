@@ -1,8 +1,10 @@
 import { HTML_EMBED_RAW_SENTINEL, postprocessHtmlEmbedFences } from "../../../lib/htmlEmbed";
-import { preprocessRawHtmlEmbeds } from "./rawHtmlEmbedBridge";
+import { rawHtmlEmbedSegments } from "./rawHtmlEmbedBridge";
 
 export function preprocessHtmlEmbeds(markdown: string): string {
-	return preprocessRawHtmlEmbeds(markdown);
+	return rawHtmlEmbedSegments(markdown)
+		.map((segment) => segment.output)
+		.join("\n");
 }
 
 export function postprocessHtmlEmbeds(markdown: string): string {

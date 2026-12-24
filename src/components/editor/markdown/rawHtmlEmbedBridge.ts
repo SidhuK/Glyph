@@ -292,45 +292,52 @@ function findRawHtmlEmbedRuns(input: string) {
 	return runs;
 }
 
-function preprocessRawHtmlEmbedChunk(input: string): string {
-	const runs = findRawHtmlEmbedRuns(input);
-	if (!runs.length) return input;
-
-	let result = input;
-	for (let index = runs.length - 1; index >= 0; index -= 1) {
-		const run = runs[index];
-		const replacement = rawHtmlToFencedBlock(run.kind, run.content);
-		result = result.slice(0, run.start) + replacement + result.slice(run.end);
-	}
-	return result;
+export interface EmbedSegment {
+	source: string;
+	output: string;
 }
 
-export function preprocessRawHtmlEmbeds(markdown: string): string {
+function unchangedSegment(text: string): EmbedSegment {
+	return { source: text, output: text };
+}
+
+function rawHtmlEmbedChunkSegments(input: string): EmbedSegment[] {
+	const segments: EmbedSegment[] = [];
+	let cursor = 0;
+	for (const run of findRawHtmlEmbedRuns(input)) {
+		if (run.start > cursor) segments.push(unchangedSegment(input.slice(cursor, run.start - 1)));
+		segments.push({
+			source: input.slice(run.start, run.end),
+			output: rawHtmlToFencedBlock(run.kind, run.content),
+		});
+		cursor = run.end + 1;
+	}
+	if (cursor <= input.length) segments.push(unchangedSegment(input.slice(cursor)));
+	return segments;
+}
+
+export function rawHtmlEmbedSegments(markdown: string): EmbedSegment[] {
 	if (!/<(div|svg|script|style)\b/i.test(markdown) && !markdown.includes(HTML_EMBED_RAW_SENTINEL)) {
-		return markdown;
+		return [unchangedSegment(markdown)];
 	}
 
-	const lines = markdown.split("\n");
-	const output: string[] = [];
+	const segments: EmbedSegment[] = [];
 	let chunk: string[] = [];
 	const fenceTracker = createMarkdownFenceTracker();
+	const flushChunk = () => {
+		if (chunk.length) segments.push(...rawHtmlEmbedChunkSegments(chunk.join("\n")));
+		chunk = [];
+	};
 
-	for (const line of lines) {
-		if (updateMarkdownFenceTracker(line, fenceTracker)) {
-			if (chunk.length) {
-				output.push(preprocessRawHtmlEmbedChunk(chunk.join("\n")));
-				chunk = [];
-			}
-			output.push(line);
-			continue;
-		}
-		if (isInsideMarkdownCodeFence(fenceTracker)) {
-			output.push(line);
+	for (const line of markdown.split("\n")) {
+		const isFenceLine = updateMarkdownFenceTracker(line, fenceTracker);
+		if (isFenceLine || isInsideMarkdownCodeFence(fenceTracker)) {
+			flushChunk();
+			segments.push(unchangedSegment(line));
 			continue;
 		}
 		chunk.push(line);
 	}
-
-	if (chunk.length) output.push(preprocessRawHtmlEmbedChunk(chunk.join("\n")));
-	return output.join("\n");
+	flushChunk();
+	return segments;
 }

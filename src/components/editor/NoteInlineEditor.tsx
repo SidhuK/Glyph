@@ -18,7 +18,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { isHtmlEmbedCodeBlockLanguage } from "../../lib/htmlEmbed";
 import { isMermaidCodeBlockLanguage } from "../../lib/mermaid";
-import { joinYamlFrontmatter } from "../../lib/notePreview";
 import { toast } from "../../lib/toast";
 import { dispatchAiContextAttach } from "../ai/aiContextEvents";
 import { EditorRibbon } from "./EditorRibbon";
@@ -81,10 +80,6 @@ const MathNodeEditor = lazy(() =>
 		default: module.MathNodeEditor,
 	})),
 );
-
-function normalizeBody(markdown: string): string {
-	return markdown.replace(/\u00a0/g, " ").replace(/&nbsp;/g, " ");
-}
 
 function parseAiResponse(
 	editor: Editor,
@@ -241,9 +236,7 @@ export const NoteInlineEditor = memo(function NoteInlineEditor({
 		editor,
 		flushMarkdownSync,
 		frontmatter,
-		frontmatterRef,
-		lastAppliedBodyRef,
-		lastEmittedMarkdownRef,
+		commitFrontmatter,
 		colorfulHeadings,
 		showFrontmatterInEditor,
 		showHeadingPrefixes,
@@ -490,15 +483,7 @@ export const NoteInlineEditor = memo(function NoteInlineEditor({
 		}
 		const normalizedFrontmatter = next?.trim().length ? next : null;
 		setFrontmatterDraft(normalizedFrontmatter ?? "");
-		frontmatterRef.current = normalizedFrontmatter;
-		const currentBody = normalizeBody(
-			liveEditor?.getMarkdown() ?? lastAppliedBodyRef.current ?? "",
-		);
-		const nextMarkdown = joinYamlFrontmatter(normalizedFrontmatter, currentBody);
-		if (nextMarkdown === lastEmittedMarkdownRef.current) return;
-		lastEmittedMarkdownRef.current = nextMarkdown;
-		onChange(nextMarkdown);
-		onFrontmatterCommit?.();
+		if (commitFrontmatter(normalizedFrontmatter)) onFrontmatterCommit?.();
 	};
 
 	const renderFrontmatterWithLinks = (text: string) => {

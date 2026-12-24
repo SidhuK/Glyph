@@ -16,6 +16,7 @@ import { displayNameFromPath, parentDir } from "../../utils/path";
 import { FileText, Save } from "../Icons";
 import { NoteInlineEditor } from "../editor/NoteInlineEditor";
 import { createEditorShortcutsExtension } from "../editor/extensions/editorShortcuts";
+import { noteMarkdown } from "../editor/markdown/noteWriter";
 import {
 	QUICK_NOTE_TARGET_VALUE,
 	type QuickNoteTarget,
@@ -120,7 +121,10 @@ export function QuickNoteWindow() {
 	const destinationPath = () =>
 		selectedTarget.value === QUICK_NOTE_TARGET_VALUE ? quickNotePath(folder) : selectedTarget.path;
 
-	const readDraft = useCallback(() => editorRef.current?.getMarkdown().trim() ?? "", []);
+	const readDraft = useCallback(() => {
+		const editor = editorRef.current;
+		return editor ? noteMarkdown(editor, null).trim() : "";
+	}, []);
 
 	const chooseTarget = useCallback((target: QuickNoteTarget) => {
 		setTargetValue(target.value);

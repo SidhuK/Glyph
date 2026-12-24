@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { joinYamlFrontmatter, notePreviewContent, splitYamlFrontmatter } from "./notePreview";
+import { notePreviewContent, splitYamlFrontmatter } from "./notePreview";
 
 describe("notePreview", () => {
 	it("keeps the leading heading in preview content", () => {
@@ -25,7 +25,7 @@ Body`;
 		expect(previewLines[20]).toBe("…");
 	});
 
-	it("splits and joins YAML frontmatter consistently", () => {
+	it("splits YAML frontmatter from the body", () => {
 		const markdown = `---
 title: X
 ---
@@ -34,6 +34,5 @@ Body`;
 		const split = splitYamlFrontmatter(markdown);
 		expect(split.frontmatter).toContain("title: X");
 		expect(split.body).toBe("\nBody");
-		expect(joinYamlFrontmatter(split.frontmatter, split.body)).toContain("title: X");
 	});
 });
