@@ -9,7 +9,7 @@ export interface TokenSpan {
 	to: number;
 }
 
-interface Definition {
+export interface Definition {
 	line: number;
 	label: string;
 	source: string;
@@ -32,13 +32,20 @@ function markdownManagerOf(editor: Editor): MarkdownManager {
 	return editor.markdown;
 }
 
+export function usedDefinitions(
+	definitions: readonly Definition[],
+	markdown: string,
+): readonly Definition[] {
+	const text = markdown.toLowerCase().replace(/\s+/g, " ");
+	return definitions.filter(({ label }) => text.includes(label));
+}
+
 export function parseBlocks(
 	editor: Editor,
 	preprocessed: string,
 	{ line, definitions }: MarkdownPosition,
 ): ProseMirrorNode[] {
-	const text = preprocessed.toLowerCase().replace(/\s+/g, " ");
-	const used = definitions.filter(({ label }) => text.includes(label));
+	const used = usedDefinitions(definitions, preprocessed);
 	const before = used.filter((definition) => definition.line < line);
 	const after = used.filter((definition) => definition.line >= line);
 	const sources = (group: readonly Definition[]) => group.map(({ source }) => source).join("\n");

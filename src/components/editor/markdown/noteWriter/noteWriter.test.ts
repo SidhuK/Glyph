@@ -108,6 +108,15 @@ describe("noteWriter", () => {
 		expect(save(afterDeleted, markdown)).toBe("One.\n\n[//]: # (note)\n\nThree.\n");
 	});
 
+	it("keeps a definition that untouched text uses when its list is edited", () => {
+		const markdown = "- item\n\n  [id]: https://example.com\n\nSee [x][id].\n";
+		const editor = openNote(markdown);
+		replaceText(editor, "item", "edited");
+		expect(save(editor, markdown)).toBe("- edited\n\nSee [x][id].\n\n[id]: https://example.com\n");
+		editor.commands.undo();
+		expect(save(editor, markdown)).toBe(markdown);
+	});
+
 	it("reopens an added empty paragraph as the same content", () => {
 		const markdown = "One.\n\nTwo.\n";
 		const editor = openNote(markdown);

@@ -3,6 +3,7 @@ import { toLf } from "../../../../lib/noteSource";
 import { preprocessMarkdownWithSourceLines } from "../editorMarkdownBridge";
 import { type BlockItem, blockItems } from "./blockItems";
 import {
+	type Definition,
 	type MarkdownPosition,
 	STANDALONE,
 	type TokenSpan,
@@ -18,6 +19,7 @@ interface SourceBlock {
 	text: string;
 	items: readonly BlockItem[];
 	position: MarkdownPosition;
+	definitions: readonly Definition[];
 }
 
 export interface SourceGap {
@@ -118,7 +120,8 @@ export function parseSourceDocument(editor: Editor, body: string): SourceDocumen
 			continue;
 		}
 		closeGap(start, false);
-		blocks.push({ text: source, items, position });
+		const ownDefinitions = definitions.filter(({ line }) => line >= span.from && line < span.to);
+		blocks.push({ text: source, items, position, definitions: ownDefinitions });
 		gapStart = start + source.length;
 		previousBlock = preprocessed;
 		previousPosition = position;

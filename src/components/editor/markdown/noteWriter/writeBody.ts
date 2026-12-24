@@ -1,8 +1,8 @@
 import type { Editor } from "@tiptap/core";
-import { type LineEnding, toLf } from "../../../../lib/noteSource";
+import { type LineEnding, toLf, withLineEnding } from "../../../../lib/noteSource";
 import { preprocessMarkdownForEditor } from "../editorMarkdownBridge";
 import { type BlockItem, blockItems } from "./blockItems";
-import { type MarkdownPosition, parseBlocks } from "./markdownBlocks";
+import { type MarkdownPosition, parseBlocks, usedDefinitions } from "./markdownBlocks";
 import { type Piece, serializeItems, splitIntoPieces } from "./pieces";
 import { type Joint, keepsBlocksApart, newSeparator, reusableGap } from "./separators";
 import type { SourceDocument, SourceGap } from "./sourceDocument";
@@ -113,6 +113,23 @@ function edgeSeparator({ lineEnding }: WriteContext, joint: Joint, isUntouched: 
 	return newSeparator(joint, lineEnding);
 }
 
+function appendLostDefinitions(
+	{ source, lineEnding }: WriteContext,
+	written: readonly Piece[],
+	output: string,
+): string {
+	const originals = written.filter((piece) => piece.isOriginal);
+	const keptBlocks = new Set(originals.map((piece) => piece.block));
+	const lost = source.blocks.flatMap((block, index) =>
+		keptBlocks.has(index) ? [] : block.definitions,
+	);
+	const needed = usedDefinitions(lost, originals.map((piece) => piece.text).join("\n"));
+	if (needed.length === 0) return output;
+	const body = output.trimEnd();
+	const definitions = `\n\n${needed.map((definition) => definition.source).join("\n")}`;
+	return body + withLineEnding(definitions, lineEnding) + output.slice(body.length);
+}
+
 export function writeBody(
 	editor: Editor,
 	loadedSource: SourceDocument,
@@ -124,6 +141,7 @@ export function writeBody(
 
 	const source = withoutTrailingEditorParagraph(loadedSource);
 	const context: WriteContext = { editor, source, lineEnding };
+	const written: Piece[] = [];
 	let output = "";
 	let nextGap = 0;
 	let left: Piece | undefined;
@@ -142,13 +160,15 @@ export function writeBody(
 		nextGap += gaps.length;
 		if (left && right) {
 			const joined = joinPieces(context, joint, left, right, isSourceGap);
+			written.push(joined.left);
 			output += joined.left.text + joined.separator;
 			left = joined.right;
 			continue;
 		}
 		const isUntouched = isSourceGap && (left ?? right)?.isOriginal === true;
+		if (left) written.push(left);
 		output += (left?.text ?? "") + edgeSeparator(context, joint, isUntouched);
 		left = right;
 	}
-	return output;
+	return appendLostDefinitions(context, written, output);
 }
