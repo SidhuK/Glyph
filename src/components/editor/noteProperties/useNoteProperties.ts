@@ -143,7 +143,12 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 			),
 		);
 		if (!property.key) return;
-		mutate({ rowId: row.id, sourcePath, edit: { type: "set", property }, property });
+		mutate({
+			rowId: row.id,
+			sourcePath: syncedRef.current.sourcePath,
+			edit: { type: "set", property },
+			property,
+		});
 	};
 
 	const renameProperty = (index: number, name: string) => {
@@ -152,7 +157,7 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 		const edit: NotePropertyEdit = row.property.key
 			? { type: "rename", from: row.property.key, to: name }
 			: { type: "add", property };
-		mutate({ rowId: row.id, sourcePath, edit, property });
+		mutate({ rowId: row.id, sourcePath: syncedRef.current.sourcePath, edit, property });
 	};
 
 	const removeProperty = (index: number) => {
@@ -163,7 +168,7 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 		}
 		mutate({
 			rowId: row.id,
-			sourcePath,
+			sourcePath: syncedRef.current.sourcePath,
 			edit: { type: "remove", key: row.property.key },
 			property: null,
 		});
