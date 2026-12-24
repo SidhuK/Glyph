@@ -4,7 +4,8 @@ import { useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { i18n } from "../../../i18n";
 import { resolveAttachmentTargetDir } from "../../../lib/attachmentStorage";
-import { joinYamlFrontmatter, splitYamlFrontmatter } from "../../../lib/notePreview";
+import { splitYamlFrontmatter } from "../../../lib/notePreview";
+import { replaceNoteFrontmatter, splitNoteSource } from "../../../lib/noteSource";
 import { invoke, spaceAssetUrl } from "../../../lib/tauri";
 import { toast } from "../../../lib/toast";
 import { handleEditorClick } from "../editorClickHandlers";
@@ -14,11 +15,8 @@ import type { MathEditRequest } from "../extensions/math/mathOptions";
 import { handleTagDecorationMouseDown } from "../extensions/tagDecorations";
 import { looksLikeMarkdownPaste } from "../markdown/markdownPaste";
 import { pickImages } from "../pickImages";
-import {
-	normalizeBody,
-	postprocessMarkdownFromEditor,
-	preprocessMarkdownForEditor,
-} from "../markdown/editorMarkdownBridge";
+import { normalizeBody, preprocessMarkdownForEditor } from "../markdown/editorMarkdownBridge";
+import { noteMarkdown, rememberNoteSource } from "../markdown/noteWriter";
 import { sliceToMarkdown } from "../markdown/selectionMarkdown";
 import type { TemplateInsertRequest } from "../slash/slashMenuItems";
 import type { TaskFieldRequest } from "../taskFields/taskFieldRequest";
@@ -210,6 +208,10 @@ function shouldHandleSmartMarkdownPaste(clipboardText: string, clipboardHtml: st
 	return normalizedHtml === normalizedText;
 }
 
+function editorBodyOf(markdown: string): string {
+	return preprocessMarkdownForEditor(splitYamlFrontmatter(markdown).body);
+}
+
 interface UseNoteEditorOptions {
 	additionalExtensions?: AnyExtension[];
 	markdown: string;
@@ -301,18 +303,18 @@ export function useNoteEditor({
 	onTemplateInsertRequest,
 	onTaskFieldRequest,
 }: UseNoteEditorOptions) {
-	const { frontmatter, editorBody } = useMemo(() => {
+	const { frontmatter, frontmatterSource, editorBody } = useMemo(() => {
 		if (mode === "plain") {
-			return { frontmatter: null, editorBody: "" };
+			return { frontmatter: null, frontmatterSource: null, editorBody: "" };
 		}
-		const split = splitYamlFrontmatter(markdown);
 		return {
-			...split,
-			editorBody: preprocessMarkdownForEditor(split.body),
+			frontmatter: splitYamlFrontmatter(markdown).frontmatter,
+			frontmatterSource: splitNoteSource(markdown).frontmatter,
+			editorBody: editorBodyOf(markdown),
 		};
 	}, [markdown, mode]);
 
-	const frontmatterRef = useRef(frontmatter);
+	const frontmatterSourceRef = useRef(frontmatterSource);
 	const lastAppliedBodyRef = useRef(editorBody);
 	const lastEmittedMarkdownRef = useRef(markdown);
 	const onChangeRef = useRef(onChange);
@@ -425,7 +427,7 @@ export function useNoteEditor({
 		[extensions, pasteMarkdownBehavior],
 	);
 
-	frontmatterRef.current = frontmatter;
+	frontmatterSourceRef.current = frontmatterSource;
 	markdownManagerRef.current = markdownManager;
 	onChangeRef.current = onChange;
 	pasteMarkdownBehaviorRef.current = pasteMarkdownBehavior;
@@ -453,10 +455,9 @@ export function useNoteEditor({
 			}
 			const { instance } = pending;
 			if (instance.isDestroyed) return;
-			const nextBody = postprocessMarkdownFromEditor(instance.getMarkdown());
-			const nextMarkdown = joinYamlFrontmatter(pending.frontmatter, normalizeBody(nextBody));
+			const nextMarkdown = noteMarkdown(instance, pending.frontmatter);
 			if (pending.relPath === relPathRef.current) {
-				lastAppliedBodyRef.current = preprocessMarkdownForEditor(nextBody);
+				lastAppliedBodyRef.current = editorBodyOf(nextMarkdown);
 				lastEmittedMarkdownRef.current = nextMarkdown;
 			}
 			if (nextMarkdown === pending.lastEmittedMarkdown) return;
@@ -465,11 +466,24 @@ export function useNoteEditor({
 		[clearScheduledMarkdownSync],
 	);
 
+	const commitFrontmatter = useCallback(
+		(nextFrontmatter: string | null): boolean => {
+			flushMarkdownSync();
+			const nextMarkdown = replaceNoteFrontmatter(lastEmittedMarkdownRef.current, nextFrontmatter);
+			if (nextMarkdown === lastEmittedMarkdownRef.current) return false;
+			frontmatterSourceRef.current = splitNoteSource(nextMarkdown).frontmatter;
+			lastEmittedMarkdownRef.current = nextMarkdown;
+			onChangeRef.current(nextMarkdown);
+			return true;
+		},
+		[flushMarkdownSync],
+	);
+
 	const scheduleMarkdownSync = useCallback(
 		(instance: NonNullable<ReturnType<typeof useEditor>>) => {
 			pendingMarkdownSyncRef.current = {
 				instance,
-				frontmatter: frontmatterRef.current,
+				frontmatter: frontmatterSourceRef.current,
 				lastEmittedMarkdown: lastEmittedMarkdownRef.current,
 				onChange: onChangeRef.current,
 				relPath: relPathRef.current,
@@ -507,16 +521,19 @@ export function useNoteEditor({
 	]);
 
 	const pendingSync = pendingMarkdownSyncRef.current;
-	const editorContent =
+	const pendingMarkdown =
 		pendingSync?.relPath === relPath && !pendingSync.instance.isDestroyed
-			? pendingSync.instance.getMarkdown()
-			: editorBody;
+			? noteMarkdown(pendingSync.instance, pendingSync.frontmatter)
+			: null;
+	const editorSource = pendingMarkdown ?? markdown;
+	const editorContent = pendingMarkdown === null ? editorBody : editorBodyOf(pendingMarkdown);
 
 	const editor = useEditor(
 		{
 			extensions,
 			content: editorContent,
 			contentType: "markdown",
+			onBeforeCreate: ({ editor: instance }) => rememberNoteSource(instance, editorSource),
 			editorProps: {
 				attributes: {
 					class: "tiptapContentInline",
@@ -760,7 +777,12 @@ export function useNoteEditor({
 		if (!isHydratingFromPlainMode && markdown === lastEmittedMarkdownRef.current) {
 			return;
 		}
-		if (editorBody === lastAppliedBodyRef.current) return;
+		if (editorBody === lastAppliedBodyRef.current) {
+			const previousBody = splitNoteSource(lastEmittedMarkdownRef.current).body;
+			if (splitNoteSource(markdown).body !== previousBody) rememberNoteSource(editor, markdown);
+			lastEmittedMarkdownRef.current = markdown;
+			return;
+		}
 		flushMarkdownSync(relPath);
 		suppressUpdateRef.current = true;
 		const snapshot = snapshotFocusedSelection(editor, editorContentRelPathRef.current);
@@ -769,6 +791,7 @@ export function useNoteEditor({
 			.setMeta("addToHistory", false)
 			.setContent(editorBody, { contentType: "markdown" })
 			.run();
+		rememberNoteSource(editor, markdown);
 		clearUndoHistory(editor);
 		if (snapshot) restoreSelectionSnapshot(editor, snapshot, relPath);
 		editorContentRelPathRef.current = relPath;
@@ -828,8 +851,6 @@ export function useNoteEditor({
 		showFrontmatterInEditor,
 		showHeadingPrefixes,
 		showFormatBar,
-		frontmatterRef,
-		lastAppliedBodyRef,
-		lastEmittedMarkdownRef,
+		commitFrontmatter,
 	};
 }

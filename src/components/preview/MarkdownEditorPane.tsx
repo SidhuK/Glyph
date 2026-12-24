@@ -19,7 +19,8 @@ import {
 } from "../../lib/appEvents";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { canShowGitHistory } from "../../lib/gitSyncUi";
-import { joinYamlFrontmatter, splitYamlFrontmatter } from "../../lib/notePreview";
+import { splitYamlFrontmatter } from "../../lib/notePreview";
+import { replaceNoteFrontmatter } from "../../lib/noteSource";
 import { groupRelationshipsByField } from "../../lib/relationships";
 import { charOffsetFromByteOffset } from "../../lib/taskLineJump";
 import {
@@ -518,8 +519,7 @@ export function MarkdownEditorPane({
 				return;
 			}
 			const normalizedFrontmatter = nextFrontmatter?.trim().length ? nextFrontmatter : null;
-			const { body } = splitYamlFrontmatter(textRef.current);
-			const nextMarkdown = joinYamlFrontmatter(normalizedFrontmatter, body);
+			const nextMarkdown = replaceNoteFrontmatter(textRef.current, normalizedFrontmatter);
 			if (nextMarkdown === textRef.current) return;
 			markUserEdit(nextMarkdown);
 			setInfoPanelText(nextMarkdown);

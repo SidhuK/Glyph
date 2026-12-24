@@ -1,3 +1,5 @@
+import { splitNoteSource, toLf } from "./noteSource";
+
 const NOTE_PREVIEW_LINE_LIMIT = 20;
 
 export function notePreviewContent(text: string): string {
@@ -12,21 +14,8 @@ export function splitYamlFrontmatter(markdown: string): {
 	frontmatter: string | null;
 	body: string;
 } {
-	const text = (markdown ?? "").replace(/\r\n?/g, "\n");
-	if (!text.startsWith("---\n")) return { frontmatter: null, body: text };
-	const endIdx = text.indexOf("\n---\n", 4);
-	if (endIdx === -1) return { frontmatter: null, body: text };
-	const frontmatter = text.slice(0, endIdx + 5);
-	const body = text.slice(endIdx + 5);
-	return { frontmatter, body };
-}
-
-export function joinYamlFrontmatter(frontmatter: string | null, body: string): string {
-	const fm = frontmatter?.trimEnd() ?? "";
-	const b = body ?? "";
-	if (!fm) return b;
-	const normalizedBody = b.length ? b.replace(/^\n+/, "\n") : "";
-	return `${fm}\n${normalizedBody}`;
+	const { frontmatter, body } = splitNoteSource(markdown ?? "");
+	return { frontmatter: frontmatter === null ? null : toLf(frontmatter), body: toLf(body) };
 }
 
 const HEADING_LINE = /^#{1,6}\s+/;

@@ -90,6 +90,10 @@ vi.mock("../../lib/tauriEvents", () => ({
 	useTauriEvent: () => {},
 }));
 
+vi.mock("../editor/markdown/noteWriter", () => ({
+	noteMarkdown: (editor: typeof mockEditor) => editor.getMarkdown(),
+}));
+
 vi.mock("../editor/NoteInlineEditor", () => ({
 	NoteInlineEditor: ({
 		onChange,

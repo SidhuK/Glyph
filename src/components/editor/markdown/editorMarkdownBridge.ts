@@ -17,10 +17,11 @@ import {
 	isEditorTextHighlight,
 } from "../textHighlights";
 import { protectFootnotes, restoreEscapedFootnotes } from "./footnote";
-import { postprocessHtmlEmbeds, preprocessHtmlEmbeds } from "./htmlEmbedMarkdown";
+import { postprocessHtmlEmbeds } from "./htmlEmbedMarkdown";
 import { postprocessInlineTocMarkers, preprocessInlineTocMarkers } from "./inlineTocMarkdown";
 import { repairShallowOrderedListChildren } from "./listIndentRepair";
 import { transformMarkdownOutsideCode, transformMarkdownOutsideFences } from "./markdownFence";
+import { type EmbedSegment, rawHtmlEmbedSegments } from "./rawHtmlEmbedBridge";
 import { restoreEscapedTaskSyntax } from "./taskMarkdown";
 import { findWikiLinkSpans, parseWikiLink, wikiLinkAttrsToMarkdown } from "./wikiLinkCodec";
 
@@ -164,22 +165,40 @@ function postprocessWhitespaceLines(input: string): string {
 		.join("\n");
 }
 
-export function preprocessMarkdownForEditor(markdown: string): string {
-	return preprocessEscapedDollars(
+function sourceLinesOf(segments: readonly EmbedSegment[]): (number | null)[] {
+	const lines: (number | null)[] = [];
+	let sourceLine = 0;
+	for (const { source, output } of segments) {
+		const isUnchanged = source === output;
+		output.split("\n").forEach((_line, index) => {
+			lines.push(isUnchanged || index === 0 ? sourceLine + index : null);
+		});
+		sourceLine += source.split("\n").length;
+	}
+	return [...lines, sourceLine];
+}
+
+export function preprocessMarkdownWithSourceLines(markdown: string) {
+	const segments = rawHtmlEmbedSegments(preprocessInlineTocMarkers(markdown));
+	const embedded = segments.map((segment) => segment.output).join("\n");
+	const text = preprocessEscapedDollars(
 		preprocessColoredText(
 			preprocessHighlightedText(
 				encodeMarkdownImageDestinations(
-					canonicalizeWikiLinks(
-						protectFootnotes(
-							repairShallowOrderedListChildren(
-								preprocessHtmlEmbeds(preprocessInlineTocMarkers(markdown)),
-							),
-						),
-					),
+					canonicalizeWikiLinks(protectFootnotes(repairShallowOrderedListChildren(embedded))),
 				),
 			),
 		),
 	);
+	const sourceLines = sourceLinesOf(segments);
+	const lineCount = text.split("\n").length;
+	if (lineCount === sourceLines.length - 1) return { text, sourceLines };
+	const unmapped = Array.from({ length: lineCount - 1 }, () => null);
+	return { text, sourceLines: [0, ...unmapped, markdown.split("\n").length] };
+}
+
+export function preprocessMarkdownForEditor(markdown: string): string {
+	return preprocessMarkdownWithSourceLines(markdown).text;
 }
 
 export function normalizeBody(markdown: string): string {

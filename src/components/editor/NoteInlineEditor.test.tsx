@@ -260,9 +260,7 @@ describe("NoteInlineEditor table controls", () => {
 			showFrontmatterInEditor: false,
 			showHeadingPrefixes: true,
 			showFormatBar: true,
-			frontmatterRef: { current: null },
-			lastAppliedBodyRef: { current: "" },
-			lastEmittedMarkdownRef: { current: "" },
+			commitFrontmatter: () => false,
 		}));
 
 		container = document.createElement("div");

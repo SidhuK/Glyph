@@ -224,6 +224,12 @@ vi.mock("../extensions", () => ({
 	createEditorExtensions: () => [],
 }));
 
+vi.mock("../markdown/noteWriter", () => ({
+	rememberNoteSource: () => {},
+	noteMarkdown: (editor: typeof mockEditor, frontmatter: string | null) =>
+		`${frontmatter ?? ""}${editor.getMarkdown()}`,
+}));
+
 vi.mock("../../../lib/settings", () => ({
 	isFocusMode: (value: unknown) => value === "off" || value === "paragraph" || value === "sentence",
 	loadSettings: loadSettingsMock,
