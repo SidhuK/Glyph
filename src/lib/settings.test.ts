@@ -171,8 +171,8 @@ const DURABLE_SETTING_CASES = [
 		name: "window frame",
 		storeKey: "ui.windowFrame",
 		read: (settings: AppSettings) => settings.ui.windowFrame,
-		defaultValue: "frameless",
-		storedValue: "frame",
+		defaultValue: "frame",
+		storedValue: "frameless",
 		invalidStoredValue: "invalid",
 		writeKey: "windowFrame",
 		writes: [

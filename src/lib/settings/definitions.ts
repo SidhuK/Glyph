@@ -85,7 +85,7 @@ export const MAX_SIDEBAR_FOLDER_TABS = 3;
 
 export const DEFAULT_UI_CORNER_RADIUS_STYLE: UiCornerRadiusStyle = "default";
 
-export const DEFAULT_UI_WINDOW_FRAME: UiWindowFrame = "frameless";
+export const DEFAULT_UI_WINDOW_FRAME: UiWindowFrame = "frame";
 
 type SettingDiscovery =
 	| { readonly kind: "search"; readonly id: string }
