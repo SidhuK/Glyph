@@ -272,14 +272,27 @@
 			"checkbox": "Casilla",
 			"tags": "Etiquetas",
 			"status": "Estado",
-			"priority": "Prioridad"
+			"priority": "Prioridad",
+			"list": "Lista",
+			"nested": "Datos anidados"
 		}
 	},
 	"properties": {
 		"label": "Propiedades",
 		"add": "Añadir propiedad",
 		"addTag": "Añadir etiqueta",
-		"removeTag": "Quitar {{tag}}"
+		"removeTag": "Quitar {{tag}}",
+		"addItem": "Añadir elemento",
+		"removeItem": "Quitar {{item}}",
+		"nestedReadOnly": "Los datos anidados solo se pueden editar en la vista sin formato",
+		"saveFailed": "No se pudo cambiar la propiedad",
+		"errors": {
+			"empty_name": "Escribe un nombre para la propiedad",
+			"duplicate_name": "Ya existe una propiedad con ese nombre",
+			"missing_property": "Esta propiedad ya no está en la nota",
+			"unsafe_layout": "Estas propiedades usan un formato que no se puede editar de forma segura. Usa la vista sin formato",
+			"note_changed": "La nota cambió mientras se guardaba la edición. Inténtalo de nuevo"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "Panel de información de la nota",

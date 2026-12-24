@@ -2074,7 +2074,7 @@ pub fn run() {
             space_fs::read_write::paths::space_reveal_path,
             space_fs::read_write::paths::space_relativize_path,
             notes::properties::note_frontmatter_parse_properties,
-            notes::properties::note_frontmatter_render_properties,
+            notes::property_edit::note_frontmatter_edit_property,
             git_sync::commands::git_sync_status_read,
             git_sync::commands::git_sync_config_read,
             git_sync::commands::git_sync_config_update,

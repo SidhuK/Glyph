@@ -258,14 +258,27 @@
 		"kinds": {
 			"date": "Datum",
 			"checkbox": "Kontrollkästchen",
-			"priority": "Priorität"
+			"priority": "Priorität",
+			"list": "Liste",
+			"nested": "Verschachtelte Daten"
 		}
 	},
 	"properties": {
 		"label": "Eigenschaften",
 		"add": "Eigenschaft hinzufügen",
 		"addTag": "Tag hinzufügen",
-		"removeTag": "{{tag}} entfernen"
+		"removeTag": "{{tag}} entfernen",
+		"addItem": "Eintrag hinzufügen",
+		"removeItem": "{{item}} entfernen",
+		"nestedReadOnly": "Verschachtelte Daten lassen sich nur in der Rohansicht bearbeiten",
+		"saveFailed": "Eigenschaft konnte nicht geändert werden",
+		"errors": {
+			"empty_name": "Gib einen Namen für die Eigenschaft ein",
+			"duplicate_name": "Eine Eigenschaft mit diesem Namen existiert bereits",
+			"missing_property": "Diese Eigenschaft ist nicht mehr in der Notiz vorhanden",
+			"unsafe_layout": "Diese Eigenschaften haben ein Format, das nicht sicher bearbeitet werden kann. Verwende stattdessen die Rohansicht",
+			"note_changed": "Die Notiz wurde während des Speicherns geändert. Versuche es erneut"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "Notiz-Infobereich",

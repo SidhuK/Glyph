@@ -271,14 +271,27 @@
 			"checkbox": "チェックボックス",
 			"tags": "タグ",
 			"status": "ステータス",
-			"priority": "優先度"
+			"priority": "優先度",
+			"list": "リスト",
+			"nested": "入れ子のデータ"
 		}
 	},
 	"properties": {
 		"label": "プロパティ",
 		"add": "プロパティを追加",
 		"addTag": "タグを追加",
-		"removeTag": "{{tag}} を削除"
+		"removeTag": "{{tag}} を削除",
+		"addItem": "項目を追加",
+		"removeItem": "{{item}} を削除",
+		"nestedReadOnly": "入れ子のデータは Raw 表示でのみ編集できます",
+		"saveFailed": "プロパティを変更できませんでした",
+		"errors": {
+			"empty_name": "プロパティ名を入力してください",
+			"duplicate_name": "同じ名前のプロパティがすでにあります",
+			"missing_property": "このプロパティはノートに存在しません",
+			"unsafe_layout": "プロパティの形式を安全に編集できません。Raw 表示で編集してください",
+			"note_changed": "保存中にノートが変更されました。もう一度お試しください"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "ノート情報パネル",

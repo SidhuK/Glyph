@@ -122,8 +122,10 @@ export function normalizeForKind(property: NoteProperty): NoteProperty {
 					property.value_bool ?? (property.value_text ?? "").trim().toLowerCase() === "true",
 			};
 		case "tags":
+		case "list":
 			return {
 				...property,
+				value_text: null,
 				value_list:
 					property.value_list.length > 0
 						? property.value_list
@@ -159,6 +161,7 @@ export function normalizeForKind(property: NoteProperty): NoteProperty {
 						: property.value_bool != null
 							? String(property.value_bool)
 							: ""),
+				value_list: [],
 			};
 	}
 }

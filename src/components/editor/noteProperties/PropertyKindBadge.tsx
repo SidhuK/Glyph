@@ -18,15 +18,30 @@ import {
 
 interface PropertyKindBadgeProps {
 	kind: string;
+	locked: boolean;
 	/** The property's name: known keys (title, aliases, created, status) show their own glyph. */
 	propertyKey?: string;
 	onSelect: (kind: PropertyKind) => void;
 }
 
-export function PropertyKindBadge({ kind, propertyKey = "", onSelect }: PropertyKindBadgeProps) {
-	const resolvedKind = isPropertyKind(kind) ? kind : "text";
+export function PropertyKindBadge({
+	kind,
+	locked,
+	propertyKey = "",
+	onSelect,
+}: PropertyKindBadgeProps) {
+	const resolvedKind = kind === "nested" || isPropertyKind(kind) ? kind : "text";
 	const icon = propertyIcon(propertyKey, resolvedKind);
 	const { t } = useTranslation("editor");
+	const title = t("propertyKind.title", { label: t(`propertyKind.kinds.${resolvedKind}`) });
+
+	if (locked) {
+		return (
+			<span className="notePropertyKindBadge" title={title}>
+				<HugeiconsIcon icon={icon} size="var(--icon-sm)" />
+			</span>
+		);
+	}
 
 	return (
 		<DropdownMenu>
@@ -35,7 +50,7 @@ export function PropertyKindBadge({ kind, propertyKey = "", onSelect }: Property
 					<button
 						type="button"
 						className="notePropertyKindBadge notePropertyKindTrigger"
-						title={t("propertyKind.title", { label: t(`propertyKind.kinds.${resolvedKind}`) })}
+						title={title}
 					/>
 				}
 			>

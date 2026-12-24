@@ -298,10 +298,11 @@ export const NoteInlineEditor = memo(function NoteInlineEditor({
 		[onRawEditorReady],
 	);
 	const previousRelPathRef = useRef(relPath);
+	const committedRelPathRef = useRef(relPath);
 	useLayoutEffect(() => {
 		// Mode and document identity define the lifetime of an edit request.
 		void mode;
-		void relPath;
+		committedRelPathRef.current = relPath;
 		mathNodeEditor.close();
 	}, [mathNodeEditor.close, mode, relPath]);
 
@@ -481,6 +482,12 @@ export const NoteInlineEditor = memo(function NoteInlineEditor({
 	});
 
 	const handleFrontmatterChange = (next: string | null) => {
+		if (committedRelPathRef.current !== relPath) {
+			toast.error(t("properties.saveFailed"), {
+				description: t("properties.errors.note_changed"),
+			});
+			return;
+		}
 		const normalizedFrontmatter = next?.trim().length ? next : null;
 		setFrontmatterDraft(normalizedFrontmatter ?? "");
 		frontmatterRef.current = normalizedFrontmatter;

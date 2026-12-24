@@ -1,11 +1,7 @@
-use std::collections::HashSet;
-
 use chrono::NaiveDate;
-use serde_yaml::{Mapping, Value};
+use serde_yaml::Value;
 
-use super::frontmatter::{
-    parse_frontmatter_mapping, render_frontmatter_mapping_yaml, split_frontmatter,
-};
+use super::frontmatter::{parse_frontmatter_mapping, split_frontmatter};
 use super::types::NoteProperty;
 
 fn raw_yaml(frontmatter: Option<&str>) -> Option<&str> {
@@ -30,7 +26,7 @@ fn raw_yaml(frontmatter: Option<&str>) -> Option<&str> {
     Some(trimmed)
 }
 
-fn scalar_text(value: &Value) -> Option<String> {
+pub(super) fn scalar_text(value: &Value) -> Option<String> {
     match value {
         Value::String(s) => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
@@ -43,11 +39,6 @@ fn scalar_text(value: &Value) -> Option<String> {
 fn property_text(value: &Value) -> String {
     if let Some(text) = scalar_text(value) {
         return text;
-    }
-    if let Value::Sequence(items) = value {
-        if let Some(joined) = items.iter().map(scalar_text).collect::<Option<Vec<_>>>() {
-            return joined.join(", ");
-        }
     }
     serde_yaml::to_string(value)
         .unwrap_or_default()
@@ -97,78 +88,59 @@ fn priority_text(value: &Value) -> String {
     }
 }
 
-fn yaml_value_to_property(key: &str, value: &Value) -> NoteProperty {
-    if is_status_key(key) {
-        return NoteProperty {
-            key: key.to_string(),
-            kind: "status".to_string(),
-            value_text: Some(property_text(value)),
-            value_bool: None,
-            value_list: Vec::new(),
-        };
-    }
-    if is_priority_key(key) {
-        return NoteProperty {
-            key: key.to_string(),
-            kind: "priority".to_string(),
-            value_text: Some(priority_text(value)),
-            value_bool: None,
-            value_list: Vec::new(),
-        };
-    }
-
-    match value {
-        Value::Bool(v) => NoteProperty {
-            key: key.to_string(),
-            kind: "checkbox".to_string(),
-            value_text: None,
-            value_bool: Some(*v),
-            value_list: Vec::new(),
-        },
-        Value::Sequence(items) if key.eq_ignore_ascii_case("tags") => {
-            let Some(values) = items.iter().map(scalar_text).collect::<Option<Vec<_>>>() else {
-                return NoteProperty {
-                    key: key.to_string(),
-                    kind: "text".to_string(),
-                    value_text: Some(property_text(value)),
-                    value_bool: None,
-                    value_list: Vec::new(),
-                };
-            };
-            NoteProperty {
-                key: key.to_string(),
-                kind: "tags".to_string(),
-                value_text: None,
-                value_bool: None,
-                value_list: values,
-            }
-        }
-        _ => {
-            let text = property_text(value);
-            let kind = infer_string_kind(&text);
-            NoteProperty {
-                key: key.to_string(),
-                kind: kind.to_string(),
-                value_text: Some(text),
-                value_bool: None,
-                value_list: Vec::new(),
-            }
-        }
+fn text_property(key: &str, kind: &str, text: String) -> NoteProperty {
+    NoteProperty {
+        key: key.to_string(),
+        kind: kind.to_string(),
+        value_text: Some(text),
+        value_bool: None,
+        value_list: Vec::new(),
     }
 }
 
-fn property_to_yaml_value(property: &NoteProperty) -> Value {
-    match property.kind.as_str() {
-        "checkbox" => Value::Bool(property.value_bool.unwrap_or(false)),
-        "tags" => Value::Sequence(
-            property
-                .value_list
-                .iter()
-                .map(|value| Value::String(value.clone()))
-                .collect(),
-        ),
-        _ => Value::String(property.value_text.clone().unwrap_or_default()),
+pub(super) fn is_nested(value: &Value) -> bool {
+    match value {
+        Value::Sequence(items) => items.iter().any(|item| scalar_text(item).is_none()),
+        other => scalar_text(other).is_none(),
     }
+}
+
+fn yaml_value_to_property(key: &str, value: &Value) -> NoteProperty {
+    if is_nested(value) {
+        return text_property(key, "nested", property_text(value));
+    }
+    if let Value::Sequence(items) = value {
+        let kind = if key.eq_ignore_ascii_case("tags") {
+            "tags"
+        } else {
+            "list"
+        };
+        return NoteProperty {
+            key: key.to_string(),
+            kind: kind.to_string(),
+            value_text: None,
+            value_bool: None,
+            value_list: items.iter().filter_map(scalar_text).collect(),
+        };
+    }
+    if is_status_key(key) {
+        return text_property(key, "status", property_text(value));
+    }
+    if is_priority_key(key) {
+        return text_property(key, "priority", priority_text(value));
+    }
+    if let Value::Bool(checked) = value {
+        return NoteProperty {
+            key: key.to_string(),
+            kind: "checkbox".to_string(),
+            value_text: None,
+            value_bool: Some(*checked),
+            value_list: Vec::new(),
+        };
+    }
+    let text = property_text(value);
+    let kind = infer_string_kind(&text);
+    text_property(key, kind, text)
 }
 
 #[tauri::command]
@@ -185,34 +157,6 @@ pub fn note_frontmatter_parse_properties(
             Ok(yaml_value_to_property(key, value))
         })
         .collect()
-}
-
-#[tauri::command]
-pub fn note_frontmatter_render_properties(
-    properties: Vec<NoteProperty>,
-) -> Result<Option<String>, String> {
-    let mut mapping = Mapping::new();
-    let mut seen = HashSet::<String>::new();
-
-    for property in properties {
-        let key = property.key.trim().to_string();
-        if key.is_empty() {
-            continue;
-        }
-        let normalized = key.to_lowercase();
-        if !seen.insert(normalized) {
-            return Err(format!("duplicate property key '{}'", key));
-        }
-        mapping.insert(Value::String(key), property_to_yaml_value(&property));
-    }
-
-    if mapping.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(format!(
-        "---\n{}---\n",
-        render_frontmatter_mapping_yaml(&mapping)?
-    )))
 }
 
 #[cfg(test)]
@@ -256,8 +200,8 @@ tags:
             .iter()
             .find(|property| property.key == "author")
             .unwrap();
-        assert_eq!(author.kind, "text");
-        assert_eq!(author.value_text.as_deref(), Some("[[Research Team]]"));
+        assert_eq!(author.kind, "list");
+        assert_eq!(author.value_list, vec!["[[Research Team]]".to_string()]);
 
         let published = properties
             .iter()
@@ -277,6 +221,17 @@ tags:
             .unwrap();
         assert_eq!(tags.kind, "tags");
         assert_eq!(tags.value_list, vec!["research".to_string()]);
+    }
+
+    #[test]
+    fn separates_lists_from_nested_values() {
+        let input = "---\naliases: [a, \"b, c\"]\nstatus: [todo, 2]\nmeta:\n  a: 1\n---\n";
+        let properties = note_frontmatter_parse_properties(Some(input.into())).unwrap();
+        let kinds: Vec<_> = properties.iter().map(|p| p.kind.as_str()).collect();
+        assert_eq!(kinds, ["list", "list", "nested"]);
+        assert_eq!(properties[0].value_list, ["a", "b, c"]);
+        assert_eq!(properties[1].value_list, ["todo", "2"]);
+        assert_eq!(properties[2].value_text.as_deref(), Some("a: 1"));
     }
 
     #[test]

@@ -266,14 +266,27 @@
 			"text": "Texto",
 			"date": "Data",
 			"checkbox": "Caixa de seleção",
-			"priority": "Prioridade"
+			"priority": "Prioridade",
+			"list": "Lista",
+			"nested": "Dados aninhados"
 		}
 	},
 	"properties": {
 		"label": "Propriedades",
 		"add": "Adicionar propriedade",
 		"addTag": "Adicionar tag",
-		"removeTag": "Remover {{tag}}"
+		"removeTag": "Remover {{tag}}",
+		"addItem": "Adicionar item",
+		"removeItem": "Remover {{item}}",
+		"nestedReadOnly": "Dados aninhados só podem ser editados na visualização bruta",
+		"saveFailed": "Não foi possível alterar a propriedade",
+		"errors": {
+			"empty_name": "Digite um nome para a propriedade",
+			"duplicate_name": "Já existe uma propriedade com esse nome",
+			"missing_property": "Esta propriedade não está mais na nota",
+			"unsafe_layout": "Estas propriedades usam um formato que não pode ser editado com segurança. Use a visualização bruta",
+			"note_changed": "A nota mudou enquanto a edição era salva. Tente novamente"
+		}
 	},
 	"infoSidebar": {
 		"panelLabel": "Painel de informações da nota",

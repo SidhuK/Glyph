@@ -159,6 +159,12 @@ export interface NoteProperty {
 	value_list: string[];
 }
 
+export type NotePropertyEdit =
+	| { type: "add"; property: NoteProperty }
+	| { type: "set"; property: NoteProperty }
+	| { type: "remove"; key: string }
+	| { type: "rename"; from: string; to: string };
+
 interface DatabaseSource {
 	kind: "all_notes" | "folder" | "tag" | "search";
 	value: string;
@@ -1172,7 +1178,10 @@ interface TauriCommands {
 		{ path: string; title: string; insert_text: string }[]
 	>;
 	note_frontmatter_parse_properties: CommandDef<{ frontmatter?: string | null }, NoteProperty[]>;
-	note_frontmatter_render_properties: CommandDef<{ properties: NoteProperty[] }, string | null>;
+	note_frontmatter_edit_property: CommandDef<
+		{ frontmatter: string | null; edit: NotePropertyEdit },
+		string | null
+	>;
 	databases_list: CommandDef<void, WorkspaceDatabaseSummary[]>;
 	databases_get: CommandDef<{ database_id: string }, WorkspaceDatabaseDocument>;
 	databases_create: CommandDef<

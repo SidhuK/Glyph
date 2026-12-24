@@ -30,6 +30,7 @@ import {
 	type WorkspaceDatabasePreviewContext,
 	invoke,
 } from "../../lib/tauri";
+import { toast } from "../../lib/toast";
 import { normalizeRelPath } from "../../utils/path";
 import { LocalNoteConnectionsDialog } from "../connections/LocalNoteConnectionsDialog";
 import { EditorViewModeSwitch } from "../editor/EditorViewModeSwitch";
@@ -510,6 +511,12 @@ export function MarkdownEditorPane({
 
 	const handleInfoFrontmatterChange = useCallback(
 		(nextFrontmatter: string | null) => {
+			if (activeNoteKeyRef.current !== activeNoteKey) {
+				toast.error(t("properties.saveFailed"), {
+					description: t("properties.errors.note_changed"),
+				});
+				return;
+			}
 			const normalizedFrontmatter = nextFrontmatter?.trim().length ? nextFrontmatter : null;
 			const { body } = splitYamlFrontmatter(textRef.current);
 			const nextMarkdown = joinYamlFrontmatter(normalizedFrontmatter, body);
@@ -520,7 +527,7 @@ export function MarkdownEditorPane({
 			// indexer picks up the change and databases/backlinks update.
 			void runAutosave();
 		},
-		[markUserEdit, runAutosave, textRef],
+		[activeNoteKey, markUserEdit, runAutosave, t, textRef],
 	);
 
 	const toggleInfoPanel = useCallback(() => {

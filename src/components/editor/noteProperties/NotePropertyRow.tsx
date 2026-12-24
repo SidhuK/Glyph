@@ -4,7 +4,7 @@ import { X } from "../../Icons";
 import { Button } from "../../ui/shadcn/button";
 import { Input } from "../../ui/shadcn/input";
 import type { EditorTextColor } from "../textColors";
-import { NotePropertyValueField } from "./NotePropertyValueField";
+import { NotePropertyValueField, type NotePropertyValuePatch } from "./NotePropertyValueField";
 import { PropertyKindBadge } from "./PropertyKindBadge";
 import { humanizePropertyKey } from "./utils";
 
@@ -19,7 +19,8 @@ interface NotePropertyRowProps {
 	onSetTagDraft: (rowId: string, value: string) => void;
 	onAddTag: (rowId: string, index: number, rawValue: string) => void;
 	onRemoveTag: (index: number, tag: string) => void;
-	onUpdate: (index: number, patch: Partial<NoteProperty>) => void;
+	onUpdate: (index: number, patch: NotePropertyValuePatch) => void;
+	onRename: (index: number, name: string) => void;
 	onStatusColorChange: (status: string, color: EditorTextColor | null) => void;
 	onRemove: (index: number) => void;
 }
@@ -36,6 +37,7 @@ export function NotePropertyRow({
 	onAddTag,
 	onRemoveTag,
 	onUpdate,
+	onRename,
 	onStatusColorChange,
 	onRemove,
 }: NotePropertyRowProps) {
@@ -48,8 +50,10 @@ export function NotePropertyRow({
 
 	const commitKeyDraft = () => {
 		setEditingKey(false);
-		if (keyDraft === property.key) return;
-		onUpdate(index, { key: keyDraft });
+		const name = keyDraft.trim();
+		setKeyDraft(name);
+		if (name === property.key) return;
+		onRename(index, name);
 	};
 
 	return (
@@ -57,6 +61,10 @@ export function NotePropertyRow({
 			<div className="notePropertyIdentity">
 				<PropertyKindBadge
 					kind={property.kind}
+					locked={
+						property.kind === "nested" ||
+						(property.kind === "list" && property.value_list.length > 1)
+					}
 					propertyKey={property.key}
 					onSelect={(kind) => onUpdate(index, { kind })}
 				/>
