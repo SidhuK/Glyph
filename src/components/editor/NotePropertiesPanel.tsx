@@ -58,9 +58,9 @@ export function NotePropertiesPanel({
 				<RawFrontmatterEditor value={rawDraft} onChange={changeRaw} />
 			) : (
 				<div className="notePropertiesList">
-					{rows.map(({ id, property }, index) => (
+					{rows.map(({ id, property, resetCount }, index) => (
 						<NotePropertyRow
-							key={id}
+							key={`${id}:${resetCount}`}
 							rowId={id}
 							index={index}
 							property={property}

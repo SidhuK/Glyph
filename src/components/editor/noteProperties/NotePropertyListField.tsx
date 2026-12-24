@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isImeComposing } from "../../../lib/imeComposition";
 import { Plus, X } from "../../Icons";
 import { WikiLinkSuggestionList, useWikiLinkAutocomplete } from "../hooks/useWikiLinkAutocomplete";
 import { WikiLinkedText } from "./WikiLinkedText";
@@ -83,6 +84,7 @@ export function NotePropertyListField({
 					}}
 					onBlur={commitDraft}
 					onKeyDown={(event) => {
+						if (isImeComposing(event)) return;
 						if (autocomplete.handleKeyDown(event)) return;
 						if (event.key === "Enter") {
 							event.preventDefault();

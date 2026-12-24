@@ -20,6 +20,8 @@ const PROPERTY_EDIT_ERRORS = [
 interface PropertyRow {
 	id: string;
 	property: NoteProperty;
+	savedProperty: NoteProperty;
+	resetCount: number;
 }
 
 interface PropertyRowEdit {
@@ -46,7 +48,10 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 	const [rows, setRows] = useState<PropertyRow[]>([]);
 	const [rawDraft, setRawDraft] = useState(frontmatter ?? "");
 	const documentRef = useRef({ sourcePath, frontmatter });
-	const syncedFrontmatterRef = useRef<string | null>(null);
+	const syncedRef = useRef<{ sourcePath: string | null | undefined; frontmatter: string | null }>({
+		sourcePath,
+		frontmatter: null,
+	});
 	const rowIdCounterRef = useRef(0);
 	const parseRequestIdRef = useRef(0);
 
@@ -62,7 +67,12 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 			documentRef.current = { sourcePath, frontmatter };
 		}
 		setRawDraft(frontmatter ?? "");
-		if (mode === "raw" || incoming === syncedFrontmatterRef.current) return;
+		if (
+			mode === "raw" ||
+			(sourcePath === syncedRef.current.sourcePath && incoming === syncedRef.current.frontmatter)
+		) {
+			return;
+		}
 		void invoke("note_frontmatter_parse_properties", { frontmatter })
 			.then((parsed) => {
 				if (requestId !== parseRequestIdRef.current) return;
@@ -70,9 +80,11 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 					parsed.map((property) => ({
 						id: `property-row-${rowIdCounterRef.current++}`,
 						property,
+						savedProperty: property,
+						resetCount: 0,
 					})),
 				);
-				syncedFrontmatterRef.current = incoming;
+				syncedRef.current = { sourcePath, frontmatter: incoming };
 			})
 			.catch(() => {
 				if (requestId !== parseRequestIdRef.current) return;
@@ -94,16 +106,23 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 			documentRef.current = { sourcePath: editedPath, frontmatter: next };
 			return { previous: normalizeFrontmatter(base.frontmatter), next };
 		},
-		onSuccess: ({ previous, next }, { rowId, property }) => {
+		onSuccess: ({ previous, next }, { rowId, sourcePath: editedPath, property }) => {
 			setRows((current) =>
 				current.flatMap((row) => {
 					if (row.id !== rowId) return [row];
-					return property ? [{ ...row, property }] : [];
+					if (!property) return [];
+					const hasNewerEdit = row.property !== row.savedProperty && row.property !== property;
+					return [
+						{ ...row, property: hasNewerEdit ? row.property : property, savedProperty: property },
+					];
 				}),
 			);
 			const saved = normalizeFrontmatter(next);
 			if (saved === previous) return;
-			if (syncedFrontmatterRef.current === previous) syncedFrontmatterRef.current = saved;
+			const synced = syncedRef.current;
+			if (synced.sourcePath === editedPath && synced.frontmatter === previous) {
+				syncedRef.current = { sourcePath: editedPath, frontmatter: saved };
+			}
 			setRawDraft(next ?? "");
 			onChange(next);
 		},
@@ -113,9 +132,12 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 			toast.error(t("properties.saveFailed"), {
 				description: code ? t(`properties.errors.${code}`) : message,
 			});
-			const resetId = nextRowId();
 			setRows((current) =>
-				current.map((row) => (row.id === rowId ? { ...row, id: resetId } : row)),
+				current.map((row) =>
+					row.id === rowId
+						? { ...row, property: row.savedProperty, resetCount: row.resetCount + 1 }
+						: row,
+				),
 			);
 		},
 	});
@@ -124,10 +146,13 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 		const row = rows[index];
 		if (!row) return;
 		const property = normalizeForKind({ ...row.property, ...patch });
-		if (!property.key) {
-			setRows(rows.map((current) => (current === row ? { ...row, property } : current)));
-			return;
-		}
+		const savedProperty = property.key ? row.savedProperty : property;
+		setRows((current) =>
+			current.map((candidate) =>
+				candidate.id === row.id ? { ...candidate, property, savedProperty } : candidate,
+			),
+		);
+		if (!property.key) return;
 		mutate({ rowId: row.id, sourcePath, edit: { type: "set", property }, property });
 	};
 
@@ -156,7 +181,10 @@ export function useNoteProperties({ frontmatter, sourcePath, onChange }: UseNote
 		});
 	};
 
-	const addProperty = () => setRows([...rows, { id: nextRowId(), property: emptyProperty() }]);
+	const addProperty = () => {
+		const property = emptyProperty();
+		setRows([...rows, { id: nextRowId(), property, savedProperty: property, resetCount: 0 }]);
+	};
 
 	const changeRaw = (value: string | null, rawText: string) => {
 		setRawDraft(rawText);

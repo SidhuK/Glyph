@@ -114,9 +114,7 @@ export function splitTagPath(tag: string): TagPath {
 }
 
 export function isKindLocked(property: NoteProperty): boolean {
-	return (
-		property.kind === "nested" || (property.kind === "list" && property.value_list.length > 1)
-	);
+	return property.kind === "nested" || (property.kind === "list" && property.value_list.length > 1);
 }
 
 export function normalizeForKind(property: NoteProperty): NoteProperty {
