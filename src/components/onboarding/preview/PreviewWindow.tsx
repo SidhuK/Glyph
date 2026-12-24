@@ -6,12 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useOnboardingSettings } from "../OnboardingSettings";
 import { isPreviewStep } from "../onboardingFlow";
 import { ENDING, GLIDE, GROW, HOUSE, INSTANT, delayed, timingFor } from "../onboardingMotion";
-import {
-	type OnboardingView,
-	previewGrowth,
-	previewPose,
-	showsPageOnly,
-} from "../onboardingStage";
+import { type OnboardingView, previewGrowth, previewPose, showsPageOnly } from "../onboardingStage";
 import { PreviewList } from "./PreviewList";
 import { PreviewNote } from "./PreviewNote";
 import { PreviewSidebar } from "./PreviewSidebar";

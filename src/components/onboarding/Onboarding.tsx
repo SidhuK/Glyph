@@ -98,11 +98,7 @@ export function Onboarding({
 					onPointerDown={skipIntro}
 					onKeyDown={handleKeyDown}
 				>
-					<OnboardingField
-						view={view}
-						folder={folder}
-						onIntroEnd={() => setFlow(afterIntro)}
-					/>
+					<OnboardingField view={view} folder={folder} onIntroEnd={() => setFlow(afterIntro)} />
 					<ProgressStar flow={flow} isLeaving={isLeaving} />
 					<OnboardingSteps
 						scene={scene}

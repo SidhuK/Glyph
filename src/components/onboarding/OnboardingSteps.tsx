@@ -31,17 +31,11 @@ export function OnboardingSteps({ scene, flow, folder, onLook }: OnboardingSteps
 
 	return (
 		<AnimatePresence>
-			{scene === "welcome" ? (
-				<StepPane key="welcome" step="welcome" entrance={entrance} />
-			) : null}
+			{scene === "welcome" ? <StepPane key="welcome" step="welcome" entrance={entrance} /> : null}
 			{scene === "colors" ? <ColorsStep key="colors" entrance={entrance} /> : null}
-			{scene === "layout" ? (
-				<LayoutStep key="layout" entrance={entrance} onLook={onLook} />
-			) : null}
+			{scene === "layout" ? <LayoutStep key="layout" entrance={entrance} onLook={onLook} /> : null}
 			{scene === "writing" ? <WritingStep key="writing" entrance={entrance} /> : null}
-			{scene === "folder" ? (
-				<FolderStep key="folder" entrance={entrance} folder={folder} />
-			) : null}
+			{scene === "folder" ? <FolderStep key="folder" entrance={entrance} folder={folder} /> : null}
 		</AnimatePresence>
 	);
 }

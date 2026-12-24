@@ -55,9 +55,7 @@ function useLabelWidths() {
 	const measure = useCallback((label: HTMLSpanElement | null) => {
 		if (!label) return;
 		const after = label.offsetWidth;
-		setWidths((current) =>
-			current.after === after ? current : { before: current.after, after },
-		);
+		setWidths((current) => (current.after === after ? current : { before: current.after, after }));
 	}, []);
 	const resize =
 		widths.before === null || widths.after === null
@@ -66,14 +64,7 @@ function useLabelWidths() {
 	return { resize, measure };
 }
 
-export function OnboardingNav({
-	view,
-	label,
-	isBusy,
-	onNext,
-	onBack,
-	onSkip,
-}: OnboardingNavProps) {
+export function OnboardingNav({ view, label, isBusy, onNext, onBack, onSkip }: OnboardingNavProps) {
 	const { t } = useTranslation("onboarding");
 	const labelWidths = useLabelWidths();
 	const { scene, from, instant } = view;

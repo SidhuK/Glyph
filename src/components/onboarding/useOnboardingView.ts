@@ -17,8 +17,7 @@ export function useOnboardingView(
 	const size = useWindowSize();
 	const [framing, setFraming] = useState<Framing>({ size, scene, closeUp, instant: false });
 	const hasMoved = framing.scene !== scene || framing.closeUp !== closeUp;
-	const hasResized =
-		framing.size.width !== size.width || framing.size.height !== size.height;
+	const hasResized = framing.size.width !== size.width || framing.size.height !== size.height;
 	const instant = hasMoved ? false : hasResized || framing.instant;
 	if (hasMoved || hasResized) setFraming({ size, scene, closeUp, instant });
 

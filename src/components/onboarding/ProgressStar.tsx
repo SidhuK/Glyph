@@ -19,9 +19,7 @@ export function ProgressStar({ flow, isLeaving }: { flow: OnboardingFlow; isLeav
 			initial={{ opacity: 0 }}
 			animate={{ opacity: isShown ? 1 : 0 }}
 			transition={
-				isShown
-					? { duration: 0.25, delay: isSetupStep(flow.from) ? 0 : 0.12 }
-					: { duration: 0.1 }
+				isShown ? { duration: 0.25, delay: isSetupStep(flow.from) ? 0 : 0.12 } : { duration: 0.1 }
 			}
 		>
 			<svg viewBox="0 0 200 200" aria-hidden="true">

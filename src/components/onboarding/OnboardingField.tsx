@@ -33,9 +33,7 @@ export function OnboardingField({ view, folder, onIntroEnd }: OnboardingFieldPro
 				aria-hidden="true"
 				initial={false}
 				animate={{ opacity: scene === "welcome" ? 1 : 0 }}
-				transition={
-					scene === "welcome" ? { duration: 0.4, delay: 0.3 + tuck } : { duration: 0.08 }
-				}
+				transition={scene === "welcome" ? { duration: 0.4, delay: 0.3 + tuck } : { duration: 0.08 }}
 			/>
 			<m.div
 				className="onboardingField"

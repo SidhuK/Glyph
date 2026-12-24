@@ -3,16 +3,7 @@ import type { ReactNode } from "react";
 import { FolderPapers } from "./FolderPapers";
 import { FolderBack, FolderFront, StarMark } from "./FolderShape";
 import { isPreviewStep } from "./onboardingFlow";
-import {
-	ENDING,
-	GLIDE,
-	GROW,
-	HOUSE,
-	INSTANT,
-	INTRO,
-	delayed,
-	timingFor,
-} from "./onboardingMotion";
+import { ENDING, GLIDE, GROW, HOUSE, INSTANT, INTRO, delayed, timingFor } from "./onboardingMotion";
 import { type OnboardingView, folderDrop, folderSeat } from "./onboardingStage";
 import type { FolderPose } from "./useOnboardingFolder";
 

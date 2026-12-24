@@ -62,8 +62,7 @@ function PaperFace({ paper }: { paper: Paper }) {
 }
 
 export function FolderPapers({ view, pose }: { view: OnboardingView; pose: FolderPose }) {
-	const spots: Partial<Record<Paper, PaperSpot>> =
-		view.scene === "folder" ? PAPER_SPOTS[pose] : {};
+	const spots: Partial<Record<Paper, PaperSpot>> = view.scene === "folder" ? PAPER_SPOTS[pose] : {};
 	return PAPERS.map((paper, order) => {
 		const spot = spots[paper];
 		const delay = order * 0.04;
