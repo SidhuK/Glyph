@@ -5,7 +5,6 @@ interface CanvasSaveQueueOptions {
 	initialMtimeMs: number;
 	readCurrentText: () => string | null;
 	write: (text: string, baseMtimeMs: number) => Promise<number>;
-	onDirtyChange: (dirty: boolean) => void;
 	onError: (error: unknown) => void;
 }
 
@@ -23,7 +22,6 @@ export class CanvasSaveQueue {
 
 	enqueue() {
 		this.pending = true;
-		this.options.onDirtyChange(true);
 		if (this.timer !== null) window.clearTimeout(this.timer);
 		this.timer = window.setTimeout(() => {
 			this.timer = null;
@@ -41,17 +39,13 @@ export class CanvasSaveQueue {
 		const text = this.options.readCurrentText();
 		if (text === null) return;
 		this.pending = false;
-		if (text === this.lastSavedText) {
-			this.options.onDirtyChange(false);
-			return;
-		}
+		if (text === this.lastSavedText) return;
 		let failed = false;
 		this.saving = this.options
 			.write(text, this.mtimeMs)
 			.then((mtimeMs) => {
 				this.mtimeMs = mtimeMs;
 				this.lastSavedText = text;
-				if (!this.pending) this.options.onDirtyChange(false);
 			})
 			.catch((error: unknown) => {
 				failed = true;

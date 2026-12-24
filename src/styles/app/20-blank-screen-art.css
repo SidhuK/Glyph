@@ -1,0 +1,95 @@
+.blankScreenArt {
+	position: absolute;
+	inset: 88px var(--space-5);
+	container-type: size;
+}
+
+.blankScreenArtVariant {
+	--art-fit: min(max(100cqw, 270px), 100cqh * 180 / 132, 630px);
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	translate: -50% -50%;
+	width: max(round(down, var(--art-fit), 90px), min(var(--art-fit), 180px));
+	aspect-ratio: 180 / 132;
+}
+
+:root:not(.dark) .blankScreenArtVariant[data-scheme="dark"],
+.dark .blankScreenArtVariant[data-scheme="light"] {
+	display: none;
+}
+
+.blankScreenArtLayer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke-linecap: square;
+	animation: blank-screen-art-in 450ms ease-out backwards;
+}
+
+.blankScreenArtLayer[data-phase="1"] {
+	animation-delay: 140ms;
+}
+
+.blankScreenArtLayer[data-phase="2"] {
+	animation-delay: 280ms;
+}
+
+.blankScreenArtLayer[data-phase="3"] {
+	animation-delay: 420ms;
+}
+
+.blankScreenArtLayer path {
+	--art-shade: color-mix(in srgb, var(--interactive-accent) var(--art-accent), var(--text-primary));
+	stroke: color-mix(in srgb, var(--art-shade) var(--art-strength), var(--bg-canvas));
+}
+
+.blankScreenArtLayer [data-tone="1"] {
+	--art-accent: 45%;
+	--art-strength: 32%;
+	stroke-width: 0.3px;
+}
+
+.blankScreenArtLayer [data-tone="2"] {
+	--art-accent: 45%;
+	--art-strength: 50%;
+	stroke-width: 0.36px;
+}
+
+.blankScreenArtLayer [data-tone="3"] {
+	--art-accent: 40%;
+	--art-strength: 68%;
+	stroke-width: 0.43px;
+}
+
+.blankScreenArtLayer [data-tone="4"] {
+	--art-accent: 30%;
+	--art-strength: 82%;
+	stroke-width: 0.51px;
+}
+
+.blankScreenArtLayer [data-tone="5"] {
+	--art-accent: 16%;
+	--art-strength: 92%;
+	stroke-width: 0.58px;
+}
+
+.blankScreenArtLayer [data-tone="6"] {
+	--art-accent: 0%;
+	--art-strength: 100%;
+	stroke-width: 0.66px;
+}
+
+@keyframes blank-screen-art-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.blankScreenArtLayer {
+		animation: none;
+	}
+}

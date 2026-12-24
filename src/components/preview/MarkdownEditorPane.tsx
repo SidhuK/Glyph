@@ -56,7 +56,6 @@ import { useUnlinkedMentions } from "./useUnlinkedMentions";
 
 interface MarkdownEditorPaneProps {
 	relPath: string;
-	onDirtyChange?: (dirty: boolean) => void;
 	onInfoSidebarOpenChange?: (open: boolean) => void;
 	gitDiff?: GitCommitDiff | null;
 	onGitDiffChange?: (diff: GitCommitDiff | null) => void;
@@ -145,7 +144,6 @@ function extractLinkedNotes(markdown: string): LinkedNoteItem[] {
 
 export function MarkdownEditorPane({
 	relPath,
-	onDirtyChange,
 	onInfoSidebarOpenChange,
 	gitDiff = null,
 	onGitDiffChange,
@@ -456,10 +454,6 @@ export function MarkdownEditorPane({
 	useEffect(() => {
 		if (!active) setInfoPanelOpen(false);
 	}, [active]);
-
-	useEffect(() => {
-		onDirtyChange?.(isDirty);
-	}, [onDirtyChange, isDirty]);
 
 	useEffect(() => {
 		onInfoSidebarOpenChange?.(infoPanelOpen);

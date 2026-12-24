@@ -1,20 +1,6 @@
-import {
-	type Dispatch,
-	type ReactNode,
-	type SetStateAction,
-	Suspense,
-	lazy,
-	memo,
-	useCallback,
-	useState,
-} from "react";
+import { type ReactNode, Suspense, lazy, memo, useCallback, useState } from "react";
 import { useAISidebarContext, useSpace, useUILayoutContext } from "../../contexts";
-import {
-	ACTIVITY_TIMELINE_TAB_ID,
-	ARCHIVE_TAB_ID,
-	INBOX_TAB_ID,
-	isNotesHome,
-} from "../../lib/activityTimeline";
+import { ACTIVITY_TIMELINE_TAB_ID, ARCHIVE_TAB_ID, INBOX_TAB_ID } from "../../lib/activityTimeline";
 import { AGENT_VIEW_TAB_ID } from "../../lib/agentView";
 import type { DatabasesOpenRequest } from "../../lib/database/openDatabasesRequest";
 import { DATABASES_TAB_ID } from "../../lib/databases";
@@ -99,7 +85,6 @@ interface EditorPaneCanvasProps {
 	onOpenBlankTab: (paneId: string) => void;
 	onGoBack: (paneId: string) => void;
 	onGoForward: (paneId: string) => void;
-	setDirtyByPath: Dispatch<SetStateAction<Record<string, boolean>>>;
 	onInfoSidebarOpenChange: (open: boolean) => void;
 	databasesOpenRequest: DatabasesOpenRequest;
 }
@@ -125,12 +110,11 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	onOpenBlankTab,
 	onGoBack,
 	onGoForward,
-	setDirtyByPath,
 	onInfoSidebarOpenChange,
 	databasesOpenRequest,
 }: EditorPaneCanvasProps) {
 	const { spacePath } = useSpace();
-	const { zenMode, folioMode, templateFolder } = useUILayoutContext();
+	const { zenMode, templateFolder } = useUILayoutContext();
 	const handlePrefetchTab = useCallback(
 		(target: string | null) => {
 			if (!target) return;
@@ -151,7 +135,7 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	);
 
 	const viewerPath = pane.activeTabPath;
-	const showsNotesHome = isNotesHome(viewerPath, folioMode);
+	const showsNotesHome = viewerPath === ACTIVITY_TIMELINE_TAB_ID;
 	const content = showsNotesHome ? (
 		<Suspense fallback={<CanvasPaneAwait variant="home" />}>
 			<NotesHome key={spacePath} onOpenFile={onBrowseFile} />
@@ -166,7 +150,6 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 			onOpenFile={onOpenFile}
 			onBrowseFile={onBrowseFile}
 			onOpenFileInNewTab={onOpenFileInNewTab}
-			setDirtyByPath={setDirtyByPath}
 			onInfoSidebarOpenChange={onInfoSidebarOpenChange}
 			databasesOpenRequest={databasesOpenRequest}
 		/>
@@ -234,7 +217,6 @@ interface EditorPaneContentProps {
 	onOpenFile: EditorPaneCanvasProps["onOpenFile"];
 	onBrowseFile: EditorPaneCanvasProps["onBrowseFile"];
 	onOpenFileInNewTab: EditorPaneCanvasProps["onOpenFileInNewTab"];
-	setDirtyByPath: EditorPaneCanvasProps["setDirtyByPath"];
 	onInfoSidebarOpenChange: EditorPaneCanvasProps["onInfoSidebarOpenChange"];
 	databasesOpenRequest: DatabasesOpenRequest;
 }
@@ -247,7 +229,6 @@ function EditorPaneContent({
 	onOpenFile,
 	onBrowseFile,
 	onOpenFileInNewTab,
-	setDirtyByPath,
 	onInfoSidebarOpenChange,
 	databasesOpenRequest,
 }: EditorPaneContentProps) {
@@ -260,13 +241,6 @@ function EditorPaneContent({
 		setGitDiffPath(viewerPath);
 		setGitDiff(null);
 	}
-	const handleDirtyChange = useCallback(
-		(dirty: boolean) =>
-			setDirtyByPath((previous) =>
-				previous[viewerPath] === dirty ? previous : { ...previous, [viewerPath]: dirty },
-			),
-		[setDirtyByPath, viewerPath],
-	);
 
 	if (viewerPath === INBOX_TAB_ID || viewerPath === ARCHIVE_TAB_ID) {
 		return (
@@ -325,7 +299,6 @@ function EditorPaneContent({
 					relPath={viewerPath}
 					active={focused && !aiPanelOpen}
 					onOpenNote={onOpenFileInNewTab}
-					onDirtyChange={handleDirtyChange}
 				/>
 			</Suspense>
 		);
@@ -333,7 +306,7 @@ function EditorPaneContent({
 	if (isPdfPath(viewerPath)) {
 		return (
 			<Suspense fallback={<div className="canvasPaneAwait" aria-busy="true" />}>
-				<PdfReaderPane relPath={viewerPath} onDirtyChange={handleDirtyChange} />
+				<PdfReaderPane relPath={viewerPath} />
 			</Suspense>
 		);
 	}
@@ -355,7 +328,6 @@ function EditorPaneContent({
 				onInfoSidebarOpenChange={focused ? onInfoSidebarOpenChange : undefined}
 				gitDiff={gitDiff}
 				onGitDiffChange={setGitDiff}
-				onDirtyChange={handleDirtyChange}
 			/>
 		</Suspense>
 	);

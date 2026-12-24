@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSpace, useUILayoutContext } from "../../contexts";
-import { ARCHIVE_TAB_ID, INBOX_TAB_ID, isNotesHome } from "../../lib/activityTimeline";
+import { ACTIVITY_TIMELINE_TAB_ID, ARCHIVE_TAB_ID, INBOX_TAB_ID } from "../../lib/activityTimeline";
 import type { FolioListScope } from "./folioScopes";
 
 type FolioCollection = "inbox" | "archive";
@@ -13,7 +13,7 @@ function collectionAt(
 ): FolioCollection | null {
 	if (tabPath === INBOX_TAB_ID) return "inbox";
 	if (tabPath === ARCHIVE_TAB_ID) return "archive";
-	return isNotesHome(tabPath, true) ? null : previous;
+	return tabPath === null || tabPath === ACTIVITY_TIMELINE_TAB_ID ? null : previous;
 }
 
 export function useFolioListScope(activeTabPath: string | null) {

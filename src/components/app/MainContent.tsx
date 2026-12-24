@@ -1,8 +1,6 @@
 import { m } from "motion/react";
 import {
 	type CSSProperties,
-	type Dispatch,
-	type SetStateAction,
 	Suspense,
 	lazy,
 	memo,
@@ -30,6 +28,7 @@ import { AIFloatingHost } from "../ai/AIFloatingHost";
 import { useAiPanelSession } from "../ai/aiPanelSession";
 import type { CreateMarkdownFileOptions } from "../editor/types";
 import { FolioWorkspace } from "../folio/FolioWorkspace";
+import { BlankScreenArt } from "./BlankScreenArt";
 import { EditorPaneCanvas } from "./EditorPaneCanvas";
 import { SplitEditorLayout } from "./SplitEditorLayout";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -120,7 +119,6 @@ interface MainContentProps {
 	childrenByDir: Record<string, FsEntry[] | undefined>;
 	activeTabPath: string | null;
 	setActiveTabId: (tabId: string | null) => void;
-	setDirtyByPath: Dispatch<SetStateAction<Record<string, boolean>>>;
 	closeTab: (tabId: string) => void;
 	toggleTabPinned: (tabId: string) => void;
 	reorderTabs: (fromTabId: string, toTabId: string) => void;
@@ -162,7 +160,6 @@ export const MainContent = memo(function MainContent({
 	childrenByDir,
 	activeTabPath,
 	setActiveTabId,
-	setDirtyByPath,
 	closeTab,
 	toggleTabPinned,
 	reorderTabs,
@@ -292,7 +289,12 @@ export const MainContent = memo(function MainContent({
 					focused={focused}
 					allowWindowDrag={splitLayout.type === "pane"}
 					childrenByDir={childrenByDir}
-					emptyState={<EmptyStateCommandPaletteHint onOpenCommandPalette={onOpenCommandPalette} />}
+					emptyState={
+						<>
+							<BlankScreenArt />
+							<EmptyStateCommandPaletteHint onOpenCommandPalette={onOpenCommandPalette} />
+						</>
+					}
 					createMarkdownFileAtPath={fileTree.createMarkdownFileAtPath}
 					onRenameFile={handleRenameFile}
 					onOpenFile={onOpenFile}
@@ -308,7 +310,6 @@ export const MainContent = memo(function MainContent({
 					onOpenBlankTab={openBlankTabInPane}
 					onGoBack={onGoBackInPane}
 					onGoForward={onGoForwardInPane}
-					setDirtyByPath={setDirtyByPath}
 					onInfoSidebarOpenChange={setInfoSidebarOpen}
 					databasesOpenRequest={paneDatabasesOpenRequest}
 				/>
@@ -334,7 +335,6 @@ export const MainContent = memo(function MainContent({
 			panes,
 			reorderTabs,
 			setActiveTabId,
-			setDirtyByPath,
 			splitLayout.type,
 		],
 	);

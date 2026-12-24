@@ -22,7 +22,6 @@ import { type PdfSaveState, type PdfTool, usePdfViewer } from "./usePdfViewer";
 
 interface PdfReaderPaneProps {
 	relPath: string;
-	onDirtyChange: (dirty: boolean) => void;
 }
 
 export function PdfReaderPane(props: PdfReaderPaneProps) {
@@ -49,11 +48,7 @@ const TOOLS = [
 	{ tool: "text", icon: TextFontIcon, label: "pdf.toolText" },
 ] as const satisfies readonly { tool: PdfTool; icon: unknown; label: string }[];
 
-function LoadedPdfReader({
-	relPath,
-	onDirtyChange,
-	loaded,
-}: PdfReaderPaneProps & { loaded: LoadedPdfDocument }) {
+function LoadedPdfReader({ relPath, loaded }: PdfReaderPaneProps & { loaded: LoadedPdfDocument }) {
 	const { t } = useTranslation("shell");
 	const [saveState, setSaveState] = useState<PdfSaveState>("saved");
 	const [error, setError] = useState<{
@@ -67,14 +62,10 @@ function LoadedPdfReader({
 		const result = await mutationRef.current.mutateAsync({ bytes, baseEtag });
 		return result.etag;
 	}, []);
-	const onSaveStateChange = useCallback(
-		(state: PdfSaveState) => {
-			setSaveState(state);
-			if (state !== "saved") setError(null);
-			onDirtyChange(state !== "saved");
-		},
-		[onDirtyChange],
-	);
+	const onSaveStateChange = useCallback((state: PdfSaveState) => {
+		setSaveState(state);
+		if (state !== "saved") setError(null);
+	}, []);
 	const onError = useCallback(
 		(cause: unknown) => setError({ key: "pdf.saveError", message: extractErrorMessage(cause) }),
 		[],
