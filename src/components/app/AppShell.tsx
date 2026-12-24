@@ -32,12 +32,7 @@ import { usePeriodNote } from "../../hooks/usePeriodNote";
 import { useResizablePanel } from "../../hooks/useResizablePanel";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import type { TagRefactorAction } from "../../hooks/useTagRefactor";
-import {
-	ACTIVITY_TIMELINE_TAB_ID,
-	ARCHIVE_TAB_ID,
-	INBOX_TAB_ID,
-	isNotesHome,
-} from "../../lib/activityTimeline";
+import { ACTIVITY_TIMELINE_TAB_ID, ARCHIVE_TAB_ID, INBOX_TAB_ID } from "../../lib/activityTimeline";
 import { AGENT_VIEW_TAB_ID } from "../../lib/agentView";
 import { dispatchEditorMenuAction, dispatchFileTreeStartRename } from "../../lib/appEvents";
 import {
@@ -333,7 +328,6 @@ export function AppShell() {
 		activeTabPath,
 		setActiveTabId,
 		focusPane,
-		setDirtyByPath,
 		toggleTabPinned,
 		toggleActiveTabPinned,
 		closeTab,
@@ -811,15 +805,16 @@ export function AppShell() {
 		await attachContextFiles(tabs);
 	}, [attachContextFiles, openMarkdownTabs, setError]);
 
-	const openHomeFolder =
-		isNotesHome(activeTabPath, folioMode) && folioScope.kind === "folder"
+	const openFolioFolder =
+		(activeTabPath === ACTIVITY_TIMELINE_TAB_ID || (folioMode && activeTabPath === null)) &&
+		folioScope.kind === "folder"
 			? folioScope.folderPrefix
 			: "";
 	const usualNewNoteFolder =
 		settingsSpacePath === spacePath && defaultNewNoteFolder
 			? defaultNewNoteFolder
 			: (activeDirPath ?? (activeFilePath ? parentDir(activeFilePath) : ""));
-	const newNoteFolder = openHomeFolder || usualNewNoteFolder;
+	const newNoteFolder = openFolioFolder || usualNewNoteFolder;
 
 	const createNoteInSelectedFolder = useCallback(
 		async (title?: string) => {
@@ -1418,7 +1413,6 @@ export function AppShell() {
 					activeTabPath={activeTabPath}
 					setActiveTabId={setActiveTabId}
 					focusPane={focusPane}
-					setDirtyByPath={setDirtyByPath}
 					closeTab={closeTab}
 					toggleTabPinned={toggleTabPinned}
 					reorderTabs={reorderTabs}

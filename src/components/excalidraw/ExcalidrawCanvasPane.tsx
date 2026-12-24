@@ -34,7 +34,6 @@ interface ExcalidrawCanvasPaneProps {
 	relPath: string;
 	active: boolean;
 	onOpenNote: (path: string) => Promise<void>;
-	onDirtyChange: (dirty: boolean) => void;
 }
 
 export function ExcalidrawCanvasPane(props: ExcalidrawCanvasPaneProps) {
@@ -72,7 +71,6 @@ function LoadedExcalidrawCanvas({
 	relPath,
 	active,
 	onOpenNote,
-	onDirtyChange,
 	loaded,
 }: ExcalidrawCanvasPaneProps & { loaded: LoadedCanvasDocument }) {
 	const { t } = useTranslation("shell");
@@ -98,10 +96,9 @@ function LoadedExcalidrawCanvas({
 					const result = await mutationRef.current.mutateAsync({ text, baseMtimeMs });
 					return result.mtime_ms;
 				},
-				onDirtyChange,
 				onError: (error) => setSaveError(extractErrorMessage(error)),
 			}),
-		[loaded.document.mtime_ms, loaded.document.text, onDirtyChange],
+		[loaded.document.mtime_ms, loaded.document.text],
 	);
 	const { ref: dropRef, isDropTarget } = useDroppable({
 		id: `excalidraw-canvas:${relPath}`,

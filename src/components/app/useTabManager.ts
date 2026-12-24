@@ -89,7 +89,6 @@ export function useTabManager(spacePath: string | null) {
 	const [activeTabByPane, setActiveTabByPane] = useState<Record<string, string | null>>({
 		[PRIMARY_EDITOR_PANE_ID]: null,
 	});
-	const [dirtyByPath, setDirtyByPath] = useState<Record<string, boolean>>({});
 	const [historyByTabId, setHistoryByTabId] = useState<TabHistoryById>({});
 	const [tabsRevision, setTabsRevision] = useState(0);
 	// Synchronous twin of tabsRevision so in-flight session restore can see tab
@@ -235,7 +234,6 @@ export function useTabManager(spacePath: string | null) {
 		setActiveTabIdState(null);
 		setSplitLayout(createInitialSplitEditorLayout());
 		setActiveTabByPane({ [PRIMARY_EDITOR_PANE_ID]: null });
-		setDirtyByPath({});
 		setHistoryByTabId({});
 		setTabsRevision(0);
 	}, [spacePath]);
@@ -253,16 +251,6 @@ export function useTabManager(spacePath: string | null) {
 		},
 		[setActiveTabId],
 	);
-
-	const clearDirtyForTarget = useCallback((target: string | null) => {
-		if (!target) return;
-		setDirtyByPath((prev) => {
-			if (!(target in prev)) return prev;
-			const next = { ...prev };
-			delete next[target];
-			return next;
-		});
-	}, []);
 
 	const updateHistoryState = useCallback((updater: (prev: TabHistoryById) => TabHistoryById) => {
 		const prev = historyByTabIdRef.current;
@@ -300,16 +288,13 @@ export function useTabManager(spacePath: string | null) {
 				commitTabsChange(nextTabs, nextTab.id);
 				return nextTab.id;
 			}
-			if (currentTab?.kind === "file") {
-				clearDirtyForTarget(currentTab.target);
-			}
 
 			const nextTabs = [...currentTabs];
 			nextTabs[activeIndex] = { ...currentTab, kind, target };
 			commitTabsChange(nextTabs, previousActiveTabId);
 			return previousActiveTabId;
 		},
-		[clearDirtyForTarget, commitTabsChange, createTab],
+		[commitTabsChange, createTab],
 	);
 
 	const pushNoteHistory = useCallback(
@@ -523,7 +508,6 @@ export function useTabManager(spacePath: string | null) {
 			setSplitLayout(nextLayout);
 			setActiveTabByPane(nextActiveByPane);
 			setHistoryByTabId(nextHistory);
-			setDirtyByPath({});
 			commitTabsChange(nextTabs, nextActiveTabId);
 		},
 		[commitTabsChange, createTab, setSplitLayout],
@@ -533,15 +517,6 @@ export function useTabManager(spacePath: string | null) {
 		const blankTab = createTab("blank", null);
 		commitTabsChange([...tabsRef.current, blankTab], blankTab.id);
 	}, [commitTabsChange, createTab]);
-
-	const replaceActiveTabWithBlank = useCallback(() => {
-		if (activeTab?.kind === "blank") return;
-		const currentActiveId = activeTabIdRef.current;
-		if (currentActiveId && !activeTab?.isPinned) {
-			clearHistoryForTab(currentActiveId);
-		}
-		updateActiveTabInPlace("blank", null);
-	}, [activeTab?.isPinned, activeTab?.kind, clearHistoryForTab, updateActiveTabInPlace]);
 
 	const toggleTabPinned = useCallback(
 		(tabId: string) => {
@@ -568,7 +543,6 @@ export function useTabManager(spacePath: string | null) {
 			if (index === -1) return;
 			const removed = currentTabs[index];
 			if (removed?.isPinned) return;
-			const removedTarget = removed?.kind === "file" ? removed.target : null;
 			const removedWasFocused =
 				removed?.paneId === paneIdForTab(currentTabs, activeTabIdRef.current);
 			const nextTabs = currentTabs.filter((tab) => tab.id !== tabId);
@@ -599,9 +573,6 @@ export function useTabManager(spacePath: string | null) {
 					}
 				}
 			}
-			if (removedTarget && !nextTabs.some((tab) => tab.target === removedTarget)) {
-				clearDirtyForTarget(removedTarget);
-			}
 			updateHistoryState((prev) => {
 				if (!(tabId in prev)) return prev;
 				const next = { ...prev };
@@ -610,7 +581,7 @@ export function useTabManager(spacePath: string | null) {
 			});
 			commitTabsChange(nextTabs, committedActiveTabId);
 		},
-		[clearDirtyForTarget, commitTabsChange, setSplitLayout, updateHistoryState],
+		[commitTabsChange, setSplitLayout, updateHistoryState],
 	);
 
 	const closeAllTabs = useCallback(() => {
@@ -619,14 +590,10 @@ export function useTabManager(spacePath: string | null) {
 			.filter((tab) => tab.isPinned)
 			.map((tab) => ({ ...tab, paneId: PRIMARY_EDITOR_PANE_ID }));
 		const pinnedTabIds = new Set(pinnedTabs.map((tab) => tab.id));
-		const pinnedTargets = new Set(pinnedTabs.flatMap((tab) => (tab.target ? [tab.target] : [])));
 		const nextActiveTabId = pinnedTabIds.has(activeTabIdRef.current ?? "")
 			? activeTabIdRef.current
 			: (pinnedTabs[0]?.id ?? null);
 		commitTabsChange(pinnedTabs, nextActiveTabId);
-		setDirtyByPath((previous) =>
-			Object.fromEntries(Object.entries(previous).filter(([path]) => pinnedTargets.has(path))),
-		);
 		updateHistoryState((previous) =>
 			Object.fromEntries(Object.entries(previous).filter(([tabId]) => pinnedTabIds.has(tabId))),
 		);
@@ -699,18 +666,6 @@ export function useTabManager(spacePath: string | null) {
 			if (tabsRemoved) {
 				commitTabsChange(nextTabs, nextActiveTabId);
 			}
-			setDirtyByPath((prev) => {
-				let changed = false;
-				const next: Record<string, boolean> = {};
-				for (const [tabPath, dirty] of Object.entries(prev)) {
-					if (tabPath === path || (recursive && tabPath.startsWith(`${path}/`))) {
-						changed = true;
-						continue;
-					}
-					next[tabPath] = dirty;
-				}
-				return changed ? next : prev;
-			});
 		},
 		[commitTabsChange, createTab, updateHistoryState],
 	);
@@ -759,24 +714,6 @@ export function useTabManager(spacePath: string | null) {
 			if (changed) {
 				commitTabsChange(next, activeTabIdRef.current);
 			}
-			setDirtyByPath((prev) => {
-				let dirtyChanged = false;
-				const nextDirty: Record<string, boolean> = {};
-				for (const [tabPath, dirty] of Object.entries(prev)) {
-					if (tabPath === fromPath) {
-						nextDirty[toPath] = dirty;
-						dirtyChanged = true;
-						continue;
-					}
-					if (recursive && tabPath.startsWith(`${fromPath}/`)) {
-						nextDirty[`${toPath}${tabPath.slice(fromPath.length)}`] = dirty;
-						dirtyChanged = true;
-						continue;
-					}
-					nextDirty[tabPath] = dirty;
-				}
-				return dirtyChanged ? nextDirty : prev;
-			});
 		},
 		[commitTabsChange, updateHistoryState],
 	);
@@ -868,8 +805,6 @@ export function useTabManager(spacePath: string | null) {
 		activeTabPath,
 		setActiveTabId,
 		focusPane,
-		dirtyByPath,
-		setDirtyByPath,
 		toggleTabPinned,
 		toggleActiveTabPinned,
 		closeTab,
@@ -885,7 +820,6 @@ export function useTabManager(spacePath: string | null) {
 		splitPaneWithBlank,
 		moveTabToPane,
 		resizeSplit,
-		replaceActiveTabWithBlank,
 		openFileTab,
 		openSpecialTab,
 		restoreWorkspaceTabs,
