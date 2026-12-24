@@ -1,4 +1,4 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { applyDomSpellCheck, useRawMarkdownSettings } from "../hooks/useEditorSpellCheck";
@@ -156,7 +156,7 @@ export const RawMarkdownEditor = forwardRef<RawMarkdownEditorHandle, RawMarkdown
 					currentMarkdown === markdown ? undefined : diffMarkdownChange(currentMarkdown, markdown),
 				selection,
 				effects: didChangeDocument ? EditorView.scrollIntoView(0, { y: "start" }) : [],
-				annotations: externalRawMarkdownUpdate.of(true),
+				annotations: [externalRawMarkdownUpdate.of(true), Transaction.addToHistory.of(false)],
 			});
 		}, [markdown, relPath]);
 
