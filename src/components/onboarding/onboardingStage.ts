@@ -193,7 +193,7 @@ export function showsPageOnly({ scene, from }: OnboardingView): boolean {
 
 function shownPose(step: PreviewStep, stage: Stage, closeUp: boolean): PreviewPose {
 	if (step === "writing") return pagePose(stage);
-	return step === "layout" && closeUp ? closeUpPose(stage) : overviewPose(stage);
+	return closeUp ? closeUpPose(stage) : overviewPose(stage);
 }
 
 function tuckedPose(pose: PreviewPose, stage: Stage): PreviewPose {

@@ -1,12 +1,20 @@
 import { DragDropProvider } from "@dnd-kit/react";
 import { LazyMotion, domMax } from "motion/react";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { AIConversationProvider } from "./components/ai/hooks/useRigChat";
 import { AppShell } from "./components/app/AppShell";
 import { LicenseGate } from "./components/licensing/LicenseGate";
-import { OnboardingLayer } from "./components/onboarding/OnboardingLayer";
 import { AppProviders, useSpace } from "./contexts";
 import type { InitialSpace } from "./lib/initialSpace";
+import { holdStartupReveal } from "./lib/startupReveal";
+
+const Onboarding = lazy(() =>
+	holdStartupReveal(
+		import("./components/onboarding/Onboarding").then((module) => ({
+			default: module.Onboarding,
+		})),
+	),
+);
 
 interface LicensedAppProps {
 	onboarding: boolean;
@@ -29,7 +37,9 @@ function LicensedApp({ onboarding, onOnboardingChange }: LicensedAppProps) {
 					</AIConversationProvider>
 				)}
 			</div>
-			{onboarding ? <OnboardingLayer onExited={() => onOnboardingChange(false)} /> : null}
+			<Suspense fallback={null}>
+				{onboarding ? <Onboarding onExited={() => onOnboardingChange(false)} /> : null}
+			</Suspense>
 		</>
 	);
 }

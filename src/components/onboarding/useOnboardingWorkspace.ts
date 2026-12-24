@@ -1,9 +1,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEditorContext, useSpace, useUILayoutContext } from "../../contexts";
-import type { SpaceOpenFailure, SpaceOpenRequest } from "../../contexts/SpaceContext";
+import type { SpaceOpenRequest, SpaceOpenResult } from "../../contexts/SpaceContext";
 import { dispatchAppCommand } from "../../lib/commands/commandDispatcher";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { buildHelpMenuCommandHandlers } from "../../lib/helpMenu";
@@ -13,14 +12,8 @@ import { startupSettledWithin, trackStartupWork } from "../../lib/startupReveal"
 import { invoke } from "../../lib/tauri";
 import { useTauriEvent } from "../../lib/tauriEvents";
 import { toast } from "../../lib/toast";
-import type {
-	OnboardingFolderChoice,
-	OnboardingOpenResult,
-	OnboardingProps,
-	OnboardingRequest,
-} from "./onboardingContract";
-import { FOLDER_ACTION_KEY } from "./useOnboardingFolder";
 
+export const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
 const DAILY_NOTES_FOLDER = "Daily";
 const WORKSPACE_READY_DEADLINE_MS = 3000;
 
@@ -35,32 +28,12 @@ function workspaceSettledQuery(spacePath: string | null) {
 	});
 }
 
-function spaceRequestFor(folder: OnboardingFolderChoice): SpaceOpenRequest {
-	return folder.kind === "new"
-		? { mode: "createNamed", name: folder.name }
-		: { mode: "open", path: folder.path };
+export interface OnboardingRequest {
+	readonly folder: SpaceOpenRequest;
+	readonly keepDailyNote: boolean;
 }
 
-function onboardingFailure(
-	failure: SpaceOpenFailure,
-	t: TFunction<"onboarding">,
-): OnboardingOpenResult {
-	switch (failure.reason) {
-		case "nameTaken":
-		case "nameInvalid":
-			return { ok: false, reason: failure.reason };
-		case "accessDenied":
-			return { ok: false, reason: "failed", message: t("folder.accessDenied") };
-		case "busy":
-			return { ok: false, reason: "failed", message: t("folder.busy") };
-		case "failed":
-			return { ok: false, reason: "failed", message: failure.message };
-	}
-}
-
-export function useOnboardingWorkspace(
-	onExited: () => void,
-): Pick<OnboardingProps, "currentFolder" | "openWorkspace" | "workspaceReady"> {
+export function useOnboardingWorkspace(onExited: () => void) {
 	const { t } = useTranslation("onboarding");
 	const { t: tShell } = useTranslation("shell");
 	const queryClient = useQueryClient();
@@ -90,16 +63,17 @@ export function useOnboardingWorkspace(
 	const canLeaveForFolder = async (path: string | null) =>
 		spacePath === null || path === spacePath || (await prepareEditorsForExternalMutation());
 
-	const openWorkspace = async (request: OnboardingRequest): Promise<OnboardingOpenResult> => {
-		const { folder } = request;
-		if (!(await canLeaveForFolder(folder.kind === "existing" ? folder.path : null))) {
+	const openWorkspace = async ({
+		folder,
+		keepDailyNote,
+	}: OnboardingRequest): Promise<SpaceOpenResult> => {
+		if (!(await canLeaveForFolder(folder.mode === "createNamed" ? null : folder.path))) {
 			return { ok: false, reason: "failed", message: tShell("workspace.switchSaveFailed") };
 		}
 		trackStartupWork();
-		const result = await openSpace(spaceRequestFor(folder));
-		if (!result.ok) return onboardingFailure(result, t);
-		await saveDailyNoteChoice(result.path, request.keepDailyNote);
-		return { ok: true };
+		const result = await openSpace(folder);
+		if (result.ok) await saveDailyNoteChoice(result.path, keepDailyNote);
+		return result;
 	};
 
 	const openingPickedFolder = useMutation({

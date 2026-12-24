@@ -123,29 +123,16 @@ fn should_restore_record(record: &WindowGeometryRecord, monitors: &[Monitor]) ->
     )
 }
 
-fn default_size_within(available: LogicalSize<f64>) -> LogicalSize<f64> {
-    LogicalSize::new(
-        DEFAULT_INNER_WIDTH
-            .min(available.width)
-            .max(MIN_INNER_WIDTH),
-        DEFAULT_INNER_HEIGHT
-            .min(available.height)
-            .max(MIN_INNER_HEIGHT),
-    )
-}
-
 fn default_size_for(window: &WebviewWindow) -> tauri::Result<LogicalSize<f64>> {
-    let monitor = match window.current_monitor()? {
-        Some(monitor) => Some(monitor),
-        None => window.primary_monitor()?,
-    };
-    Ok(monitor.map_or(
-        LogicalSize::new(DEFAULT_INNER_WIDTH, DEFAULT_INNER_HEIGHT),
-        |monitor| {
-            let available = monitor.work_area().size;
-            default_size_within(available.to_logical(monitor.scale_factor()))
-        },
-    ))
+    let default_size = LogicalSize::new(DEFAULT_INNER_WIDTH, DEFAULT_INNER_HEIGHT);
+    let monitor = window.current_monitor()?.or(window.primary_monitor()?);
+    Ok(monitor.map_or(default_size, |monitor| {
+        let available = monitor.work_area().size.to_logical(monitor.scale_factor());
+        LogicalSize::new(
+            default_size.width.min(available.width),
+            default_size.height.min(available.height),
+        )
+    }))
 }
 
 fn apply_default_centered_geometry(window: &WebviewWindow) -> Result<(), String> {

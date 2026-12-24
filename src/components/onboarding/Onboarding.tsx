@@ -1,20 +1,19 @@
 import { MotionConfig, m } from "motion/react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { isImeComposing } from "../../lib/imeComposition";
+import { isWindowRevealed, subscribeToWindowReveal } from "../../lib/startupReveal";
 import { onWindowDragMouseDown } from "../../utils/window";
 import { OnboardingField } from "./OnboardingField";
 import { OnboardingNav } from "./OnboardingNav";
 import { OnboardingSettingsProvider } from "./OnboardingSettings";
 import { OnboardingSteps } from "./OnboardingSteps";
 import { ProgressStar } from "./ProgressStar";
-import type { OnboardingProps } from "./onboardingContract";
 import {
 	FIRST_FLOW,
 	type OnboardingFlow,
 	type OnboardingScene,
 	afterIntro,
-	lookClosely,
 	nextStep,
 	previousStep,
 	skipToFolder,
@@ -22,6 +21,7 @@ import {
 import { ENDING } from "./onboardingMotion";
 import { useOnboardingFolder } from "./useOnboardingFolder";
 import { useOnboardingView } from "./useOnboardingView";
+import { useOnboardingWorkspace } from "./useOnboardingWorkspace";
 
 const LAYER_VARIANTS = {
 	stay: { opacity: 1, transition: { duration: 0.2 } },
@@ -41,20 +41,16 @@ function sceneFor(step: OnboardingFlow["step"], canPlayIntro: boolean, canLeave:
 	return step === "folder" && canLeave ? "reveal" : step;
 }
 
-export function Onboarding({
-	currentFolder,
-	canPlayIntro,
-	workspaceReady,
-	openWorkspace,
-	onExited,
-}: OnboardingProps) {
+export function Onboarding({ onExited }: { onExited: () => void }) {
 	const { t } = useTranslation("onboarding");
 	const [flow, setFlow] = useState(FIRST_FLOW);
-	const folder = useOnboardingFolder(openWorkspace, currentFolder);
+	const canPlayIntro = useSyncExternalStore(subscribeToWindowReveal, isWindowRevealed);
+	const workspace = useOnboardingWorkspace(onExited);
+	const folder = useOnboardingFolder(workspace);
 	const scene: OnboardingScene = sceneFor(
 		flow.step,
 		canPlayIntro,
-		folder.isOpened && workspaceReady,
+		folder.isOpened && workspace.workspaceReady,
 	);
 	const view = useOnboardingView(scene, flow);
 	const isLeaving = scene === "reveal";
@@ -104,7 +100,7 @@ export function Onboarding({
 						scene={scene}
 						flow={flow}
 						folder={folder}
-						onLook={(closeUp) => setFlow((current) => lookClosely(current, closeUp))}
+						onLook={(closeUp) => setFlow((current) => ({ ...current, closeUp }))}
 					/>
 					<div
 						aria-hidden="true"

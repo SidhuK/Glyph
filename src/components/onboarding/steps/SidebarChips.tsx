@@ -7,11 +7,10 @@ import { SIDEBAR_EXTRAS, type SidebarExtra } from "../sidebarExtras";
 
 interface SidebarChipsProps {
 	visibility: SidebarVisibility;
-	disabled: boolean;
 	onToggle: (item: SidebarExtra, visible: boolean) => void;
 }
 
-export function SidebarChips({ visibility, disabled, onToggle }: SidebarChipsProps) {
+export function SidebarChips({ visibility, onToggle }: SidebarChipsProps) {
 	const { t } = useTranslation("onboarding");
 	const id = useId();
 	return (
@@ -26,7 +25,6 @@ export function SidebarChips({ visibility, disabled, onToggle }: SidebarChipsPro
 							type="checkbox"
 							className="onboardingHiddenInput"
 							checked={visibility[item]}
-							disabled={disabled}
 							onChange={(event) => onToggle(item, event.currentTarget.checked)}
 						/>
 						<span className="onboardingChipFace">

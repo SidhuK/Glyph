@@ -31,21 +31,7 @@ impl From<io::Error> for CreateNamedSpaceError {
     }
 }
 
-fn folder_name(name: &str) -> Result<&str, CreateNamedSpaceError> {
-    let name = name.trim();
-    let has_forbidden_character = name
-        .chars()
-        .any(|character| matches!(character, '/' | '\\') || character.is_control());
-    if name.is_empty() || name.starts_with('.') || has_forbidden_character {
-        return Err(CreateNamedSpaceError::NameInvalid);
-    }
-    Ok(name)
-}
-
 fn is_unused_folder(path: &Path) -> io::Result<bool> {
-    if !path.is_dir() {
-        return Ok(false);
-    }
     for entry in std::fs::read_dir(path)? {
         if entry?.file_name() != FINDER_METADATA_FILE {
             return Ok(false);
@@ -55,9 +41,10 @@ fn is_unused_folder(path: &Path) -> io::Result<bool> {
 }
 
 pub fn prepare_named_folder(parent: &Path, name: &str) -> Result<PathBuf, CreateNamedSpaceError> {
-    let folder = paths::join_under(parent, Path::new(folder_name(name)?))
-        .map_err(|_| CreateNamedSpaceError::NameInvalid)?;
-    std::fs::create_dir_all(parent)?;
+    if name.starts_with('.') || name.contains('/') {
+        return Err(CreateNamedSpaceError::NameInvalid);
+    }
+    let folder = paths::join_under(parent, Path::new(name))?;
     match std::fs::create_dir(&folder) {
         Ok(()) => Ok(folder),
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {

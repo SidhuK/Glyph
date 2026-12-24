@@ -91,7 +91,6 @@ export function LayoutStep({ entrance, onLook }: LayoutStepProps) {
 			<hr className="onboardingRule" />
 			<SidebarChips
 				visibility={settings.sidebar}
-				disabled={!settings.isLoaded}
 				onToggle={(item, visible) => {
 					settings.showInSidebar(item, visible);
 					onLook(false);

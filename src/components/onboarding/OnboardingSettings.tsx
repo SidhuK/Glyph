@@ -37,7 +37,6 @@ function useOnboardingSettingsState() {
 	const headings: HeadingChoice = hasColorfulHeadings ? palette : "plain";
 
 	return {
-		isLoaded: data !== undefined,
 		error:
 			loadError ??
 			theme.error ??

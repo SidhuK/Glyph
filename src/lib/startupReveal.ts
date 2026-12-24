@@ -52,7 +52,6 @@ export function whenStartupSettles(callback: () => void) {
 }
 
 export function startupSettledWithin(deadlineMs: number): Promise<true> {
-	trackStartupWork();
 	return new Promise((resolve) => {
 		const deadline = setTimeout(() => resolve(true), deadlineMs);
 		whenStartupSettles(() => {
@@ -63,7 +62,6 @@ export function startupSettledWithin(deadlineMs: number): Promise<true> {
 }
 
 export function markWindowRevealed() {
-	if (windowRevealed) return;
 	windowRevealed = true;
 	for (const listener of windowRevealListeners) listener();
 }

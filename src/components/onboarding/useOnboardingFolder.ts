@@ -1,42 +1,40 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { SpaceOpenRequest } from "../../contexts/SpaceContext";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { selectSpaceFolder } from "../../lib/selectSpaceFolder";
 import { loadSettings } from "../../lib/settings";
 import { basename, parentDir } from "../../utils/path";
-import type {
-	OnboardingCurrentFolder,
-	OnboardingFolderChoice,
-	OnboardingProps,
-	OnboardingRequest,
-} from "./onboardingContract";
-
-export const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
+import {
+	FOLDER_ACTION_KEY,
+	type OnboardingRequest,
+	type useOnboardingWorkspace,
+} from "./useOnboardingWorkspace";
 
 export type FolderPose = "closed" | "daily" | "full" | "fullDaily";
 
 interface FolderDraft {
-	readonly source: OnboardingFolderChoice["kind"];
+	readonly source: "new" | "existing";
 	readonly name: string;
 	readonly path: string | null;
 	readonly keepDailyNote: boolean;
 }
 
-function choiceFrom(draft: FolderDraft, name: string): OnboardingFolderChoice | null {
-	if (draft.source === "new") return { kind: "new", name };
-	return draft.path === null ? null : { kind: "existing", path: draft.path };
+function choiceFrom(draft: FolderDraft, name: string): SpaceOpenRequest | null {
+	if (draft.source === "new") return { mode: "createNamed", name };
+	return draft.path === null ? null : { mode: "open", path: draft.path };
 }
 
-function poseFor(choice: OnboardingFolderChoice | null, keepDailyNote: boolean): FolderPose {
-	if (choice?.kind === "existing") return keepDailyNote ? "fullDaily" : "full";
+function poseFor(choice: SpaceOpenRequest | null, keepDailyNote: boolean): FolderPose {
+	if (choice?.mode === "open") return keepDailyNote ? "fullDaily" : "full";
 	return choice && keepDailyNote ? "daily" : "closed";
 }
 
-export function useOnboardingFolder(
-	openWorkspace: OnboardingProps["openWorkspace"],
-	currentFolder: OnboardingCurrentFolder | null,
-) {
+export function useOnboardingFolder({
+	currentFolder,
+	openWorkspace,
+}: ReturnType<typeof useOnboardingWorkspace>) {
 	const { t } = useTranslation("onboarding");
 	const queryClient = useQueryClient();
 	const [draft, setDraft] = useState<FolderDraft>(() => ({
@@ -74,15 +72,14 @@ export function useOnboardingFolder(
 	const choice = choiceFrom(draft, name);
 	const isOpened = opening.data?.ok === true;
 	const isOpening = opening.isPending || isOpened;
-	const path = choice?.kind === "existing" ? choice.path : null;
+	const path = choice?.mode === "open" ? choice.path : null;
 
 	const problem = (() => {
 		const failure = opening.error ?? picking.error;
 		if (failure) return t("folder.failed", { message: extractErrorMessage(failure) });
 		const result = opening.data;
 		if (!result || result.ok) return null;
-		if (result.reason === "failed") return t("folder.failed", { message: result.message });
-		return t(`folder.${result.reason}`, { name });
+		return t(`folder.${result.reason}`, { name, message: result.message });
 	})();
 
 	const isActing = () => isOpened || queryClient.isMutating({ mutationKey: FOLDER_ACTION_KEY }) > 0;

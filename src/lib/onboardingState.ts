@@ -9,27 +9,8 @@ import {
 const ONBOARDING_STATE_KEY = "onboarding.state";
 const ONBOARDING_STATE_VERSION = 1;
 
-interface OnboardingState {
-	version: typeof ONBOARDING_STATE_VERSION;
-	completedAt: number | null;
-}
-
-function normalizeOnboardingState(value: unknown): OnboardingState {
-	const completedAt =
-		typeof value === "object" &&
-		value !== null &&
-		"version" in value &&
-		value.version === ONBOARDING_STATE_VERSION &&
-		"completedAt" in value &&
-		typeof value.completedAt === "number"
-			? value.completedAt
-			: null;
-	return { version: ONBOARDING_STATE_VERSION, completedAt };
-}
-
 async function isOnboardingCompleted(): Promise<boolean> {
-	const entries = await loadSettingsEntries();
-	return normalizeOnboardingState(entries.get(ONBOARDING_STATE_KEY)).completedAt !== null;
+	return (await loadSettingsEntries()).has(ONBOARDING_STATE_KEY);
 }
 
 export async function isOnboardingDue(
@@ -46,7 +27,7 @@ export async function recordOnboardingCompleted(): Promise<void> {
 		await store.set(ONBOARDING_STATE_KEY, {
 			version: ONBOARDING_STATE_VERSION,
 			completedAt: Date.now(),
-		} satisfies OnboardingState);
+		});
 		await saveSettingsStore(store);
 	});
 }
