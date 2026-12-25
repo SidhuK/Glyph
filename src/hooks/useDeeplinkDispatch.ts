@@ -155,7 +155,7 @@ export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
 		if (!enabled || runningRef.current) return;
 		runningRef.current = true;
 		try {
-			while (queueRef.current.length > 0) {
+			while (optionsRef.current.enabled && queueRef.current.length > 0) {
 				const next = queueRef.current.shift();
 				if (next) await runEvent(next);
 			}
