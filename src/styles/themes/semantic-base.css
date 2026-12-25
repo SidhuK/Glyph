@@ -13,8 +13,7 @@
 	--editor-readable-content-gutter: var(--readable-content-gutter);
 	--editor-readable-content-gutter-compact: var(--readable-content-gutter-compact);
 
-	/* Chip: one shape for tags and link chips in the note list, editor and inspector.
-	   Tone fill, ink and edge come from the [data-chip-tone] recipe in 13-tags.css. */
+	/* Chip: one shape for tags and link chips in the note list, editor and inspector. */
 	--chip-height: calc(var(--text-base) * 20 / 14);
 	--chip-padding-x: 6px;
 	--chip-radius: var(--radius-sm);

@@ -189,9 +189,7 @@ function DatabaseCellEditor({
 	);
 	const iconNameForTag = useCallback(
 		(tag: string) =>
-			beautifulTags
-				? resolveTagIconName(tag, tagIconOverrides, beautifulTags)
-				: DEFAULT_TAG_ICON_NAME,
+			beautifulTags ? resolveTagIconName(tag, tagIconOverrides) : DEFAULT_TAG_ICON_NAME,
 		[beautifulTags, tagIconOverrides],
 	);
 	const valueSuggestions = useMemo(() => {
@@ -376,11 +374,7 @@ function DatabaseCellEditor({
 							}}
 							title={t("collections.cell.removeValue", { value: formatDatabaseTagLabel(value) })}
 						>
-							<DatabaseColumnIcon
-								iconName={iconNameForTag(value)}
-								className="databaseTagPillIcon"
-								size="var(--icon-xs)"
-							/>
+							<DatabaseColumnIcon iconName={iconNameForTag(value)} size="var(--icon-xs)" />
 							<span>{formatDatabaseTagLabel(value)}</span>
 							<X size="var(--icon-xs)" />
 						</button>

@@ -3,7 +3,7 @@ import type { Range, Text } from "@codemirror/state";
 import { Decoration, type EditorView } from "@codemirror/view";
 import { FOOTNOTE_PATTERN, footnoteKindAt } from "../markdown/footnote";
 import { findWikiLinkSpans, parseWikiLink } from "../markdown/wikiLinkCodec";
-import { INLINE_TAG_PATTERN, isHexColorCode } from "../noteProperties/utils";
+import { INLINE_TAG_PATTERN, isHexColorCode, tagColorFromName } from "../noteProperties/utils";
 import { EQUALS_HIGHLIGHT_SCAN_RE } from "../textHighlights";
 import { concealSyntax, shouldConceal } from "./livePresentation";
 import { isPositionInMath } from "./markdownMathLanguage";
@@ -101,11 +101,10 @@ export function addGlyphInlineDecorations(
 		const from = lineFrom + match.index + (match[1]?.length ?? 0);
 		if (isLiteralPosition(view, from)) continue;
 		const raw = `#${match[2]}`;
+		const attributes = { "data-raw-tag": raw, "data-chip-tone": tagColorFromName(raw) };
 		ranges.push(
-			Decoration.mark({
-				class: "cm-raw-tag",
-				attributes: { "data-raw-tag": raw },
-			}).range(from, from + raw.length),
+			Decoration.mark({ class: "cm-raw-tag cm-raw-tag-hash", attributes }).range(from, from + 1),
+			Decoration.mark({ class: "cm-raw-tag", attributes }).range(from + 1, from + raw.length),
 		);
 	}
 

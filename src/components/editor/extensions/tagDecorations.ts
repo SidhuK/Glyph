@@ -21,34 +21,22 @@ export function handleTagDecorationMouseDown(event: MouseEvent): boolean {
 	return true;
 }
 
-interface TagPart {
-	part: "hash" | "folder" | "slash" | "leaf";
-	text: string;
-}
-
-function tagParts(tag: string): TagPart[] {
-	const { parent, leaf } = splitTagPath(tag);
-	const parentParts = parent
-		.split(/(\/)/)
-		.filter(Boolean)
-		.map((text): TagPart => ({ part: text === "/" ? "slash" : "folder", text }));
-	const parts: TagPart[] = [{ part: "hash", text: "#" }, ...parentParts];
-	return leaf ? [...parts, { part: "leaf", text: leaf }] : parts;
-}
-
 function tagPartDecorations(from: number, tag: string): Decoration[] {
-	const tone = tagColorFromName(tag);
-	const parts = tagParts(tag);
+	const { parent, leaf } = splitTagPath(tag);
+	const parts = [
+		{ part: "hash", text: "#" },
+		{ part: "parent", text: parent },
+		{ part: "leaf", text: leaf },
+	].filter(({ text }) => text);
 	let cursor = from;
-	return parts.map(({ part, text }, index) => {
+	return parts.map(({ part, text }) => {
 		const start = cursor;
 		cursor += text.length;
 		return Decoration.inline(start, cursor, {
 			class: "tagToken",
 			"data-tag": tag,
 			"data-tag-part": part,
-			"data-tag-end": index === parts.length - 1 ? "" : undefined,
-			"data-chip-tone": tone,
+			"data-chip-tone": tagColorFromName(tag),
 		});
 	});
 }

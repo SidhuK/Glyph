@@ -169,7 +169,7 @@ export function AllDocsCard({
 					</span>
 					{taskSummary && taskCount > 0 ? (
 						<span className="allDocsCardTaskSummary">
-							<TaskProgressComponent summary={taskSummary} className="allDocsCardTaskProgress" />
+							<TaskProgressComponent summary={taskSummary} />
 							<span className="allDocsCardTaskText">
 								{taskSummary.completed_count}/{taskCount}
 							</span>

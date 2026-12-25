@@ -620,9 +620,9 @@
 			"keywords": ["folio", "sortowanie", "nazwa", "zmieniono", "utworzono"]
 		},
 		"appearance-layout-task-progress-rings": {
-			"title": "Pierścienie postępu zadań",
+			"title": "Postęp zadań",
 			"section": "Układ",
-			"keywords": ["zadania", "postęp", "pierścienie", "lista kontrolna", "ukończone"]
+			"keywords": ["zadania", "postęp", "pole wyboru", "lista kontrolna", "ukończone"]
 		},
 		"appearance-layout-note-side-peek": {
 			"title": "Peek notatki",

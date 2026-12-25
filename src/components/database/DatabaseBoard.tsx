@@ -29,11 +29,7 @@ import type { DatabaseColumn, DatabaseRow, DatabaseSort } from "../../lib/databa
 import { tiltDraggedCard } from "../../lib/dragTilt";
 import { extractErrorMessage } from "../../lib/errorUtils";
 import { showNativeContextMenu } from "../../lib/nativeContextMenu";
-import {
-	DEFAULT_TAG_ICON_NAME,
-	resolveTagIconName,
-	tagIconOverridesFromAppearance,
-} from "../../lib/tagIcons";
+import { resolveTagIconName, tagIconOverridesFromAppearance } from "../../lib/tagIcons";
 import type { NoteTaskSummary } from "../../lib/tauri";
 import type { EditorTextColor } from "../editor/textColors";
 import { springPresets } from "../ui/animations";
@@ -190,11 +186,8 @@ export function DatabaseBoard({
 		[tagAppearance],
 	);
 	const iconNameForTag = useCallback(
-		(tag: string) =>
-			beautifulTags
-				? resolveTagIconName(tag, tagIconOverrides, beautifulTags)
-				: DEFAULT_TAG_ICON_NAME,
-		[beautifulTags, tagIconOverrides],
+		(tag: string) => resolveTagIconName(tag, tagIconOverrides),
+		[tagIconOverrides],
 	);
 	const taskSummaryPaths = useMemo(
 		() => Array.from(new Set(rows.map((row) => row.note_path).filter(Boolean))),

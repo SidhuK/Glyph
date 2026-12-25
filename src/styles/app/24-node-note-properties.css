@@ -431,33 +431,22 @@ input.notePropertyFieldInput[type="date"]::-webkit-datetime-edit-text {
 	outline-offset: 1px;
 }
 
-/* Tag chips: the shared chip shape, toned by the tag's palette slot ([data-chip-tone],
-   13-tags.css), so a tag looks the same in the note list, the editor and here. */
 .notePropertyPill {
 	display: inline-flex;
 	align-items: center;
 	height: var(--chip-height);
 	max-width: 100%;
-	padding: 0 var(--chip-padding-x);
-	border-radius: var(--chip-radius);
-	background: var(--chip-fill);
-	box-shadow: inset 0 0 0 1px var(--chip-edge);
-	color: var(--chip-ink);
+	color: var(--text-secondary);
 	font-family: var(--font-sans);
 	font-size: var(--chip-font-size);
 	font-weight: var(--chip-font-weight);
 	line-height: 1;
 	overflow: hidden;
 	white-space: nowrap;
-	transition:
-		background 120ms ease,
-		box-shadow 120ms ease;
 }
 
-.notePropertyPill[data-removable]:is(:hover, :focus-within) {
-	padding-right: 3px;
-	background: var(--chip-fill-hover);
-	box-shadow: inset 0 0 0 1px var(--chip-edge-hover);
+.notePropertyPill[data-chip-tone] {
+	margin-right: 4px;
 }
 
 .tagPathFolder,
@@ -468,7 +457,7 @@ input.notePropertyFieldInput[type="date"]::-webkit-datetime-edit-text {
 }
 
 .tagPathFolder {
-	color: var(--chip-ink-parent);
+	color: var(--text-tertiary);
 }
 
 .tagPathMiddle {
@@ -479,7 +468,7 @@ input.notePropertyFieldInput[type="date"]::-webkit-datetime-edit-text {
 .tagPathSlash {
 	flex: none;
 	padding: 0 1px;
-	color: var(--chip-ink-quiet);
+	color: var(--text-tertiary);
 	font-weight: var(--font-normal);
 }
 
@@ -491,7 +480,7 @@ button.notePropertyPillRemove {
 	height: 14px;
 	padding: 0;
 	border-radius: 3px;
-	color: var(--chip-ink);
+	color: inherit;
 	opacity: 0;
 	overflow: hidden;
 	transition: none;
@@ -726,6 +715,32 @@ button.notePropertyTagAdd {
 
 .notePropertyListItem {
 	--chip-tone: var(--palette-gray, var(--text-secondary));
+
+	padding: 0 var(--chip-padding-x);
+	border-radius: var(--chip-radius);
+	background: color-mix(in srgb, var(--chip-tone) 9%, var(--bg-primary));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip-tone) 20%, transparent);
+	color: color-mix(in srgb, var(--chip-tone) 74%, var(--text-primary));
+	transition:
+		background 120ms ease,
+		box-shadow 120ms ease;
+}
+
+.dark .notePropertyListItem {
+	background: color-mix(in srgb, var(--chip-tone) 20%, var(--bg-primary));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip-tone) 24%, transparent);
+	color: color-mix(in srgb, var(--chip-tone) 62%, white);
+}
+
+.notePropertyListItem:is(:hover, :focus-within) {
+	padding-right: 3px;
+	background: color-mix(in srgb, var(--chip-tone) 15%, var(--bg-primary));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip-tone) 34%, transparent);
+}
+
+.dark .notePropertyListItem:is(:hover, :focus-within) {
+	background: color-mix(in srgb, var(--chip-tone) 26%, var(--bg-primary));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip-tone) 24%, transparent);
 }
 
 .notePropertyNestedValue {

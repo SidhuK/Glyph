@@ -107,7 +107,7 @@ export function InfoStatsTab({
 				</div>
 				{taskSummary.total_count > 0 ? (
 					<div className="markdownEditorInfoTaskSummary">
-						<TaskProgressIndicator summary={taskSummary} />
+						<TaskProgressIndicator key={relPath} summary={taskSummary} />
 						<span>{t("infoSidebar.stats.tasks")}</span>
 						<strong>
 							{t("infoSidebar.stats.tasksDone", {

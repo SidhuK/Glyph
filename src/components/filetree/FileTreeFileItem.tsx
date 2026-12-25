@@ -285,7 +285,7 @@ export const FileTreeFileItem = memo(function FileTreeFileItem({
 							{previewText ? <span className="fileTreeFilePreview">{previewText}</span> : null}
 						</span>
 						{taskSummary && taskSummary.total_count > 0 ? (
-							<TaskProgressIndicator summary={taskSummary} className="fileTreeTaskProgress" />
+							<TaskProgressIndicator summary={taskSummary} />
 						) : null}
 						{isExcalidraw ? (
 							<HugeiconsIcon

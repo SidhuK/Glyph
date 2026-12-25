@@ -202,13 +202,12 @@ export function isTagIconName(iconName: string | null | undefined): iconName is 
 export function resolveTagIconName(
 	tag: string,
 	overrides: TagIconOverrides | null | undefined,
-	beautifulTagsEnabled: boolean,
 ): string {
 	const normalizedTag = normalizeTagIconKey(tag);
 	const overrideIconName = resolveOverrideIconName(tag, normalizedTag, overrides);
 	if (overrideIconName) return overrideIconName;
 
-	if (beautifulTagsEnabled && normalizedTag) {
+	if (normalizedTag) {
 		const aliasIconName = resolveAliasIconName(normalizedTag);
 		if (aliasIconName) return aliasIconName;
 	}

@@ -391,9 +391,9 @@
 			"keywords": ["folio", "정렬", "이름", "수정", "생성"]
 		},
 		"appearance-layout-task-progress-rings": {
-			"title": "작업 진행률 링",
+			"title": "작업 진행률",
 			"section": "레이아웃",
-			"keywords": ["작업", "진행률", "링", "체크리스트", "완료"]
+			"keywords": ["작업", "진행률", "체크박스", "체크리스트", "완료"]
 		},
 		"appearance-layout-note-side-peek": {
 			"title": "노트 피크",

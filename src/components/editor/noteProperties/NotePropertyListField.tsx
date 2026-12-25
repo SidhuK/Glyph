@@ -53,8 +53,6 @@ export function NotePropertyListField({
 					<span
 						key={`${index}-${item}`}
 						className="notePropertyPill notePropertyListItem"
-						data-chip-tone="neutral"
-						data-removable=""
 						title={item}
 					>
 						<span className="tagPathLeaf">
