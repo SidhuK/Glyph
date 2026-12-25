@@ -273,7 +273,7 @@
 			"noteCount_other": "{{count}} notatki",
 			"becomes": "{{status}} zmieni się w",
 			"keep": "Pozostaw bez zmian",
-			"keptFilters": "Te widoki ukrywają jeden z tych statusów filtrem „nie jest”. Filtr się nie zmieni, więc sprawdź je później:",
+			"keptFilters": "Te widoki używają jednego z tych statusów w filtrze innym niż „jest”. Te filtry się nie zmienią, więc sprawdź je później:",
 			"change_one": "Zmień {{count}} notatkę",
 			"change_few": "Zmień {{count}} notatki",
 			"change_many": "Zmień {{count}} notatek",

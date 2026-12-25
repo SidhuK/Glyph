@@ -76,6 +76,7 @@ export function useReplaceOldStatuses() {
 			await prepareNotes(paths);
 			return invoke("databases_replace_statuses", {
 				replacements,
+				paths,
 				expected_space: expectedSpace,
 			});
 		},

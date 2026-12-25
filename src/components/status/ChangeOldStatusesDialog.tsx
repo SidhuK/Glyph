@@ -37,7 +37,7 @@ function ChangeOldStatusesForm({ onClose }: { onClose: () => void }) {
 	}));
 	const replacing = rows.filter((row) => row.choice !== KEEP_STATUS);
 	const paths = [...new Set(replacing.flatMap((row) => row.note_paths))];
-	const excludingViews = [...new Set(replacing.flatMap((row) => row.excluding_views))];
+	const keptViews = [...new Set(replacing.flatMap((row) => row.kept_views))];
 
 	const submit = () => {
 		if (!spacePath) return;
@@ -73,11 +73,11 @@ function ChangeOldStatusesForm({ onClose }: { onClose: () => void }) {
 					/>
 				))}
 			</div>
-			{excludingViews.length > 0 ? (
+			{keptViews.length > 0 ? (
 				<div className="oldStatusesMessage">
 					{t("collections.oldStatuses.keptFilters")}
 					<ul className="oldStatusesViews">
-						{excludingViews.map((view) => (
+						{keptViews.map((view) => (
 							<li key={view}>{view}</li>
 						))}
 					</ul>
@@ -106,7 +106,7 @@ export function ChangeOldStatusesDialog({ open, onOpenChange }: ChangeOldStatuse
 	const { t } = useTranslation("shell");
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="extractToNoteDialog">
+			<DialogContent className="extractToNoteDialog oldStatusesDialog">
 				<DialogHeader className="oldStatusesHeader">
 					<DialogTitle>{t("collections.oldStatuses.title")}</DialogTitle>
 					<DialogDescription>{t("collections.oldStatuses.description")}</DialogDescription>

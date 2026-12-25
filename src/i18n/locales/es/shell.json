@@ -271,7 +271,7 @@
 			"noteCount_other": "{{count}} notas",
 			"becomes": "{{status}} pasa a ser",
 			"keep": "Dejar como está",
-			"keptFilters": "Estas vistas ocultan uno de estos estados con un filtro «no es». El filtro no cambia, así que revísalas después:",
+			"keptFilters": "Estas vistas usan uno de estos estados en un filtro distinto de «es». Esos filtros no cambian, así que revísalos después:",
 			"change_one": "Cambiar {{count}} nota",
 			"change_other": "Cambiar {{count}} notas",
 			"changing": "Cambiando…",

@@ -275,7 +275,7 @@
 			"noteCount_other": "{{count}} notes",
 			"becomes": "{{status}} becomes",
 			"keep": "Leave as is",
-			"keptFilters": "These views hide one of these statuses with an “is not” filter. The filter stays as it is, so check them afterwards:",
+			"keptFilters": "These views use one of these statuses in a filter other than “is”. Those filters stay as they are, so check them afterwards:",
 			"change_one": "Change {{count}} note",
 			"change_other": "Change {{count}} notes",
 			"changing": "Changing…",

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_yaml::Value;
 
 use crate::index::open_db;
-use crate::note_mutation::{commit_markdown, CommitCtx, PersistMode, SpaceChange};
+use crate::note_mutation::{commit_markdown, CommitCtx, CommitResult, PersistMode};
 use crate::notes::frontmatter::{
     parse_frontmatter_mapping, set_frontmatter_key, split_frontmatter,
 };
@@ -60,7 +60,7 @@ pub(super) fn rewrite_note_statuses(
     ctx: &CommitCtx<'_>,
     note_path: &str,
     next_status: impl Fn(&str, &str) -> Option<String>,
-) -> Result<Option<(SpaceChange, NoteStatusUndo)>, String> {
+) -> Result<Option<(CommitResult, NoteStatusUndo)>, String> {
     let abs = paths::join_under(ctx.root, Path::new(note_path))?;
     let mtime_ms = file_mtime_ms(&abs);
     let markdown = std::fs::read_to_string(&abs).map_err(|e| e.to_string())?;
@@ -96,5 +96,5 @@ pub(super) fn rewrite_note_statuses(
         path: note_path.to_string(),
         fields,
     };
-    Ok(Some((committed.change, undo)))
+    Ok(Some((committed, undo)))
 }

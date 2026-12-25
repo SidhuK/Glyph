@@ -1,3 +1,8 @@
+.oldStatusesDialog {
+	max-height: calc(100vh - 32px);
+	overflow-y: auto;
+}
+
 .oldStatusesHeader {
 	padding-right: 34px;
 }

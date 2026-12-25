@@ -266,7 +266,7 @@
 			"noteCount_other": "{{count}} notas",
 			"becomes": "{{status}} vira",
 			"keep": "Deixar como está",
-			"keptFilters": "Estas visualizações ocultam um desses status com um filtro “não é”. O filtro não muda, então confira-as depois:",
+			"keptFilters": "Estas visualizações usam um desses status em um filtro diferente de “é”. Esses filtros não mudam, então confira-os depois:",
 			"change_one": "Alterar {{count}} nota",
 			"change_other": "Alterar {{count}} notas",
 			"changing": "Alterando…",

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -17,16 +17,18 @@ mod views;
 
 use notes::{indexed_status_notes, rewrite_note_statuses, NoteStatusUndo};
 use views::{
-    replace_database_statuses, restore_database, views_excluding_status, DatabaseStatusUndo,
+    replace_database_statuses, restore_database, views_keeping_status, DatabaseStatusUndo,
 };
 
 type Replacements = BTreeMap<String, String>;
+
+const INDEX_FAILED: &str = "Saved, but the index could not be updated";
 
 #[derive(Serialize)]
 pub struct StatusUsage {
     status_id: String,
     note_paths: Vec<String>,
-    excluding_views: Vec<String>,
+    kept_views: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,7 +58,7 @@ fn status_usage(root: &Path, status_ids: Vec<String>) -> Result<Vec<StatusUsage>
         .filter_map(|id| {
             let note_paths = paths_by_status.remove(&id)?;
             Some(StatusUsage {
-                excluding_views: views_excluding_status(&store.databases, &id),
+                kept_views: views_keeping_status(&store.databases, &id),
                 note_paths: note_paths.into_iter().collect(),
                 status_id: id,
             })
@@ -67,13 +69,8 @@ fn status_usage(root: &Path, status_ids: Vec<String>) -> Result<Vec<StatusUsage>
 fn replace_statuses(
     ctx: &CommitCtx<'_>,
     replacements: &Replacements,
+    paths: Vec<String>,
 ) -> Result<(StatusReplaceResult, Vec<SpaceChange>), String> {
-    let paths = indexed_status_notes(ctx.root)?
-        .into_iter()
-        .filter(|(id, _)| replacements.contains_key(id))
-        .flat_map(|(_, paths)| paths)
-        .collect::<BTreeSet<_>>();
-
     let mut store = load_store(ctx.root)?;
     let mut databases = Vec::new();
     for database in &mut store.databases {
@@ -92,9 +89,15 @@ fn replace_statuses(
             replacements.get(&id).cloned()
         });
         match rewritten {
-            Ok(Some((change, undo))) => {
-                changes.push(change);
+            Ok(Some((committed, undo))) => {
+                changes.push(committed.change);
                 notes.push(undo);
+                if committed.index_failed {
+                    failures.push(NoteBatchFailure {
+                        path,
+                        error: INDEX_FAILED.to_string(),
+                    });
+                }
             }
             Ok(None) => {}
             Err(error) => failures.push(NoteBatchFailure { path, error }),
@@ -127,7 +130,15 @@ fn restore_statuses(
                 .map(|field| field.previous.clone())
         });
         match restored {
-            Ok(Some((change, _))) => changes.push(change),
+            Ok(Some((committed, _))) => {
+                changes.push(committed.change);
+                if committed.index_failed {
+                    failures.push(NoteBatchFailure {
+                        path,
+                        error: INDEX_FAILED.to_string(),
+                    });
+                }
+            }
             Ok(None) => {}
             Err(error) => failures.push(NoteBatchFailure { path, error }),
         }
@@ -194,10 +205,11 @@ pub async fn databases_replace_statuses(
     window: WebviewWindow,
     state: State<'_, SpaceState>,
     replacements: BTreeMap<String, String>,
+    paths: Vec<String>,
     expected_space: String,
 ) -> Result<StatusReplaceResult, String> {
     run_locked(app, window, state, expected_space, move |ctx| {
-        replace_statuses(ctx, &replacements)
+        replace_statuses(ctx, &replacements, paths)
     })
     .await
 }

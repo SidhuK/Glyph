@@ -340,7 +340,7 @@ export interface NoteBatchResult {
 interface StatusUsage {
 	status_id: string;
 	note_paths: string[];
-	excluding_views: string[];
+	kept_views: string[];
 }
 
 export interface StatusReplaceUndo {
@@ -1258,7 +1258,7 @@ interface TauriCommands {
 	>;
 	databases_status_usage: CommandDef<{ status_ids: string[] }, StatusUsage[]>;
 	databases_replace_statuses: CommandDef<
-		{ replacements: Record<string, string>; expected_space: string },
+		{ replacements: Record<string, string>; paths: string[]; expected_space: string },
 		StatusReplaceResult
 	>;
 	databases_restore_statuses: CommandDef<

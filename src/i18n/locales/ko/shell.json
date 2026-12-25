@@ -268,7 +268,7 @@
 			"noteCount_other": "노트 {{count}}개",
 			"becomes": "{{status}} 변경 대상",
 			"keep": "그대로 두기",
-			"keptFilters": "다음 보기는 이 상태 중 하나를 ‘같지 않음’ 필터로 숨깁니다. 필터는 바뀌지 않으므로 나중에 확인하세요:",
+			"keptFilters": "다음 보기는 ‘같음’이 아닌 필터에서 이 상태 중 하나를 사용합니다. 해당 필터는 바뀌지 않으므로 나중에 확인하세요:",
 			"change_other": "노트 {{count}}개 변경",
 			"changing": "변경하는 중…",
 			"changed_other": "노트 {{count}}개를 변경했습니다",

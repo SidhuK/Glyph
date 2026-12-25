@@ -266,7 +266,7 @@
 			"noteCount_other": "{{count}} notes",
 			"becomes": "{{status}} devient",
 			"keep": "Laisser tel quel",
-			"keptFilters": "Ces vues masquent l’un de ces statuts avec un filtre « n’est pas ». Le filtre ne change pas, vérifiez-les ensuite :",
+			"keptFilters": "Ces vues utilisent l’un de ces statuts dans un filtre autre que « est ». Ces filtres ne changent pas, vérifiez-les ensuite :",
 			"change_one": "Modifier {{count}} note",
 			"change_other": "Modifier {{count}} notes",
 			"changing": "Modification…",

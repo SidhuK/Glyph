@@ -20,8 +20,11 @@ fn is_status_column(column_id: &str) -> bool {
         .is_some_and(is_status_key)
 }
 
-fn is_excluding(filter: &DatabaseFilter) -> bool {
-    matches!(filter.operator.as_str(), "not_equals" | "not_contains")
+fn keeps_old_status(filter: &DatabaseFilter) -> bool {
+    matches!(
+        filter.operator.as_str(),
+        "not_equals" | "contains" | "not_contains" | "starts_with" | "ends_with"
+    )
 }
 
 fn replacement_for<'a>(value: &str, replacements: &'a Replacements) -> Option<&'a String> {
@@ -46,7 +49,7 @@ fn merge_card_lanes(cards: &mut BTreeMap<String, Vec<String>>, replacements: &Re
 
 fn replace_view_statuses(view: &mut DatabaseViewDefinition, replacements: &Replacements) {
     for filter in &mut view.filters {
-        if is_excluding(filter) || !is_status_column(&filter.column_id) {
+        if filter.operator != "equals" || !is_status_column(&filter.column_id) {
             continue;
         }
         let replacement = filter
@@ -63,7 +66,9 @@ fn replace_view_statuses(view: &mut DatabaseViewDefinition, replacements: &Repla
         }
         let mut next = Vec::new();
         for lane in lanes.drain(..) {
-            let lane = replacement_for(&lane, replacements).cloned().unwrap_or(lane);
+            let lane = replacement_for(&lane, replacements)
+                .cloned()
+                .unwrap_or(lane);
             if !next.contains(&lane) {
                 next.push(lane);
             }
@@ -115,23 +120,23 @@ pub(super) fn restore_database(
     None
 }
 
-pub(super) fn views_excluding_status(
+pub(super) fn views_keeping_status(
     databases: &[DatabaseDefinition],
-    excluded_id: &str,
+    old_status_id: &str,
 ) -> Vec<String> {
-    let mut excluding = Vec::new();
+    let mut keeping = Vec::new();
     for database in databases {
         for view in &database.views {
-            let excludes = view.filters.iter().any(|filter| {
-                is_excluding(filter)
+            let keeps = view.filters.iter().any(|filter| {
+                keeps_old_status(filter)
                     && is_status_column(&filter.column_id)
                     && filter.value_text.as_deref().and_then(status_id).as_deref()
-                        == Some(excluded_id)
+                        == Some(old_status_id)
             });
-            if excludes {
-                excluding.push(format!("{} › {}", database.name, view.name));
+            if keeps {
+                keeping.push(format!("{} › {}", database.name, view.name));
             }
         }
     }
-    excluding
+    keeping
 }

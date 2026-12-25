@@ -14,7 +14,7 @@ export function OldStatusesSettingsSection() {
 	const [open, setOpen] = useState(false);
 	const noteCount = new Set(usage.flatMap((status) => status.note_paths)).size;
 
-	if (noteCount === 0) return null;
+	if (noteCount === 0 && !open) return null;
 
 	return (
 		<SettingsSection title={t("collections.oldStatuses.settingsSection")}>
