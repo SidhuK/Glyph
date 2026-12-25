@@ -6,6 +6,7 @@ import { extractErrorMessage } from "../../lib/errorUtils";
 import { selectSpaceFolder } from "../../lib/selectSpaceFolder";
 import { loadSettings } from "../../lib/settings";
 import { basename, parentDir } from "../../utils/path";
+import { useOnboardingSettings } from "./OnboardingSettings";
 import {
 	FOLDER_ACTION_KEY,
 	type OnboardingRequest,
@@ -37,6 +38,7 @@ export function useOnboardingFolder({
 }: ReturnType<typeof useOnboardingWorkspace>) {
 	const { t } = useTranslation("onboarding");
 	const queryClient = useQueryClient();
+	const { sidebar } = useOnboardingSettings();
 	const [draft, setDraft] = useState<FolderDraft>(() => ({
 		source: currentFolder ? "existing" : "new",
 		name: t("folder.defaultName"),
@@ -109,8 +111,13 @@ export function useOnboardingFolder({
 		pick,
 		submit: () => {
 			if (isActing()) return;
-			if (choice) opening.mutate({ folder: choice, keepDailyNote: draft.keepDailyNote });
-			else pick();
+			if (choice) {
+				opening.mutate({
+					folder: choice,
+					keepDailyNote: draft.keepDailyNote,
+					wantsInbox: sidebar.inbox,
+				});
+			} else pick();
 		},
 	};
 }

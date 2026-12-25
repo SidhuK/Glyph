@@ -74,7 +74,8 @@
 		"failed": "Glyph no pudo abrir esa carpeta. {{message}}",
 		"accessDenied": "Permite que Glyph use la carpeta Documentos en Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas e inténtalo de nuevo.",
 		"busy": "Todavía se está abriendo otra carpeta.",
-		"dailyFailed": "No se pudo guardar el ajuste de la nota diaria"
+		"dailyFailed": "No se pudo guardar el ajuste de la nota diaria",
+		"inboxFailed": "No se pudo configurar la carpeta de la bandeja de entrada"
 	},
 	"preview": {
 		"newNote": "Nueva nota",

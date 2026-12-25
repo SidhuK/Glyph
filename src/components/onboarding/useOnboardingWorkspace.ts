@@ -15,7 +15,18 @@ import { toast } from "../../lib/toast";
 
 export const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
 const DAILY_NOTES_FOLDER = "Daily";
+const INBOX_FOLDER = "Inbox";
 const WORKSPACE_READY_DEADLINE_MS = 3000;
+
+async function ensureInboxFolder(): Promise<string> {
+	const entries = await invoke("space_list_dir", {});
+	const existing = entries.find(
+		(entry) => entry.kind === "dir" && entry.name.toLowerCase() === INBOX_FOLDER.toLowerCase(),
+	);
+	if (existing) return existing.rel_path;
+	await invoke("space_create_dir", { path: INBOX_FOLDER });
+	return INBOX_FOLDER;
+}
 
 function workspaceSettledQuery(spacePath: string | null) {
 	return queryOptions({
@@ -31,6 +42,7 @@ function workspaceSettledQuery(spacePath: string | null) {
 export interface OnboardingRequest {
 	readonly folder: SpaceOpenRequest;
 	readonly keepDailyNote: boolean;
+	readonly wantsInbox: boolean;
 }
 
 export function useOnboardingWorkspace(onExited: () => void) {
@@ -60,19 +72,38 @@ export function useOnboardingWorkspace(onExited: () => void) {
 		}
 	};
 
+	const setUpInbox = async (openedPath: string) => {
+		try {
+			const scope = { spacePath: openedPath };
+			const { noteCreation } = await loadSettings(scope);
+			if (noteCreation.defaultFolder !== null) return;
+			await writeSpaceSetting(
+				SPACE_SETTINGS.noteCreationDefaultFolder,
+				await ensureInboxFolder(),
+				scope,
+			);
+		} catch (error) {
+			toast.error(t("folder.inboxFailed"), { description: extractErrorMessage(error) });
+		}
+	};
+
 	const canLeaveForFolder = async (path: string | null) =>
 		spacePath === null || path === spacePath || (await prepareEditorsForExternalMutation());
 
 	const openWorkspace = async ({
 		folder,
 		keepDailyNote,
+		wantsInbox,
 	}: OnboardingRequest): Promise<SpaceOpenResult> => {
 		if (!(await canLeaveForFolder(folder.mode === "createNamed" ? null : folder.path))) {
 			return { ok: false, reason: "failed", message: tShell("workspace.switchSaveFailed") };
 		}
 		trackStartupWork();
 		const result = await openSpace(folder);
-		if (result.ok) await saveDailyNoteChoice(result.path, keepDailyNote);
+		if (result.ok) {
+			await saveDailyNoteChoice(result.path, keepDailyNote);
+			if (wantsInbox) await setUpInbox(result.path);
+		}
 		return result;
 	};
 

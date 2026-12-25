@@ -74,7 +74,8 @@
 		"failed": "Glyph couldn’t open that folder. {{message}}",
 		"accessDenied": "Allow Glyph to use your Documents folder in System Settings › Privacy & Security › Files & Folders, then try again.",
 		"busy": "Another folder is still opening.",
-		"dailyFailed": "Couldn’t save the daily note setting"
+		"dailyFailed": "Couldn’t save the daily note setting",
+		"inboxFailed": "Couldn’t set up the Inbox folder"
 	},
 	"preview": {
 		"newNote": "New note",

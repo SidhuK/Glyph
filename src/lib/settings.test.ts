@@ -140,9 +140,10 @@ const DURABLE_SETTING_CASES = [
 		name: "resume last session",
 		storeKey: "ui.resumeLastSession",
 		read: (settings: AppSettings) => settings.ui.resumeLastSession,
-		defaultValue: false,
+		defaultValue: true,
+		storedValue: false,
 		writeKey: "resumeLastSession",
-		writes: [{ value: true, payload: { ui: { resumeLastSession: true } } }],
+		writes: [{ value: false, payload: { ui: { resumeLastSession: false } } }],
 	},
 	{
 		name: "community invitation",

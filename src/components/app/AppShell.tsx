@@ -741,6 +741,7 @@ export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 	);
 
 	useDeeplinkDispatch({
+		enabled: !isOnboarding,
 		spacePath,
 		settingsSpacePath,
 		selectSpace: handleSelectSpace,

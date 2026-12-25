@@ -74,7 +74,8 @@
 		"failed": "Glyph n’a pas pu ouvrir ce dossier. {{message}}",
 		"accessDenied": "Autorisez Glyph à utiliser le dossier Documents dans Réglages Système › Confidentialité et sécurité › Fichiers et dossiers, puis réessayez.",
 		"busy": "Un autre dossier est encore en cours d’ouverture.",
-		"dailyFailed": "Impossible d’enregistrer le réglage de la note quotidienne"
+		"dailyFailed": "Impossible d’enregistrer le réglage de la note quotidienne",
+		"inboxFailed": "Impossible de configurer le dossier de la boîte de réception"
 	},
 	"preview": {
 		"newNote": "Nouvelle note",
