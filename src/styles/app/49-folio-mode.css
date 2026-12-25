@@ -519,19 +519,14 @@
 }
 
 .folioNoteMeta {
-	--chip-ground: transparent;
 	--chip-height: calc(var(--text-base) * 18 / 14);
 	min-width: 0;
 	min-height: var(--chip-height);
 	grid-column: 1 / -1;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	overflow: hidden;
-}
-
-.folioNoteMeta .hairlineTag {
-	box-shadow: none;
 }
 
 .folioNoteMeta .hairlineTagCount {

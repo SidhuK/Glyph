@@ -23,7 +23,7 @@ function TagPathLabel({ tag }: { tag: string }) {
 
 interface TagPillProps {
 	tag: string;
-	onRemove?: () => void;
+	onRemove: () => void;
 }
 
 export function TagPill({ tag, onRemove }: TagPillProps) {
@@ -33,20 +33,17 @@ export function TagPill({ tag, onRemove }: TagPillProps) {
 		<span
 			className="notePropertyPill"
 			data-chip-tone={tagColorFromName(tag)}
-			data-removable={onRemove ? "" : undefined}
 			title={name.includes("/") ? name : undefined}
 		>
 			<TagPathLabel tag={name} />
-			{onRemove ? (
-				<button
-					type="button"
-					className="notePropertyPillRemove"
-					aria-label={t("properties.removeTag", { tag: name })}
-					onClick={onRemove}
-				>
-					<X size="var(--icon-xs)" aria-hidden="true" />
-				</button>
-			) : null}
+			<button
+				type="button"
+				className="notePropertyPillRemove"
+				aria-label={t("properties.removeTag", { tag: name })}
+				onClick={onRemove}
+			>
+				<X size="var(--icon-xs)" aria-hidden="true" />
+			</button>
 		</span>
 	);
 }

@@ -191,55 +191,18 @@
 	text-decoration-color: color-mix(in srgb, var(--text-tertiary) 42%, transparent);
 }
 
-/* #tag: the shared chip fill, ink, radius and weight in the tag's palette tone
-   ([data-chip-tone], 13-tags.css). It stays inline at the body size so it never changes the
-   line pitch; the padding only paints. */
 .tiptapContentInline .tagToken {
-	display: inline;
-	color: var(--chip-ink);
-	background: var(--chip-fill);
-	border: 0;
-	padding: 0.1em 0;
+	color: var(--text-secondary);
 	font-weight: var(--chip-font-weight);
-	line-height: 1;
-	vertical-align: baseline;
-	box-decoration-break: clone;
-	-webkit-box-decoration-break: clone;
-	box-shadow:
-		inset 0 1px var(--chip-edge),
-		inset 0 -1px var(--chip-edge);
 	cursor: pointer;
 }
 
 .tiptapContentInline .tagToken[data-tag-part="hash"] {
-	padding-left: var(--chip-padding-x);
-	padding-right: 1px;
-	border-radius: var(--chip-radius) 0 0 var(--chip-radius);
-	box-shadow:
-		inset 1px 0 var(--chip-edge),
-		inset 0 1px var(--chip-edge),
-		inset 0 -1px var(--chip-edge);
-	color: var(--chip-ink-quiet);
-	font-weight: var(--font-normal);
+	color: var(--tag-dot);
 }
 
-.tiptapContentInline .tagToken[data-tag-part="folder"] {
-	color: var(--chip-ink-parent);
-}
-
-.tiptapContentInline .tagToken[data-tag-part="slash"] {
-	padding-inline: 1px;
-	color: var(--chip-ink-quiet);
-	font-weight: var(--font-normal);
-}
-
-.tiptapContentInline .tagToken[data-tag-end] {
-	padding-right: var(--chip-padding-x);
-	border-radius: 0 var(--chip-radius) var(--chip-radius) 0;
-	box-shadow:
-		inset -1px 0 var(--chip-edge),
-		inset 0 1px var(--chip-edge),
-		inset 0 -1px var(--chip-edge);
+.tiptapContentInline .tagToken[data-tag-part="parent"] {
+	color: var(--text-tertiary);
 }
 
 .tiptapContentInline .footnoteRef {

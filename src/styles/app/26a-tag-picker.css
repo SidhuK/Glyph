@@ -1,7 +1,3 @@
-.tagSuggestionMenu {
-	--chip-ground: transparent;
-}
-
 .tagSuggestionMenu .commandPaletteKeycap {
 	height: 16px;
 	min-width: 16px;
@@ -17,11 +13,6 @@
 	font-size: var(--floating-row-font-size);
 }
 
-.tagSuggestionItem.active {
-	background: var(--chip-fill);
-	box-shadow: inset 0 0 0 1px var(--chip-edge);
-}
-
 .tagSuggestionItem:not(.active) > .commandPaletteKeycap {
 	display: none;
 }
@@ -31,7 +22,7 @@
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: var(--chip-tone);
+	background: var(--tag-dot);
 }
 
 .tagSuggestionName {
@@ -77,16 +68,11 @@
 .tagSuggestionPreview {
 	flex: 0 1 auto;
 	min-width: 0;
-	height: 18px;
 	margin-right: auto;
-	padding: 0 5px;
 	overflow: hidden;
-	border: 1px dashed color-mix(in srgb, var(--chip-tone) 45%, transparent);
-	border-radius: var(--chip-radius);
-	color: var(--chip-ink);
 	font-size: var(--chip-font-size);
 	font-weight: var(--chip-font-weight);
-	line-height: 16px;
+	line-height: 18px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

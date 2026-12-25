@@ -117,15 +117,11 @@
 
 .onboardingPreviewTag {
 	display: inline-block;
-	padding: 0 6px;
-	border-radius: var(--radius-4);
-	background: color-mix(in srgb, var(--onboarding-tone) 11%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--onboarding-tone) 22%, transparent);
 	font-size: 0.72em;
 	font-weight: 500;
 	line-height: 1.7;
 	vertical-align: 0.08em;
-	color: color-mix(in oklab, var(--onboarding-tone) 82%, var(--text-primary));
+	color: var(--text-secondary);
 }
 
 .onboardingPreviewItem .onboardingPreviewTag {

@@ -283,21 +283,12 @@
 }
 
 .rfNodeNoteEditorRaw .cm-raw-tag {
-	border-radius: var(--radius-sm);
-	background: color-mix(in srgb, var(--interactive-accent) 8%, var(--bg-secondary));
-	padding: 0.03em 0.34em;
-	color: color-mix(in srgb, var(--interactive-accent) 72%, var(--text-primary));
-	font-size: 0.9em;
-	font-weight: var(--font-semibold);
-	text-decoration: none;
-	transition:
-		background-color 120ms ease,
-		color 120ms ease;
+	color: var(--text-secondary);
+	font-weight: var(--chip-font-weight);
 }
 
-.rfNodeNoteEditorRaw .cm-raw-tag:hover {
-	background: color-mix(in srgb, var(--interactive-accent) 15%, var(--bg-secondary));
-	color: color-mix(in srgb, var(--interactive-accent) 84%, var(--text-primary));
+.rfNodeNoteEditorRaw .cm-raw-tag-hash {
+	color: var(--tag-dot);
 }
 
 .rfNodeNoteEditorRaw .cm-raw-url {
