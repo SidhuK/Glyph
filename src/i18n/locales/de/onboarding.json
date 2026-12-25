@@ -74,7 +74,8 @@
 		"failed": "Glyph konnte den Ordner nicht öffnen. {{message}}",
 		"accessDenied": "Erlaube Glyph den Zugriff auf „Dokumente“ unter Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner und versuche es erneut.",
 		"busy": "Es wird noch ein anderer Ordner geöffnet.",
-		"dailyFailed": "Einstellung für die Tagesnotiz konnte nicht gespeichert werden"
+		"dailyFailed": "Einstellung für die Tagesnotiz konnte nicht gespeichert werden",
+		"inboxFailed": "Eingangsordner konnte nicht eingerichtet werden"
 	},
 	"preview": {
 		"newNote": "Neue Notiz",

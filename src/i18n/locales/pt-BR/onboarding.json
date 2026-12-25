@@ -74,7 +74,8 @@
 		"failed": "O Glyph não conseguiu abrir essa pasta. {{message}}",
 		"accessDenied": "Permita que o Glyph use a pasta Documentos em Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas e tente de novo.",
 		"busy": "Outra pasta ainda está sendo aberta.",
-		"dailyFailed": "Não foi possível salvar o ajuste da nota diária"
+		"dailyFailed": "Não foi possível salvar o ajuste da nota diária",
+		"inboxFailed": "Não foi possível configurar a pasta da caixa de entrada"
 	},
 	"preview": {
 		"newNote": "Nova nota",

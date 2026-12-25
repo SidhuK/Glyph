@@ -62,7 +62,7 @@ export function EditorSettingsPane() {
 		setError,
 	);
 	const headingPrefixes = useSettingsBoolean(
-		true,
+		DURABLE_SETTINGS.editorShowHeadingPrefixes.defaultValue,
 		DURABLE_SETTINGS.editorShowHeadingPrefixes.write,
 		setError,
 	);

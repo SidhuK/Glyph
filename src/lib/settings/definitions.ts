@@ -74,6 +74,7 @@ const DEFAULT_AUTO_UPDATE_CHECK_INTERVAL: AutoUpdateCheckInterval = "3h";
 const DEFAULT_UI_FONT_SIZE = 14;
 const DEFAULT_EDITOR_FONT_SIZE = 16;
 export const DEFAULT_FILE_TREE_SORT_MODE: FileTreeSortMode = "name-asc";
+export const DEFAULT_FOLIO_SORT_MODE: FileTreeSortMode = "modified-desc";
 export const DEFAULT_FOLIO_NOTES_WIDTH = 320;
 export const MIN_FOLIO_NOTES_WIDTH = 260;
 export const MAX_FOLIO_NOTES_WIDTH = 420;
@@ -615,9 +616,9 @@ export const DURABLE_SETTINGS = {
 	}),
 	folioSortMode: defineApplicationSetting({
 		key: "ui.folio.sortMode",
-		defaultValue: DEFAULT_FILE_TREE_SORT_MODE,
+		defaultValue: DEFAULT_FOLIO_SORT_MODE,
 		discovery: searchable("appearance-layout-folio-sort"),
-		normalize: (value) => (isFileTreeSortMode(value) ? value : DEFAULT_FILE_TREE_SORT_MODE),
+		normalize: (value) => (isFileTreeSortMode(value) ? value : DEFAULT_FOLIO_SORT_MODE),
 		parse: (value) => (isFileTreeSortMode(value) ? parsed(value) : INVALID_PARSE_RESULT),
 		read: (settings) => settings.ui.folioSortMode,
 		change: (value) => ({ ui: { folioSortMode: value } }),
@@ -685,7 +686,7 @@ export const DURABLE_SETTINGS = {
 	}),
 	resumeLastSession: booleanSetting({
 		key: "ui.resumeLastSession",
-		defaultValue: false,
+		defaultValue: true,
 		discovery: searchable("general-resume-last-session"),
 		read: (settings) => settings.ui.resumeLastSession,
 		change: (value) => ({ ui: { resumeLastSession: value } }),
@@ -713,7 +714,7 @@ export const DURABLE_SETTINGS = {
 	}),
 	editorShowHeadingPrefixes: booleanSetting({
 		key: "editor.showHeadingPrefixes",
-		defaultValue: true,
+		defaultValue: false,
 		discovery: searchable("general-editor-heading-prefixes"),
 		read: (settings) => settings.editor.showHeadingPrefixes,
 		change: (value) => ({ editor: { showHeadingPrefixes: value } }),

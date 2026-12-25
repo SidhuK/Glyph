@@ -77,16 +77,16 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarOrder = [
 ];
 
 export const DEFAULT_SIDEBAR_VISIBILITY = {
-	agent: false,
+	agent: true,
 	newNote: true,
 	newCanvas: true,
 	inbox: false,
 	allNotes: true,
 	archive: false,
 	databases: true,
-	tasks: false,
+	tasks: true,
 	connections: true,
-	calendar: false,
+	calendar: true,
 	search: false,
 	periodNotes: false,
 	quickNote: false,
@@ -157,7 +157,7 @@ export interface SidebarCalendarSettings {
 }
 
 export const DEFAULT_SIDEBAR_CALENDAR: SidebarCalendarSettings = {
-	layout: "month",
+	layout: "week",
 	showDaySummary: true,
 	dayClick: "open",
 	collapsed: false,

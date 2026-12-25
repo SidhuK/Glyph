@@ -37,7 +37,7 @@ import {
 } from "../lib/settings";
 import {
 	DEFAULT_FOLIO_NOTES_WIDTH,
-	DEFAULT_FILE_TREE_SORT_MODE,
+	DEFAULT_FOLIO_SORT_MODE,
 	DURABLE_SETTINGS,
 	normalizeFolioNotesWidth,
 } from "../lib/settings/definitions";
@@ -231,7 +231,7 @@ const initialUIState: UIState = {
 	zenMode: false,
 	folioMode: DURABLE_SETTINGS.folioMode.defaultValue,
 	folioScope: DEFAULT_FOLIO_SCOPE,
-	folioSortMode: DEFAULT_FILE_TREE_SORT_MODE,
+	folioSortMode: DEFAULT_FOLIO_SORT_MODE,
 	folioNotesWidth: DEFAULT_FOLIO_NOTES_WIDTH,
 	settingsOpen: false,
 	settingsTab: "general" as SettingsTab,

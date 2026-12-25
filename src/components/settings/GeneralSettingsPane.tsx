@@ -29,7 +29,7 @@ export function GeneralSettingsPane() {
 		setError,
 	);
 	const resumeLastSession = useSettingsBoolean(
-		false,
+		DURABLE_SETTINGS.resumeLastSession.defaultValue,
 		DURABLE_SETTINGS.resumeLastSession.write,
 		setError,
 	);

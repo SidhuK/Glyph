@@ -74,7 +74,8 @@
 		"failed": "Glyph nie może otworzyć tego folderu. {{message}}",
 		"accessDenied": "Zezwól Glyph na dostęp do folderu Dokumenty w Ustawieniach systemowych › Prywatność i ochrona › Pliki i foldery, a potem spróbuj ponownie.",
 		"busy": "Trwa jeszcze otwieranie innego folderu.",
-		"dailyFailed": "Nie udało się zapisać ustawienia notatki dziennej"
+		"dailyFailed": "Nie udało się zapisać ustawienia notatki dziennej",
+		"inboxFailed": "Nie udało się skonfigurować folderu skrzynki"
 	},
 	"preview": {
 		"newNote": "Nowa notatka",

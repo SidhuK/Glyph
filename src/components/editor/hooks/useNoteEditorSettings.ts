@@ -6,6 +6,7 @@ import {
 	isFocusMode,
 	loadSettings,
 } from "../../../lib/settings";
+import { DURABLE_SETTINGS } from "../../../lib/settings/definitions";
 import type { SettingsUpdatedPayload } from "../../../lib/settings/model";
 import { useTauriEvent } from "../../../lib/tauriEvents";
 
@@ -25,7 +26,7 @@ const DEFAULT_NOTE_EDITOR_SETTINGS: NoteEditorSettings = {
 	showCollapsibleHeadings: false,
 	showCollapsibleLists: false,
 	showFrontmatterInEditor: false,
-	showHeadingPrefixes: true,
+	showHeadingPrefixes: DURABLE_SETTINGS.editorShowHeadingPrefixes.defaultValue,
 	colorfulHeadings: false,
 	peopleMentionsEnabled: false,
 	showFormatBar: true,

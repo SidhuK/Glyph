@@ -15,7 +15,18 @@ import { toast } from "../../lib/toast";
 
 export const FOLDER_ACTION_KEY = ["onboarding", "folder"] as const;
 const DAILY_NOTES_FOLDER = "Daily";
+const INBOX_FOLDER = "Inbox";
 const WORKSPACE_READY_DEADLINE_MS = 3000;
+
+async function ensureInboxFolder(): Promise<string> {
+	const entries = await invoke("space_list_dir", {});
+	const existing = entries.find(
+		(entry) => entry.kind === "dir" && entry.name.toLowerCase() === INBOX_FOLDER.toLowerCase(),
+	);
+	if (existing) return existing.rel_path;
+	await invoke("space_create_dir", { path: INBOX_FOLDER });
+	return INBOX_FOLDER;
+}
 
 function workspaceSettledQuery(spacePath: string | null) {
 	return queryOptions({
@@ -60,6 +71,21 @@ export function useOnboardingWorkspace(onExited: () => void) {
 		}
 	};
 
+	const setUpChosenInbox = async (openedPath: string) => {
+		try {
+			const scope = { spacePath: openedPath };
+			const { ui, noteCreation } = await loadSettings(scope);
+			if (!ui.sidebarVisibility.inbox || noteCreation.defaultFolder !== null) return;
+			await writeSpaceSetting(
+				SPACE_SETTINGS.noteCreationDefaultFolder,
+				await ensureInboxFolder(),
+				scope,
+			);
+		} catch (error) {
+			toast.error(t("folder.inboxFailed"), { description: extractErrorMessage(error) });
+		}
+	};
+
 	const canLeaveForFolder = async (path: string | null) =>
 		spacePath === null || path === spacePath || (await prepareEditorsForExternalMutation());
 
@@ -72,7 +98,10 @@ export function useOnboardingWorkspace(onExited: () => void) {
 		}
 		trackStartupWork();
 		const result = await openSpace(folder);
-		if (result.ok) await saveDailyNoteChoice(result.path, keepDailyNote);
+		if (result.ok) {
+			await saveDailyNoteChoice(result.path, keepDailyNote);
+			await setUpChosenInbox(result.path);
+		}
 		return result;
 	};
 
