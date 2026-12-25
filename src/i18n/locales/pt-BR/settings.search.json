@@ -409,9 +409,9 @@
 			"keywords": ["folio", "ordenar", "nome", "modificado", "criado"]
 		},
 		"appearance-layout-task-progress-rings": {
-			"title": "Anéis de progresso de tarefas",
+			"title": "Progresso de tarefas",
 			"section": "Layout",
-			"keywords": ["tarefas", "progresso", "anéis", "checklist", "concluído"]
+			"keywords": ["tarefas", "progresso", "caixa de seleção", "checklist", "concluído"]
 		},
 		"appearance-layout-note-side-peek": {
 			"title": "Peek de nota",

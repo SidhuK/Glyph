@@ -21,7 +21,6 @@ function summarizeFromCachedMarkdown(paths: string[]): Record<string, NoteTaskSu
 	return next;
 }
 
-/** Returns no summaries while the task progress rings setting is off, so every ring hides. */
 export function useTaskSummariesForPaths(paths: string[], enabled: boolean | null) {
 	const { showTaskProgressRings } = useFileTreeContext();
 	const active = enabled === true && showTaskProgressRings;

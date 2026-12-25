@@ -408,9 +408,9 @@
 			"keywords": ["folio", "sortieren", "name", "geändert", "erstellt"]
 		},
 		"appearance-layout-task-progress-rings": {
-			"title": "Aufgabenfortschrittsringe",
+			"title": "Aufgabenfortschritt",
 			"section": "Layout",
-			"keywords": ["aufgaben", "fortschritt", "ringe", "checkliste", "erledigt"]
+			"keywords": ["aufgaben", "fortschritt", "kontrollkästchen", "checkliste", "erledigt"]
 		},
 		"appearance-layout-note-side-peek": {
 			"title": "Notiz-Peek",

@@ -97,12 +97,7 @@ export function DatabaseBoardCardContent({
 									size="var(--icon-md)"
 								/>
 							) : null}
-							{taskSummary ? (
-								<TaskProgressIndicator
-									summary={taskSummary}
-									className="databaseBoardCardTaskProgress"
-								/>
-							) : null}
+							{taskSummary ? <TaskProgressIndicator summary={taskSummary} /> : null}
 							{date ? (
 								<span className="databaseBoardCardTimestamp" title={date.full}>
 									{date.short}

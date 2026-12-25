@@ -540,14 +540,6 @@
 	filter: none;
 }
 
-.databaseBoardCardTaskProgress {
-	--task-progress-width: var(--icon-md);
-	--task-progress-height: var(--icon-md);
-	--task-progress-ring-size: var(--icon-md);
-	--task-progress-pie-size: calc(var(--icon-md) * 0.45);
-	flex: 0 0 auto;
-}
-
 .databaseBoardCardLead {
 	display: inline-flex;
 	align-items: center;

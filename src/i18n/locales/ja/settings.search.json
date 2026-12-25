@@ -410,9 +410,9 @@
 			"keywords": ["folio", "並べ替え", "名前", "更新日", "作成日"]
 		},
 		"appearance-layout-task-progress-rings": {
-			"title": "タスク進捗リング",
+			"title": "タスクの進捗",
 			"section": "レイアウト",
-			"keywords": ["タスク", "進捗", "リング", "チェックリスト", "完了"]
+			"keywords": ["タスク", "進捗", "チェックボックス", "チェックリスト", "完了"]
 		},
 		"appearance-layout-note-side-peek": {
 			"title": "ノートプレビュー",

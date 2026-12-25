@@ -148,41 +148,6 @@
 	transform: translateX(-50%) translateY(0);
 }
 
-.markdownEditorTaskProgress {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: 0 0 auto;
-	width: var(--task-progress-width, var(--icon-lg));
-	height: var(--task-progress-height, var(--icon-lg));
-	line-height: 0;
-}
-
-.markdownEditorTaskProgressRing {
-	width: var(--task-progress-ring-size, var(--icon-md));
-	height: var(--task-progress-ring-size, var(--icon-md));
-	flex: 0 0 var(--task-progress-ring-size, var(--icon-md));
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 50%;
-	border: 2px solid var(--task-progress-color);
-	box-sizing: border-box;
-}
-
-.markdownEditorTaskProgressPie {
-	display: block;
-	width: var(--task-progress-pie-size, calc(var(--task-progress-ring-size, var(--icon-md)) * 0.45));
-	height: var(
-		--task-progress-pie-size,
-		calc(var(--task-progress-ring-size, var(--icon-md)) * 0.45)
-	);
-	flex: 0 0
-		var(--task-progress-pie-size, calc(var(--task-progress-ring-size, var(--icon-md)) * 0.45));
-	border-radius: 50%;
-	transition: background 180ms ease;
-}
-
 .markdownEditorCenter {
 	width: 100%;
 	max-width: 100%;
@@ -399,10 +364,9 @@
 	line-height: 1.2;
 }
 
-/* An inset card that bleeds 8px past the body so its ring, label and count land on the icon,
+/* An inset card that bleeds 8px past the body so its checkbox, label and count land on the icon,
    label and right-edge columns of the rows around it. */
 .markdownEditorInfoTaskSummary {
-	--task-progress-width: var(--info-icon-slot);
 	display: flex;
 	align-items: center;
 	gap: var(--info-icon-gap);
@@ -413,6 +377,10 @@
 	font-size: var(--text-sm);
 	line-height: 1.3;
 	color: var(--text-secondary);
+}
+
+.markdownEditorInfoTaskSummary > .taskProgress {
+	width: var(--info-icon-slot);
 }
 
 .markdownEditorInfoTaskSummary strong {

@@ -392,14 +392,6 @@
 	flex-shrink: 0;
 }
 
-.fileTreeTaskProgress {
-	--task-progress-width: var(--icon-md);
-	--task-progress-height: var(--icon-md);
-	--task-progress-ring-size: var(--icon-md);
-	--task-progress-pie-size: calc(var(--icon-md) * 0.45);
-	flex-shrink: 0;
-}
-
 .fileTreeRow[data-has-custom-color="true"] .fileTreeExtBadge {
 	background: color-mix(in srgb, var(--database-tone) 10%, var(--bg-hover));
 	border-color: color-mix(in srgb, var(--database-tone) 22%, transparent);
