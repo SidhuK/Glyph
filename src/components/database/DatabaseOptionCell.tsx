@@ -11,7 +11,6 @@ interface DatabaseOptionCellProps {
 	value: string;
 	valueOptions: string[];
 	statusColors: Record<string, EditorTextColor>;
-	onStatusColorChange?: (status: string, color: EditorTextColor | null) => void;
 	onSelectRow: () => void;
 	onChange: (value: string) => Promise<void>;
 }
@@ -28,7 +27,6 @@ export function DatabaseOptionCell({
 	value,
 	valueOptions,
 	statusColors,
-	onStatusColorChange,
 	onSelectRow,
 	onChange,
 }: DatabaseOptionCellProps) {
@@ -66,7 +64,6 @@ export function DatabaseOptionCell({
 				onTriggerClick={onSelectRow}
 				onChange={handleChange}
 				onError={handleError}
-				onColorChange={onStatusColorChange}
 			/>
 		) : (
 			<PropertyOptionPicker

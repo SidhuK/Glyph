@@ -32,6 +32,7 @@ import { normalizeRelPath, validateRelFolderPath } from "../../utils/path";
 import { Button } from "../ui/shadcn/button";
 import { Input } from "../ui/shadcn/input";
 import { SelectIcon } from "../ui/shadcn/select";
+import { OldStatusesSettingsSection } from "./OldStatusesSettingsSection";
 import { SettingsFolderPicker } from "./SettingsFolderPicker";
 import { SettingsRow, SettingsSection, SettingsToggle } from "./SettingsScaffold";
 import { SettingsSelect } from "./SettingsSelect";
@@ -443,6 +444,8 @@ export function SpaceSettingsPane() {
 						</p>
 					) : null}
 				</SettingsSection>
+
+				<OldStatusesSettingsSection />
 
 				<SettingsSection title={t("fileTree.sectionTitle")}>
 					<SettingsRow

@@ -90,7 +90,7 @@ const STATUS_OPTIONS = [
 	{
 		id: "canceled",
 		label: "Canceled",
-		color: "red",
+		color: "gray",
 		aliases: [
 			"canceled",
 			"cancelled",
@@ -131,6 +131,12 @@ const STATUS_PICKER_ORDER = [
 	"canceled",
 	"archived",
 ] as const satisfies readonly StatusOption["id"][];
+export const OLD_STATUS_REPLACEMENTS = new Map<string, (typeof STATUS_OPTIONS)[number]["label"]>([
+	["backlog", "Todo"],
+	["in_review", "In progress"],
+	["blocked", "Waiting"],
+	["archived", "Done"],
+]);
 const STATUS_ALIAS_TO_ID = new Map<string, string>(
 	STATUS_OPTIONS.flatMap((option) => [
 		[option.id, option.id] as const,
@@ -192,10 +198,12 @@ export function statusColorKey(value: string | null | undefined): string | null 
 }
 
 export function statusOptionsWithCustomValues(
-	values: Iterable<string | null | undefined>,
+	values: readonly (string | null | undefined)[],
 ): StatusSelectOption[] {
+	const usedStatusIds = new Set(values.map(statusColorKey));
 	const options: StatusSelectOption[] = [];
 	for (const statusId of STATUS_PICKER_ORDER) {
+		if (OLD_STATUS_REPLACEMENTS.has(statusId) && !usedStatusIds.has(statusId)) continue;
 		const option = STATUS_BY_ID.get(statusId);
 		if (!option) continue;
 		options.push({ id: option.id, label: option.label });

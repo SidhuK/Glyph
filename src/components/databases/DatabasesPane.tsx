@@ -151,7 +151,6 @@ function DatabasesPaneContent({
 							columns={views.visibleColumns}
 							laneColors={activeCollection.config.view.board_lane_colors ?? {}}
 							statusColors={display.statusColors}
-							onStatusColorChange={display.setStatusColor}
 							selectedRowPath={rows.selectedRowPath}
 							activeSort={activeCollection.config.sorts[0] ?? null}
 							groupColumn={views.activeGroupColumn}

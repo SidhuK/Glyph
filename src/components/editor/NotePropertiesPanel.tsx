@@ -36,7 +36,7 @@ export function NotePropertiesPanel({
 	} = useNoteProperties({ frontmatter, sourcePath, onChange });
 	const [availableTags, setAvailableTags] = useState<TagCount[]>([]);
 	const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
-	const { colors: statusColors, setStatusColor } = useStatusPropertyColors();
+	const { colors: statusColors } = useStatusPropertyColors();
 
 	useEffect(() => {
 		void invoke("tags_list", { limit: 40 })
@@ -85,7 +85,6 @@ export function NotePropertiesPanel({
 							}
 							onUpdate={updateProperty}
 							onRename={renameProperty}
-							onStatusColorChange={setStatusColor}
 							onRemove={removeProperty}
 						/>
 					))}

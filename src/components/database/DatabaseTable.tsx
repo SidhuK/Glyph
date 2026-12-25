@@ -55,7 +55,6 @@ interface DatabaseTableProps {
 	onChangeColumnIcon: (columnId: string, iconName: string | null) => void;
 	laneColors?: Record<string, string>;
 	statusColors?: Record<string, EditorTextColor>;
-	onStatusColorChange?: (status: string, color: EditorTextColor | null) => void;
 	onSaveCell: (
 		notePath: string,
 		column: DatabaseColumn,
@@ -205,7 +204,6 @@ export function DatabaseTable({
 	onChangeColumnIcon,
 	laneColors = EMPTY_LANE_COLORS,
 	statusColors,
-	onStatusColorChange,
 	onSaveCell,
 	onRenameTitle,
 	onResizeColumn,
@@ -328,7 +326,6 @@ export function DatabaseTable({
 						onOpenNote={onOpenRow}
 						onSelectRow={onSelectRow}
 						onSave={onSaveCell}
-						onStatusColorChange={onStatusColorChange}
 						onRenameTitle={onRenameTitle}
 						valueOptions={columnValueOptions[column.id] ?? []}
 					/>
@@ -348,7 +345,6 @@ export function DatabaseTable({
 			onToggleSort,
 			safeLaneColors,
 			statusColors,
-			onStatusColorChange,
 		],
 	);
 
