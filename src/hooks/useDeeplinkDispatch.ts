@@ -18,6 +18,7 @@ const MAX_REMEMBERED_IDS = 256;
 type Waiter = { ready: () => boolean; settle: (ready: boolean) => void };
 
 export interface UseDeeplinkDispatchOptions {
+	enabled: boolean;
 	spacePath: string | null;
 	/** Space whose settings are currently hydrated; see `UIContext`. */
 	settingsSpacePath: string | null;
@@ -34,7 +35,7 @@ export interface UseDeeplinkDispatchOptions {
  * `deeplink:error` codes rather than being re-checked here.
  */
 export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
-	const { spacePath, settingsSpacePath } = options;
+	const { enabled, spacePath, settingsSpacePath } = options;
 	const { t } = useTranslation("shell");
 
 	const optionsRef = useRef(options);
@@ -151,7 +152,7 @@ export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
 	);
 
 	const processQueue = useCallback(async () => {
-		if (runningRef.current) return;
+		if (!enabled || runningRef.current) return;
 		runningRef.current = true;
 		try {
 			while (queueRef.current.length > 0) {
@@ -161,7 +162,7 @@ export function useDeeplinkDispatch(options: UseDeeplinkDispatchOptions): void {
 		} finally {
 			runningRef.current = false;
 		}
-	}, [runEvent]);
+	}, [enabled, runEvent]);
 
 	/** Returns false when this id was already handled (live emit vs. queue replay). */
 	const claimId = useCallback((id: number): boolean => {

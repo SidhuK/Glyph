@@ -42,6 +42,7 @@ function workspaceSettledQuery(spacePath: string | null) {
 export interface OnboardingRequest {
 	readonly folder: SpaceOpenRequest;
 	readonly keepDailyNote: boolean;
+	readonly wantsInbox: boolean;
 }
 
 export function useOnboardingWorkspace(onExited: () => void) {
@@ -71,11 +72,11 @@ export function useOnboardingWorkspace(onExited: () => void) {
 		}
 	};
 
-	const setUpChosenInbox = async (openedPath: string) => {
+	const setUpInbox = async (openedPath: string) => {
 		try {
 			const scope = { spacePath: openedPath };
-			const { ui, noteCreation } = await loadSettings(scope);
-			if (!ui.sidebarVisibility.inbox || noteCreation.defaultFolder !== null) return;
+			const { noteCreation } = await loadSettings(scope);
+			if (noteCreation.defaultFolder !== null) return;
 			await writeSpaceSetting(
 				SPACE_SETTINGS.noteCreationDefaultFolder,
 				await ensureInboxFolder(),
@@ -92,6 +93,7 @@ export function useOnboardingWorkspace(onExited: () => void) {
 	const openWorkspace = async ({
 		folder,
 		keepDailyNote,
+		wantsInbox,
 	}: OnboardingRequest): Promise<SpaceOpenResult> => {
 		if (!(await canLeaveForFolder(folder.mode === "createNamed" ? null : folder.path))) {
 			return { ok: false, reason: "failed", message: tShell("workspace.switchSaveFailed") };
@@ -100,7 +102,7 @@ export function useOnboardingWorkspace(onExited: () => void) {
 		const result = await openSpace(folder);
 		if (result.ok) {
 			await saveDailyNoteChoice(result.path, keepDailyNote);
-			await setUpChosenInbox(result.path);
+			if (wantsInbox) await setUpInbox(result.path);
 		}
 		return result;
 	};

@@ -41,7 +41,19 @@ function sceneFor(step: OnboardingFlow["step"], canPlayIntro: boolean, canLeave:
 	return step === "folder" && canLeave ? "reveal" : step;
 }
 
-export function Onboarding({ onExited }: { onExited: () => void }) {
+interface OnboardingProps {
+	onExited: () => void;
+}
+
+export function Onboarding({ onExited }: OnboardingProps) {
+	return (
+		<OnboardingSettingsProvider>
+			<OnboardingScreen onExited={onExited} />
+		</OnboardingSettingsProvider>
+	);
+}
+
+function OnboardingScreen({ onExited }: OnboardingProps) {
 	const { t } = useTranslation("onboarding");
 	const [flow, setFlow] = useState(FIRST_FLOW);
 	const canPlayIntro = useSyncExternalStore(subscribeToWindowReveal, isWindowRevealed);
@@ -80,44 +92,42 @@ export function Onboarding({ onExited }: { onExited: () => void }) {
 
 	return (
 		<MotionConfig reducedMotion="user">
-			<OnboardingSettingsProvider>
-				<m.div
-					ref={focusLayer}
-					className="onboardingLayer"
-					tabIndex={-1}
-					initial={canPlayIntro ? { opacity: 0 } : false}
-					variants={LAYER_VARIANTS}
-					animate={isLeaving ? "leave" : "stay"}
-					onAnimationComplete={(definition) => {
-						if (definition === "leave") onExited();
-					}}
-					onPointerDown={skipIntro}
-					onKeyDown={handleKeyDown}
-				>
-					<OnboardingField view={view} folder={folder} onIntroEnd={() => setFlow(afterIntro)} />
-					<ProgressStar flow={flow} isLeaving={isLeaving} />
-					<OnboardingSteps
-						scene={scene}
-						flow={flow}
-						folder={folder}
-						onLook={(closeUp) => setFlow((current) => ({ ...current, closeUp }))}
-					/>
-					<div
-						aria-hidden="true"
-						className="onboardingDragStrip"
-						data-tauri-drag-region
-						onMouseDown={onWindowDragMouseDown}
-					/>
-					<OnboardingNav
-						view={view}
-						label={nextLabel()}
-						isBusy={folder.isOpening || folder.isPicking}
-						onNext={goNext}
-						onBack={goBack}
-						onSkip={() => setFlow(skipToFolder)}
-					/>
-				</m.div>
-			</OnboardingSettingsProvider>
+			<m.div
+				ref={focusLayer}
+				className="onboardingLayer"
+				tabIndex={-1}
+				initial={canPlayIntro ? { opacity: 0 } : false}
+				variants={LAYER_VARIANTS}
+				animate={isLeaving ? "leave" : "stay"}
+				onAnimationComplete={(definition) => {
+					if (definition === "leave") onExited();
+				}}
+				onPointerDown={skipIntro}
+				onKeyDown={handleKeyDown}
+			>
+				<OnboardingField view={view} folder={folder} onIntroEnd={() => setFlow(afterIntro)} />
+				<ProgressStar flow={flow} isLeaving={isLeaving} />
+				<OnboardingSteps
+					scene={scene}
+					flow={flow}
+					folder={folder}
+					onLook={(closeUp) => setFlow((current) => ({ ...current, closeUp }))}
+				/>
+				<div
+					aria-hidden="true"
+					className="onboardingDragStrip"
+					data-tauri-drag-region
+					onMouseDown={onWindowDragMouseDown}
+				/>
+				<OnboardingNav
+					view={view}
+					label={nextLabel()}
+					isBusy={folder.isOpening || folder.isPicking}
+					onNext={goNext}
+					onBack={goBack}
+					onSkip={() => setFlow(skipToFolder)}
+				/>
+			</m.div>
 		</MotionConfig>
 	);
 }
