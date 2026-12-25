@@ -92,6 +92,10 @@ pub(super) fn status_rank(value: &str) -> Option<usize> {
     rank_in(STATUS_RANKS, value)
 }
 
+pub(super) fn status_id(value: &str) -> Option<String> {
+    status_rank(value).map(|rank| STATUS_RANKS[rank][0].replace(' ', "_"))
+}
+
 /// Urgency rank of a priority value (no = 0 … urgent = 4); `None` for blank or custom values.
 pub(super) fn priority_rank(value: &str) -> Option<usize> {
     rank_in(PRIORITY_RANKS, value)

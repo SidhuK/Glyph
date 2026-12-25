@@ -257,6 +257,24 @@
 			"newNote": "새 노트"
 		},
 		"changeStatus": "상태 변경",
+		"setStatus": "상태 설정",
+		"oldStatuses": {
+			"title": "이전 상태 변경",
+			"description": "각 상태를 무엇으로 바꿀지 선택하세요. 노트가 바로 업데이트됩니다.",
+			"menuItem": "이전 상태 변경…",
+			"settingsSection": "노트 상태",
+			"settingsDescription_other": "노트 {{count}}개가 Glyph에서 더 이상 제공하지 않는 상태를 사용합니다.",
+			"review": "검토…",
+			"noteCount_other": "노트 {{count}}개",
+			"becomes": "{{status}} 변경 대상",
+			"keep": "그대로 두기",
+			"keptFilters": "다음 보기는 ‘같음’이 아닌 필터에서 이 상태 중 하나를 사용합니다. 해당 필터는 바뀌지 않으므로 나중에 확인하세요:",
+			"change_other": "노트 {{count}}개 변경",
+			"changing": "변경하는 중…",
+			"changed_other": "노트 {{count}}개를 변경했습니다",
+			"restored_other": "노트 {{count}}개를 복원했습니다",
+			"collectionsKept": "다음 컬렉션은 그사이 변경되어 필터와 레인을 복원하지 않았습니다: {{names}}"
+		},
 		"statusLabel": "상태",
 		"cell": {
 			"addOrChooseTag": "태그 추가 또는 선택",

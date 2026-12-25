@@ -337,6 +337,31 @@ export interface NoteBatchResult {
 	failures: { path: string; error: string }[];
 }
 
+interface StatusUsage {
+	status_id: string;
+	note_paths: string[];
+	kept_views: string[];
+}
+
+export interface StatusReplaceUndo {
+	notes: {
+		path: string;
+		fields: { key: string; previous: string; replacement: string }[];
+	}[];
+	databases: { previous: WorkspaceDatabaseDefinition; replaced_updated_at: string }[];
+}
+
+interface StatusReplaceResult {
+	failures: NoteBatchResult["failures"];
+	undo: StatusReplaceUndo;
+}
+
+interface StatusRestoreResult {
+	restored_count: number;
+	failures: NoteBatchResult["failures"];
+	kept_collections: string[];
+}
+
 export interface WorkspaceDatabasePreviewContext {
 	created: string;
 	updated: string;
@@ -1230,6 +1255,15 @@ interface TauriCommands {
 			};
 		},
 		NoteBatchResult
+	>;
+	databases_status_usage: CommandDef<{ status_ids: string[] }, StatusUsage[]>;
+	databases_replace_statuses: CommandDef<
+		{ replacements: Record<string, string>; paths: string[]; expected_space: string },
+		StatusReplaceResult
+	>;
+	databases_restore_statuses: CommandDef<
+		{ undo: StatusReplaceUndo; expected_space: string },
+		StatusRestoreResult
 	>;
 	native_text_prompt: CommandDef<
 		{

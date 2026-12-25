@@ -93,6 +93,10 @@ vi.mock("../../lib/tauriEvents", () => ({
 	useTauriEvent: vi.fn(),
 }));
 
+vi.mock("./OldStatusesSettingsSection", () => ({
+	OldStatusesSettingsSection: () => null,
+}));
+
 vi.mock("./TemplatesSettingsPane", () => ({
 	TemplateSettingsSections: () => null,
 }));

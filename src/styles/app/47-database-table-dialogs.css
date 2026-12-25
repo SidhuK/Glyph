@@ -244,18 +244,14 @@
 
 /* No status, and no (or "No") priority: blank at rest; a faint marker on row hover keeps the
    picker discoverable, and the tooltip names the empty value. */
-.is-empty-status .propertyValueTextIcon,
+.is-empty-status .propertyValueText,
 .is-empty-priority .propertyValueText {
 	opacity: 0;
 	transition: opacity 120ms ease;
 }
 
-.is-empty-status .propertyValueTextIcon circle {
-	stroke-dasharray: 3 3.3;
-}
-
-.databaseRow:is(:hover, :focus-within) .is-empty-status .propertyValueTextIcon,
-.is-empty-status:is(:focus-visible, [data-popup-open]) .propertyValueTextIcon,
+.databaseRow:is(:hover, :focus-within) .is-empty-status .propertyValueText,
+.is-empty-status:is(:focus-visible, [data-popup-open]) .propertyValueText,
 .databaseRow:is(:hover, :focus-within) .is-empty-priority .propertyValueText,
 .is-empty-priority:is(:focus-visible, [data-popup-open]) .propertyValueText {
 	opacity: 0.4;

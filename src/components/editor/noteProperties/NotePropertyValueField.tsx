@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteProperty, TagCount } from "../../../lib/tauri";
 import { Toggle } from "../../base/toggle/toggle";
+import { ChangeOldStatusesDialog } from "../../status/ChangeOldStatusesDialog";
 import { PropertyOptionPicker } from "../../status/PropertyOptionPicker";
 import type { EditorTextColor } from "../textColors";
 import { TextPropertyValueField } from "./TextPropertyValueField";
@@ -21,7 +23,6 @@ export interface NotePropertyValueFieldProps {
 	onAddTag: (rowId: string, index: number, rawValue: string) => void;
 	onRemoveTag: (index: number, tag: string) => void;
 	onUpdate: (index: number, patch: NotePropertyValuePatch) => void;
-	onStatusColorChange: (status: string, color: EditorTextColor | null) => void;
 }
 
 export function NotePropertyValueField({
@@ -36,21 +37,24 @@ export function NotePropertyValueField({
 	onAddTag,
 	onRemoveTag,
 	onUpdate,
-	onStatusColorChange,
 }: NotePropertyValueFieldProps) {
 	const { t } = useTranslation("editor");
+	const [changingOldStatuses, setChangingOldStatuses] = useState(false);
 	if (property.kind === "status") {
 		const currentValue = property.value_text ?? "";
 		return (
-			<PropertyOptionPicker
-				kind="status"
-				value={currentValue}
-				colors={statusColors}
-				triggerClassName="notePropertyStatusTrigger"
-				triggerAriaLabel={property.key || "Status property"}
-				onChange={(value) => onUpdate(index, { value_text: value })}
-				onColorChange={onStatusColorChange}
-			/>
+			<>
+				<PropertyOptionPicker
+					kind="status"
+					value={currentValue}
+					colors={statusColors}
+					triggerClassName="notePropertyStatusTrigger"
+					triggerAriaLabel={property.key || "Status property"}
+					onChange={(value) => onUpdate(index, { value_text: value })}
+					onChangeOldStatuses={() => setChangingOldStatuses(true)}
+				/>
+				<ChangeOldStatusesDialog open={changingOldStatuses} onOpenChange={setChangingOldStatuses} />
+			</>
 		);
 	}
 

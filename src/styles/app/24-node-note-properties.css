@@ -548,6 +548,11 @@ button.notePropertyTagAdd {
 	font-weight: var(--font-normal);
 }
 
+.propertyValueText.is-unset,
+.notePropertyRow .propertyValueText.is-unset > span {
+	color: var(--text-tertiary);
+}
+
 .notePropertyRow .notePropertyTagInput {
 	flex-basis: 24px;
 	min-width: 24px;
@@ -621,19 +626,20 @@ button.notePropertyTagAdd {
 	gap: 1px;
 }
 
-.notePropertyStatusOption {
-	padding-left: 4px;
-}
-
-.notePropertyStatusOption .propertyValueText {
+:is(.notePropertyStatusOption, .oldStatusRow) .propertyValueText {
 	height: 24px;
+	gap: 10px;
 }
 
-.notePropertyStatusColorRibbon {
-	display: flex;
-	align-items: center;
-	gap: 7px;
-	padding: 6px 3px 1px;
+:is(.notePropertyStatusOption, .oldStatusRow) .propertyValueTextIcon {
+	flex: 0 0 var(--icon-lg);
+	width: var(--icon-lg);
+	height: var(--icon-lg);
+}
+
+:is(.notePropertyStatusOption, .oldStatusRow) .propertyValueText > span {
+	color: var(--text-primary);
+	font-weight: var(--font-normal);
 }
 
 .notePropertyToken {

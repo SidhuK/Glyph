@@ -1,0 +1,60 @@
+.oldStatusesDialog {
+	max-height: calc(100vh - 32px);
+	overflow-y: auto;
+}
+
+.oldStatusesHeader {
+	padding-right: 34px;
+}
+
+.oldStatusesHeader [data-slot="dialog-title"] {
+	font-size: var(--text-base);
+}
+
+.oldStatusRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto var(--icon-sm) 150px;
+	align-items: center;
+	gap: 10px;
+	min-height: 40px;
+}
+
+.oldStatusRow + .oldStatusRow {
+	border-top: 1px solid var(--border-default);
+}
+
+.oldStatusCount {
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.oldStatusArrow {
+	color: var(--text-tertiary);
+}
+
+.oldStatusSelect {
+	width: 100%;
+	color: var(--text-primary);
+}
+
+.oldStatusOptionIcon {
+	display: inline-flex;
+}
+
+.oldStatusesMessage {
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.oldStatusesViews {
+	margin: 6px 0 0;
+	padding-left: 18px;
+	color: var(--text-primary);
+	list-style: disc;
+}
+
+.oldStatusesError {
+	color: var(--status-danger-fg);
+	font-size: var(--text-sm);
+}

@@ -21,7 +21,6 @@ interface NotePropertyRowProps {
 	onRemoveTag: (index: number, tag: string) => void;
 	onUpdate: (index: number, patch: NotePropertyValuePatch) => void;
 	onRename: (index: number, name: string) => void;
-	onStatusColorChange: (status: string, color: EditorTextColor | null) => void;
 	onRemove: (index: number) => void;
 }
 
@@ -38,7 +37,6 @@ export function NotePropertyRow({
 	onRemoveTag,
 	onUpdate,
 	onRename,
-	onStatusColorChange,
 	onRemove,
 }: NotePropertyRowProps) {
 	const [keyDraft, setKeyDraft] = useState(property.key);
@@ -110,7 +108,6 @@ export function NotePropertyRow({
 					onAddTag={onAddTag}
 					onRemoveTag={onRemoveTag}
 					onUpdate={onUpdate}
-					onStatusColorChange={onStatusColorChange}
 				/>
 			</div>
 			<Button

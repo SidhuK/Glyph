@@ -47,7 +47,6 @@ interface DatabaseCellProps {
 	onOpenNote?: (notePath: string) => void;
 	onSelectRow?: (notePath: string) => void;
 	valueOptions?: string[];
-	onStatusColorChange?: (status: string, color: EditorTextColor | null) => void;
 	onRenameTitle?: (notePath: string, nextTitle: string) => Promise<boolean>;
 	onSave: (
 		notePath: string,
@@ -110,7 +109,6 @@ function DatabaseCellEditor({
 	statusColors = EMPTY_STATUS_COLORS,
 	onSelectRow,
 	valueOptions = [],
-	onStatusColorChange,
 	onRenameTitle,
 	onSave,
 	onClose,
@@ -495,7 +493,6 @@ function DatabaseCellEditor({
 						onClose();
 					}}
 					onError={(error) => setSaveError(extractErrorMessage(error))}
-					onColorChange={onStatusColorChange}
 				/>
 				{saveError ? <div className="databaseCellError">{saveError}</div> : null}
 			</div>
@@ -745,7 +742,6 @@ export function DatabaseCell({
 	onOpenNote,
 	onSelectRow,
 	valueOptions = [],
-	onStatusColorChange,
 	onRenameTitle,
 	onSave,
 }: DatabaseCellProps) {
@@ -864,7 +860,6 @@ export function DatabaseCell({
 					value={cellValue.value_text ?? ""}
 					valueOptions={valueOptions}
 					statusColors={statusColors}
-					onStatusColorChange={onStatusColorChange}
 					onSelectRow={handleSelectRow}
 					onChange={(value) =>
 						onSave(row.note_path, column, {
@@ -949,7 +944,6 @@ export function DatabaseCell({
 			onOpenNote={onOpenNote}
 			onSelectRow={onSelectRow}
 			valueOptions={valueOptions}
-			onStatusColorChange={onStatusColorChange}
 			onRenameTitle={onRenameTitle}
 			onSave={onSave}
 			onClose={(saved) => {

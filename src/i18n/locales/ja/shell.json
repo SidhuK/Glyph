@@ -257,6 +257,24 @@
 			"newNote": "新規ノート"
 		},
 		"changeStatus": "ステータスを変更",
+		"setStatus": "ステータスを設定",
+		"oldStatuses": {
+			"title": "以前のステータスを変更",
+			"description": "それぞれの変更先を選んでください。ノートはすぐに更新されます。",
+			"menuItem": "以前のステータスを変更…",
+			"settingsSection": "ノートのステータス",
+			"settingsDescription_other": "{{count}}件のノートが、Glyphで提供が終了したステータスを使用しています。",
+			"review": "確認…",
+			"noteCount_other": "{{count}}件のノート",
+			"becomes": "{{status}}の変更先",
+			"keep": "そのままにする",
+			"keptFilters": "次のビューは、「等しい」以外のフィルターでこれらのステータスを使用しています。これらのフィルターは変更されないため、後で確認してください:",
+			"change_other": "{{count}}件のノートを変更",
+			"changing": "変更しています…",
+			"changed_other": "{{count}}件のノートを変更しました",
+			"restored_other": "{{count}}件のノートを元に戻しました",
+			"collectionsKept": "次のコレクションはその後変更されたため、フィルターとレーンは元に戻されませんでした: {{names}}"
+		},
 		"statusLabel": "ステータス",
 		"cell": {
 			"addOrChooseTag": "タグを追加または選択",

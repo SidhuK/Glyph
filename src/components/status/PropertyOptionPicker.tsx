@@ -1,7 +1,12 @@
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { priorityColorKey, priorityOptionsWithCustomValues } from "../../lib/priorityProperties";
-import { statusColorKey, statusOptionsWithCustomValues } from "../../lib/statusProperties";
-import { EDITOR_TEXT_COLORS, type EditorTextColor } from "../editor/textColors";
+import {
+	OLD_STATUS_REPLACEMENTS,
+	statusColorKey,
+	statusOptionsWithCustomValues,
+} from "../../lib/statusProperties";
+import type { EditorTextColor } from "../editor/textColors";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -11,6 +16,7 @@ import {
 	DropdownMenuTrigger,
 } from "../ui/shadcn/dropdown-menu";
 import { PriorityPropertyPill } from "./PriorityPropertyPill";
+import { StatusIcon } from "./StatusIcon";
 import { StatusPropertyPill } from "./StatusPropertyPill";
 
 interface PropertyPickerBaseProps {
@@ -29,7 +35,7 @@ interface PropertyPickerBaseProps {
 interface StatusPropertyPickerProps extends PropertyPickerBaseProps {
 	kind: "status";
 	colors?: Record<string, EditorTextColor>;
-	onColorChange?: (value: string, color: EditorTextColor | null) => void;
+	onChangeOldStatuses?: () => void;
 }
 
 interface PriorityPropertyPickerProps extends PropertyPickerBaseProps {
@@ -48,6 +54,7 @@ function handleTriggerClick(
 }
 
 export function PropertyOptionPicker(props: PropertyOptionPickerProps) {
+	const { t } = useTranslation("shell");
 	const values = [props.value, ...(props.valueOptions ?? [])];
 	const isStatus = props.kind === "status";
 	const selectedId = isStatus ? statusColorKey(props.value) : priorityColorKey(props.value);
@@ -80,7 +87,14 @@ export function PropertyOptionPicker(props: PropertyOptionPickerProps) {
 				}
 			>
 				{isStatus ? (
-					<StatusPropertyPill value={props.value || "not_started"} colors={props.colors} />
+					props.value.trim() ? (
+						<StatusPropertyPill value={props.value} colors={props.colors} />
+					) : (
+						<span className="propertyValueText is-unset">
+							<StatusIcon value={null} className="propertyValueTextIcon" />
+							<span>{t("collections.setStatus")}</span>
+						</span>
+					)
 				) : (
 					<PriorityPropertyPill value={props.value || "no"} />
 				)}
@@ -105,31 +119,12 @@ export function PropertyOptionPicker(props: PropertyOptionPickerProps) {
 						</DropdownMenuItem>
 					))}
 				</div>
-				{isStatus && selectedId && props.onColorChange ? (
+				{isStatus && props.onChangeOldStatuses && OLD_STATUS_REPLACEMENTS.has(selectedId ?? "") ? (
 					<>
 						<DropdownMenuSeparator />
-						<div className="notePropertyStatusColorRibbon">
-							{EDITOR_TEXT_COLORS.map((color) => (
-								<button
-									key={color.id}
-									type="button"
-									className="databaseBoardColorRibbonSwatch"
-									style={{ background: `var(${color.cssVar})` }}
-									onClick={() => props.onColorChange?.(props.value, color.id)}
-									title={color.label}
-									aria-label={`Set ${props.value} color to ${color.label}`}
-								/>
-							))}
-							<button
-								type="button"
-								className="databaseBoardColorRibbonClear"
-								onClick={() => props.onColorChange?.(props.value, null)}
-								title="Clear color"
-								aria-label={`Clear color for ${props.value}`}
-							>
-								<span />
-							</button>
-						</div>
+						<DropdownMenuItem onClick={props.onChangeOldStatuses}>
+							{t("collections.oldStatuses.menuItem")}
+						</DropdownMenuItem>
 					</>
 				) : null}
 			</DropdownMenuContent>
