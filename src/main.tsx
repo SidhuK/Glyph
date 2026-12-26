@@ -25,6 +25,7 @@ import {
 	applyUiThemeSelection,
 	applyUiTypography,
 	applyUiWindowFrame,
+	getCompactDisplayBoost,
 } from "./lib/appearance";
 import { loadMarkdownEditorPane } from "./components/app/prefetchablePanes";
 import { applyCustomThemes } from "./lib/customThemeCss";
@@ -261,9 +262,16 @@ function ThemeAndTypographyBridge({ initialSettings }: { initialSettings: AppSet
 			});
 		};
 		applyTypography();
-		window.addEventListener("resize", applyTypography);
+		let appliedBoost = getCompactDisplayBoost();
+		const applyOnDisplayChange = () => {
+			const nextBoost = getCompactDisplayBoost();
+			if (nextBoost === appliedBoost) return;
+			appliedBoost = nextBoost;
+			applyTypography();
+		};
+		window.addEventListener("resize", applyOnDisplayChange);
 		return () => {
-			window.removeEventListener("resize", applyTypography);
+			window.removeEventListener("resize", applyOnDisplayChange);
 		};
 	}, [
 		editorFontFamily,
