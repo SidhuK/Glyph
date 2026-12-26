@@ -142,7 +142,3 @@ export async function renderMermaidCanvasSvg(source: string): Promise<MermaidRen
 		});
 	}
 }
-
-export function clearMermaidRenderCache(): void {
-	renderCache.clear();
-}

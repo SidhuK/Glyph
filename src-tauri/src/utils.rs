@@ -100,6 +100,14 @@ pub fn should_hide(name: &str) -> bool {
     name.starts_with('.')
 }
 
+pub fn truncate_at_char_boundary(text: &str, max_bytes: usize) -> &str {
+    let mut end = max_bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
 pub fn note_title_from_path(rel_path: &str) -> String {
     Path::new(rel_path)
         .file_stem()

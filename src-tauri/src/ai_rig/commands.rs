@@ -207,7 +207,6 @@ pub async fn ai_chat_start(
             }
         })
         .unwrap_or_else(|| job_id.clone());
-    let cancel = ai_state.register(&job_id);
 
     if !request.audit {
         request.audit = true;
@@ -236,6 +235,7 @@ pub async fn ai_chat_start(
         return Err("Model not set for this profile".to_string());
     }
 
+    let cancel = ai_state.register(&job_id);
     let app_for_task = app.clone();
     let job_id_for_task = job_id.clone();
     let window_label = window.label().to_string();

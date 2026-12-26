@@ -7,7 +7,7 @@ import { invoke } from "../lib/tauri";
 import { useTauriEvent } from "../lib/tauriEvents";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
-let cachedUpdate: { channel: ReleaseChannel; update: Update } | null = null;
+const downloadedUpdates = new Map<ReleaseChannel, Update>();
 let inFlightUpdateCheck: Promise<Update | null> | null = null;
 let inFlightChannel: ReleaseChannel | null = null;
 const launchCheckStarted = new Set<ReleaseChannel>();
@@ -27,9 +27,18 @@ async function checkReleaseChannel(channel: ReleaseChannel): Promise<Update | nu
 	return metadata ? new Update(metadata) : null;
 }
 
+async function releaseFailedUpdate(update: Update): Promise<void> {
+	try {
+		await update.close();
+	} catch (error) {
+		console.warn("Failed to release an update that did not download", error);
+	}
+}
+
 async function downloadUpdate(channel: ReleaseChannel): Promise<Update | null> {
 	if (import.meta.env.DEV) return null;
-	if (cachedUpdate?.channel === channel) return cachedUpdate.update;
+	const downloaded = downloadedUpdates.get(channel);
+	if (downloaded) return downloaded;
 	if (!(await isMainWindow())) return null;
 	if (inFlightUpdateCheck && inFlightChannel === channel) {
 		return inFlightUpdateCheck;
@@ -42,8 +51,13 @@ async function downloadUpdate(channel: ReleaseChannel): Promise<Update | null> {
 			await setAutoUpdateLastCheckedAt(Date.now());
 			if (!update) return null;
 
-			await update.download();
-			cachedUpdate = { channel, update };
+			try {
+				await update.download();
+			} catch (error) {
+				await releaseFailedUpdate(update);
+				throw error;
+			}
+			downloadedUpdates.set(channel, update);
 			return update;
 		} catch (error) {
 			console.warn("Auto-update check/download failed", error);
@@ -113,7 +127,7 @@ export function useAutoUpdater(enabled = true): AutoUpdaterState {
 		if (!nextChannel) return;
 		setReleaseChannelState(nextChannel);
 		setReleaseChannelLoaded(true);
-		setUpdate(cachedUpdate?.channel === nextChannel ? cachedUpdate.update : null);
+		setUpdate(downloadedUpdates.get(nextChannel) ?? null);
 	});
 
 	useEffect(() => {
@@ -121,9 +135,8 @@ export function useAutoUpdater(enabled = true): AutoUpdaterState {
 			setUpdate(null);
 			return;
 		}
-		if (cachedUpdate?.channel === releaseChannel) {
-			setUpdate(cachedUpdate.update);
-		}
+		const downloaded = downloadedUpdates.get(releaseChannel);
+		if (downloaded) setUpdate(downloaded);
 
 		const runCheck = async () => {
 			await checkForUpdates();

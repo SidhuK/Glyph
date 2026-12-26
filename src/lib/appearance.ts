@@ -48,7 +48,7 @@ function scaledPx(px: number, scale: number): string {
 	return `${Math.round(px * scale)}px`;
 }
 
-function getCompactDisplayBoost(): number {
+export function getCompactDisplayBoost(): number {
 	if (typeof window === "undefined" || !window.screen) return 1;
 	const availableWidth = Number(window.screen.availWidth);
 	if (!Number.isFinite(availableWidth) || availableWidth <= 0) return 1;

@@ -1,5 +1,6 @@
 use std::{
     collections::HashSet,
+    io::Read,
     path::{Path, PathBuf},
     process::Command as StdCommand,
     time::Duration,
@@ -23,6 +24,7 @@ use crate::ai_rig::{
 const RUN_TIMEOUT: Duration = Duration::from_secs(600);
 const EXIT_AFTER_RESULT_GRACE: Duration = Duration::from_secs(2);
 const STARTUP_OUTPUT_TIMEOUT: Duration = Duration::from_secs(30);
+const MODEL_SCAN_CHUNK_BYTES: usize = 1024 * 1024;
 const DEFAULT_MODEL_ID: &str = "default";
 const CLAUDE_CODE_ALIAS_MODELS: &[(&str, &str)] = &[
     (DEFAULT_MODEL_ID, "Default"),
@@ -115,17 +117,49 @@ fn is_runtime_model_id(id: &str) -> bool {
     )
 }
 
+fn is_model_id_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '[' | ']')
+}
+
 fn collect_models_from_runtime_text(
     text: &str,
     models: &mut Vec<String>,
     seen: &mut HashSet<String>,
 ) {
-    for token in
-        text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '[' || c == ']'))
-    {
+    for token in text.split(|c: char| !is_model_id_char(c)) {
         if is_runtime_model_id(token) {
             push_model_id(models, seen, token);
         }
+    }
+}
+
+fn collect_models_from_reader(
+    mut reader: impl Read,
+    models: &mut Vec<String>,
+    seen: &mut HashSet<String>,
+) -> std::io::Result<()> {
+    let mut buffer = vec![0; MODEL_SCAN_CHUNK_BYTES];
+    let mut carried = 0;
+    loop {
+        let read = reader.read(&mut buffer[carried..])?;
+        let filled = carried + read;
+        let last_break = buffer[..filled]
+            .iter()
+            .rposition(|byte| !is_model_id_char(char::from(*byte)));
+        let scan_end = match last_break {
+            Some(index) if read > 0 => index + 1,
+            _ => filled,
+        };
+        collect_models_from_runtime_text(
+            &String::from_utf8_lossy(&buffer[..scan_end]),
+            models,
+            seen,
+        );
+        if read == 0 {
+            return Ok(());
+        }
+        buffer.copy_within(scan_end..filled, 0);
+        carried = filled - scan_end;
     }
 }
 
@@ -138,8 +172,10 @@ fn collect_models_from_runtime(
         collect_models_from_runtime_text(&String::from_utf8_lossy(&output.stdout), models, seen);
         collect_models_from_runtime_text(&String::from_utf8_lossy(&output.stderr), models, seen);
     }
-    if let Ok(bytes) = std::fs::read(binary) {
-        collect_models_from_runtime_text(&String::from_utf8_lossy(&bytes), models, seen);
+    let scanned = std::fs::File::open(binary)
+        .and_then(|file| collect_models_from_reader(file, models, seen));
+    if let Err(error) = scanned {
+        tracing::warn!("failed scanning the Claude Code binary for models: {error}");
     }
 }
 

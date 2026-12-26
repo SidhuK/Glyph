@@ -6,6 +6,7 @@ import { isPreviewableNotePath } from "../../utils/path";
 import { parseSearchQueryWithPeople } from "./commandPaletteHelpers";
 
 const SEARCH_DEBOUNCE_MS = 200;
+const SEARCH_RESULTS_GC_TIME_MS = 10_000;
 
 export function useCommandSearch(
 	query: string,
@@ -22,6 +23,7 @@ export function useCommandSearch(
 		queryKey: ["navigation", "search", spacePath, query.trim(), peopleMentionsEnabled, true],
 		enabled: enabled && Boolean(spacePath) && Boolean(query.trim()),
 		retry: false,
+		gcTime: SEARCH_RESULTS_GC_TIME_MS,
 		queryFn: async ({ signal }) => {
 			// Cancel the delay when the query changes, before starting native database work.
 			await new Promise<void>((resolve, reject) => {

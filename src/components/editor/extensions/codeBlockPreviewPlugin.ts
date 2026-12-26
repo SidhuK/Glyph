@@ -196,7 +196,7 @@ export function createCodeBlockPreviewExtension(options: CodeBlockPreviewExtensi
 							const editable = getEditable();
 							const editableChanged = editable !== value.editable;
 							// forceRecreate bumps widget keys so mounted previews are
-							// rebuilt from scratch (e.g. Mermaid cache invalidation).
+							// rebuilt from scratch (e.g. after a diagram font change).
 							// Plain refresh metas (enable preview, note switch) only
 							// rebuild decorations; existing widget DOM is reused.
 							const forceRecreate = options.shouldRefresh?.(transaction, value) ?? false;

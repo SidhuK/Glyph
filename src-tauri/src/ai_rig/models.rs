@@ -444,7 +444,11 @@ pub async fn ai_models_list(
         AiProviderKind::Anthropic => list_anthropic(&client, &profile, &api_key).await,
         AiProviderKind::Gemini => list_gemini(&client, &profile, &api_key).await,
         AiProviderKind::CodexChatgpt => list_codex_models(app).await,
-        AiProviderKind::ClaudeCode => crate::ai_claude_code::list_models(&space_root, &profile),
+        AiProviderKind::ClaudeCode => tauri::async_runtime::spawn_blocking(move || {
+            crate::ai_claude_code::list_models(&space_root, &profile)
+        })
+        .await
+        .map_err(|e| e.to_string())?,
         AiProviderKind::Cursor => crate::ai_cursor::list_models(&profile).await,
         AiProviderKind::Grok => crate::ai_grok::list_models(&profile).await,
         AiProviderKind::Opencode => crate::ai_opencode::list_models(&space_root).await,

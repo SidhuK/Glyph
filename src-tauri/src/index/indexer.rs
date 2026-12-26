@@ -6,6 +6,8 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use rusqlite::OptionalExtension;
+
 use crate::utils::{self, file_timestamp_strings_if_exists};
 
 use super::checklists::reindex_note_checklist_items;
@@ -133,6 +135,25 @@ fn link_kind_for_id(to_id: &str) -> &'static str {
     }
 }
 
+fn delete_note_fts(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    was_indexed: bool,
+) -> Result<(), String> {
+    let title = utils::note_title_from_path(note_id).replace('"', "\"\"");
+    let removed = conn
+        .execute(
+            "DELETE FROM notes_fts WHERE notes_fts MATCH ? AND id = ?",
+            rusqlite::params![format!("title : \"{title}\""), note_id],
+        )
+        .map_err(|e| e.to_string())?;
+    if removed == 0 && was_indexed {
+        conn.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 pub fn index_note(space_root: &Path, note_id: &str, markdown: &str) -> Result<(), String> {
     let conn = open_db(space_root)?;
     let file_path = space_root.join(note_id);
@@ -152,7 +173,8 @@ pub(crate) fn index_note_with_conn(
             [note_id],
             |row| row.get(0),
         )
-        .ok();
+        .optional()
+        .map_err(|e| e.to_string())?;
     if existing_etag.as_deref() == Some(etag.as_str()) {
         ensure_note_relationships_indexed(conn, note_id, markdown)?;
         refresh_indexed_timestamps_if_needed(conn, note_id, file_path)?;
@@ -185,8 +207,7 @@ pub(crate) fn index_note_with_conn(
     )
     .map_err(|e| e.to_string())?;
 
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    delete_note_fts(&tx, note_id, existing_etag.is_some())?;
     let body = fts_body_with_frontmatter(markdown);
     tx.execute(
         "INSERT INTO notes_fts(id, title, body) VALUES(?, ?, ?)",
@@ -301,8 +322,7 @@ pub(crate) fn remove_note_with_conn(
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
         .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
+    delete_note_fts(&tx, note_id, true)?;
     tx.execute(
         "DELETE FROM links WHERE from_id = ? OR to_id = ?",
         rusqlite::params![note_id, note_id],

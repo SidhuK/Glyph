@@ -1,4 +1,4 @@
-use crate::{glyph_paths, io_atomic};
+use crate::{glyph_paths, io_atomic, utils::truncate_at_char_boundary};
 use std::path::{Path, PathBuf};
 
 use super::helpers::{derive_chat_title, now_ms};
@@ -20,7 +20,7 @@ fn truncate(s: &str, max: usize) -> String {
     if s.len() <= max {
         return s.to_string();
     }
-    format!("{}…(truncated)", &s[..max])
+    format!("{}…(truncated)", truncate_at_char_boundary(s, max))
 }
 
 pub struct AuditLogParams<'a> {

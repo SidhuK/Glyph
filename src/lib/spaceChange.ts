@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef } from "react";
-import { isExcalidrawPath, isPdfPath, normalizeRelPath, parentDir } from "../utils/path";
+import {
+	isExcalidrawPath,
+	isMarkdownPath,
+	isPdfPath,
+	normalizeRelPath,
+	parentDir,
+} from "../utils/path";
 import { invalidateCalendarPrefetch } from "./calendarActivity";
 import { EXCALIDRAW_DOCUMENT_QUERY_ROOT } from "./excalidrawDocument";
 import { PDF_DOCUMENT_QUERY_ROOT } from "./pdfDocument";
 import {
 	invalidateAllDocsPrefetch,
 	invalidateDatabasePrefetch,
+	invalidateNoteListsPrefetch,
 	invalidatePrefetchedNote,
 	invalidateTaskSummariesPrefetch,
 	navigationQueryKeys,
@@ -52,9 +59,12 @@ export interface SpaceChangeHost {
 }
 
 const BATCH_MS = 50;
+const NOTE_EDIT_REFRESH_INTERVAL_MS = 3000;
 const previewInvalidators = new Set<(path: string, removed: boolean) => void>();
 const openNoteListeners = new Set<(path: string) => void>();
 let host: SpaceChangeHost | null = null;
+let noteEditTimer: number | null = null;
+let pendingNoteEditTree: TreeRefresh | null = null;
 
 export function registerPreviewInvalidator(
 	fn: (path: string, removed: boolean) => void,
@@ -112,19 +122,54 @@ function invalidatePath(path: string, removed: boolean): void {
 
 // Space-wide lists are refetched once per batch; per-change calls would cancel and
 // restart every mounted list (and all its loaded pages) once for each changed note.
-function invalidateSpaceWide(current: SpaceChangeHost, tree: TreeRefresh): void {
+function invalidateSpaceWide(
+	current: SpaceChangeHost,
+	tree: TreeRefresh,
+	invalidateLists: () => void,
+): void {
 	void current.refreshLoadedDirs(tree);
 	void current.refreshTags();
 	void queryClient.invalidateQueries({ queryKey: ["navigation", "archived-paths"] });
 	void queryClient.invalidateQueries({ queryKey: ["navigation", "search"] });
 	invalidateTaskSummariesPrefetch();
 	invalidateCalendarPrefetch();
-	invalidateAllDocsPrefetch();
+	invalidateLists();
 	invalidateDatabasePrefetch();
 	for (const list of ["collection-folders", "task-notes", "task-folders"]) {
 		void queryClient.invalidateQueries({ queryKey: [...navigationQueryKeys.all, list] });
 	}
 	void queryClient.invalidateQueries({ queryKey: ["unlinked-mentions"] });
+}
+
+function isNoteEdit(change: SpaceChange): boolean {
+	if (change.kind === "batch") return change.changes.every(isNoteEdit);
+	return change.kind === "content" && isMarkdownPath(change.rel_path);
+}
+
+function takePendingNoteEdits(tree: TreeRefresh): TreeRefresh {
+	for (const dir of pendingNoteEditTree?.dirs ?? []) tree.dirs.add(dir);
+	pendingNoteEditTree = null;
+	return tree;
+}
+
+function refreshAfterNoteEdits(tree: TreeRefresh): void {
+	const merged = takePendingNoteEdits(tree);
+	if (noteEditTimer !== null) {
+		pendingNoteEditTree = merged;
+		return;
+	}
+	if (!host) return;
+	invalidateSpaceWide(host, merged, invalidateNoteListsPrefetch);
+	noteEditTimer = window.setTimeout(() => {
+		noteEditTimer = null;
+		if (pendingNoteEditTree) refreshAfterNoteEdits(pendingNoteEditTree);
+	}, NOTE_EDIT_REFRESH_INTERVAL_MS);
+}
+
+function stopNoteEditRefreshes(): void {
+	if (noteEditTimer !== null) window.clearTimeout(noteEditTimer);
+	noteEditTimer = null;
+	pendingNoteEditTree = null;
 }
 
 async function syncRecentFilesForPathChange(
@@ -140,7 +185,9 @@ export function applySpaceChange(change: SpaceChange): void {
 	const current = host;
 	if (!current) return;
 	const tree = createTreeRefresh();
-	if (applyChange(change, current, tree)) invalidateSpaceWide(current, tree);
+	if (applyChange(change, current, tree)) {
+		invalidateSpaceWide(current, tree, invalidateAllDocsPrefetch);
+	}
 }
 
 function applyChange(change: SpaceChange, current: SpaceChangeHost, tree: TreeRefresh): boolean {
@@ -233,6 +280,7 @@ export function useSpaceChangePropagation(nextHost: SpaceChangeHost): void {
 	useEffect(() => {
 		return () => {
 			host = null;
+			stopNoteEditRefreshes();
 			if (timerRef.current !== null) {
 				window.clearTimeout(timerRef.current);
 				timerRef.current = null;
@@ -250,7 +298,12 @@ export function useSpaceChangePropagation(nextHost: SpaceChangeHost): void {
 		const tree = createTreeRefresh();
 		let applied = false;
 		for (const change of queued) applied = applyChange(change, current, tree) || applied;
-		if (applied) invalidateSpaceWide(current, tree);
+		if (!applied) return;
+		if (queued.every(isNoteEdit)) {
+			refreshAfterNoteEdits(tree);
+			return;
+		}
+		invalidateSpaceWide(current, takePendingNoteEdits(tree), invalidateAllDocsPrefetch);
 	}, []);
 
 	const enqueue = useCallback(

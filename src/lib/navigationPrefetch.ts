@@ -75,6 +75,7 @@ export const navigationQueryKeys = {
 			normalizeAllDocsFolder(folderPrefix),
 			pageSize,
 		] as const,
+	nonMarkdownFiles: () => [...navigationQueryKeys.allDocs(), "folio-files"] as const,
 	allDocsCount: (folderPrefix?: string | null) =>
 		[...navigationQueryKeys.allDocs(), "count", normalizeAllDocsFolder(folderPrefix)] as const,
 	taskSummaries: () => [...navigationQueryKeys.all, "task-summaries"] as const,
@@ -493,6 +494,14 @@ export function optimisticallyRemoveAllDocsPath(path: string, recursive = false)
 export function invalidateAllDocsPrefetch() {
 	void queryClient.invalidateQueries({
 		queryKey: navigationQueryKeys.allDocs(),
+	});
+}
+
+export function invalidateNoteListsPrefetch() {
+	const filesKey = navigationQueryKeys.nonMarkdownFiles()[2];
+	void queryClient.invalidateQueries({
+		queryKey: navigationQueryKeys.allDocs(),
+		predicate: ({ queryKey }) => queryKey[2] !== filesKey,
 	});
 }
 

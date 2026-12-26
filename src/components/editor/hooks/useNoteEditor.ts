@@ -1,5 +1,5 @@
 import type { AnyExtension, Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
+import type { MarkdownManager } from "@tiptap/markdown";
 import { useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { i18n } from "../../../i18n";
@@ -16,6 +16,7 @@ import { handleTagDecorationMouseDown } from "../extensions/tagDecorations";
 import { looksLikeMarkdownPaste } from "../markdown/markdownPaste";
 import { pickImages } from "../pickImages";
 import { normalizeBody, preprocessMarkdownForEditor } from "../markdown/editorMarkdownBridge";
+import { createMarkdownManager } from "../markdown/isolatedMarkdown";
 import { noteMarkdown, rememberNoteSource } from "../markdown/noteWriter";
 import { sliceToMarkdown } from "../markdown/selectionMarkdown";
 import type { TemplateInsertRequest } from "../slash/slashMenuItems";
@@ -414,16 +415,7 @@ export function useNoteEditor({
 		],
 	);
 	const markdownManager = useMemo(
-		() =>
-			pasteMarkdownBehavior === "smart-markdown"
-				? new MarkdownManager({
-						extensions,
-						markedOptions: {
-							gfm: true,
-							breaks: false,
-						},
-					})
-				: null,
+		() => (pasteMarkdownBehavior === "smart-markdown" ? createMarkdownManager(extensions) : null),
 		[extensions, pasteMarkdownBehavior],
 	);
 

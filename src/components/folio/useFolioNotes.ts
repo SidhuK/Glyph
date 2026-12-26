@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import type { AllDocsPage } from "../../lib/navigationPrefetch";
+import { type AllDocsPage, navigationQueryKeys } from "../../lib/navigationPrefetch";
 import type { FileTreeSortMode } from "../../lib/settings/model";
 import { isInTemplatesFolder } from "../../lib/templates";
 import type { AllDocsItem, FsEntry } from "../../lib/tauri";
@@ -27,6 +27,7 @@ interface FolioNotesFilter {
 
 const FOLIO_NOTES_PAGE_SIZE = 200;
 const FOLIO_NON_MARKDOWN_FILE_LIMIT = 5_000;
+const FILTERED_NOTES_GC_TIME_MS = 10_000;
 
 function scopeQueryKey(scope: FolioListScope): readonly string[] {
 	switch (scope.kind) {
@@ -128,6 +129,7 @@ export function folioNotesQueryOptions(
 			listNotesPage(scope, sortMode, query, pinnedPaths, paths, pageParam),
 		initialPageParam: 0,
 		getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
+		...(query.trim() ? { gcTime: FILTERED_NOTES_GC_TIME_MS } : {}),
 	});
 }
 
@@ -172,7 +174,7 @@ export function useFolioNotes(
 		folioNotesQueryOptions(scope, sortMode, query, pinnedPaths, paths),
 	);
 	const filesQuery = useQuery({
-		queryKey: ["navigation", "all-docs", "folio-files", folderPrefix],
+		queryKey: [...navigationQueryKeys.nonMarkdownFiles(), folderPrefix],
 		queryFn: () => listNonMarkdownFiles(folderPrefix),
 		enabled: includesNonMarkdownFiles,
 	});

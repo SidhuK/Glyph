@@ -1,6 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { AnyExtension, Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
 import { Selection } from "@tiptap/pm/state";
 import {
 	type MouseEvent as ReactMouseEvent,
@@ -60,6 +59,7 @@ import {
 } from "./markdown/editorEvents";
 import { parseWikiLink } from "./markdown/wikiLinkCodec";
 import { preprocessMarkdownForEditor } from "./markdown/editorMarkdownBridge";
+import { createMarkdownManager } from "./markdown/isolatedMarkdown";
 import type { SelectedCodeBlockState } from "./noteEditorOverlayTypes";
 import type { RawMarkdownEditorHandle } from "./raw/types";
 import { holdStartupReveal } from "../../lib/startupReveal";
@@ -86,13 +86,7 @@ function parseAiResponse(
 	markdown: string,
 	unwrapSingleParagraph: boolean,
 ): JSONContent[] {
-	const manager = new MarkdownManager({
-		extensions: editor.extensionManager.extensions,
-		markedOptions: {
-			gfm: true,
-			breaks: false,
-		},
-	});
+	const manager = createMarkdownManager(editor.extensionManager.extensions);
 	const parsed = manager.parse(preprocessMarkdownForEditor(markdown));
 	const content = Array.isArray(parsed.content) ? parsed.content : [];
 	if (unwrapSingleParagraph && content.length === 1 && content[0]?.type === "paragraph") {
