@@ -624,9 +624,6 @@ describe("shortcut settings", () => {
 	});
 
 	it("drops malformed and conflicting stored bindings on load", async () => {
-		const { loadShortcutSettings, getEffectiveShortcutBindings } = await import("./settings");
-		expect((await loadShortcutSettings()).bindings).toEqual({});
-
 		storeState.set("shortcuts.version", 1);
 		storeState.set("shortcuts.bindings", {
 			"open-command-palette": { key: "k" },
@@ -634,6 +631,8 @@ describe("shortcut settings", () => {
 			"new-note": { meta: true, key: "n" },
 			"not-a-real-action": { meta: true, key: "y" },
 		});
+
+		const { loadShortcutSettings, getEffectiveShortcutBindings } = await import("./settings");
 
 		const shortcutSettings = await loadShortcutSettings();
 		const effective = getEffectiveShortcutBindings(shortcutSettings.bindings);

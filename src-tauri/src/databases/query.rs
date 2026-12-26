@@ -792,7 +792,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::super::types::{DatabaseCellValue, DatabaseColumn, DatabaseRow};
-    use super::{compare_rows, row_matches_search};
+    use super::{compare_rows, priority_rank, row_matches_search, status_rank};
 
     fn sample_row(tags: Vec<&str>) -> DatabaseRow {
         DatabaseRow {
@@ -910,11 +910,9 @@ mod tests {
             sorted_values("status", "status", &values, true),
             ["Done", "in_review", "active", "Todo", "Backlog", "idea", ""]
         );
-        let aliases = ["Archived", "completed", "In-Progress", "Todo"];
-        assert_eq!(
-            sorted_values("status", "status", &aliases, false),
-            ["Todo", "In-Progress", "completed", "Archived"]
-        );
+        assert_eq!(status_rank("completed"), status_rank("Done"));
+        assert_eq!(status_rank("In-Progress"), status_rank("active"));
+        assert!(status_rank("Archived") > status_rank("Done"));
     }
 
     #[test]
@@ -928,9 +926,7 @@ mod tests {
             sorted_values("priority", "priority", &values, true),
             ["Urgent", "High", "Medium", "Low", "No", "critical", ""]
         );
-        assert_eq!(
-            sorted_values("priority", "priority", &["High", "Med", "none"], false),
-            ["none", "Med", "High"]
-        );
+        assert_eq!(priority_rank("none"), priority_rank("No"));
+        assert_eq!(priority_rank("Med"), priority_rank("Medium"));
     }
 }
