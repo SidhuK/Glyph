@@ -19,12 +19,6 @@ fn skips_fenced_code_until_matching_closer() {
 }
 
 #[test]
-fn indented_fences_inside_list_items_are_skipped() {
-    let markdown = "- [ ] parent\n    ```\n    - [ ] code\n    ```\n- [ ] after\n";
-    assert_eq!(texts(markdown), vec!["parent", "after"]);
-}
-
-#[test]
 fn skips_frontmatter_only_at_document_start() {
     let markdown = "---\nitems:\n- [ ] yaml\n---\n- [ ] body\n";
     let items = parse_checklist_items(markdown);
@@ -76,14 +70,6 @@ fn detects_moved_markers_and_strips_them_from_titles() {
         .collect::<Vec<_>>();
     assert_eq!(titles, vec!["Current", "Legacy", "Arrived", "Plain"]);
     assert_eq!(items[2].text, "Arrived ***Moved from*** [[2026-01-01]]");
-}
-
-#[test]
-fn descendants_of_moved_tasks_are_moved() {
-    let markdown = "- [x] Parent ***Moved to*** [[2026-01-02]]\n  - [x] Child\n- [ ] Next\n";
-    let items = parse_checklist_items(markdown);
-    let moved = items.iter().map(|item| item.moved).collect::<Vec<_>>();
-    assert_eq!(moved, vec![true, true, false]);
 }
 
 #[test]

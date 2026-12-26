@@ -222,6 +222,15 @@ const DURABLE_SETTING_CASES = [
 		],
 	},
 	{
+		name: "editor font",
+		storeKey: "ui.editorFontFamily",
+		read: (settings: AppSettings) => settings.ui.editorFontFamily,
+		defaultValue: "Geist",
+		storedValue: "Literata",
+		writeKey: "editorFontFamily",
+		writes: [{ value: "Literata", payload: { ui: { editorFontFamily: "Literata" } } }],
+	},
+	{
 		name: "language",
 		storeKey: "ui.language",
 		read: (settings: AppSettings) => settings.ui.language,
@@ -467,33 +476,15 @@ describe("settings editor font family", () => {
 		expect(settings.ui.editorFontFamily).toBe("Literata");
 		expect(storeState.get("ui.editorFontFamily")).toBe("Literata");
 	});
-
-	it("persists and emits editor font changes", async () => {
-		const { DURABLE_SETTINGS } = await import("./settings");
-
-		await DURABLE_SETTINGS.editorFontFamily.write("Literata");
-
-		expect(storeState.get("ui.editorFontFamily")).toBe("Literata");
-		expect(emitMock).toHaveBeenCalledWith("settings:updated", {
-			ui: { editorFontFamily: "Literata" },
-		});
-	});
 });
 
 describe("attachment storage settings", () => {
 	beforeEach(resetSettingsHarness);
 
-	it("defaults attachments to note-folder mode for fresh settings", async () => {
-		const { loadSettings } = await import("./settings");
-
-		const settings = await loadSettings();
-
-		expect(settings.editor.attachmentStorageMode).toBe("note-folder");
-		expect(settings.editor.attachmentFolder).toBe("assets");
-	});
-
 	it("persists and emits attachment mode changes", async () => {
 		const { SPACE_SETTINGS, writeSpaceSetting } = await import("./settings");
+		const { isAttachmentStorageMode } = await import("./settings/definitions");
+		expect(isAttachmentStorageMode("invalid-mode")).toBe(false);
 
 		await writeSpaceSetting(SPACE_SETTINGS.attachmentStorageMode, "space-root");
 		await writeSpaceSetting(SPACE_SETTINGS.attachmentStorageMode, "note-subfolder");
@@ -513,13 +504,6 @@ describe("attachment storage settings", () => {
 		expect(emitMock).toHaveBeenCalledWith("settings:updated", {
 			editor: { attachmentFolder: "assets/uploads" },
 		});
-	});
-
-	it("recognizes note-subfolder as a valid attachment storage mode", async () => {
-		const { isAttachmentStorageMode } = await import("./settings/definitions");
-
-		expect(isAttachmentStorageMode("note-subfolder")).toBe(true);
-		expect(isAttachmentStorageMode("invalid-mode")).toBe(false);
 	});
 
 	it("rejects invalid attachment folder paths", async () => {
@@ -594,30 +578,6 @@ describe("space-scoped settings", () => {
 describe("shortcut settings", () => {
 	beforeEach(resetSettingsHarness);
 
-	it("loads effective defaults when no overrides are stored", async () => {
-		const { loadShortcutSettings, getEffectiveShortcutBindings } = await import("./settings");
-
-		const shortcutSettings = await loadShortcutSettings();
-
-		expect(shortcutSettings.bindings).toEqual({});
-		expect(getEffectiveShortcutBindings(shortcutSettings.bindings)).toMatchObject({
-			"open-command-palette": {
-				meta: true,
-				key: "k",
-				ctrl: false,
-				alt: false,
-				shift: false,
-			},
-			"open-settings": {
-				meta: true,
-				key: ",",
-				ctrl: false,
-				alt: false,
-				shift: false,
-			},
-		});
-	});
-
 	it("persists custom shortcut overrides and emits updates", async () => {
 		const { setShortcutBinding } = await import("./settings");
 
@@ -686,5 +646,12 @@ describe("shortcut settings", () => {
 			key: "k",
 		});
 		expect(effective["open-search-palette"]).toBeNull();
+		expect(effective["open-settings"]).toEqual({
+			meta: true,
+			ctrl: false,
+			alt: false,
+			shift: false,
+			key: ",",
+		});
 	});
 });

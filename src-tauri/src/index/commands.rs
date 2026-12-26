@@ -772,7 +772,15 @@ mod tests {
             )
             .unwrap();
         }
-        for tag in expand_indexed_people(&["alice".to_string()]) {
+        let people_tags = expand_indexed_people(&["@alice".to_string()]);
+        assert_eq!(
+            people_tags
+                .iter()
+                .map(|tag| tag.tag.as_str())
+                .collect::<Vec<_>>(),
+            vec!["people/alice"]
+        );
+        for tag in people_tags {
             conn.execute(
                 "INSERT INTO tags(note_id, tag, is_explicit) VALUES(?, ?, ?)",
                 rusqlite::params![

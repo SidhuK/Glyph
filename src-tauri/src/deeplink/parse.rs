@@ -313,24 +313,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_open_note() {
-        let space = abs_space();
-        let raw = format!(
-            "glyph://open/note?space={}&path={}",
-            encode(&space),
-            encode("notes/foo.md")
-        );
-        let action = parse_deeplink_url(&raw).unwrap();
-        assert_eq!(
-            action,
-            DeeplinkAction::OpenNote {
-                space: space.clone(),
-                path: "notes/foo.md".to_string(),
-            }
-        );
-    }
-
-    #[test]
     fn parses_open_space_search_daily() {
         let space = abs_space();
         assert_eq!(
@@ -437,10 +419,13 @@ mod tests {
             encode(note)
         );
         let action = parse_deeplink_url(&raw).unwrap();
-        match action {
-            DeeplinkAction::OpenNote { path, .. } => assert_eq!(path, note),
-            other => panic!("unexpected {other:?}"),
-        }
+        assert_eq!(
+            action,
+            DeeplinkAction::OpenNote {
+                space,
+                path: note.to_string(),
+            }
+        );
     }
 
     #[test]

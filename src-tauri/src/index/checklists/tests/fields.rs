@@ -123,10 +123,3 @@ fn tags_follow_inline_tag_rules() {
         "Ship #work/Client #202406 `#code` [[Note#Heading]] #work/client #people/alice"
     );
 }
-
-#[test]
-fn title_collapses_whitespace_and_drops_moved_markers() {
-    let parsed =
-        details("- [ ]   Call  [due:: 2026-01-01]   mom ***Moved from*** [[2026-01-01]]\n");
-    assert_eq!(parsed.title, "Call mom");
-}

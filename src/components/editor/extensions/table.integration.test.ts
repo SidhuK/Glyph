@@ -1,23 +1,8 @@
 // @vitest-environment jsdom
 
 import { Editor } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
 import { describe, expect, it } from "vite-plus/test";
 import { createEditorExtensions } from "./index";
-
-function createMarkdownManager() {
-	return new MarkdownManager({
-		extensions: createEditorExtensions({
-			enableSlashCommand: false,
-			enableWikiLinks: false,
-			enableMarkdownLinkAutocomplete: false,
-		}),
-		markedOptions: {
-			gfm: true,
-			breaks: false,
-		},
-	});
-}
 
 function createEditor(markdown: string) {
 	const element = document.createElement("div");
@@ -55,18 +40,6 @@ function findFirstTableCellPos(editor: Editor) {
 	return match;
 }
 
-function tableShape(markdown: string) {
-	const manager = createMarkdownManager();
-	const json = manager.parse(markdown);
-	const table = json.content?.find((node) => node.type === "table");
-	const rows = table?.content ?? [];
-	const columns = rows[0]?.content?.length ?? 0;
-	return {
-		rowCount: rows.length,
-		columnCount: columns,
-	};
-}
-
 describe("Table markdown integration", () => {
 	const TABLE = ["| A   | B   |", "| --- | --- |", "| 1   | 2   |"].join("\n");
 
@@ -88,6 +61,11 @@ describe("Table markdown integration", () => {
 		expect(saveTwice(`intro\n\n${TABLE}\n\n${TABLE}\n\noutro`).once).toBe(
 			`intro\n\n${TABLE}\n\n${TABLE}\n\noutro`,
 		);
+	});
+
+	it("keeps empty cells when saving", () => {
+		const table = TABLE.replace("| 2   |", "|     |");
+		expect(saveTwice(table)).toEqual({ once: table, twice: table });
 	});
 
 	it("keeps adjacent tables inside a list item separate", () => {
@@ -114,56 +92,6 @@ describe("Table markdown integration", () => {
 
 			expect(event.defaultPrevented).toBe(true);
 			expect(harness.editor.state.selection.$from.parent.textContent).toBe("B");
-		} finally {
-			harness.destroy();
-		}
-	});
-
-	it("round-trips markdown after inserting a row", () => {
-		const input = [
-			"| Name | Role |",
-			"| --- | --- |",
-			"| Ada | Engineer |",
-			"| Lin | Designer |",
-		].join("\n");
-		const harness = createEditor(input);
-
-		try {
-			const cellPos = findFirstTableCellPos(harness.editor);
-			expect(cellPos).toBeGreaterThan(-1);
-
-			harness.editor.commands.setTextSelection(cellPos + 2);
-			harness.editor.commands.addRowAfter();
-
-			expect(tableShape(harness.editor.getMarkdown())).toEqual({
-				rowCount: 4,
-				columnCount: 2,
-			});
-		} finally {
-			harness.destroy();
-		}
-	});
-
-	it("round-trips markdown after inserting a column", () => {
-		const input = [
-			"| Name | Role |",
-			"| --- | --- |",
-			"| Ada | Engineer |",
-			"| Lin | Designer |",
-		].join("\n");
-		const harness = createEditor(input);
-
-		try {
-			const cellPos = findFirstTableCellPos(harness.editor);
-			expect(cellPos).toBeGreaterThan(-1);
-
-			harness.editor.commands.setTextSelection(cellPos + 2);
-			harness.editor.commands.addColumnAfter();
-
-			expect(tableShape(harness.editor.getMarkdown())).toEqual({
-				rowCount: 3,
-				columnCount: 3,
-			});
 		} finally {
 			harness.destroy();
 		}

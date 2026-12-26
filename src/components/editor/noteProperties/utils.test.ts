@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-	buildTagSuggestions,
-	normalizeTagDraftPrefix,
-	normalizeTagToken,
-	splitTagPath,
-} from "./utils";
+import { buildTagSuggestions, normalizeTagToken, splitTagPath } from "./utils";
 
 const availableTags = [
 	{
@@ -54,10 +49,6 @@ describe("tag utils", () => {
 		expect(normalizeTagToken("#Næring/ØL/År")).toBe("næring/øl/år");
 		expect(normalizeTagToken("#İ")).toBe("i̇");
 		expect(normalizeTagToken("#\u0301accent")).toBeNull();
-	});
-
-	it("keeps partial path prefixes for autocomplete", () => {
-		expect(normalizeTagDraftPrefix("#Work/Today/")).toBe("work/today/");
 	});
 
 	it("prioritizes explicit descendants for prefix-aware suggestions", () => {

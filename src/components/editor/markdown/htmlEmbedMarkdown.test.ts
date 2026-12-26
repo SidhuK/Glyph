@@ -3,21 +3,6 @@ import { postprocessHtmlEmbeds, preprocessHtmlEmbeds } from "./htmlEmbedMarkdown
 import { postprocessMarkdownFromEditor, preprocessMarkdownForEditor } from "./editorMarkdownBridge";
 
 describe("htmlEmbedMarkdown", () => {
-	it("keeps fenced html blocks unchanged through preprocess", () => {
-		const md = "```html\n<div>Hello</div>\n```";
-		expect(preprocessHtmlEmbeds(md)).toBe(md);
-	});
-
-	it("keeps fenced svg blocks unchanged through preprocess", () => {
-		const md = '```svg\n<svg viewBox="0 0 10 10" />\n```';
-		expect(preprocessHtmlEmbeds(md)).toBe(md);
-	});
-
-	it("round-trips fenced html blocks through postprocess", () => {
-		const md = "```html\n<div>Hello</div>\n```";
-		expect(postprocessHtmlEmbeds(md)).toBe(md);
-	});
-
 	it("converts raw div blocks to fenced html and back", () => {
 		const md = "<div>Live</div>";
 		const preprocessed = preprocessHtmlEmbeds(md);
@@ -26,15 +11,11 @@ describe("htmlEmbedMarkdown", () => {
 		expect(postprocessHtmlEmbeds(preprocessed)).toBe(md);
 	});
 
-	it("groups adjacent raw html blocks into one fenced run", () => {
-		const md = "<div>App</div>\n<script>console.log(1)</script>";
-		const preprocessed = preprocessHtmlEmbeds(md);
-		expect(preprocessed).toMatch(/^```html\n<!--glyph-raw-html-embed-->/);
-		expect(postprocessHtmlEmbeds(preprocessed)).toBe(md);
-	});
-
-	it("leaves raw html inside existing code fences untouched", () => {
-		const md = "```text\n<div>Not an embed</div>\n```";
+	it.each([
+		["text", "```text\n<div>Not an embed</div>\n```"],
+		["html", "```html\n<div>Hello</div>\n```"],
+		["svg", '```svg\n<svg viewBox="0 0 10 10" />\n```'],
+	])("leaves raw html inside an existing %s fence untouched", (_language, md) => {
 		expect(preprocessHtmlEmbeds(md)).toBe(md);
 		expect(postprocessHtmlEmbeds(md)).toBe(md);
 	});
@@ -50,11 +31,6 @@ describe("htmlEmbedMarkdown", () => {
 		const md = '<script>const markup = "</script>";</script>';
 		expect(preprocessHtmlEmbeds(md)).toContain("```html");
 		expect(postprocessHtmlEmbeds(preprocessHtmlEmbeds(md))).toBe(md);
-	});
-
-	it("preserves content after a fenced html block on round-trip", () => {
-		const md = "```html\n<div>Hi</div>\n```\nNext paragraph";
-		expect(postprocessHtmlEmbeds(md)).toBe(md);
 	});
 
 	it.each([

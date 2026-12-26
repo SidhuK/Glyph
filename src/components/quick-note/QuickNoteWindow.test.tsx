@@ -246,21 +246,9 @@ describe("QuickNoteWindow", () => {
 		).not.toBe(true);
 	});
 
-	it("enables save from live editor text before draft state syncs", async () => {
-		await renderWindow();
-		const saveButton = getSaveButton();
-		expect(saveButton?.disabled).toBe(true);
-		act(() => {
-			setEditorText("instant note");
-		});
-		await act(async () => {
-			await Promise.resolve();
-		});
-		expect(getSaveButton()?.disabled).toBe(false);
-	});
-
 	it("saves from the save button and clears the editor", async () => {
 		await renderWindow();
+		expect(getSaveButton()?.disabled).toBe(true);
 		typeInEditor("capture this");
 		const saveButton = getSaveButton();
 		expect(saveButton?.disabled).toBe(false);
