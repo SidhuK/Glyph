@@ -9,7 +9,7 @@ use crate::ai_rig::types::{
     AiToolEvent,
 };
 
-use super::transport::{latest_seq, rpc_call, wait_notification_after};
+use super::transport::{latest_seq, rpc_call, wait_notification_after, NotificationListener};
 
 fn as_text_input(system: &str, messages: &[AiMessage]) -> String {
     let transcript = build_transcript(system, messages);
@@ -240,6 +240,7 @@ pub async fn run_with_codex(
         None => start_thread(app.clone(), model, &root_str, naming).await?,
     };
 
+    let _listener = NotificationListener::start(app.clone());
     let mut seq = latest_seq(app.clone()).await?;
     let mut turn_params = json!({
         "threadId": thread_id,

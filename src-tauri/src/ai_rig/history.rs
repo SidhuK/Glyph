@@ -192,7 +192,7 @@ fn preview_from_messages(messages: &[AiMessage]) -> String {
         .to_string();
 
     if preview.len() > 160 {
-        preview.truncate(160);
+        preview.truncate(crate::utils::truncate_at_char_boundary(&preview, 160).len());
         preview.push('…');
     }
     preview

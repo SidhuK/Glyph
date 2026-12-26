@@ -4,6 +4,26 @@ use tauri::{AppHandle, Manager};
 
 use super::state::{CodexNotification, CodexState};
 
+pub struct NotificationListener {
+    app: AppHandle,
+}
+
+impl NotificationListener {
+    pub fn start(app: AppHandle) -> Self {
+        app.state::<CodexState>().add_notification_listener();
+        Self { app }
+    }
+}
+
+impl Drop for NotificationListener {
+    fn drop(&mut self) {
+        let app = self.app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            app.state::<CodexState>().remove_notification_listener();
+        });
+    }
+}
+
 pub async fn rpc_call(
     app: AppHandle,
     method: &str,

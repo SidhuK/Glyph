@@ -3,7 +3,7 @@ use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::Duration;
 use tracing::{debug, warn};
@@ -50,16 +50,25 @@ struct RuntimeProcess {
 
 struct NotificationQueue {
     items: VecDeque<CodexNotification>,
+    newest_seq: u64,
+    listeners: Arc<AtomicUsize>,
 }
 
 impl NotificationQueue {
-    fn new() -> Self {
+    fn new(listeners: Arc<AtomicUsize>) -> Self {
         Self {
             items: VecDeque::new(),
+            newest_seq: 0,
+            listeners,
         }
     }
 
     fn push(&mut self, seq: u64, method: String, params: Value) -> u64 {
+        self.newest_seq = seq;
+        if self.listeners.load(Ordering::SeqCst) == 0 {
+            self.items = VecDeque::new();
+            return seq;
+        }
         self.items.push_back(CodexNotification {
             seq,
             method,
@@ -72,7 +81,13 @@ impl NotificationQueue {
     }
 
     fn newest_seq(&self) -> u64 {
-        self.items.back().map(|n| n.seq).unwrap_or(0)
+        self.newest_seq
+    }
+
+    fn remove_listener(&mut self) {
+        if self.listeners.fetch_sub(1, Ordering::SeqCst) == 1 {
+            self.items = VecDeque::new();
+        }
     }
 
     fn first_after(&self, after_seq: u64) -> Option<CodexNotification> {
@@ -84,6 +99,7 @@ pub struct CodexState {
     process: Mutex<Option<Arc<RuntimeProcess>>>,
     next_id: AtomicU64,
     next_notification_seq: Arc<AtomicU64>,
+    notification_listeners: Arc<AtomicUsize>,
 }
 
 impl Default for CodexState {
@@ -92,6 +108,7 @@ impl Default for CodexState {
             process: Mutex::new(None),
             next_id: AtomicU64::new(1),
             next_notification_seq: Arc::new(AtomicU64::new(1)),
+            notification_listeners: Arc::new(AtomicUsize::new(0)),
         }
     }
 }
@@ -211,7 +228,8 @@ impl CodexState {
         };
 
         let pending = Arc::new(Mutex::new(HashMap::new()));
-        let notifications = Arc::new((Mutex::new(NotificationQueue::new()), Condvar::new()));
+        let queue = NotificationQueue::new(Arc::clone(&self.notification_listeners));
+        let notifications = Arc::new((Mutex::new(queue), Condvar::new()));
         let pending_for_reader = Arc::clone(&pending);
         let notifications_for_reader = Arc::clone(&notifications);
         let next_notification_seq = Arc::clone(&self.next_notification_seq);
@@ -439,6 +457,25 @@ impl CodexState {
             }
         }
         result.map_err(CodexError::into_message)
+    }
+
+    pub fn add_notification_listener(&self) {
+        self.notification_listeners.fetch_add(1, Ordering::SeqCst);
+    }
+
+    pub fn remove_notification_listener(&self) {
+        let notifications = self.process.lock().ok().and_then(|guard| {
+            guard
+                .as_ref()
+                .map(|process| Arc::clone(&process.notifications))
+        });
+        if let Some(notifications) = notifications {
+            if let Ok(mut queue) = notifications.0.lock() {
+                queue.remove_listener();
+                return;
+            }
+        }
+        self.notification_listeners.fetch_sub(1, Ordering::SeqCst);
     }
 
     pub fn latest_notification_seq(&self) -> Result<u64, String> {

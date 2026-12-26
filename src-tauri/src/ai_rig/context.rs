@@ -102,7 +102,11 @@ fn push_manifest_item(
     let mut truncated = false;
     if clipped.len() > *remaining {
         let keep = remaining.saturating_sub(TRUNC_SUFFIX.len());
-        clipped = format!("{}{}", &clipped[..keep], TRUNC_SUFFIX);
+        clipped = format!(
+            "{}{}",
+            crate::utils::truncate_at_char_boundary(&clipped, keep),
+            TRUNC_SUFFIX
+        );
         truncated = true;
     }
     let chars = clipped.len();
