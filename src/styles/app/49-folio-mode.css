@@ -520,6 +520,7 @@
 	overflow: hidden;
 	color: color-mix(in srgb, var(--text-secondary), var(--text-tertiary));
 	font-size: var(--text-xs);
+	font-weight: var(--font-normal);
 	line-height: var(--chip-height);
 	white-space: nowrap;
 }
