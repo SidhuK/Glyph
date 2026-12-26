@@ -58,11 +58,6 @@
 		"filter": "Filtrer les notes",
 		"clearFilter": "Effacer le filtre",
 		"hideFilter": "Masquer le filtre",
-		"sortBy": {
-			"name": "Nom",
-			"modified": "Date de modification",
-			"created": "Date de création"
-		},
 		"noteActions": "Actions de la note",
 		"justNow": "À l'instant",
 		"noDate": "Aucune date",

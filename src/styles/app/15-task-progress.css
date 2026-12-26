@@ -13,7 +13,7 @@
 	width: var(--icon-md);
 	height: var(--icon-md);
 	border: var(--task-progress-edge) solid
-		color-mix(in srgb, var(--interactive-accent) 50%, transparent);
+		color-mix(in srgb, var(--task-progress-color, var(--interactive-accent)) 50%, transparent);
 	border-radius: var(--task-progress-radius);
 }
 
@@ -26,7 +26,7 @@
 .taskProgressBox::before {
 	inset: 1px;
 	border-radius: calc(var(--task-progress-radius) - var(--task-progress-edge) - 1px);
-	background: var(--interactive-accent);
+	background: var(--task-progress-color, var(--interactive-accent));
 	clip-path: inset(calc(100% - var(--task-progress-level)) 0 0 0);
 	transition:
 		clip-path 180ms var(--task-progress-ease),

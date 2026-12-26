@@ -60,11 +60,6 @@
 		"filter": "Filter notes",
 		"clearFilter": "Clear filter",
 		"hideFilter": "Hide filter",
-		"sortBy": {
-			"name": "Name",
-			"modified": "Date edited",
-			"created": "Date created"
-		},
 		"noteActions": "Note actions",
 		"justNow": "Just now",
 		"noDate": "No date",

@@ -60,11 +60,6 @@
 		"filter": "노트 필터링",
 		"clearFilter": "필터 지우기",
 		"hideFilter": "필터 숨기기",
-		"sortBy": {
-			"name": "이름",
-			"modified": "편집한 날짜",
-			"created": "생성일"
-		},
 		"noteActions": "노트 작업",
 		"justNow": "방금",
 		"noDate": "날짜 없음",
