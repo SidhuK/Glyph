@@ -46,15 +46,18 @@ export function findScrollParent(el: HTMLElement): HTMLElement | null {
 	return null;
 }
 
-export function isSameHeadingList(prev: readonly TOCHeading[], next: readonly TOCHeading[]) {
+function isSameOutline(prev: readonly TOCHeading[], next: readonly TOCHeading[]) {
 	return (
 		prev.length === next.length &&
 		prev.every(
-			(heading, index) =>
-				heading.pos === next[index].pos &&
-				heading.level === next[index].level &&
-				heading.text === next[index].text,
+			(heading, index) => heading.level === next[index].level && heading.text === next[index].text,
 		)
+	);
+}
+
+export function isSameHeadingList(prev: readonly TOCHeading[], next: readonly TOCHeading[]) {
+	return (
+		isSameOutline(prev, next) && prev.every((heading, index) => heading.pos === next[index].pos)
 	);
 }
 
@@ -233,7 +236,7 @@ export function useTableOfContents(editor: Editor | null, contentRoot: HTMLEleme
 		headingsFrameRef.current = window.requestAnimationFrame(() => {
 			headingsFrameRef.current = null;
 			const next = headingsRef.current;
-			setHeadings((prev) => (isSameHeadingList(prev, next) ? prev : next));
+			setHeadings((prev) => (isSameOutline(prev, next) ? prev : next));
 		});
 	}, []);
 
@@ -268,6 +271,11 @@ export function useTableOfContents(editor: Editor | null, contentRoot: HTMLEleme
 		};
 	}, [editor, publishHeadings]);
 
+	const getLiveHeadings = useCallback(
+		() => (isSameOutline(headings, headingsRef.current) ? headingsRef.current : headings),
+		[headings],
+	);
+
 	useEffect(() => {
 		if (!editor || !contentRoot || headings.length === 0) {
 			setActiveId(null);
@@ -286,15 +294,15 @@ export function useTableOfContents(editor: Editor | null, contentRoot: HTMLEleme
 			const activationY = containerRect.top + Math.min(120, containerRect.height * 0.28);
 			let nextActiveId: string | null = null;
 
-			for (const heading of headings) {
-				const el = getHeadingElement(editor, heading);
+			for (const [index, liveHeading] of getLiveHeadings().entries()) {
+				const el = getHeadingElement(editor, liveHeading);
 				if (!el) continue;
 				const rect = el.getBoundingClientRect();
 				if (el.offsetParent === null || rect.width === 0 || rect.height === 0) {
 					continue;
 				}
 				if (rect.top > activationY) break;
-				nextActiveId = heading.id;
+				nextActiveId = headings[index].id;
 			}
 
 			setActiveId((prev) => (prev === nextActiveId ? prev : nextActiveId));
@@ -305,13 +313,19 @@ export function useTableOfContents(editor: Editor | null, contentRoot: HTMLEleme
 			activeFrameRef.current = window.requestAnimationFrame(updateActiveHeading);
 		};
 
+		const requestActiveUpdateAfterEdit = ({ transaction }: EditorEvents["transaction"]) => {
+			if (transaction.docChanged) requestActiveUpdate();
+		};
+
 		requestActiveUpdate();
+		editor.on("transaction", requestActiveUpdateAfterEdit);
 		scrollContainer.addEventListener("scroll", requestActiveUpdate, {
 			passive: true,
 		});
 		window.addEventListener("resize", requestActiveUpdate);
 
 		return () => {
+			editor.off("transaction", requestActiveUpdateAfterEdit);
 			scrollContainer.removeEventListener("scroll", requestActiveUpdate);
 			window.removeEventListener("resize", requestActiveUpdate);
 			if (activeFrameRef.current !== null) {
@@ -319,27 +333,27 @@ export function useTableOfContents(editor: Editor | null, contentRoot: HTMLEleme
 				activeFrameRef.current = null;
 			}
 		};
-	}, [contentRoot, editor, headings]);
+	}, [contentRoot, editor, getLiveHeadings, headings]);
 
 	const scrollToHeading = useCallback(
 		(heading: TOCHeading) => {
 			if (!editor) return;
-			scrollEditorToHeading(editor, heading, () => setActiveId(heading.id));
+			const index = headings.findIndex((item) => item.id === heading.id);
+			const liveHeading = getLiveHeadings()[index] ?? heading;
+			scrollEditorToHeading(editor, liveHeading, () => setActiveId(heading.id));
 		},
-		[editor],
+		[editor, getLiveHeadings, headings],
 	);
 
 	const getPreviewForHeading = useCallback(
 		(heading: TOCHeading) => {
 			if (!editor) return null;
-			const headingIndex = headingsRef.current.findIndex((item) => item.id === heading.id);
-			if (headingIndex === -1) return null;
-			const currentHeading = headingsRef.current[headingIndex];
-			if (!currentHeading) return null;
-			const nextHeading = headingsRef.current[headingIndex + 1];
-			return getHeadingPreview(editor.state.doc, currentHeading, nextHeading);
+			const index = headings.findIndex((item) => item.id === heading.id);
+			if (index === -1) return null;
+			const liveHeadings = getLiveHeadings();
+			return getHeadingPreview(editor.state.doc, liveHeadings[index], liveHeadings[index + 1]);
 		},
-		[editor],
+		[editor, getLiveHeadings, headings],
 	);
 
 	return { headings, activeId, scrollToHeading, getPreviewForHeading };

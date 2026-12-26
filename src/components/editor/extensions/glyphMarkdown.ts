@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
+import { createIsolatedMarked } from "../markdown/isolatedMarkdown";
 import { escapeMeaningfulLessThan } from "./markdownFidelity/htmlSyntax";
 import { encodeHtmlTagText, isHtmlTagMarkedText } from "./markdownFidelity/inlineHtml";
 import { isAutolinkText, relaxMarkdownEscapes } from "./markdownFidelity/textEscapes";
@@ -30,6 +31,7 @@ function isJSONContent(value: unknown): value is JSONContent {
 
 export const GlyphMarkdown = Markdown.extend({
 	onBeforeCreate(event) {
+		this.options.marked = createIsolatedMarked();
 		this.parent?.(event);
 		const manager = this.storage.manager;
 		const encodeText: unknown = Reflect.get(manager, "encodeTextForMarkdown");

@@ -1,5 +1,4 @@
 import type { Editor, JSONContent } from "@tiptap/core";
-import { MarkdownManager } from "@tiptap/markdown";
 import { splitYamlFrontmatter } from "../../../lib/notePreview";
 import {
 	BLOCK_MATH_STARTER,
@@ -7,6 +6,7 @@ import {
 	type MathEditRequest,
 } from "../extensions/math/mathOptions";
 import { preprocessMarkdownForEditor } from "../markdown/editorMarkdownBridge";
+import { createMarkdownManager } from "../markdown/isolatedMarkdown";
 import type { TemplateInsertRequest } from "./slashMenuItems";
 
 export function insertMathAndOpen(
@@ -49,10 +49,7 @@ export function insertMathAndOpen(
 
 function parseTemplateContent(editor: Editor, markdown: string): JSONContent[] {
 	const { body } = splitYamlFrontmatter(markdown);
-	const manager = new MarkdownManager({
-		extensions: editor.extensionManager.extensions,
-		markedOptions: { gfm: true, breaks: false },
-	});
+	const manager = createMarkdownManager(editor.extensionManager.extensions);
 	const parsed = manager.parse(preprocessMarkdownForEditor(body));
 	const content = Array.isArray(parsed.content) ? parsed.content : [];
 	if (content.length !== 1 || content[0]?.type !== "paragraph") return content;

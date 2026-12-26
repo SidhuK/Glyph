@@ -8,7 +8,7 @@ import {
 } from "./codeBlockPreviewHydration";
 import { createCodeBlockPreviewExtension } from "./codeBlockPreviewPlugin";
 import { createMermaidCanvas, createMermaidErrorCanvas } from "./mermaid/canvas";
-import { clearMermaidRenderCache, renderMermaidCanvasSvg } from "./mermaid/renderer";
+import { renderMermaidCanvasSvg } from "./mermaid/renderer";
 
 const mermaidPreviewPluginKey = new PluginKey("mermaid-preview");
 
@@ -79,7 +79,6 @@ export const MermaidPreview = createCodeBlockPreviewExtension({
 			refreshMermaidPreviews:
 				() =>
 				({ state, dispatch }) => {
-					clearMermaidRenderCache();
 					dispatch?.(
 						state.tr.setMeta(mermaidPreviewPluginKey, {
 							type: "refresh",
