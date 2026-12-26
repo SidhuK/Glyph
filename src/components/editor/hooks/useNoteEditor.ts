@@ -415,8 +415,7 @@ export function useNoteEditor({
 		],
 	);
 	const markdownManager = useMemo(
-		() =>
-			pasteMarkdownBehavior === "smart-markdown" ? createMarkdownManager(extensions) : null,
+		() => (pasteMarkdownBehavior === "smart-markdown" ? createMarkdownManager(extensions) : null),
 		[extensions, pasteMarkdownBehavior],
 	);
 
