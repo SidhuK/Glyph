@@ -481,7 +481,6 @@ export const FolioNotesListPane = memo(function FolioNotesListPane({
 								appearance={itemAppearance[note.note_path] ?? null}
 								shown={shown}
 								showFolder={showsFolderOf(note)}
-								folderIcon={itemAppearance[parentDir(note.note_path)]?.icon ?? null}
 								onOpenAppearancePicker={openAppearancePicker}
 								statusColors={statusColors}
 								taskSummary={

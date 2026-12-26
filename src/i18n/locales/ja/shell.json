@@ -60,11 +60,6 @@
 		"filter": "ノートを絞り込む",
 		"clearFilter": "フィルターをクリア",
 		"hideFilter": "フィルターを隠す",
-		"sortBy": {
-			"name": "名前",
-			"modified": "編集日",
-			"created": "作成日"
-		},
 		"noteActions": "ノートのアクション",
 		"justNow": "たった今",
 		"noDate": "日付なし",

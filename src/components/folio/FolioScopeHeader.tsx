@@ -1,11 +1,12 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { ArrowDown01Icon, Edit04Icon } from "@hugeicons/core-free-icons";
+import { Edit04Icon } from "@hugeicons/core-free-icons";
 import type { TFunction } from "i18next";
 import { type RefObject, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpace, useUILayoutContext } from "../../contexts";
 import type { FileTreeSortMode } from "../../lib/settings";
 import { FileTreeSortMenu } from "../filetree/FileTreeSortMenu";
+import { FILE_TREE_SORT_ICONS } from "../filetree/fileTreeSortIcons";
 import { FolioFilterField } from "./FolioFilterField";
 import { keepKeysOutOfFolioList } from "./folioListKeys";
 import { folioScopeName } from "./folioScopeName";
@@ -22,12 +23,6 @@ interface FolioScopeHeaderProps {
 	onHideFilter?: () => void;
 	onSortModeChange: (sortMode: FileTreeSortMode) => void;
 	onNewNote: (dirPath: string) => void;
-}
-
-function sortFieldLabel(sortMode: FileTreeSortMode, t: TFunction<"shell">): string {
-	if (sortMode.startsWith("name-")) return t("folio.sortBy.name");
-	if (sortMode.startsWith("created-")) return t("folio.sortBy.created");
-	return t("folio.sortBy.modified");
 }
 
 function scopeTitle(scope: FolioListScope, inboxFolder: string, t: TFunction<"shell">): string {
@@ -73,10 +68,11 @@ export const FolioScopeHeader = memo(function FolioScopeHeader({
 					onSortModeChange={onSortModeChange}
 					triggerClassName="folioNotesSort"
 					triggerContent={
-						<>
-							<span>{sortFieldLabel(sortMode, t)}</span>
-							<HugeiconsIcon icon={ArrowDown01Icon} size="var(--icon-xs)" aria-hidden="true" />
-						</>
+						<HugeiconsIcon
+							icon={FILE_TREE_SORT_ICONS[sortMode]}
+							size="var(--icon-md)"
+							aria-hidden="true"
+						/>
 					}
 				/>
 				<button

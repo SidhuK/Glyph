@@ -60,11 +60,6 @@
 		"filter": "Filtrar notas",
 		"clearFilter": "Borrar filtro",
 		"hideFilter": "Ocultar filtro",
-		"sortBy": {
-			"name": "Nombre",
-			"modified": "Fecha de edición",
-			"created": "Fecha de creación"
-		},
 		"noteActions": "Acciones de la nota",
 		"justNow": "Ahora mismo",
 		"noDate": "Sin fecha",

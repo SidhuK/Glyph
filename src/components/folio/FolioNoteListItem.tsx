@@ -13,6 +13,7 @@ import type { FolioListVisibility } from "../../lib/settings/folioVisibility";
 import type { FileTreeAppearance, NoteTaskSummary } from "../../lib/tauri";
 import { invoke } from "../../lib/tauri";
 import { basename, displayNameFromPath, parentDir, splitEditableFileName } from "../../utils/path";
+import { AppearanceIcon } from "../AppearanceIcon";
 import { InlineRenameInput } from "../InlineRenameInput";
 import { TaskProgressIndicator } from "../checklists/TaskProgressIndicator";
 import {
@@ -57,7 +58,6 @@ interface FolioNoteListItemProps {
 	appearance?: FileTreeAppearance | null;
 	shown: FolioListVisibility;
 	showFolder: boolean;
-	folderIcon: string | null;
 	onOpenAppearancePicker: (path: string) => void;
 	className?: string;
 	virtualStart?: number;
@@ -93,7 +93,6 @@ export const FolioNoteListItem = memo(
 			appearance = null,
 			shown,
 			showFolder,
-			folderIcon,
 			onOpenAppearancePicker,
 			className,
 			virtualStart,
@@ -232,19 +231,23 @@ export const FolioNoteListItem = memo(
 		const statusIcon = shown.status ? (
 			<FolioNoteStatusIcon status={note.status} colors={statusColors} />
 		) : null;
+		const customIcon = appearance?.icon ? (
+			<AppearanceIcon iconName={appearance.icon} className="folioNoteCustomIcon" />
+		) : null;
 		const rowDetails = (
 			<FolioNoteDetails
 				note={note}
+				title={title}
 				shown={shown}
 				showsMeta={shape.showsMeta}
 				showFolder={showFolder}
-				folderIcon={folderIcon}
 				nowMs={nowMs}
 			/>
 		);
 		const fileDetails = (
 			<span className="folioFileLine">
 				{isRenaming ? null : pinIcon}
+				{isRenaming ? null : customIcon}
 				<span className="folioFileName">{fileStem || title}</span>
 				{extBadge ? <span className="fileTreeExtBadge">{extBadge}</span> : null}
 			</span>
@@ -272,6 +275,7 @@ export const FolioNoteListItem = memo(
 						<span className="folioNoteRowTop">
 							{pinIcon}
 							{isMarkdown ? statusIcon : null}
+							{customIcon}
 							<InlineRenameInput
 								key={`${note.note_path}:${fileStem}`}
 								initialValue={fileStem || displayNameFromPath(note.note_path) || untitledLabel}
@@ -355,6 +359,7 @@ export const FolioNoteListItem = memo(
 								<span className="folioNoteRowTop">
 									{pinIcon}
 									{statusIcon}
+									{customIcon}
 									<span className="folioNoteTitle">{title}</span>
 									{taskProgress}
 								</span>

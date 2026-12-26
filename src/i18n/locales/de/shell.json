@@ -57,10 +57,6 @@
 		"filter": "Notizen filtern",
 		"clearFilter": "Filter löschen",
 		"hideFilter": "Filter ausblenden",
-		"sortBy": {
-			"modified": "Bearbeitungsdatum",
-			"created": "Erstellungsdatum"
-		},
 		"noteActions": "Notizaktionen",
 		"justNow": "Gerade eben",
 		"noDate": "Kein Datum",
