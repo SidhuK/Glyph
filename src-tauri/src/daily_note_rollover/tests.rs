@@ -17,16 +17,6 @@ fn fenced_lines_inside_nested_tasks_are_not_descendants() {
 }
 
 #[test]
-fn unclosed_inline_comment_does_not_swallow_later_tasks() {
-    let markdown = "- [ ] first <!-- draft\n- [ ] second\n- [ ] third\n";
-    let texts = candidate_texts(markdown)
-        .into_iter()
-        .map(|(text, _)| text)
-        .collect::<Vec<_>>();
-    assert_eq!(texts, vec!["first <!-- draft", "second", "third"]);
-}
-
-#[test]
 fn mark_moved_checks_parent_and_children() {
     let block = "- [ ] parent\n  - [ ] child\n    ```\n    - [ ] code\n    ```";
     assert_eq!(

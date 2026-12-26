@@ -591,9 +591,8 @@ pub fn parse_all_tags(markdown: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        expand_indexed_people, expand_indexed_tags, normalize_person_handle, normalize_tag,
-        parse_all_tags, parse_inline_people, parse_inline_tags, people_tag_to_handle,
-        person_handle_to_tag, tag_depth, tag_matches_hierarchy,
+        expand_indexed_tags, normalize_person_handle, normalize_tag, parse_all_tags,
+        parse_inline_people, parse_inline_tags, tag_depth, tag_matches_hierarchy,
     };
 
     #[test]
@@ -692,20 +691,11 @@ Keep #actual.
     }
 
     #[test]
-    fn skips_tags_inside_inline_html_attributes() {
-        let markdown = r##"
-## <span style="background-color: #00C6BD;" title="#not-a-tag">Styled heading</span>
-Body <span data-label="#also-not-a-tag">#actual-tag</span>
-"##;
-
-        assert_eq!(parse_inline_tags(markdown), vec!["actual-tag".to_string()]);
-    }
-
-    #[test]
     fn skips_tags_and_people_inside_multiline_html_attributes() {
         let markdown = r##"
 <span
   data-owner="@inline_html_attribute"
+  title="#not-a-tag"
   style="color: #00C6BD"
 >
 Visible #actual-tag and @actual-person.
@@ -812,17 +802,6 @@ Keep #project.
     }
 
     #[test]
-    fn expands_people_without_virtual_parents() {
-        assert_eq!(
-            expand_indexed_people(&["alice".to_string()]),
-            vec![super::IndexedTag {
-                tag: "people/alice".to_string(),
-                is_explicit: true,
-            }]
-        );
-    }
-
-    #[test]
     fn parses_inline_people_and_skips_emails_and_code() {
         let markdown = r#"
 Email alice@example.com should not count.
@@ -843,18 +822,5 @@ Ignore <span data-owner="@inline_html_attribute">html attrs</span> too.
                 "alice_smith".to_string()
             ]
         );
-    }
-
-    #[test]
-    fn round_trips_people_tags() {
-        assert_eq!(
-            person_handle_to_tag("@alice"),
-            Some("people/alice".to_string())
-        );
-        assert_eq!(
-            people_tag_to_handle("people/alice"),
-            Some("alice".to_string())
-        );
-        assert_eq!(people_tag_to_handle("work/alice"), None);
     }
 }

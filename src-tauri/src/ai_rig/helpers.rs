@@ -423,17 +423,18 @@ mod tests {
     }
 
     #[test]
-    fn parse_rig_ollama_base_url_strips_root_trailing_slash() {
-        let profile = ollama_profile(Some("http://localhost:11434"));
-        let url = parse_rig_ollama_base_url(&profile).expect("ollama url should parse");
-        assert_eq!(url, "http://localhost:11434");
-    }
-
-    #[test]
-    fn parse_rig_ollama_base_url_preserves_proxy_prefix() {
-        let profile = ollama_profile(Some("http://localhost:11434/ollama/v1"));
-        let url = parse_rig_ollama_base_url(&profile).expect("ollama url should parse");
-        assert_eq!(url, "http://localhost:11434/ollama");
+    fn parse_rig_ollama_base_url_strips_suffixes_and_keeps_proxy_prefix() {
+        for (base_url, expected) in [
+            ("http://localhost:11434", "http://localhost:11434"),
+            (
+                "http://localhost:11434/ollama/v1",
+                "http://localhost:11434/ollama",
+            ),
+        ] {
+            let profile = ollama_profile(Some(base_url));
+            let url = parse_rig_ollama_base_url(&profile).expect("ollama url should parse");
+            assert_eq!(url, expected);
+        }
     }
 
     #[test]

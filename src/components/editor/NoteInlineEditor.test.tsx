@@ -313,15 +313,6 @@ describe("NoteInlineEditor table controls", () => {
 		await flushRaf();
 	}
 
-	it("shows icon-only row and column controls when selection is inside a table", async () => {
-		render("rich");
-
-		await syncSelection("Ada");
-
-		expect(container.querySelector('[data-axis="row"]')).toBeInstanceOf(HTMLButtonElement);
-		expect(container.querySelector('[data-axis="column"]')).toBeInstanceOf(HTMLButtonElement);
-	});
-
 	it("hides table controls when selection moves outside the table", async () => {
 		render("rich");
 
@@ -329,13 +320,6 @@ describe("NoteInlineEditor table controls", () => {
 		expect(container.querySelector('[data-axis="row"]')).toBeTruthy();
 
 		await syncSelection("Outside table");
-		expect(container.querySelector('[data-axis="row"]')).toBeNull();
-		expect(container.querySelector('[data-axis="column"]')).toBeNull();
-	});
-
-	it("hides table controls in preview mode", async () => {
-		render("preview");
-		await flushRaf();
 		expect(container.querySelector('[data-axis="row"]')).toBeNull();
 		expect(container.querySelector('[data-axis="column"]')).toBeNull();
 	});

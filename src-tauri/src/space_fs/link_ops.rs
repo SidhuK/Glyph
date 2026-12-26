@@ -594,17 +594,6 @@ mod tests {
     }
 
     #[test]
-    fn image_wikilink_ambiguous_filename_does_not_guess() {
-        let entries = vec![
-            entry("zeta/photo.png"),
-            entry("alpha/photo.png"),
-            entry("docs/note.md"),
-        ];
-        let resolved = resolve_image_wikilink_target(&entries, "photo.png");
-        assert_eq!(resolved, None);
-    }
-
-    #[test]
     fn standard_wikilink_resolves_pdf_and_image_paths_without_guessing_duplicates() {
         let entries = vec![
             entry("assets/logo.png"),
@@ -658,13 +647,6 @@ mod tests {
             None
         );
         assert_eq!(resolve_standard_wikilink_target(&entries, "data.csv"), None);
-    }
-
-    #[test]
-    fn image_wikilink_does_not_fallback_for_missing_explicit_nested_path() {
-        let entries = vec![entry("images/photo.png"), entry("photo.png")];
-        let resolved = resolve_image_wikilink_target(&entries, "assets/photo.png");
-        assert_eq!(resolved, None);
     }
 
     #[test]

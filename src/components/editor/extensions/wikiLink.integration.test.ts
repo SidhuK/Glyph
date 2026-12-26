@@ -21,7 +21,7 @@ describe("WikiLink markdown manager integration", () => {
 		return null;
 	}
 
-	it("round-trips heading-anchored wikilinks", () => {
+	it("round-trips anchored wikilinks", () => {
 		const manager = new MarkdownManager({
 			extensions: [StarterKit, WikiLink],
 		});
@@ -33,15 +33,9 @@ describe("WikiLink markdown manager integration", () => {
 			anchor: "reference-library",
 		});
 		expect(manager.serialize(json)).toContain("[[Home#reference-library]]");
-	});
-
-	it("round-trips wikilinks through parse/serialize", () => {
-		const manager = new MarkdownManager({
-			extensions: [StarterKit, WikiLink],
-		});
-		const json = manager.parse("Link [[Note#^block|Alias]]");
-		const out = manager.serialize(json);
-		expect(out).toContain("[[Note#^block|Alias]]");
+		expect(manager.serialize(manager.parse("Link [[Note#^block|Alias]]"))).toContain(
+			"[[Note#^block|Alias]]",
+		);
 	});
 
 	it("round-trips embedded image wikilinks", () => {

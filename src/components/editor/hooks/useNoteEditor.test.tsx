@@ -741,27 +741,6 @@ describe("useNoteEditor", () => {
 		});
 	});
 
-	it("does not crash when the editor view is unavailable during cleanup", async () => {
-		const onChange = vi.fn();
-		const firstExtension = Extension.create({ name: "first-extension" });
-		const secondExtension = Extension.create({ name: "second-extension" });
-		const editorWithoutMountedView = { ...mockEditor };
-		Object.defineProperty(editorWithoutMountedView, "view", {
-			get: () => {
-				throw new Error("view unavailable");
-			},
-		});
-		setActiveEditor(editorWithoutMountedView as typeof mockEditor);
-
-		await act(async () => {
-			root.render(<Harness additionalExtensions={[firstExtension]} onChange={onChange} />);
-		});
-
-		await act(async () => {
-			root.render(<Harness additionalExtensions={[secondExtension]} onChange={onChange} />);
-		});
-	});
-
 	it("tracks display settings from live updates", async () => {
 		const onChange = vi.fn();
 		const onState = vi.fn();

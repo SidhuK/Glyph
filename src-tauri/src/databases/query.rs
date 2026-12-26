@@ -910,6 +910,11 @@ mod tests {
             sorted_values("status", "status", &values, true),
             ["Done", "in_review", "active", "Todo", "Backlog", "idea", ""]
         );
+        let aliases = ["Archived", "completed", "In-Progress", "Todo"];
+        assert_eq!(
+            sorted_values("status", "status", &aliases, false),
+            ["Todo", "In-Progress", "completed", "Archived"]
+        );
     }
 
     #[test]
@@ -922,6 +927,10 @@ mod tests {
         assert_eq!(
             sorted_values("priority", "priority", &values, true),
             ["Urgent", "High", "Medium", "Low", "No", "critical", ""]
+        );
+        assert_eq!(
+            sorted_values("priority", "priority", &["High", "Med", "none"], false),
+            ["none", "Med", "High"]
         );
     }
 }
