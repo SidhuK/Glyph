@@ -13,7 +13,6 @@ import { CanvasPaneAwait } from "../app/CanvasPaneAwait";
 import { DatabaseBoard } from "../database/DatabaseBoard";
 import { DatabaseTable } from "../database/DatabaseTable";
 import { DatabaseToolbar } from "../database/DatabaseToolbar";
-import { CollectionTitle } from "./CollectionTitle";
 import { CollectionTopBar } from "./CollectionTopBar";
 import { CollectionCreator } from "./CollectionCreator";
 import { DatabaseViewTabs } from "./DatabaseViewTabs";
@@ -57,13 +56,12 @@ function DatabasesPaneContent({
 
 	return (
 		<div className="databaseHostPane">
-			<CollectionTopBar document={doc} selection={selection} />
-
-			{activeCollection && !showCreator ? (
-				<>
-					<CollectionTitle document={doc} />
-					<div className="databasesViewBar">
-						<div className="databasesViewBarPrimary">
+			<CollectionTopBar
+				document={doc}
+				selection={selection}
+				viewControls={
+					activeCollection && !showCreator ? (
+						<>
 							<DatabaseViewTabs
 								document={activeCollection.document}
 								selectedViewId={viewSelection.selectedViewId ?? activeCollection.view.id}
@@ -74,21 +72,25 @@ function DatabasesPaneContent({
 								patchActiveView={views.patchActiveView}
 								reduceMotion={reduceMotion}
 							/>
-						</div>
-						<DatabaseToolbar
-							className="databaseToolbarInline"
-							databaseView={activeCollection.config.view.layout}
-							groupColumns={views.groupColumns}
-							groupColumnId={activeCollection.config.view.board_group_by ?? null}
-							config={activeCollection.config}
-							availableProperties={activeCollection.document.available_properties}
-							onGroupColumnIdChange={views.handleGroupColumnIdChange}
-							onChangeConfig={views.handleSaveConfig}
-							viewOptionsOpen={views.viewOptionsOpen}
-							onViewOptionsOpenChange={views.setViewOptionsOpen}
-							onCreateNote={() => void actions.handleCreateRow()}
-						/>
-					</div>
+							<DatabaseToolbar
+								databaseView={activeCollection.config.view.layout}
+								groupColumns={views.groupColumns}
+								groupColumnId={activeCollection.config.view.board_group_by ?? null}
+								config={activeCollection.config}
+								availableProperties={activeCollection.document.available_properties}
+								onGroupColumnIdChange={views.handleGroupColumnIdChange}
+								onChangeConfig={views.handleSaveConfig}
+								viewOptionsOpen={views.viewOptionsOpen}
+								onViewOptionsOpenChange={views.setViewOptionsOpen}
+								onCreateNote={() => void actions.handleCreateRow()}
+							/>
+						</>
+					) : null
+				}
+			/>
+
+			{activeCollection && !showCreator ? (
+				<>
 					{ui.error ? <div className="databaseNotice databaseNoticeError">{ui.error}</div> : null}
 					{ui.laneRenameError ? (
 						<div className="databaseNotice databaseNoticeError">{ui.laneRenameError}</div>

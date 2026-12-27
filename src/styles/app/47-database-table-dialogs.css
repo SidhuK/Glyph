@@ -847,13 +847,6 @@
 	justify-content: flex-start;
 }
 
-@media (max-width: 960px) {
-	.databaseToolbar,
-	.databaseToolbarActions {
-		flex-wrap: wrap;
-	}
-}
-
 .databaseBoardColorMenu {
 	min-width: 0;
 	padding: var(--database-dropdown-padding);

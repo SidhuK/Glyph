@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { Database01Icon, MoreHorizontalIcon, StarIcon } from "@hugeicons/core-free-icons";
-import { Fragment, useMemo } from "react";
+import { Fragment, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { UseDatabasesPaneReturn } from "../../hooks/database/useDatabasesPane";
 import type { ActionMenuItem } from "../../lib/database/actionMenuItems";
@@ -9,21 +9,33 @@ import { onWindowDragMouseDown } from "../../utils/window";
 import { ChevronRight } from "../Icons";
 import { Button } from "../ui/shadcn/button";
 import { ActionMenuTrigger } from "./ActionMenuTrigger";
+import { CollectionTitle } from "./CollectionTitle";
 
 interface CollectionTopBarProps {
 	document: Pick<
 		UseDatabasesPaneReturn["document"],
-		"document" | "collectionFolderBreadcrumb" | "setDatabasePinned" | "handleDeleteDatabase"
+		| "document"
+		| "collectionFolderBreadcrumb"
+		| "setDatabasePinned"
+		| "handleDeleteDatabase"
+		| "nameDraft"
+		| "setNameDraft"
+		| "commitDatabaseRename"
 	>;
 	selection: Pick<
 		UseDatabasesPaneReturn["selection"],
 		"summaries" | "selectedDatabaseId" | "setSelectedDatabaseId" | "openCollectionCreator"
 	>;
+	viewControls: ReactNode;
 }
 
-/** The window-chrome row: collection switcher and folder path; the title sits above the tabs. */
-export function CollectionTopBar({ document: doc, selection }: CollectionTopBarProps) {
+export function CollectionTopBar({
+	document: doc,
+	selection,
+	viewControls,
+}: CollectionTopBarProps) {
 	const { t } = useTranslation("shell");
+	const showTitle = viewControls !== null;
 	const collectionMenuItems = useMemo(
 		() =>
 			buildCollectionMenuItems(
@@ -68,41 +80,41 @@ export function CollectionTopBar({ document: doc, selection }: CollectionTopBarP
 
 	return (
 		<div className="databasesTopBar" data-tauri-drag-region="" onMouseDown={onWindowDragMouseDown}>
-			<div className="databasesTopBarLeft">
-				<div className="databasesCollectionHeader">
-					{/* The space root says nothing here, so the switcher is just the collection glyph. */}
-					<ActionMenuTrigger
-						items={collectionMenuItems}
-						triggerClassName="databasesCollectionSwitcher"
-						triggerTitle={collectionMenuLabel}
-						triggerAriaLabel={collectionMenuLabel}
+			<div className="databasesCollectionHeader">
+				{/* The space root says nothing here, so the switcher is just the collection glyph. */}
+				<ActionMenuTrigger
+					items={collectionMenuItems}
+					triggerClassName="databasesCollectionSwitcher"
+					triggerTitle={collectionMenuLabel}
+					triggerAriaLabel={collectionMenuLabel}
+				>
+					<HugeiconsIcon icon={Database01Icon} size="var(--icon-md)" />
+				</ActionMenuTrigger>
+				{visibleFolderCrumbs.length > 0 ? (
+					<nav
+						className="databasesCollectionBreadcrumb"
+						aria-label={t("collections.folderBreadcrumb")}
 					>
-						<HugeiconsIcon icon={Database01Icon} size="var(--icon-md)" />
-					</ActionMenuTrigger>
-
-					{visibleFolderCrumbs.length > 0 ? (
-						<nav
-							className="databasesCollectionBreadcrumb"
-							aria-label={t("collections.folderBreadcrumb")}
-						>
-							{visibleFolderCrumbs.map((part, index) => (
-								<Fragment key={part.path}>
-									{index > 0 ? (
-										<ChevronRight
-											size="var(--icon-xs)"
-											className="databasesCollectionBreadcrumbSep"
-											aria-hidden
-										/>
-									) : null}
-									<span className="databasesCollectionBreadcrumbLabel" title={part.path}>
-										{part.label}
-									</span>
-								</Fragment>
-							))}
-						</nav>
-					) : null}
-				</div>
+						{visibleFolderCrumbs.map((part, index) => (
+							<Fragment key={part.path}>
+								<span className="databasesCollectionBreadcrumbLabel" title={part.path}>
+									{part.label}
+								</span>
+								{showTitle || index < visibleFolderCrumbs.length - 1 ? (
+									<ChevronRight
+										size="var(--icon-xs)"
+										className="databasesCollectionBreadcrumbSep"
+										aria-hidden
+									/>
+								) : null}
+							</Fragment>
+						))}
+					</nav>
+				) : null}
+				{showTitle ? <CollectionTitle document={doc} /> : null}
 			</div>
+
+			{viewControls}
 
 			{doc.document ? (
 				<div className="databasesTopBarRight">
