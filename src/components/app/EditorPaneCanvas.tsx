@@ -204,7 +204,11 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 					onMouseDown={allowWindowDrag ? onWindowDragMouseDown : undefined}
 				/>
 			)}
-			{content ?? <div className="mainEmptyState">{emptyState}</div>}
+			{content ?? (
+				<div key={pane.activeTabId} className="mainEmptyState">
+					{emptyState}
+				</div>
+			)}
 		</div>
 	);
 });
