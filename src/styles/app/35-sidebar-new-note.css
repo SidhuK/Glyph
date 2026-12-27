@@ -1,0 +1,70 @@
+.sidebarNewNoteBtn {
+	isolation: isolate;
+	--new-note-sticky: color-mix(
+		in oklch,
+		oklch(from var(--palette-yellow) max(l, 0.82) max(c, 0.13) h) 25%,
+		oklch(0.87 0.155 89)
+	);
+	--new-note-sticky-ink: oklch(from var(--palette-yellow) 0.34 0.07 h);
+	--new-note-todo: oklch(from var(--palette-green) max(l, 0.63) max(c, 0.135) calc(h + 14));
+}
+
+.newNoteIcon {
+	position: relative;
+	flex: 0 0 auto;
+	width: var(--icon-lg);
+	height: var(--icon-lg);
+	transform-origin: 50% 94%;
+}
+
+.newNoteIcon > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	transform-origin: 50% 94%;
+}
+
+.newNoteIconShadow {
+	position: absolute;
+	inset: auto 12% -9%;
+	height: 16%;
+	border-radius: 50%;
+	background: var(--text-primary);
+	filter: blur(1px);
+}
+
+.newNoteGlow,
+.newNoteGlow::after {
+	position: absolute;
+	inset: -1px;
+	border-radius: var(--radius-8);
+	pointer-events: none;
+}
+
+.newNoteGlow {
+	z-index: -1;
+	background: radial-gradient(
+		72px 32px at 0 0,
+		color-mix(in srgb, currentcolor 26%, transparent),
+		transparent
+	);
+}
+
+.newNoteGlow::after {
+	content: "";
+	inset: 0;
+	border: 1px solid currentcolor;
+	opacity: 0.6;
+	mask-image: radial-gradient(86px 24px at 0 0, black 10%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.newNoteIcon {
+		transition: scale var(--transition-fast);
+	}
+
+	.sidebarNewNoteBtn:active .newNoteIcon {
+		scale: 0.96 0.87;
+	}
+}

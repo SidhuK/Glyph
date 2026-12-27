@@ -202,10 +202,6 @@ button.sidebarCreateMenuTrigger:focus-visible,
 	inset: var(--sidebar-row-hit-inset);
 }
 
-.sidebarNavBtn[data-kind="new-note"] > svg {
-	color: var(--interactive-accent);
-}
-
 .sidebarNavBtn[data-active="true"] {
 	background: var(--state-selected);
 }

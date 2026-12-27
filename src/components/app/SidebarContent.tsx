@@ -45,6 +45,7 @@ import { SidebarViewPanel } from "./SidebarViewPanel";
 import { useSidebarPaneSlide } from "./useSidebarPaneSlide";
 import { SidebarCalendar } from "./calendar/SidebarCalendar";
 import type { OpenPeriodNoteAtDate } from "./calendar/useCalendarView";
+import { NewNoteButton } from "./newNote/NewNoteButton";
 
 export interface SidebarContentProps {
 	onToggleDir: (dirPath: string) => void;
@@ -523,24 +524,14 @@ export const SidebarContent = memo(function SidebarContent({
 								data-sidebar-key={sidebarVisibility.newNote ? "newNote" : "newCanvas"}
 							>
 								{sidebarVisibility.newNote ? (
-									<button
-										type="button"
-										className="sidebarQuickActionBtn sidebarNavBtn sidebarNewNoteBtn"
-										data-kind="new-note"
-										aria-label={t("sidebar.newNote")}
-										onClick={onNewNote}
-										title={`${newNoteTitle}${
-											newNoteShortcut ? ` (${formatShortcutForPlatform(newNoteShortcut)})` : ""
-										}`}
-									>
-										<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.newNote} size="var(--icon-lg)" />
-										<span className="sidebarQuickActionLabel">{t("sidebar.newNote")}</span>
-										{newNoteShortcut ? (
-											<span className="sidebarQuickActionShortcut">
-												{formatShortcutForPlatform(newNoteShortcut)}
-											</span>
-										) : null}
-									</button>
+									<NewNoteButton
+										label={t("sidebar.newNote")}
+										title={newNoteTitle}
+										shortcutLabel={
+											newNoteShortcut ? formatShortcutForPlatform(newNoteShortcut) : ""
+										}
+										onNewNote={onNewNote}
+									/>
 								) : null}
 								<span className="sidebarCreateDivider" aria-hidden="true" />
 								<SidebarCreateMenu
