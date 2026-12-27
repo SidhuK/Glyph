@@ -1,9 +1,9 @@
 .databasesTopBar {
 	--databases-top-bar-nav-reserve: 0px;
 
+	container: collection-top-bar / inline-size;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: 12px;
 	box-sizing: border-box;
 	min-height: 44px;
@@ -51,23 +51,11 @@
 	);
 }
 
-.databasesTopBarLeft {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: 0;
-	min-width: 0;
-	flex: 1;
-}
-
 .databasesCollectionHeader {
 	display: flex;
-	flex-direction: row;
 	align-items: center;
-	flex-wrap: nowrap;
 	gap: 4px;
 	min-width: 0;
-	max-width: 100%;
 }
 
 /* Crumbs and their › separators share one flex gap, so each chevron sits centred. */
@@ -75,7 +63,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	flex: 0 1 auto;
+	flex: 0 8 auto;
 	min-width: 0;
 	overflow: hidden;
 	font-size: var(--text-sm);
@@ -103,7 +91,11 @@
 	align-items: center;
 	gap: 4px;
 	flex: 0 0 auto;
-	padding-top: 0;
+}
+
+.databaseToolbar,
+.databasesCollectionHeader + .databasesTopBarRight {
+	margin-left: auto;
 }
 
 .databasesTopActionButton {
@@ -144,30 +136,19 @@
 	background: var(--bg-hover);
 }
 
-/* The collection's page title, above its view tabs. */
-.databasesTitleRow {
-	display: flex;
-	min-width: 0;
-	padding: 8px 16px 0;
-}
-
 .databasesCollectionTitle {
 	box-sizing: border-box;
-	display: inline-block;
-	width: auto;
 	min-width: 0;
-	max-width: 100%;
-	flex: 0 1 auto;
-	height: auto;
-	margin: 0 0 0 -7px;
-	padding: 2px 6px;
+	max-width: 240px;
+	height: 28px;
+	margin: 0 0 0 -3px;
+	padding: 0 6px;
 	border: 1px solid transparent;
 	border-radius: var(--radius-md);
 	background: transparent;
-	font-size: var(--text-xl);
+	font-size: var(--text-sm);
 	font-weight: var(--font-semibold);
-	letter-spacing: -0.015em;
-	line-height: 1.2;
+	line-height: 26px;
 	color: var(--text-primary);
 	transition:
 		background-color 140ms ease,
@@ -222,7 +203,7 @@ button.databasesCollectionSwitcher:is(:hover, :focus-visible, [data-popup-open])
 	color: var(--text-primary);
 }
 
-@media (max-width: 760px) {
+@container collection-top-bar (max-width: 920px) {
 	.databasesCollectionBreadcrumb {
 		display: none;
 	}

@@ -9,10 +9,8 @@ export function onWindowDragMouseDown(event: MouseEvent<HTMLElement>): void {
 	if (event.defaultPrevented) return;
 
 	const target = event.target;
-	if (target instanceof Element) {
-		const interactiveAncestor = target.closest(WINDOW_DRAG_INTERACTIVE_SELECTOR);
-		if (interactiveAncestor) return;
-	}
+	if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
+	if (target.closest(WINDOW_DRAG_INTERACTIVE_SELECTOR)) return;
 
 	event.preventDefault();
 	void getCurrentWindow()
