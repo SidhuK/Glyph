@@ -10,7 +10,7 @@ textarea {
 	color: var(--text-primary);
 	background: var(--bg-primary);
 	border: 1px solid var(--border-default);
-	border-radius: var(--radius-lg);
+	border-radius: var(--radius-md);
 	transition: all var(--transition-base);
 }
 
@@ -24,6 +24,10 @@ textarea:focus {
 	outline: none;
 	border-color: var(--border-focus);
 	box-shadow: 0 0 0 3px var(--selection-bg-muted);
+}
+
+:is(input[type="checkbox"], input[type="radio"]) {
+	accent-color: var(--interactive-accent);
 }
 
 input::placeholder,

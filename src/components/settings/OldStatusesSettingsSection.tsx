@@ -23,7 +23,7 @@ export function OldStatusesSettingsSection() {
 				description={t("collections.oldStatuses.settingsDescription", { count: noteCount })}
 				interactive={false}
 			>
-				<Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+				<Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>
 					{t("collections.oldStatuses.review")}
 				</Button>
 			</SettingsRow>

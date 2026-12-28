@@ -103,9 +103,8 @@ function SidebarSettingsContent({
 					aside={
 						<Button
 							type="button"
-							variant="ghost"
+							variant="secondary"
 							size="sm"
-							className="settingsSidebarReset"
 							aria-label={t("resetToDefaults")}
 							title={t("resetToDefaults")}
 							disabled={disabled}

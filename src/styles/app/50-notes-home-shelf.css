@@ -20,15 +20,15 @@
 
 .shelfName {
 	margin-top: 10px;
-	font-size: 13.5px;
-	line-height: 19px;
+	font-size: var(--text-sm);
+	line-height: calc(19 * var(--home-unit));
 	font-weight: 600;
 }
 
 .shelfCount {
 	color: var(--text-secondary);
-	font-size: 12px;
-	line-height: 17px;
+	font-size: var(--text-xs);
+	line-height: calc(17 * var(--home-unit));
 }
 
 .glyphFolder,

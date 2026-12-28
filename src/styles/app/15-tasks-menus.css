@@ -85,6 +85,8 @@
 	margin: 0;
 	padding: 6px 8px;
 	color: var(--text-tertiary);
+	font-size: var(--text-sm);
+	font-weight: var(--font-medium);
 }
 
 .glyphMenuItem .tasksPriorityIcon:empty {

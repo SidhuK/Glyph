@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AppSettings } from "../../lib/settings";
@@ -107,9 +109,12 @@ export function PaletteSettingEditor({
 				className="commandPaletteBreadcrumb"
 				onClick={onBack}
 			>
-				<span className="commandPaletteBackIcon" aria-hidden="true">
-					←
-				</span>
+				<HugeiconsIcon
+					icon={ArrowLeft02Icon}
+					size="var(--icon-md)"
+					className="commandPaletteBackIcon"
+					aria-hidden="true"
+				/>
 				<span>
 					{t("commandPalette.settingsBreadcrumb", {
 						pane: localizedSettingsTabLabel(entry.tab, i18n.language),

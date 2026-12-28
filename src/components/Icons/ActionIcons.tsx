@@ -1,16 +1,16 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import {
-	Add,
 	ArrowReloadHorizontalIcon,
 	Close,
 	Copy01Icon,
 	Delete,
+	PlusSignIcon,
 	Save as SaveIcon,
 } from "@hugeicons/core-free-icons";
 import { type IconProps, withDefaultIconSize } from "./NavigationIcons";
 
 export const Plus = (props: IconProps) => (
-	<HugeiconsIcon icon={Add} {...withDefaultIconSize(props)} />
+	<HugeiconsIcon icon={PlusSignIcon} {...withDefaultIconSize(props)} />
 );
 export const Trash2 = (props: IconProps) => (
 	<HugeiconsIcon icon={Delete} {...withDefaultIconSize(props)} />

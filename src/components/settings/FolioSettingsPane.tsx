@@ -46,9 +46,8 @@ export function FolioSettingsPane() {
 					<div className="settingsCardActions">
 						<Button
 							type="button"
-							variant="ghost"
+							variant="secondary"
 							size="sm"
-							className="settingsSidebarReset"
 							aria-label={t("showEverything")}
 							title={t("showEverything")}
 							disabled={disabled}

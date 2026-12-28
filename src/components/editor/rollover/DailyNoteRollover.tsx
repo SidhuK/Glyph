@@ -260,7 +260,7 @@ export function DailyNoteRollover({
 					<div className="rolloverReviewTrigger">
 						<PopoverTrigger
 							render={
-								<Button variant="outline" size="icon-sm" aria-label={t("rollover.bannerLabel")} />
+								<Button variant="secondary" size="icon-sm" aria-label={t("rollover.bannerLabel")} />
 							}
 						>
 							<HugeiconsIcon icon={Audit02Icon} />

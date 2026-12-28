@@ -141,7 +141,7 @@
 }
 
 .yearTray .yearUnfold:focus-visible {
-	border-radius: 10px;
+	border-radius: var(--radius-10);
 	outline: 1.5px solid color-mix(in srgb, var(--text-primary) 40%, transparent);
 	outline-offset: -4px;
 }

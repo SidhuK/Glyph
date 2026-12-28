@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { type DragEndEvent, useDragDropMonitor } from "@dnd-kit/react";
 import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -182,7 +184,7 @@ export function TabBar({
 							disabled={!canGoBack}
 							aria-label={t("tabs.goBack")}
 						>
-							←
+							<HugeiconsIcon icon={ArrowLeft02Icon} size="var(--icon-sm)" aria-hidden="true" />
 						</button>
 					</Tooltip>
 					<Tooltip label={t("tabs.goForward")}>
@@ -193,7 +195,7 @@ export function TabBar({
 							disabled={!canGoForward}
 							aria-label={t("tabs.goForward")}
 						>
-							→
+							<HugeiconsIcon icon={ArrowRight02Icon} size="var(--icon-sm)" aria-hidden="true" />
 						</button>
 					</Tooltip>
 				</div>

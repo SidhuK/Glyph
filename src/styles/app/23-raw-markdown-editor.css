@@ -36,7 +36,7 @@
 	max-width: var(--editor-readable-content-max-width);
 	min-height: 100%;
 	margin: 0 auto;
-	padding: 18px var(--editor-readable-content-gutter-compact) 96px;
+	padding: 18px var(--editor-readable-content-gutter-compact) 96px var(--editor-text-inset);
 }
 
 .rfNodeNoteEditorRaw .cm-line {
@@ -82,7 +82,7 @@
 	align-items: baseline;
 	gap: 12px;
 	min-height: 0;
-	padding: 7px var(--editor-readable-content-gutter-compact) 8px;
+	padding: 7px var(--editor-readable-content-gutter-compact) 8px var(--editor-text-inset);
 	color: var(--text-tertiary);
 	font-family: var(--font-mono);
 	font-size: var(--text-2xs);
@@ -129,18 +129,16 @@
 .rfNodeNoteEditorRaw .cm-tooltip-autocomplete {
 	min-width: min(360px, calc(100vw - 24px));
 	max-width: min(460px, calc(100vw - 24px));
-	border: 1px solid color-mix(in srgb, var(--border-default) 76%, transparent);
-	border-radius: var(--radius-lg);
-	background: color-mix(in srgb, var(--bg-primary) 96%, var(--bg-secondary));
-	box-shadow:
-		0 18px 46px rgba(0, 0, 0, 0.16),
-		0 2px 8px rgba(0, 0, 0, 0.08);
+	border: 0;
+	border-radius: var(--floating-surface-radius);
+	background: var(--floating-surface-bg);
+	box-shadow: var(--floating-surface-shadow);
 	overflow: hidden;
 }
 
 .rfNodeNoteEditorRaw .cm-tooltip-autocomplete > ul {
 	max-height: 280px;
-	padding: 5px;
+	padding: 4px;
 }
 
 .rfNodeNoteEditorRaw .cm-tooltip-autocomplete > ul > li {
@@ -148,14 +146,14 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: var(--space-3);
-	min-height: 40px;
-	border-radius: var(--radius-md);
-	padding: 6px 9px;
+	min-height: 28px;
+	border-radius: var(--floating-row-radius);
+	padding: 4px 8px;
 	color: var(--text-primary);
 }
 
 .rfNodeNoteEditorRaw .cm-tooltip-autocomplete > ul > li[aria-selected="true"] {
-	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--bg-hover));
+	background: var(--bg-hover);
 	color: var(--text-primary);
 }
 
@@ -650,8 +648,8 @@
 }
 
 @media (max-width: 760px) {
-	.rfNodeNoteEditorRaw .cm-content {
-		padding-left: calc(var(--editor-readable-content-gutter-compact) + 12px);
+	.rfNodeNoteEditorRaw :is(.cm-content, .cm-panel.cm-vim-panel) {
+		padding-left: var(--editor-readable-content-gutter-compact);
 	}
 }
 

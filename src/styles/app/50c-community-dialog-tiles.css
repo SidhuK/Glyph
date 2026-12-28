@@ -20,7 +20,7 @@
 	grid-area: badge;
 	width: 34px;
 	height: 34px;
-	border-radius: 10px;
+	border-radius: var(--radius-8);
 }
 
 .communityInvite .communityTileSwitch {
@@ -30,13 +30,11 @@
 .communityInvite .communityTileTitle {
 	grid-area: title;
 	align-self: end;
-	font-size: 13px;
 }
 
 .communityInvite .communityTileDescription {
 	grid-area: desc;
 	align-self: start;
-	font-size: 11.5px;
 	line-height: 1.35;
 }
 

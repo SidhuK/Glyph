@@ -145,7 +145,7 @@ body:has(.indexingNotice) [data-sileo-viewport][data-position="top-center"] {
 	transform: translateX(-50%);
 	padding: 8px 10px 9px;
 	border: 0;
-	border-radius: 14px;
+	border-radius: var(--radius-14);
 	color: var(--glyph-toast-text);
 	background: var(--glyph-toast-fill);
 	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);

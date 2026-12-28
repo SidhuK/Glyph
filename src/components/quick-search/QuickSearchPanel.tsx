@@ -109,7 +109,11 @@ export function QuickSearchPanel({ spacePath }: { spacePath: string }) {
 						spellCheck={false}
 					/>
 				</div>
-				{alert ? <p role="alert">{alert}</p> : null}
+				{alert ? (
+					<p role="alert" className="commandPaletteSearchError">
+						{alert}
+					</p>
+				) : null}
 			</div>
 			<div className="commandPaletteBody">
 				<div className="commandPaletteList">

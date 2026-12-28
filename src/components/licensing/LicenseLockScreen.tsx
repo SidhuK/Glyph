@@ -77,7 +77,7 @@ export function LicenseLockScreen({ status, error, onActivated, onRetry }: Licen
 					{autoUpdater.updateReady ? (
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							size="lg"
 							onClick={autoUpdater.installAndRelaunch}
 						>
@@ -96,7 +96,7 @@ export function LicenseLockScreen({ status, error, onActivated, onRetry }: Licen
 					</Button>
 					<Button
 						type="button"
-						variant="outline"
+						variant="secondary"
 						size="lg"
 						onClick={() => status && void openUrl(status.purchase_url)}
 					>

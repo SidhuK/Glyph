@@ -588,7 +588,7 @@ export function SpaceSettingsPane() {
 								<Button
 									type="button"
 									size="sm"
-									variant="outline"
+									variant="secondary"
 									onClick={() => {
 										void onRebuildIndex();
 									}}

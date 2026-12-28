@@ -46,11 +46,11 @@ export function AiApiKeySection({
 						onChange={(event) => onApiKeyDraftChange(event.target.value)}
 					/>
 					<div className="settingsActions">
-						<Button type="button" size="sm" variant="outline" onClick={() => void onSaveKey()}>
+						<Button type="button" size="sm" variant="secondary" onClick={() => void onSaveKey()}>
 							Save
 						</Button>
 						{secretConfigured ? (
-							<Button type="button" variant="outline" size="sm" onClick={() => void onClearKey()}>
+							<Button type="button" variant="secondary" size="sm" onClick={() => void onClearKey()}>
 								Clear
 							</Button>
 						) : null}

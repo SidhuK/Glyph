@@ -139,6 +139,7 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	height: auto;
 	min-height: 28px;
 	padding: 0 10px;
 	border: 1px solid color-mix(in srgb, var(--border-default) 62%, transparent);

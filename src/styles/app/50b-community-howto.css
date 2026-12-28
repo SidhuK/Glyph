@@ -9,7 +9,7 @@
 	height: 104px;
 	margin-top: 14px;
 	overflow: hidden;
-	border-radius: 14px;
+	border-radius: var(--radius-10);
 	background:
 		radial-gradient(var(--border-light) 0.9px, transparent 1.3px) 0 0 / 12px 12px,
 		var(--bg-secondary);

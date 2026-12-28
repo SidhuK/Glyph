@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { Edit04Icon } from "@hugeicons/core-free-icons";
+import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import type { TFunction } from "i18next";
 import { type RefObject, memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,7 +83,7 @@ export const FolioScopeHeader = memo(function FolioScopeHeader({
 					title={newNoteTitle}
 					aria-label={t("sidebar.newNote")}
 				>
-					<HugeiconsIcon icon={Edit04Icon} size="var(--icon-md)" aria-hidden="true" />
+					<HugeiconsIcon icon={PlusSignIcon} size="var(--icon-md)" aria-hidden="true" />
 				</button>
 			</div>
 			{showsFilter ? (
