@@ -347,6 +347,12 @@
 			"section": "Klucz API",
 			"keywords": ["sekret", "token", "poświadczenie", "zaktualizuj klucz"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "Wykluczone foldery",
+			"section": "Zadania",
+			"description": "Wybierz foldery, których zadania nie są widoczne w Zadaniach.",
+			"keywords": ["zadania", "wyklucz", "ukryj", "folder", "ignoruj"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Folder notatek dziennych",
 			"section": "Notatki dzienne",

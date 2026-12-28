@@ -1,7 +1,7 @@
 import { emit, emitTo } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isAppLanguage, normalizeAppLanguage } from "../../i18n/locales";
-import { normalizeRelPath, validateRelFolderPath } from "../../utils/path";
+import { isInAnyFolder, normalizeRelPath, validateRelFolderPath } from "../../utils/path";
 import { DEFAULT_ATTACHMENT_FOLDER } from "../attachmentStorage";
 import {
 	DEFAULT_CONNECTIONS_GRAPH_OPTIONS,
@@ -234,6 +234,17 @@ export function normalizeSidebarFolderTabs(value: unknown): string[] {
 		if (tabs.length === MAX_SIDEBAR_FOLDER_TABS) break;
 	}
 	return tabs;
+}
+
+function normalizeTasksExcludedFolders(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	const folders = value
+		.filter((candidate) => typeof candidate === "string")
+		.map(normalizeRelPath)
+		.filter((path) => validateRelFolderPath(path) === null);
+	return [...new Set(folders)]
+		.filter((path) => !isInAnyFolder(path, folders))
+		.sort((a, b) => a.localeCompare(b));
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -942,6 +953,18 @@ export const SPACE_SETTINGS = {
 		patch: (value) => ({ noteCreationDefaultFolder: value }),
 		change: (value) => ({ noteCreation: { defaultFolder: value } }),
 		validate: (value) => (value === null ? null : validateRelFolderPath(value)),
+	}),
+	tasksExcludedFolders: defineSpaceSetting<string[]>({
+		legacyKey: "tasks.excludedFolders",
+		field: "tasksExcludedFolders",
+		defaultValue: [],
+		discovery: searchable("space-tasks-excluded-folders"),
+		normalize: normalizeTasksExcludedFolders,
+		parse: (value) =>
+			Array.isArray(value) ? parsed(normalizeTasksExcludedFolders(value)) : INVALID_PARSE_RESULT,
+		read: (settings) => settings.tasks.excludedFolders,
+		patch: (value) => ({ tasksExcludedFolders: value }),
+		change: (value) => ({ tasks: { excludedFolders: value } }),
 	}),
 	templatesDailyNoteTemplate: defineSpaceSetting({
 		legacyKey: "templates.dailyNoteTemplate",

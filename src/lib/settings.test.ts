@@ -573,6 +573,38 @@ describe("space-scoped settings", () => {
 		expect(storeState.has("templates.folder")).toBe(false);
 		expect(storeState.has("editor.attachmentStorageMode")).toBe(false);
 	});
+
+	it("keeps only the top excluded task folders and applies overlapping updates in order", async () => {
+		const { SPACE_SETTINGS, loadSettings, updateSpaceSetting } = await import("./settings");
+		const spacePath = "/spaces/work";
+		const add = (folder: string) =>
+			updateSpaceSetting(SPACE_SETTINGS.tasksExcludedFolders, spacePath, (current) => [
+				...current,
+				folder,
+			]);
+
+		await Promise.all([add("Projects/Archive"), add("Templates/"), add("Projects2"), add("../x")]);
+		await add("Projects");
+
+		const settings = await loadSettings({ spacePath });
+		expect(settings.tasks.excludedFolders).toEqual(["Projects", "Projects2", "Templates"]);
+	});
+
+	it("follows a renamed parent of an excluded task folder", async () => {
+		const { SPACE_SETTINGS, loadSettings, writeSpaceSetting } = await import("./settings");
+		const { renameTasksExcludedFolder } = await import("./tasksExcludedFolders");
+		const spacePath = "/spaces/work";
+		await writeSpaceSetting(
+			SPACE_SETTINGS.tasksExcludedFolders,
+			["Projects/Archive", "Projects2"],
+			{ spacePath },
+		);
+
+		await renameTasksExcludedFolder(spacePath, "Projects", "Work");
+
+		const settings = await loadSettings({ spacePath });
+		expect(settings.tasks.excludedFolders).toEqual(["Projects2", "Work/Archive"]);
+	});
 });
 
 describe("shortcut settings", () => {

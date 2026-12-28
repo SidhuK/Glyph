@@ -206,6 +206,34 @@
 	gap: 4px;
 }
 
+.settingsField.settingsExcludedFolderRow {
+	flex-wrap: nowrap;
+	min-height: 38px;
+	padding-block: 4px;
+}
+
+.settingsExcludedFolderRow .settingsFieldCopy {
+	flex-basis: 0;
+}
+
+.settingsExcludedFolderLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settingsExcludedFolderLabel > svg {
+	flex: 0 0 auto;
+	color: var(--text-secondary);
+}
+
+.settingsExcludedFolderLabel > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .settingsSidebarItemRow {
 	position: relative;
 	display: flex;

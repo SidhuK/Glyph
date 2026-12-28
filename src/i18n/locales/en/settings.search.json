@@ -380,6 +380,12 @@
 			"section": "API key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "Excluded folders",
+			"section": "Tasks",
+			"description": "Choose folders whose tasks don't show in Tasks.",
+			"keywords": ["tasks", "todo", "exclude", "hide", "folder", "ignore"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily notes",

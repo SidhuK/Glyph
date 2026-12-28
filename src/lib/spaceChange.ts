@@ -12,6 +12,7 @@ import {
 } from "./navigationPrefetch";
 import { queryClient } from "./queryClient";
 import { updateRecentFilesForPathChange } from "./settings";
+import { renameTasksExcludedFolder } from "./tasksExcludedFolders";
 import { useTauriEvent } from "./tauriEvents";
 
 export type SpaceChange =
@@ -174,6 +175,7 @@ function applyChange(change: SpaceChange, current: SpaceChangeHost, tree: TreeRe
 		current.renameTabsForPath(from, to, change.recursive);
 		void current.renamePinnedPath(from, to);
 		void current.renameSidebarFolderPath(from, to, change.recursive);
+		if (change.recursive) void renameTasksExcludedFolder(change.space_path, from, to);
 		void syncRecentFilesForPathChange({
 			kind: "rename",
 			spacePath: change.space_path,

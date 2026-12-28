@@ -321,6 +321,15 @@
 			"conflict": "{{shortcut}} ya lo usa {{action}}."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tareas",
+		"excludedFolders": {
+			"label": "Carpetas excluidas",
+			"description": "Las tareas de estas carpetas y sus subcarpetas no aparecen en Tareas.",
+			"add": "Añadir carpeta",
+			"remove": "Dejar de excluir {{folder}}"
+		}
+	},
 	"folderPicker": {
 		"clear": "Borrar",
 		"reset": "Restablecer"

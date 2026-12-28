@@ -318,6 +318,15 @@
 			"conflict": "{{shortcut}}은(는) 이미 {{action}}에서 사용 중입니다."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "작업",
+		"excludedFolders": {
+			"label": "제외할 폴더",
+			"description": "이 폴더와 하위 폴더의 작업은 작업 보기에 표시되지 않습니다.",
+			"add": "폴더 추가",
+			"remove": "{{folder}} 제외 해제"
+		}
+	},
 	"folderPicker": {
 		"clear": "지우기",
 		"reset": "재설정"

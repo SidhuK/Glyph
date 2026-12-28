@@ -237,6 +237,12 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "Carpetas excluidas",
+			"section": "Tareas",
+			"description": "Elige las carpetas cuyas tareas no aparecen en Tareas.",
+			"keywords": ["tareas", "excluir", "ocultar", "carpeta", "ignorar"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

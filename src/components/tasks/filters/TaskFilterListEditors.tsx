@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { buildDatabaseTagPickerOptions } from "@/components/database/DatabaseTagPicker";
 import { formatTagLabel } from "@/components/editor/noteProperties/utils";
 import { useFileTreeContext } from "@/contexts";
-import { displayNameFromPath } from "@/utils/path";
+import { displayNameFromPath, isInAnyFolder } from "@/utils/path";
 import { useSpaceFolders, useSpaceNotes } from "../data/useSpaceNotes";
 import { TaskSearchList, type TaskSearchItem, searchItemIcon } from "../menus/TaskSearchList";
 import { notePathLabel } from "../model/taskTitle";
@@ -23,8 +23,9 @@ function matchingPaths(
 	needle: string,
 ): string[] {
 	const chosen = new Set(selected);
-	const matches = paths.filter((path) => !chosen.has(path) && path.toLowerCase().includes(needle));
-	return [...selected, ...matches.slice(0, FILTER_RESULT_LIMIT)];
+	const matches = (path: string) => path.toLowerCase().includes(needle);
+	const unchosen = paths.filter((path) => !chosen.has(path) && matches(path));
+	return [...selected.filter(matches), ...unchosen.slice(0, FILTER_RESULT_LIMIT)];
 }
 
 export function NoteFilterEditor({ selected, onChange }: ListEditorProps) {
@@ -53,11 +54,22 @@ export function NoteFilterEditor({ selected, onChange }: ListEditorProps) {
 	);
 }
 
-export function FolderFilterEditor({ selected, onChange }: ListEditorProps) {
+interface FolderFilterEditorProps {
+	selected: readonly string[];
+	onToggle: (path: string) => void;
+	hideNested?: boolean;
+}
+
+export function FolderFilterEditor({
+	selected,
+	onToggle,
+	hideNested = false,
+}: FolderFilterEditorProps) {
 	const { t } = useTranslation("shell");
 	const [query, setQuery] = useState("");
 	const folders = useSpaceFolders();
-	const items = matchingPaths(folders.data ?? [], selected, query.trim().toLowerCase()).map(
+	const paths = (folders.data ?? []).filter((path) => !hideNested || !isInAnyFolder(path, selected));
+	const items = matchingPaths(paths, selected, query.trim().toLowerCase()).map(
 		(path): TaskSearchItem => ({
 			id: path,
 			label: path,
@@ -73,7 +85,7 @@ export function FolderFilterEditor({ selected, onChange }: ListEditorProps) {
 			query={query}
 			onQueryChange={setQuery}
 			items={items}
-			onSelect={(path) => onChange(toggledValue(selected, path))}
+			onSelect={onToggle}
 		/>
 	);
 }

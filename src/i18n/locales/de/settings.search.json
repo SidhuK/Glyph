@@ -229,6 +229,12 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "Ausgeschlossene Ordner",
+			"section": "Aufgaben",
+			"description": "Wähle Ordner, deren Aufgaben nicht unter „Aufgaben“ angezeigt werden.",
+			"keywords": ["aufgaben", "ausschließen", "ausblenden", "ordner", "ignorieren"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",
