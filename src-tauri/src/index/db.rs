@@ -1,5 +1,6 @@
 use crate::glyph_paths;
 use crate::index::paths;
+use crate::notes::archived_folders;
 use std::collections::HashSet;
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
@@ -235,6 +236,9 @@ pub fn open_db(space_root: &Path) -> Result<rusqlite::Connection, String> {
     if !cache.contains(&path) {
         ensure_schema(&conn)?;
         migrate_if_needed(&conn)?;
+        if let Err(error) = archived_folders::sync_index(&conn, space_root) {
+            tracing::warn!(%error, "could not load archived folders into the index");
+        }
         cache.insert(path);
     }
 

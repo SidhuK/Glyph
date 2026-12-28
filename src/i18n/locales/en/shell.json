@@ -1042,7 +1042,18 @@
 		"spaceChanged": "The open space changed. Try again.",
 		"retry": "Retry",
 		"inboxEmpty": "Your Inbox is clear.",
-		"archiveEmpty": "No archived notes."
+		"archiveEmpty": "No archived notes.",
+		"archiveFolder": "Archive folder",
+		"unarchiveFolder": "Unarchive folder",
+		"folderArchived": "Archived “{{folder}}”",
+		"folderRestored": "Unarchived “{{folder}}”",
+		"folderActionFailed": "Could not update the folder",
+		"foldersSection": "Folders",
+		"notesSection": "Notes",
+		"fileCount_one": "{{count}} file",
+		"fileCount_other": "{{count}} files",
+		"folderHidden_one": "{{count}} file, hidden from the file tree. Search still finds its notes.",
+		"folderHidden_other": "{{count}} files, hidden from the file tree. Search still finds its notes."
 	},
 	"appearancePicker": {
 		"searchPlaceholder": "Search icons",

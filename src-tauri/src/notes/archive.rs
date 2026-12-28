@@ -4,34 +4,69 @@ use std::path::Path;
 use serde::Serialize;
 use tauri::{Emitter, State, WebviewWindow};
 
+use super::archived_folders::existing_folders;
 use super::frontmatter::set_archived;
 use crate::note_mutation::{commit_markdown, CommitCtx, PersistMode, SpaceChange, CHANGED_EVENT};
 use crate::space_fs::helpers::{deny_hidden_rel_path, file_mtime_ms};
 use crate::{index, paths, space::SpaceState, utils};
 
-// The property index is derived from frontmatter; no schema migration is needed.
-pub const ARCHIVED_NOTE_IDS: &str = "SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true'";
-pub const ACTIVE_NOTES: &str = "n.id NOT IN (SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true')";
-pub const ARCHIVED_NOTES: &str = "n.id IN (SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true')";
+macro_rules! individually_archived_ids {
+    () => {
+        "SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true'"
+    };
+}
+
+macro_rules! folder_archived_ids {
+    () => {
+        "SELECT archived_note.id FROM archived_folders CROSS JOIN notes archived_note WHERE archived_note.id >= archived_folders.path || '/' AND archived_note.id < archived_folders.path || '0'"
+    };
+}
+
+pub const ARCHIVED_NOTE_IDS: &str = concat!(
+    individually_archived_ids!(),
+    " UNION ",
+    folder_archived_ids!()
+);
+pub const ACTIVE_NOTES: &str = concat!(
+    "n.id NOT IN (",
+    individually_archived_ids!(),
+    " UNION ",
+    folder_archived_ids!(),
+    ")"
+);
+pub const INDIVIDUALLY_ARCHIVED_NOTES: &str = concat!(
+    "n.id IN (",
+    individually_archived_ids!(),
+    ") AND n.id NOT IN (",
+    folder_archived_ids!(),
+    ")"
+);
+
+#[derive(Serialize)]
+pub struct ArchivedPaths {
+    pub notes: Vec<String>,
+    pub folders: Vec<String>,
+}
 
 #[tauri::command]
-pub async fn notes_archived_paths(
+pub async fn archived_paths(
     window: WebviewWindow,
     state: State<'_, SpaceState>,
-) -> Result<Vec<String>, String> {
+) -> Result<ArchivedPaths, String> {
     let root = state.root_for_window(&window)?;
     tauri::async_runtime::spawn_blocking(move || {
         let conn = index::open_db(&root)?;
         let mut stmt = conn
-            .prepare(&format!(
-                "SELECT n.path FROM notes n WHERE {ARCHIVED_NOTES}"
-            ))
+            .prepare(individually_archived_ids!())
             .map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map([], |row| row.get(0))
             .map_err(|e| e.to_string())?;
-        rows.collect::<Result<Vec<String>, _>>()
-            .map_err(|e| e.to_string())
+        let notes = rows
+            .collect::<Result<Vec<String>, _>>()
+            .map_err(|e| e.to_string())?;
+        let folders = existing_folders(&conn, &root)?;
+        Ok(ArchivedPaths { notes, folders })
     })
     .await
     .map_err(|e| e.to_string())?

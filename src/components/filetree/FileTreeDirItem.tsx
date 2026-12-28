@@ -5,6 +5,7 @@ import type { KeyboardEvent, MouseEvent, MutableRefObject, Ref } from "react";
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpace } from "../../contexts";
+import { useFolderArchive } from "../../hooks/useFolderArchive";
 import { showNativeContextMenu } from "../../lib/nativeContextMenu";
 import { buildPathCopyMenuItems } from "../../lib/pathClipboard";
 import { invoke } from "../../lib/tauri";
@@ -87,6 +88,7 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 }: FileTreeDirItemProps) {
 	const { t } = useTranslation("shell");
 	const { spacePath } = useSpace();
+	const folderArchive = useFolderArchive();
 	const customColor =
 		appearance?.color && isEditorTextColor(appearance.color) ? appearance.color : null;
 	const rowStyle = buildRowStyle(depth, entry.rel_path, customColor);
@@ -163,6 +165,16 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 				},
 				fileTreeAppearanceNativeMenu(() => onOpenAppearancePicker(entry)),
 				{ type: "separator" },
+				...(folderArchive.enabled
+					? [
+							{
+								label: t("noteCollections.archiveFolder"),
+								enabled: !folderArchive.isPending,
+								action: () => folderArchive.setArchived(entry.rel_path, true),
+							},
+							{ type: "separator" as const },
+						]
+					: []),
 				{
 					label: t("fileTree.deleteFolder"),
 					action: () => onDeletePath(entry.rel_path, "dir"),
@@ -174,6 +186,7 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 		[
 			entry,
 			canAddSidebarFolderTab,
+			folderArchive,
 			handleRevealInFinder,
 			isSidebarFolderTab,
 			onOpenAppearancePicker,

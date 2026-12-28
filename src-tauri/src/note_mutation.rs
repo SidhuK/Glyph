@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
+use crate::notes::archived_folders;
 use crate::space::state::{
     mark_recent_local_change, shares_main_space_session, RecentLocalChanges,
 };
@@ -270,6 +271,9 @@ pub fn unindex_path(
                 mark_if_indexed(recent, &note_id, removed);
             }
         }
+        if let Err(error) = archived_folders::delete_path(root, rel_path) {
+            tracing::warn!(path = %rel_path, %error, "could not drop removed folder from the archive");
+        }
         mark_recent_local_change(recent, rel_path);
         return;
     }
@@ -291,6 +295,9 @@ pub fn reindex_after_rename(
     if is_dir {
         let prefix = dir_prefix(from_path);
         let new_prefix = dir_prefix(to_path);
+        if let Err(error) = archived_folders::rename_path(root, from_path, to_path) {
+            tracing::warn!(%from_path, %to_path, %error, "could not move archived folder after rename");
+        }
         let Ok(conn) = index::open_db(root) else {
             return;
         };

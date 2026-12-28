@@ -4,6 +4,7 @@ import { act } from "react";
 import type React from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { toArchivedPaths } from "../../lib/archivedPaths";
 import { FileTreeFileItem } from "./FileTreeFileItem";
 
 const { showNativeContextMenuMock, translate } = vi.hoisted(() => {
@@ -63,7 +64,7 @@ vi.mock("../../lib/externalMarkdown", () => ({
 }));
 
 vi.mock("../../hooks/useNoteArchive", () => ({
-	useArchivedPaths: () => ({ data: new Set<string>() }),
+	useArchivedPaths: () => ({ data: toArchivedPaths({ notes: [], folders: [] }) }),
 	useNoteArchive: () => ({ enabled: false, isPending: false, setArchived: vi.fn() }),
 }));
 

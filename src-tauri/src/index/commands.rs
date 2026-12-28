@@ -6,7 +6,7 @@ use tauri::{Emitter, State, WebviewWindow};
 
 use crate::space::SpaceState;
 
-use crate::notes::archive::{ACTIVE_NOTES, ARCHIVED_NOTES};
+use crate::notes::archive::{ACTIVE_NOTES, ARCHIVED_NOTE_IDS, INDIVIDUALLY_ARCHIVED_NOTES};
 
 use super::checklists::{query_note_checklist_summaries, NoteTaskSummaryItem};
 use super::db::open_db;
@@ -292,7 +292,7 @@ impl NoteScope {
         params: &mut Vec<rusqlite::types::Value>,
     ) {
         filters.push(if self.archived {
-            ARCHIVED_NOTES
+            INDIVIDUALLY_ARCHIVED_NOTES
         } else {
             ACTIVE_NOTES
         });
@@ -587,13 +587,13 @@ fn list_tags(
     offset: i64,
     query: Option<&str>,
 ) -> Result<Vec<TagCount>, String> {
-    let mut sql = String::from(
+    let mut sql = format!(
         "SELECT tag,
                 SUM(CASE WHEN is_explicit = 1 THEN 1 ELSE 0 END) AS direct_count,
                 COUNT(*) AS total_count,
                 MAX(is_explicit) AS is_explicit
          FROM tags
-         WHERE tag NOT LIKE 'people/%' AND note_id NOT IN (SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true')",
+         WHERE tag NOT LIKE 'people/%' AND note_id NOT IN ({ARCHIVED_NOTE_IDS})",
     );
     let mut params: Vec<rusqlite::types::Value> = Vec::new();
     let mut order_by = String::from("tag ASC");
@@ -669,15 +669,15 @@ fn list_people(
         return Ok(Vec::new());
     }
     let mut stmt = conn
-        .prepare(
+        .prepare(&format!(
             "SELECT tag, COUNT(*) AS total_count
              FROM tags
              WHERE tag LIKE ? AND is_explicit = 1
-               AND note_id NOT IN (SELECT note_id FROM note_properties WHERE key = 'archived' AND value_type = 'checkbox' AND value_text = 'true')
+               AND note_id NOT IN ({ARCHIVED_NOTE_IDS})
              GROUP BY tag
              ORDER BY tag ASC
              LIMIT ? OFFSET ?",
-        )
+        ))
         .map_err(|e| e.to_string())?;
     let mut rows = stmt
         .query(rusqlite::params![
@@ -1215,7 +1215,7 @@ fn space_connections_for_conn(conn: &rusqlite::Connection) -> Result<SpaceConnec
          )
          GROUP BY from_id, to_id, kind
          ORDER BY from_id COLLATE NOCASE ASC, to_id COLLATE NOCASE ASC, kind ASC",
-        archived = crate::notes::archive::ARCHIVED_NOTE_IDS
+        archived = ARCHIVED_NOTE_IDS
     );
     let mut edge_stmt = conn.prepare(&edge_query).map_err(|e| e.to_string())?;
     let mut edge_rows = edge_stmt.query([]).map_err(|e| e.to_string())?;

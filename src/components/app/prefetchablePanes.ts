@@ -21,6 +21,13 @@ export const loadActivityTimelinePane = () =>
 		})),
 	);
 
+export const loadArchivePane = () =>
+	holdStartupReveal(
+		import("./ArchivePane").then((module) => ({
+			default: module.ArchivePane,
+		})),
+	);
+
 export const loadNotesHome = () =>
 	holdStartupReveal(
 		import("../home/NotesHome").then((module) => ({
