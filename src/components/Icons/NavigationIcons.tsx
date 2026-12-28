@@ -1,9 +1,9 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import {
-	Archive04Icon,
 	ArrowDown,
 	ArrowRight,
 	ArrowUpRight01Icon,
+	FolderOpenIcon,
 	Search as SearchIcon,
 	Settings01Icon,
 } from "@hugeicons/core-free-icons";
@@ -28,7 +28,7 @@ export const ChevronDown = (props: IconProps) => (
 	<HugeiconsIcon icon={ArrowDown} {...withDefaultIconSize(props)} />
 );
 export const FolderOpen = (props: IconProps) => (
-	<HugeiconsIcon icon={Archive04Icon} {...withDefaultIconSize(props)} />
+	<HugeiconsIcon icon={FolderOpenIcon} {...withDefaultIconSize(props)} />
 );
 export const Settings = (props: IconProps) => (
 	<HugeiconsIcon icon={Settings01Icon} {...withDefaultIconSize(props)} />

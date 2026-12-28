@@ -172,14 +172,14 @@
 
 .communityTileTitle {
 	color: var(--text-primary);
-	font-size: 13.5px;
+	font-size: var(--text-sm);
 	font-weight: var(--font-semibold);
 	letter-spacing: -0.01em;
 }
 
 .communityTileDescription {
 	color: var(--text-secondary);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	line-height: 1.45;
 }
 
@@ -190,7 +190,7 @@
 	margin-top: auto;
 	padding-top: 10px;
 	color: var(--tile-ink);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	font-weight: var(--font-medium);
 }
 

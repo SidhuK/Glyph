@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, lazy, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,7 +69,7 @@ export function LocalNoteConnectionsDialog({
 						className="localNoteConnectionsClose"
 						aria-label={t("connections.closeAria")}
 					>
-						×
+						<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-md)" aria-hidden="true" />
 					</DialogClose>
 					{error ? (
 						<div className="localNoteConnectionsState">

@@ -759,7 +759,7 @@ button.notePropertyTagAdd {
 }
 
 .notePropertySuggestionsLabel {
-	font-size: var(--text-xs);
+	font-size: var(--text-2xs);
 	font-weight: var(--font-semibold);
 	color: var(--text-secondary);
 }

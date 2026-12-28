@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
-import { Edit04Icon, SearchIcon } from "@hugeicons/core-free-icons";
+import { PlusSignIcon, SearchIcon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
 import painting from "../../../assets/onboarding-painting.jpg";
 import { PreviewTag } from "./PreviewTag";
@@ -14,7 +14,7 @@ export function PreviewList() {
 			<div className="onboardingPreviewListHead">
 				{t("preview.allNotes")}
 				<span>{SAMPLE_NOTE_COUNT}</span>
-				<HugeiconsIcon icon={Edit04Icon} size={16} />
+				<HugeiconsIcon icon={PlusSignIcon} size={16} />
 			</div>
 			<div className="onboardingPreviewFilter">
 				<HugeiconsIcon icon={SearchIcon} size={14} />

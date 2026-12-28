@@ -458,7 +458,7 @@
 	align-items: center;
 	gap: var(--info-column-gap);
 	min-height: var(--info-row-height);
-	font-size: calc(var(--text-base) * 12.5 / 14);
+	font-size: var(--text-sm);
 	line-height: 1.3;
 	color: var(--text-tertiary);
 }
@@ -470,7 +470,7 @@
 	align-items: center;
 	gap: var(--info-icon-gap);
 	overflow: hidden;
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 	white-space: nowrap;
 }
 
@@ -488,7 +488,7 @@
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	color: var(--text-secondary);
+	color: var(--text-primary);
 }
 
 /* Paths clip from the start ("…/Releases/Note.md") so the file name stays visible: the RTL

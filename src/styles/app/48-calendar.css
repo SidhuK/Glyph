@@ -192,7 +192,7 @@ button.calendarMonthTitleButton:hover {
 	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-placeholder);
-	font-size: calc(var(--text-2xs) * 0.9);
+	font-size: var(--text-2xs);
 	font-variant-numeric: tabular-nums;
 }
 

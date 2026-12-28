@@ -16,6 +16,7 @@
 	--lift:
 		0 0 0 0.5px var(--card-edge), 0 1px 2px rgb(0 0 0 / 0.05), 0 5px 14px -4px rgb(0 0 0 / 0.09);
 	--quick: 140ms ease-out;
+	--home-unit: calc(var(--text-base) / 14);
 
 	container-type: inline-size;
 	position: relative;
@@ -165,15 +166,15 @@
 	margin: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: 15px;
-	line-height: 22px;
+	font-size: var(--text-md);
+	line-height: calc(22 * var(--home-unit));
 	font-weight: 600;
 }
 
 .homeHeadingCount {
 	flex: none;
 	color: var(--text-secondary);
-	font-size: 13px;
+	font-size: var(--text-sm);
 }
 
 .homeAbove {
@@ -187,15 +188,15 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--text-secondary);
-	font-size: 13px;
+	font-size: var(--text-sm);
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .homePane .homeHeading .homeAbove button {
-	font-size: 15px;
-	line-height: 22px;
+	font-size: var(--text-md);
+	line-height: calc(22 * var(--home-unit));
 }
 
 .homeAbove button::after {
@@ -212,8 +213,8 @@
 .homeNotice {
 	margin: 0;
 	color: var(--text-secondary);
-	font-size: 13px;
-	line-height: 20px;
+	font-size: var(--text-sm);
+	line-height: calc(20 * var(--home-unit));
 }
 
 .homeNotice p {

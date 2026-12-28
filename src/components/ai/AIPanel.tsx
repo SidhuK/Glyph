@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from "@/components/HugeiconsIcon";
 import { cn } from "@/lib/utils";
-import { ChatAdd01Icon, LayoutAlignRightIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, ChatAdd01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAISidebarContext, useUILayoutContext } from "../../contexts";
@@ -421,7 +421,7 @@ export function AIPanel(props: AIPanelProps) {
 								onClick={props.onClose}
 								onPointerDown={(e: React.PointerEvent) => e.stopPropagation()}
 							>
-								<HugeiconsIcon icon={LayoutAlignRightIcon} size="var(--icon-sm)" />
+								<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-sm)" />
 							</Button>
 						</Tooltip>
 					) : null}

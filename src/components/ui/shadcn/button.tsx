@@ -20,8 +20,7 @@ const buttonVariants = cva(
 				xs: "h-(--button-height-xs) gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-[var(--icon-sm)]",
 				sm: "h-(--button-height-sm) px-2.5",
 				lg: "h-9 px-4",
-				"icon-xs":
-					"size-(--button-height-xs) [&_svg:not([class*='size-'])]:size-[var(--icon-sm)]",
+				"icon-xs": "size-(--button-height-xs) [&_svg:not([class*='size-'])]:size-[var(--icon-sm)]",
 				"icon-sm": "size-(--button-height-sm)",
 			},
 		},

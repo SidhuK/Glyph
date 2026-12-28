@@ -7,11 +7,12 @@ import { HomeCards } from "./HomeCards";
 import { HomeHeading } from "./HomeHeading";
 import { HomeShelf } from "./HomeShelf";
 import { type Flight, doorsFor, shelfTopFor } from "./homeFlight";
-import { HEADING_HEIGHT, folderMouths, layoutShelf } from "./homeLayout";
+import { folderMouths, headingHeight, layoutShelf } from "./homeLayout";
 import { colorOf, foldersAbove } from "./homeModel";
 import { useElementSize } from "./useElementSize";
 import type { HomeDates } from "./useHomeDates";
 import type { HomeNotes } from "./useHomeNotes";
+import { useTextScale } from "./useTextScale";
 import { type DaySpan, spanLabel } from "./year/daySpan";
 
 interface HomeSurfaceProps {
@@ -47,7 +48,11 @@ export function HomeSurface({
 	const { view, activity, cards, isLoading, error } = home;
 	const { place } = view;
 	const { folders, previousFolders, count } = activity;
-	const shelf = useMemo(() => layoutShelf(folders.length, width), [folders.length, width]);
+	const textScale = useTextScale();
+	const shelf = useMemo(
+		() => layoutShelf(folders.length, width, textScale),
+		[folders.length, width, textScale],
+	);
 	const headingTitle = () => {
 		if (span) return spanLabel(span, today, i18n.language);
 		return scopeName ?? (folders.length ? t("home.recent") : null);
@@ -59,12 +64,12 @@ export function HomeSurface({
 			: t("home.noteCount", { count });
 	};
 	const title = headingTitle();
-	const cardsTop = shelf.height + (title ? HEADING_HEIGHT : 0);
-	const shelfTop = shelfTopFor(place);
+	const cardsTop = shelf.height + (title ? headingHeight(textScale) : 0);
+	const shelfTop = shelfTopFor(place, textScale);
 	const mouths = useMemo(() => folderMouths(folders, shelf, shelfTop), [folders, shelf, shelfTop]);
 	const doors = useMemo(
-		() => doorsFor(flight, mouths, previousFolders, width),
-		[flight, mouths, previousFolders, width],
+		() => doorsFor(flight, mouths, previousFolders, width, textScale),
+		[flight, mouths, previousFolders, width, textScale],
 	);
 	const above = place === null ? [] : foldersAbove(place);
 	const openAbove = (path: string | null) => {
@@ -91,6 +96,7 @@ export function HomeSurface({
 					/>
 					{title ? (
 						<HomeHeading
+							height={headingHeight(textScale)}
 							top={place === null ? shelf.height : 0}
 							above={place === null ? null : span ? [...above, place] : above}
 							title={title}
@@ -107,6 +113,7 @@ export function HomeSurface({
 						place={place}
 						dates={dates}
 						width={width}
+						textScale={textScale}
 						mouths={mouths}
 						flight={flight}
 						doors={doors}

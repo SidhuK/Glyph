@@ -241,9 +241,10 @@
 
 .aiHistoryEmpty {
 	padding: 8px;
-	font-size: var(--text-xs);
+	font-size: var(--text-sm);
 	color: var(--text-tertiary);
 	text-align: center;
+	font-weight: var(--font-medium);
 }
 
 .aiPanelError {

@@ -7,10 +7,6 @@
 	padding-right: 34px;
 }
 
-.oldStatusesHeader [data-slot="dialog-title"] {
-	font-size: var(--text-base);
-}
-
 .oldStatusRow {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto var(--icon-sm) 150px;

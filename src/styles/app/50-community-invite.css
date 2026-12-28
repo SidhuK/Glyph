@@ -37,7 +37,7 @@
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;
-	font-size: 10.5px;
+	font-size: var(--text-2xs);
 	font-weight: var(--font-semibold);
 	letter-spacing: 0.16em;
 	text-transform: uppercase;
@@ -46,10 +46,6 @@
 
 .communityInviteTitle {
 	color: var(--text-primary);
-	font-size: 20px;
-	font-weight: var(--font-bold);
-	letter-spacing: -0.02em;
-	line-height: 1.2;
 	animation: communityRise 500ms ease-out 180ms both;
 }
 
@@ -57,7 +53,7 @@
 	max-width: 420px;
 	margin-top: 6px;
 	color: var(--text-secondary);
-	font-size: 13px;
+	font-size: var(--text-sm);
 	line-height: 1.5;
 	animation: communityRise 500ms ease-out 240ms both;
 }
@@ -80,7 +76,7 @@
 	border: 0;
 	background: none;
 	color: var(--text-tertiary);
-	font-size: 12px;
+	font-size: var(--text-xs);
 	cursor: pointer;
 }
 

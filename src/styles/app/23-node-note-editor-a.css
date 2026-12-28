@@ -92,13 +92,6 @@
 		color 120ms ease;
 }
 
-.noteFindButtonGlyph {
-	display: block;
-	font-size: var(--text-base);
-	line-height: 1;
-	font-weight: var(--font-medium);
-}
-
 .noteFindIconButton:hover:not(:disabled) {
 	background: var(--bg-hover);
 	color: var(--text-primary);

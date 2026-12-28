@@ -24,8 +24,8 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 14px;
-	line-height: 20px;
+	font-size: var(--text-base);
+	line-height: calc(20 * var(--home-unit));
 	font-weight: 600;
 }
 
@@ -80,8 +80,8 @@
 	margin-top: 6px;
 	overflow: hidden;
 	color: var(--text-secondary);
-	font-size: 12.5px;
-	line-height: 19px;
+	font-size: var(--text-sm);
+	line-height: calc(19 * var(--home-unit));
 }
 
 .homeLines[data-cut] {
@@ -111,7 +111,7 @@
 	flex: none;
 	width: 3.5px;
 	height: 3.5px;
-	margin: 8px 2px 0;
+	margin: calc(9.5 * var(--home-unit) - 1.5px) 2px 0;
 	border-radius: 50%;
 	background: currentColor;
 	opacity: 0.6;
@@ -123,7 +123,7 @@
 	place-items: center;
 	width: 13px;
 	height: 13px;
-	margin-top: 3px;
+	margin-top: calc(9.5 * var(--home-unit) - 6.5px);
 	border-radius: var(--radius-4);
 	box-shadow: inset 0 0 0 1.2px color-mix(in srgb, var(--text-primary) 28%, transparent);
 }
@@ -138,11 +138,11 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	height: 17px;
+	height: calc(17 * var(--home-unit));
 	margin-top: 10px;
 	color: var(--text-secondary);
-	font-size: 12px;
-	line-height: 17px;
+	font-size: var(--text-xs);
+	line-height: calc(17 * var(--home-unit));
 	white-space: nowrap;
 }
 

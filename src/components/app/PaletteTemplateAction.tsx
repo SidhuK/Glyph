@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { useTranslation } from "react-i18next";
 import type { TemplateEntry } from "../../lib/templates";
 
@@ -21,9 +23,12 @@ export function PaletteTemplateAction({ template, onBack, onCreate }: PaletteTem
 			}}
 		>
 			<button type="button" className="commandPaletteBreadcrumb" onClick={onBack}>
-				<span className="commandPaletteBackIcon" aria-hidden="true">
-					←
-				</span>
+				<HugeiconsIcon
+					icon={ArrowLeft02Icon}
+					size="var(--icon-md)"
+					className="commandPaletteBackIcon"
+					aria-hidden="true"
+				/>
 				<span>{t("commandPalette.templateBreadcrumb")}</span>
 			</button>
 			<div className="commandPaletteTemplateAction">

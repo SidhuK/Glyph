@@ -179,8 +179,8 @@
 .tasksEmptyTitle {
 	margin: 0;
 	color: var(--text-primary);
-	font-size: var(--text-base);
-	font-weight: var(--font-medium);
+	font-size: var(--text-md);
+	font-weight: var(--font-semibold);
 }
 
 .tasksEmptyBody {

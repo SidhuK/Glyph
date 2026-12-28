@@ -36,8 +36,6 @@
 	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-secondary);
-	font-size: var(--text-md);
-	line-height: 1;
 	cursor: pointer;
 	outline: none;
 	box-shadow: none;
