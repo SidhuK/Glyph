@@ -318,6 +318,15 @@
 			"conflict": "{{shortcut}} はすでに {{action}} で使われています。"
 		}
 	},
+	"tasks": {
+		"sectionTitle": "タスク",
+		"excludedFolders": {
+			"label": "除外するフォルダ",
+			"description": "これらのフォルダとサブフォルダ内のタスクは「タスク」に表示されません。",
+			"add": "フォルダを追加",
+			"remove": "{{folder}} の除外を解除"
+		}
+	},
 	"folderPicker": {
 		"clear": "クリア",
 		"reset": "リセット"

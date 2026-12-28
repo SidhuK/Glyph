@@ -95,6 +95,15 @@
 			"description": "Les nouvelles notes sont créées dans ce dossier."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tâches",
+		"excludedFolders": {
+			"label": "Dossiers exclus",
+			"description": "Les tâches de ces dossiers et de leurs sous-dossiers n’apparaissent pas dans Tâches.",
+			"add": "Ajouter un dossier",
+			"remove": "Ne plus exclure {{folder}}"
+		}
+	},
 	"folderPicker": {
 		"clear": "Effacer",
 		"reset": "Réinitialiser"

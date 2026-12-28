@@ -755,6 +755,7 @@
 		"saveError": "Nie można zapisać płótna: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Nie udało się zaktualizować folderów wykluczonych z Zadań",
 		"views": {
 			"label": "Widoki zadań",
 			"today": {

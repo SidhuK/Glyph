@@ -77,6 +77,7 @@ const SETTINGS_SEARCH_DEFS: readonly SettingsSearchDef[] = [
 	{ id: "space-quarterly-notes", tab: "space" },
 	{ id: "space-quick-notes-folder", tab: "space" },
 	{ id: "space-default-new-note-folder", tab: "space" },
+	{ id: "space-tasks-excluded-folders", tab: "space" },
 	{ id: "space-archive-enabled", tab: "space" },
 	{ id: "space-show-non-markdown-files", tab: "space" },
 	{ id: "space-attachments-location", tab: "space" },

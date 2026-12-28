@@ -694,6 +694,7 @@
 		"saveError": "キャンバスを保存できませんでした: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "「タスク」から除外するフォルダを更新できませんでした",
 		"views": {
 			"label": "タスクの表示",
 			"today": {

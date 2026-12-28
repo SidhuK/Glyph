@@ -238,6 +238,11 @@ function normalizeSpaceScopedSettings(value: unknown): SpaceScopedSettings {
 			? null
 			: folder;
 	}
+	if ("tasksExcludedFolders" in value) {
+		out.tasksExcludedFolders = SPACE_SETTINGS.tasksExcludedFolders.normalize(
+			value.tasksExcludedFolders,
+		);
+	}
 	if ("templatesFolder" in value) {
 		out.templatesFolder =
 			typeof value.templatesFolder === "string" ? normalizeRelPath(value.templatesFolder) : null;
@@ -306,22 +311,50 @@ async function activeSpacePath(scope?: SettingsScope): Promise<string | null> {
 	return currentWindowSpacePath();
 }
 
+async function patchSpaceSettings(
+	spacePath: string,
+	patch: (current: SpaceScopedSettings) => SpaceScopedSettings | null,
+): Promise<void> {
+	await withSettingsStoreWriteLock(async () => {
+		const store = await getSettingsStore();
+		const map = normalizeSpaceScopedSettingsMap(
+			await store.get<unknown>(INTERNAL_SETTING_KEYS.spaceScopedSettings),
+		);
+		const current = map[spacePath] ?? {};
+		const changes = patch(current);
+		if (!changes) return;
+		map[spacePath] = { ...current, ...changes };
+		await store.set(INTERNAL_SETTING_KEYS.spaceScopedSettings, map);
+		await saveSettingsStore(store);
+	});
+}
+
 async function updateActiveSpaceSettings(
 	patch: SpaceScopedSettings,
 	scope?: SettingsScope,
 ): Promise<string | null> {
 	const spacePath = await activeSpacePath(scope);
 	if (!spacePath) return null;
-	await withSettingsStoreWriteLock(async () => {
-		const store = await getSettingsStore();
-		const map = normalizeSpaceScopedSettingsMap(
-			await store.get<unknown>(INTERNAL_SETTING_KEYS.spaceScopedSettings),
-		);
-		map[spacePath] = { ...map[spacePath], ...patch };
-		await store.set(INTERNAL_SETTING_KEYS.spaceScopedSettings, map);
-		await saveSettingsStore(store);
-	});
+	await patchSpaceSettings(spacePath, () => patch);
 	return spacePath;
+}
+
+export async function updateSpaceSetting<Value>(
+	definition: SpaceSettingDefinition<Value>,
+	spacePath: string,
+	update: (current: Value) => Value,
+): Promise<Value> {
+	let value = definition.defaultValue;
+	let changed = false;
+	await patchSpaceSettings(spacePath, (current) => {
+		const previous = definition.normalize(current[definition.field]);
+		const next = update(previous);
+		changed = next !== previous;
+		value = definition.normalize(next);
+		return changed ? definition.patch(value) : null;
+	});
+	if (changed) void emitSettingsUpdated({ ...definition.change(value), spacePath });
+	return value;
 }
 
 export async function writeSpaceSetting<Value>(
@@ -546,6 +579,12 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 		activeScopedSettings,
 		hasActiveSpace,
 	);
+	const tasksExcludedFolders = loadSpaceSettingValue(
+		SPACE_SETTINGS.tasksExcludedFolders,
+		entries,
+		activeScopedSettings,
+		hasActiveSpace,
+	);
 	const legacyTemplatesFolder = entries.get(INTERNAL_SETTING_KEYS.templatesFolder);
 	const templatesFolder = hasActiveSpace
 		? (activeScopedSettings?.templatesFolder ?? null)
@@ -678,6 +717,7 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 		noteCreation: {
 			defaultFolder: noteCreationDefaultFolder,
 		},
+		tasks: { excludedFolders: tasksExcludedFolders },
 		templates: {
 			folder: templatesFolder,
 			dailyNoteTemplate: templatesDailyNoteTemplate,

@@ -313,6 +313,15 @@
 			"conflict": "{{shortcut}} wird bereits von {{action}} verwendet."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Aufgaben",
+		"excludedFolders": {
+			"label": "Ausgeschlossene Ordner",
+			"description": "Aufgaben in diesen Ordnern und ihren Unterordnern werden nicht unter „Aufgaben“ angezeigt.",
+			"add": "Ordner hinzufügen",
+			"remove": "{{folder}} nicht mehr ausschließen"
+		}
+	},
 	"folderPicker": {
 		"clear": "Leeren",
 		"reset": "Zurücksetzen"

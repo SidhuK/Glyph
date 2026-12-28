@@ -231,6 +231,12 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "除外するフォルダ",
+			"section": "タスク",
+			"description": "「タスク」に表示しないフォルダを選びます。",
+			"keywords": ["タスク", "除外", "非表示", "フォルダ", "無視"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

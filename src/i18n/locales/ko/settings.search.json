@@ -212,6 +212,12 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-tasks-excluded-folders": {
+			"title": "제외할 폴더",
+			"section": "작업",
+			"description": "작업 보기에 표시하지 않을 폴더를 선택합니다.",
+			"keywords": ["작업", "제외", "숨기기", "폴더", "무시"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

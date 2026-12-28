@@ -694,6 +694,7 @@
 		"saveError": "Impossible d’enregistrer le canevas : {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Impossible de mettre à jour les dossiers exclus de Tâches",
 		"views": {
 			"label": "Vues des tâches",
 			"today": {

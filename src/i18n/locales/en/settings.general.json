@@ -195,6 +195,15 @@
 			"description": "New notes are created in this folder."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tasks",
+		"excludedFolders": {
+			"label": "Excluded folders",
+			"description": "Tasks in these folders and their subfolders don't show in Tasks.",
+			"add": "Add folder",
+			"remove": "Stop excluding {{folder}}"
+		}
+	},
 	"folderPicker": {
 		"clear": "Clear",
 		"reset": "Reset"

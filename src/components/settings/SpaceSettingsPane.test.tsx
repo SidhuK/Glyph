@@ -97,6 +97,10 @@ vi.mock("./OldStatusesSettingsSection", () => ({
 	OldStatusesSettingsSection: () => null,
 }));
 
+vi.mock("./TasksSettingsSection", () => ({
+	TasksSettingsSection: () => null,
+}));
+
 vi.mock("./TemplatesSettingsPane", () => ({
 	TemplateSettingsSections: () => null,
 }));

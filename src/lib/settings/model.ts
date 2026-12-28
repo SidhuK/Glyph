@@ -276,6 +276,7 @@ export interface AppSettings {
 	quickNotes: QuickNotesSettings;
 	archive: { enabled: boolean };
 	noteCreation: NoteCreationSettings;
+	tasks: { excludedFolders: string[] };
 	templates: {
 		folder: string | null;
 		dailyNoteTemplate: string | null;
@@ -297,6 +298,7 @@ export interface SpaceScopedSettings {
 	archiveEnabled?: boolean;
 	showNonMarkdownFiles?: boolean;
 	noteCreationDefaultFolder?: string | null;
+	tasksExcludedFolders?: string[];
 	templatesFolder?: string | null;
 	templatesDailyNoteTemplate?: string | null;
 	templatesWeeklyNoteTemplate?: string | null;
@@ -316,6 +318,7 @@ interface SettingsChangeSections {
 	quickNotes: AppSettings["quickNotes"];
 	archive: AppSettings["archive"];
 	noteCreation: AppSettings["noteCreation"];
+	tasks: AppSettings["tasks"];
 	templates: AppSettings["templates"];
 	editor: AppSettings["editor"];
 	connectionsGraph: AppSettings["connectionsGraph"];

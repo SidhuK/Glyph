@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { isExcalidrawPath, isPdfPath, normalizeRelPath, parentDir } from "../utils/path";
+import { i18n } from "../i18n";
 import { invalidateCalendarPrefetch } from "./calendarActivity";
+import { extractErrorMessage } from "./errorUtils";
 import { EXCALIDRAW_DOCUMENT_QUERY_ROOT } from "./excalidrawDocument";
 import { PDF_DOCUMENT_QUERY_ROOT } from "./pdfDocument";
 import {
@@ -12,7 +14,9 @@ import {
 } from "./navigationPrefetch";
 import { queryClient } from "./queryClient";
 import { updateRecentFilesForPathChange } from "./settings";
+import { renameTasksExcludedFolder } from "./tasksExcludedFolders";
 import { useTauriEvent } from "./tauriEvents";
+import { toast } from "./toast";
 
 export type SpaceChange =
 	| {
@@ -174,6 +178,13 @@ function applyChange(change: SpaceChange, current: SpaceChangeHost, tree: TreeRe
 		current.renameTabsForPath(from, to, change.recursive);
 		void current.renamePinnedPath(from, to);
 		void current.renameSidebarFolderPath(from, to, change.recursive);
+		if (change.recursive) {
+			renameTasksExcludedFolder(change.space_path, from, to).catch((error: unknown) => {
+				toast.error(i18n.t("shell:tasks.excludedFolderRenameFailed"), {
+					description: extractErrorMessage(error),
+				});
+			});
+		}
 		void syncRecentFilesForPathChange({
 			kind: "rename",
 			spacePath: change.space_path,

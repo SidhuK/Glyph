@@ -690,6 +690,7 @@
 		"saveError": "Zeichenfläche konnte nicht gespeichert werden: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Die von „Aufgaben“ ausgeschlossenen Ordner konnten nicht aktualisiert werden",
 		"views": {
 			"label": "Aufgabenansichten",
 			"today": {

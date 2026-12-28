@@ -36,6 +36,7 @@ import { OldStatusesSettingsSection } from "./OldStatusesSettingsSection";
 import { SettingsFolderPicker } from "./SettingsFolderPicker";
 import { SettingsRow, SettingsSection, SettingsToggle } from "./SettingsScaffold";
 import { SettingsSelect } from "./SettingsSelect";
+import { TasksSettingsSection } from "./TasksSettingsSection";
 import { TemplateSettingsSections } from "./TemplatesSettingsPane";
 import { requireSpacePath, selectFolderRelativeToSpace } from "./spaceFolderSelection";
 
@@ -388,6 +389,8 @@ export function SpaceSettingsPane() {
 						/>
 					</SettingsRow>
 				</SettingsSection>
+
+				<TasksSettingsSection />
 
 				<SettingsSection title="Daily notes">
 					<SettingsRow

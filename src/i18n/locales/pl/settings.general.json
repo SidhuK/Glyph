@@ -334,6 +334,15 @@
 			"conflict": "Skrót {{shortcut}} jest już używany przez: {{action}}."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Zadania",
+		"excludedFolders": {
+			"label": "Wykluczone foldery",
+			"description": "Zadania z tych folderów i ich podfolderów nie są widoczne w Zadaniach.",
+			"add": "Dodaj folder",
+			"remove": "Przestań wykluczać {{folder}}"
+		}
+	},
 	"folderPicker": {
 		"clear": "Wyczyść",
 		"reset": "Resetuj"

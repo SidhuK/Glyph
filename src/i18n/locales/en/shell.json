@@ -770,6 +770,7 @@
 		"saveError": "Could not save canvas: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Couldn't update the folders excluded from Tasks",
 		"views": {
 			"label": "Task views",
 			"today": {

@@ -320,6 +320,15 @@
 			"conflict": "{{shortcut}} já é usado por {{action}}."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tarefas",
+		"excludedFolders": {
+			"label": "Pastas excluídas",
+			"description": "As tarefas destas pastas e de suas subpastas não aparecem em Tarefas.",
+			"add": "Adicionar pasta",
+			"remove": "Parar de excluir {{folder}}"
+		}
+	},
 	"folderPicker": {
 		"clear": "Limpar",
 		"reset": "Redefinir"
