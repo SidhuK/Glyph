@@ -68,7 +68,9 @@ export function FolderFilterEditor({
 	const { t } = useTranslation("shell");
 	const [query, setQuery] = useState("");
 	const folders = useSpaceFolders();
-	const paths = (folders.data ?? []).filter((path) => !hideNested || !isInAnyFolder(path, selected));
+	const paths = (folders.data ?? []).filter(
+		(path) => !hideNested || !isInAnyFolder(path, selected),
+	);
 	const items = matchingPaths(paths, selected, query.trim().toLowerCase()).map(
 		(path): TaskSearchItem => ({
 			id: path,
