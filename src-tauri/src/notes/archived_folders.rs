@@ -100,21 +100,36 @@ pub fn sync_index(conn: &Connection, space_root: &Path) -> Result<(), String> {
 fn update(
     space_root: &Path,
     change: impl Fn(BTreeSet<String>) -> BTreeSet<String>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let current = load(space_root)?;
     if change(current.clone()) == current {
-        return Ok(());
+        return Ok(false);
     }
     let conn = index::open_db(space_root)?;
     let tx = begin_write(&conn)?;
     let next = change(load(space_root)?);
     replace_indexed_folders(&tx, &next)?;
     save(space_root, next)?;
+    tx.commit().map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
+fn follow_path_change(
+    space_root: &Path,
+    change: impl Fn(BTreeSet<String>) -> BTreeSet<String>,
+) -> Result<(), String> {
+    let Err(error) = update(space_root, &change) else {
+        return Ok(());
+    };
+    tracing::warn!(%error, "archived folder list was not saved; updating only the index");
+    let conn = index::open_db(space_root)?;
+    let tx = begin_write(&conn)?;
+    replace_indexed_folders(&tx, &change(indexed_folders(&tx)?))?;
     tx.commit().map_err(|error| error.to_string())
 }
 
 pub fn rename_path(space_root: &Path, from_path: &str, to_path: &str) -> Result<(), String> {
-    update(space_root, |folders| {
+    follow_path_change(space_root, |folders| {
         folders
             .into_iter()
             .map(|folder| rewrite_entry_path(&folder, from_path, to_path).unwrap_or(folder))
@@ -123,7 +138,7 @@ pub fn rename_path(space_root: &Path, from_path: &str, to_path: &str) -> Result<
 }
 
 pub fn delete_path(space_root: &Path, path: &str) -> Result<(), String> {
-    update(space_root, |mut folders| {
+    follow_path_change(space_root, |mut folders| {
         folders.retain(|folder| !should_remove_entry(folder, path));
         folders
     })
@@ -136,6 +151,24 @@ pub fn existing_folders(conn: &Connection, space_root: &Path) -> Result<Vec<Stri
             join_under(space_root, Path::new(folder)).is_ok_and(|absolute| absolute.is_dir())
         })
         .collect())
+}
+
+fn unarchive(space_root: &Path, folder: &str) -> Result<bool, String> {
+    update(space_root, |mut folders| {
+        folders.remove(folder);
+        folders
+    })
+}
+
+fn archive(space_root: &Path, folder: &str) -> Result<(), String> {
+    update(space_root, |mut folders| {
+        folders.insert(folder.to_string());
+        folders
+    })?;
+    if !join_under(space_root, Path::new(folder))?.is_dir() && unarchive(space_root, folder)? {
+        return Err("The folder no longer exists at this path".into());
+    }
+    Ok(())
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -154,17 +187,11 @@ pub async fn folder_set_archived(
     }
     let folder = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let folder = normalize_folder(&path)?;
-        if archived && !join_under(&root, Path::new(&folder))?.is_dir() {
-            return Err("Only folders can be archived".into());
+        if archived {
+            archive(&root, &folder)?;
+        } else {
+            unarchive(&root, &folder)?;
         }
-        update(&root, |mut folders| {
-            if archived {
-                folders.insert(folder.clone());
-            } else {
-                folders.remove(&folder);
-            }
-            folders
-        })?;
         Ok(folder)
     })
     .await

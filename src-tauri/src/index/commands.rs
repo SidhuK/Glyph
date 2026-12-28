@@ -1549,6 +1549,7 @@ mod space_connections_tests {
 
     use super::space_connections_for_conn;
     use crate::index::types::SpaceConnectionKind;
+    use crate::notes::archive::{ACTIVE_NOTES, INDIVIDUALLY_ARCHIVED_NOTES};
 
     fn insert_note(conn: &Connection, id: &str, title: &str) {
         conn.execute(
@@ -1557,6 +1558,39 @@ mod space_connections_tests {
             rusqlite::params![id, title, id, format!("{id}-etag")],
         )
         .unwrap();
+    }
+
+    #[test]
+    fn archived_folders_hide_only_their_own_notes() {
+        let conn = Connection::open_in_memory().unwrap();
+        ensure_schema(&conn).unwrap();
+        for id in [
+            "agents/plan.md",
+            "agents/sub/both.md",
+            "agents-old/keep.md",
+            "agents.md",
+            "solo.md",
+        ] {
+            insert_note(&conn, id, id);
+        }
+        for id in ["agents/sub/both.md", "solo.md"] {
+            conn.execute("INSERT INTO note_properties(note_id, key, value_type, value_text, value_json) VALUES(?, 'archived', 'checkbox', 'true', 'true')", [id]).unwrap();
+        }
+        conn.execute("INSERT INTO archived_folders(path) VALUES('agents')", [])
+            .unwrap();
+
+        let matching = |filter: &str| {
+            conn.prepare(&format!(
+                "SELECT n.id FROM notes n WHERE {filter} ORDER BY n.id"
+            ))
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap()
+        };
+        assert_eq!(matching(ACTIVE_NOTES), ["agents-old/keep.md", "agents.md"]);
+        assert_eq!(matching(INDIVIDUALLY_ARCHIVED_NOTES), ["solo.md"]);
     }
 
     #[test]

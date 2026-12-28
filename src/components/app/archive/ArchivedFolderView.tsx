@@ -21,7 +21,7 @@ export function ArchivedFolderView({ folder, onBack, onOpenFile }: ArchivedFolde
 	const { t } = useTranslation("shell");
 	const folderArchive = useFolderArchive();
 	const filesQuery = useArchivedFolderFiles(folder);
-	const files = filesQuery.data ?? [];
+	const files = filesQuery.data?.files ?? [];
 	const [paneElement, setPaneElement] = useState<HTMLElement | null>(null);
 	const [scrollMargin, setScrollMargin] = useState(0);
 	const listRef = useCallback((list: HTMLUListElement | null) => {
@@ -67,7 +67,9 @@ export function ArchivedFolderView({ folder, onBack, onOpenFile }: ArchivedFolde
 				</div>
 				{filesQuery.data ? (
 					<p className="archivedFolderSummary">
-						{t("noteCollections.folderHidden", { count: files.length })}
+						{filesQuery.data.truncated
+							? t("folio.filesTruncated", { count: files.length })
+							: t("noteCollections.folderHidden", { count: files.length })}
 					</p>
 				) : null}
 				{filesQuery.error ? (

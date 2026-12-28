@@ -33,7 +33,10 @@ export function useArchivedFolderFiles(folder: string) {
 				recursive: true,
 				limit: ARCHIVED_FOLDER_ENTRY_LIMIT,
 			});
-			return entries.filter((entry) => entry.kind === "file");
+			return {
+				files: entries.filter((entry) => entry.kind === "file"),
+				truncated: entries.length >= ARCHIVED_FOLDER_ENTRY_LIMIT,
+			};
 		},
 		enabled: Boolean(spacePath),
 	});
