@@ -1097,7 +1097,18 @@
 		"spaceChanged": "El espacio abierto cambió. Inténtalo de nuevo.",
 		"retry": "Reintentar",
 		"inboxEmpty": "Tu bandeja de entrada está vacía.",
-		"archiveEmpty": "No hay notas archivadas."
+		"archiveEmpty": "No hay notas archivadas.",
+		"archiveFolder": "Archivar carpeta",
+		"unarchiveFolder": "Desarchivar carpeta",
+		"folderArchived": "«{{folder}}» archivada",
+		"folderRestored": "«{{folder}}» desarchivada",
+		"folderActionFailed": "No se pudo actualizar la carpeta",
+		"foldersSection": "Carpetas",
+		"notesSection": "Notas",
+		"fileCount_one": "{{count}} archivo",
+		"fileCount_other": "{{count}} archivos",
+		"folderHidden_one": "{{count}} archivo, oculto en el árbol de archivos. La búsqueda sigue encontrando sus notas.",
+		"folderHidden_other": "{{count}} archivos, ocultos en el árbol de archivos. La búsqueda sigue encontrando sus notas."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Escribe una nota rápida o pulsa / para comandos",

@@ -21,6 +21,7 @@ import {
 } from "../../contexts";
 import { useFileTreeSortMode } from "../../hooks/useFileTreeSortMode";
 import { useHoverPrefetch } from "../../hooks/useHoverPrefetch";
+import { useArchivedPaths } from "../../hooks/useNoteArchive";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { useTagRefactor } from "../../hooks/useTagRefactor";
 import { FILE_TREE_START_RENAME_EVENT } from "../../lib/appEvents";
@@ -238,7 +239,7 @@ export const SidebarContent = memo(function SidebarContent({
 		pinnedFiles,
 		togglePinnedFile,
 		itemAppearance,
-		sidebarFolderTabs,
+		sidebarFolderTabs: savedFolderTabs,
 		toggleSidebarFolderTab,
 		tags,
 		people,
@@ -248,6 +249,11 @@ export const SidebarContent = memo(function SidebarContent({
 		ensureTagsFresh,
 		setTagAppearance,
 	} = useFileTreeContext();
+	const { data: archivedPaths } = useArchivedPaths();
+	const sidebarFolderTabs = useMemo(
+		() => savedFolderTabs.filter((path) => !archivedPaths?.inFolder(path)),
+		[archivedPaths, savedFolderTabs],
+	);
 	const { openTagMenu } = useTagRefactor();
 	const {
 		folioMode,
@@ -781,7 +787,7 @@ export const SidebarContent = memo(function SidebarContent({
 									? () => handleSidebarViewChange("files")
 									: undefined
 							}
-							sidebarFolderTabs={sidebarFolderTabs}
+							sidebarFolderTabs={savedFolderTabs}
 							onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
 							pinnedFiles={folioMode ? [] : pinnedFiles}
 							onTogglePinnedFile={togglePinnedFile}

@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { memo, useState } from "react";
+import { type ReactNode, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace, useUILayoutContext } from "../../contexts";
 import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
@@ -11,11 +11,13 @@ import { useNoteCollection } from "./activity/useNoteCollection";
 
 interface ActivityTimelinePaneProps {
 	kind: "inbox" | "archive";
+	archivedFolders?: ReactNode;
 	onOpenFile: (relPath: string) => Promise<void>;
 }
 
 export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	kind,
+	archivedFolders = null,
 	onOpenFile,
 }: ActivityTimelinePaneProps) {
 	const { itemAppearance } = useFileTreeContext();
@@ -88,11 +90,11 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 			<header className="activityTimelineHeader">
 				<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
 			</header>
-			{notes.length === 0 ? (
-				<p className="activityTimelineEmpty">
-					{t(kind === "inbox" ? "noteCollections.inboxEmpty" : "noteCollections.archiveEmpty")}
-				</p>
-			) : (
+			{archivedFolders}
+			{archivedFolders && notes.length > 0 ? (
+				<h2 className="archiveSectionTitle">{t("noteCollections.notesSection")}</h2>
+			) : null}
+			{notes.length > 0 ? (
 				<ActivityFeed
 					virtualRows={virtualRows}
 					virtualItems={virtualItems}
@@ -104,6 +106,10 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 					onSelectNote={setSelectedNotePath}
 					onOpenFile={onOpenFile}
 				/>
+			) : archivedFolders ? null : (
+				<p className="activityTimelineEmpty">
+					{t(kind === "inbox" ? "noteCollections.inboxEmpty" : "noteCollections.archiveEmpty")}
+				</p>
 			)}
 			{hasMore ? (
 				<div className="activityTimelineActions">

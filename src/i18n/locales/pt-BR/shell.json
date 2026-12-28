@@ -1082,7 +1082,18 @@
 		"spaceChanged": "O espaço aberto mudou. Tente novamente.",
 		"retry": "Tentar novamente",
 		"inboxEmpty": "Sua caixa de entrada está vazia.",
-		"archiveEmpty": "Nenhuma nota arquivada."
+		"archiveEmpty": "Nenhuma nota arquivada.",
+		"archiveFolder": "Arquivar pasta",
+		"unarchiveFolder": "Desarquivar pasta",
+		"folderArchived": "“{{folder}}” arquivada",
+		"folderRestored": "“{{folder}}” desarquivada",
+		"folderActionFailed": "Não foi possível atualizar a pasta",
+		"foldersSection": "Pastas",
+		"notesSection": "Notas",
+		"fileCount_one": "{{count}} arquivo",
+		"fileCount_other": "{{count}} arquivos",
+		"folderHidden_one": "{{count}} arquivo, oculto na árvore de arquivos. A busca ainda encontra as notas.",
+		"folderHidden_other": "{{count}} arquivos, ocultos na árvore de arquivos. A busca ainda encontra as notas."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Escreva uma nota rápida ou pressione / para comandos",

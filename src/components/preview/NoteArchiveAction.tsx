@@ -11,7 +11,7 @@ export function NoteArchiveAction({ path }: { path: string }) {
 	const mutation = useNoteArchive();
 	const archived = paths.data?.has(path) ?? false;
 	const label = t(archived ? "noteCollections.unarchive" : "noteCollections.archive");
-	if (!mutation.enabled) return null;
+	if (!mutation.enabled || paths.data?.inFolder(path)) return null;
 	if (paths.error) {
 		return (
 			<button

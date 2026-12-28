@@ -332,6 +332,11 @@ export interface WorkspaceDatabaseQueryResult {
 	truncated: boolean;
 }
 
+export interface ArchivedPathLists {
+	notes: string[];
+	folders: string[];
+}
+
 export interface NoteBatchResult {
 	changed_paths: string[];
 	failures: { path: string; error: string }[];
@@ -1310,7 +1315,11 @@ interface TauriCommands {
 		SearchResult[]
 	>;
 	index_set_people_mentions_as_tags_enabled: CommandDef<{ enabled: boolean }, void>;
-	notes_archived_paths: CommandDef<Record<string, never>, string[]>;
+	archived_paths: CommandDef<void, ArchivedPathLists>;
+	folder_set_archived: CommandDef<
+		{ path: string; archived: boolean; expected_space: string },
+		void
+	>;
 	notes_set_archived: CommandDef<
 		{ paths: string[]; archived: boolean; expected_space: string },
 		NoteBatchResult

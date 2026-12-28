@@ -1157,7 +1157,22 @@
 		"spaceChanged": "Otwarta przestrzeń się zmieniła. Spróbuj ponownie.",
 		"retry": "Ponów",
 		"inboxEmpty": "Twoja skrzynka jest pusta.",
-		"archiveEmpty": "Brak zarchiwizowanych notatek."
+		"archiveEmpty": "Brak zarchiwizowanych notatek.",
+		"archiveFolder": "Archiwizuj folder",
+		"unarchiveFolder": "Przywróć folder z archiwum",
+		"folderArchived": "Zarchiwizowano „{{folder}}”",
+		"folderRestored": "Przywrócono „{{folder}}” z archiwum",
+		"folderActionFailed": "Nie udało się zaktualizować folderu",
+		"foldersSection": "Foldery",
+		"notesSection": "Notatki",
+		"fileCount_one": "{{count}} plik",
+		"fileCount_few": "{{count}} pliki",
+		"fileCount_many": "{{count}} plików",
+		"fileCount_other": "{{count}} pliku",
+		"folderHidden_one": "{{count}} plik ukryty w drzewie plików. Wyszukiwanie nadal znajduje notatki.",
+		"folderHidden_few": "{{count}} pliki ukryte w drzewie plików. Wyszukiwanie nadal znajduje notatki.",
+		"folderHidden_many": "{{count}} plików ukrytych w drzewie plików. Wyszukiwanie nadal znajduje notatki.",
+		"folderHidden_other": "{{count}} pliku ukrytego w drzewie plików. Wyszukiwanie nadal znajduje notatki."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Napisz szybką notatkę lub naciśnij /, aby zobaczyć polecenia",

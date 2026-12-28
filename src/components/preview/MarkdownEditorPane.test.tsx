@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ComponentProps, type ReactNode, act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { toArchivedPaths } from "../../lib/archivedPaths";
 import { MarkdownEditorPane as Pane } from "./MarkdownEditorPane";
 
 const queryClient = new QueryClient();
@@ -45,7 +46,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("../../hooks/useNoteArchive", () => ({
-	useArchivedPaths: () => ({ data: new Set<string>() }),
+	useArchivedPaths: () => ({ data: toArchivedPaths({ notes: [], folders: [] }) }),
 	useNoteArchive: () => ({ enabled: false, isPending: false, setArchived: vi.fn() }),
 }));
 

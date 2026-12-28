@@ -1070,7 +1070,18 @@
 		"spaceChanged": "Der geöffnete Space hat sich geändert. Versuche es erneut.",
 		"retry": "Erneut versuchen",
 		"inboxEmpty": "Dein Eingang ist leer.",
-		"archiveEmpty": "Keine archivierten Notizen."
+		"archiveEmpty": "Keine archivierten Notizen.",
+		"archiveFolder": "Ordner archivieren",
+		"unarchiveFolder": "Ordner wiederherstellen",
+		"folderArchived": "„{{folder}}“ archiviert",
+		"folderRestored": "„{{folder}}“ wiederhergestellt",
+		"folderActionFailed": "Der Ordner konnte nicht aktualisiert werden",
+		"foldersSection": "Ordner",
+		"notesSection": "Notizen",
+		"fileCount_one": "{{count}} Datei",
+		"fileCount_other": "{{count}} Dateien",
+		"folderHidden_one": "{{count}} Datei, im Dateibaum ausgeblendet. Die Suche findet die Notizen weiterhin.",
+		"folderHidden_other": "{{count}} Dateien, im Dateibaum ausgeblendet. Die Suche findet die Notizen weiterhin."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Schreibe eine schnelle Notiz oder drücke / für Befehle",

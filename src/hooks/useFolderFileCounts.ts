@@ -1,8 +1,10 @@
 import { useArchivedPaths } from "./useNoteArchive";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { ancestorDirs } from "../lib/archivedPaths";
 import type { DirChildSummary } from "../lib/tauri";
 import { invoke } from "../lib/tauri";
+import { parentDir } from "../utils/path";
 
 const EMPTY_FOLDER_FILE_COUNTS: Record<string, number> = {};
 
@@ -33,7 +35,13 @@ export function useFolderFileCounts({
 	treeRevision,
 }: FolderFileCountsArgs): Record<string, number> {
 	const archivedPaths = useArchivedPaths();
-	const dirs = useMemo(() => Array.from(new Set(parentDirs)).sort(), [parentDirs]);
+	const dirs = useMemo(
+		() =>
+			Array.from(
+				new Set([...parentDirs, ...(archivedPaths.data?.folders ?? []).map(parentDir)]),
+			).sort(),
+		[archivedPaths.data, parentDirs],
+	);
 	const enabled =
 		Boolean(spacePath) && includeNonMarkdown !== null && dirs.length > 0 && Boolean(treeRevision);
 
@@ -53,21 +61,20 @@ export function useFolderFileCounts({
 	});
 
 	const activeCounts = useMemo(() => {
-		if (!countsQuery.data || !archivedPaths.data?.size) {
-			return countsQuery.data ?? EMPTY_FOLDER_FILE_COUNTS;
-		}
+		const counts = countsQuery.data;
+		if (!counts || !archivedPaths.data) return counts ?? EMPTY_FOLDER_FILE_COUNTS;
+		const { notes, folders, inFolder } = archivedPaths.data;
+		if (notes.size === 0 && folders.length === 0) return counts;
 		const archivedCounts = new Map<string, number>();
-		for (const path of archivedPaths.data) {
-			archivedCounts.set("", (archivedCounts.get("") ?? 0) + 1);
-			let end = path.indexOf("/");
-			while (end !== -1) {
-				const dir = path.slice(0, end);
-				archivedCounts.set(dir, (archivedCounts.get(dir) ?? 0) + 1);
-				end = path.indexOf("/", end + 1);
+		const addArchived = (path: string, count: number) => {
+			for (const dir of ancestorDirs(path)) {
+				archivedCounts.set(dir, (archivedCounts.get(dir) ?? 0) + count);
 			}
-		}
+		};
+		for (const path of notes) if (!inFolder(path)) addArchived(path, 1);
+		for (const folder of folders) addArchived(folder, counts[folder] ?? 0);
 		return Object.fromEntries(
-			Object.entries(countsQuery.data).map(([dir, count]) => [
+			Object.entries(counts).map(([dir, count]) => [
 				dir,
 				Math.max(0, count - (archivedCounts.get(dir) ?? 0)),
 			]),

@@ -1081,7 +1081,17 @@
 		"spaceChanged": "L’espace ouvert a changé. Réessayez.",
 		"retry": "Réessayer",
 		"inboxEmpty": "Votre boîte de réception est vide.",
-		"archiveEmpty": "Aucune note archivée."
+		"archiveEmpty": "Aucune note archivée.",
+		"archiveFolder": "Archiver le dossier",
+		"unarchiveFolder": "Désarchiver le dossier",
+		"folderArchived": "« {{folder}} » archivé",
+		"folderRestored": "« {{folder}} » désarchivé",
+		"folderActionFailed": "Impossible de mettre à jour le dossier",
+		"foldersSection": "Dossiers",
+		"fileCount_one": "{{count}} fichier",
+		"fileCount_other": "{{count}} fichiers",
+		"folderHidden_one": "{{count}} fichier, masqué dans l’arborescence. La recherche trouve toujours ses notes.",
+		"folderHidden_other": "{{count}} fichiers, masqués dans l’arborescence. La recherche trouve toujours ses notes."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Écrivez une note rapide ou tapez / pour les commandes",
