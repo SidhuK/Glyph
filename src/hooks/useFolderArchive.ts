@@ -24,9 +24,12 @@ export function useFolderArchive() {
 		onSuccess: async (_, variables): Promise<void> => {
 			await client.invalidateQueries({ queryKey: ARCHIVED_PATHS_QUERY_ROOT });
 			toast.success(
-				t(variables.archived ? "noteCollections.folderArchived" : "noteCollections.folderRestored", {
-					folder: basename(variables.path),
-				}),
+				t(
+					variables.archived ? "noteCollections.folderArchived" : "noteCollections.folderRestored",
+					{
+						folder: basename(variables.path),
+					},
+				),
 				{
 					action: {
 						label: t("noteCollections.undo"),

@@ -106,9 +106,7 @@ export function ArchivedFolderView({ folder, onBack, onOpenFile }: ArchivedFolde
 										aria-hidden="true"
 									/>
 									<span className="archivedFolderFileName">{file.name}</span>
-									{subfolder ? (
-										<span className="archivedFolderFileParent">{subfolder}</span>
-									) : null}
+									{subfolder ? <span className="archivedFolderFileParent">{subfolder}</span> : null}
 								</button>
 							</li>
 						);
