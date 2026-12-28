@@ -16,13 +16,9 @@
 	grid-template-columns: minmax(0, 1fr);
 	width: min(320px, calc(100vw - 48px));
 	padding: 12px 10px 10px;
-	border: 1px solid color-mix(in srgb, var(--border-light) 82%, transparent);
-	border-radius: 20px;
+	border-radius: var(--sheet-radius);
 	background: var(--bg-primary);
-	box-shadow:
-		0 24px 70px color-mix(in srgb, black 30%, transparent),
-		0 4px 18px color-mix(in srgb, black 18%, transparent),
-		inset 0 1px color-mix(in srgb, white 5%, transparent);
+	box-shadow: var(--sheet-shadow);
 }
 
 /* The dialog already is the card. */
@@ -40,7 +36,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 2px;
-	padding-left: 4px;
+	padding-left: 7px;
 }
 
 .calendarMonthTitle {
@@ -63,11 +59,13 @@
 }
 
 button.calendarMonthTitleButton {
-	align-items: baseline;
-	gap: 4px;
+	display: block;
+	max-width: 100%;
 	height: auto;
-	margin-left: -4px;
-	padding: 1px 4px;
+	padding: 1px 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	border: 0;
 	border-radius: var(--radius-md);
 	background: transparent;
@@ -98,7 +96,7 @@ button.calendarMonthTitleButton:hover {
 }
 
 .calendarTodayButton {
-	height: 20px;
+	height: var(--button-height-xs);
 	padding: 0 7px;
 	border: 0;
 	border-radius: var(--radius-full);
@@ -116,13 +114,13 @@ button.calendarMonthTitleButton:hover {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 20px;
-	height: 20px;
+	width: var(--button-height-xs);
+	height: var(--button-height-xs);
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-md);
 	background: transparent;
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 	cursor: pointer;
 	transition:
 		background var(--transition-fast),

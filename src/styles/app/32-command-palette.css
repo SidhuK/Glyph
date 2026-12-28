@@ -691,6 +691,7 @@
 }
 
 .commandPaletteSettingSave {
+	height: auto;
 	min-height: 28px;
 	padding: 0 12px;
 	border: 0;

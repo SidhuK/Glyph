@@ -504,6 +504,7 @@
 }
 
 .markdownEditorInfoOutline {
+	margin-inline: -8px;
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
@@ -515,6 +516,7 @@
 	position: relative;
 	display: block;
 	width: 100%;
+	height: auto;
 	min-height: 28px;
 	margin: 0;
 	padding: 5px 8px 5px calc(8px + var(--outline-indent));
@@ -683,6 +685,8 @@
 
 .unlinkedMentionsLinkAll,
 .unlinkedMentionLink {
+	height: var(--button-height-xs);
+	padding: 0 6px;
 	border: 0;
 	border-radius: var(--radius-4);
 	background: transparent;
@@ -715,13 +719,14 @@
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+	margin-inline: -8px;
 }
 
 .unlinkedMentionItem {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 3px 8px;
-	padding: 6px 7px;
+	padding: 6px 8px;
 	border-radius: var(--radius-md);
 	background: color-mix(in srgb, var(--bg-hover) 52%, transparent);
 	text-align: left;
@@ -730,6 +735,7 @@
 .unlinkedMentionSource {
 	justify-content: flex-start;
 	min-width: 0;
+	height: auto;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -752,7 +758,6 @@
 
 .unlinkedMentionLink {
 	align-self: center;
-	padding: 3px 5px;
 }
 
 .unlinkedMentionContext {
@@ -878,7 +883,7 @@
 
 .linkedNotePreviewSheet .tiptapContentInline img {
 	max-height: 140px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 }
 
 .commandPalettePreview > .linkedNotePreviewBody {
@@ -959,15 +964,20 @@
 	padding: 18px var(--editor-readable-content-gutter) 50vh;
 }
 
+.markdownEditorPane .rfNodeNoteEditorRaw .cm-content {
+	padding-right: var(--editor-readable-content-gutter);
+}
+
 @media (min-width: 761px) {
 	:root[data-editor-width-mode="wide"]
 		.markdownEditorPane
 		.tiptapHostInline:not(.is-preview)
 		.tiptapContentInline {
-		padding-right: calc(
-			var(--editor-readable-content-gutter-compact) + var(--heading-toggle-rail-width) +
-				var(--heading-level-rail-width) + (var(--heading-rail-gap) * 2)
-		);
+		padding-right: var(--editor-text-inset);
+	}
+
+	:root[data-editor-width-mode="wide"] .markdownEditorPane .rfNodeNoteEditorRaw .cm-content {
+		padding-right: var(--editor-text-inset);
 	}
 }
 

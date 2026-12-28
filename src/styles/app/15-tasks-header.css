@@ -35,16 +35,13 @@
 .tasksViewSwitch {
 	display: inline-flex;
 	gap: 2px;
-	padding: 2px;
-	border: 1px solid color-mix(in srgb, var(--border-default) 72%, transparent);
-	border-radius: var(--radius-md);
 }
 
 .tasksViewSwitchItem {
-	height: 22px;
+	height: 26px;
 	padding: 0 10px;
 	border: 0;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-secondary);
 	font: inherit;
@@ -63,7 +60,7 @@
 }
 
 .tasksViewSwitchItem[aria-selected="true"] {
-	background: var(--bg-active);
+	background: var(--state-on);
 	color: var(--text-primary);
 }
 
@@ -91,7 +88,7 @@
 }
 
 .tasksNewTaskButton {
-	border-color: color-mix(in srgb, var(--border-default) 72%, transparent);
+	background: var(--control-fill);
 	color: var(--text-primary);
 	font-weight: var(--font-medium);
 }
@@ -111,6 +108,10 @@
 	):is(:hover, [data-popup-open]):not(:disabled) {
 	background: var(--bg-hover);
 	color: var(--text-primary);
+}
+
+.tasksPane .tasksNewTaskButton:hover:not(:disabled) {
+	background: var(--control-fill-hover);
 }
 
 :is(.tasksNewTaskButton, .tasksIconButton, .tasksWeekStripToday, .tasksSectionAction):disabled {

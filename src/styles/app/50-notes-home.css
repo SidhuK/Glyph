@@ -88,7 +88,7 @@
 .homePane button:focus-visible {
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 4px;
-	border-radius: 10px;
+	border-radius: var(--radius-10);
 }
 
 .homePane :is(.homeHeading, .homeNotice) button:hover {

@@ -309,7 +309,7 @@ export function GitSettingsPane() {
 							) : null}
 							<Button
 								type="button"
-								variant="outline"
+								variant="secondary"
 								onClick={() => void handleSyncNow()}
 								disabled={!gitEnabledForSpace || busy || !presentation.canSyncNow}
 							>

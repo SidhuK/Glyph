@@ -31,8 +31,9 @@
 /* One markdown block of the note; the gutter column carries the + / − mark. */
 .gitVersionBlock {
 	display: grid;
-	grid-template-columns: var(--git-version-gutter) minmax(0, 1fr);
-	padding: 2px var(--git-version-gutter) 2px 0;
+	grid-template-columns: var(--git-version-mark) minmax(0, 1fr);
+	padding: 2px var(--git-version-gutter) 2px
+		calc(var(--git-version-gutter) - var(--git-version-mark));
 	line-height: 1.55;
 }
 
@@ -122,14 +123,14 @@
 
 .gitVersionBlock ins {
 	padding: 0 2px;
-	border-radius: 3px;
+	border-radius: var(--radius-3);
 	background: color-mix(in srgb, var(--status-success-fg) 24%, transparent);
 	text-decoration: none;
 }
 
 .gitVersionBlock del {
 	padding: 0 2px;
-	border-radius: 3px;
+	border-radius: var(--radius-3);
 	background: color-mix(in srgb, var(--status-danger-fg) 20%, transparent);
 	text-decoration-color: color-mix(in srgb, var(--status-danger-fg) 60%, transparent);
 }
@@ -140,5 +141,6 @@
 }
 
 .markdownEditorPane .gitVersionNote .tiptapContentInline {
+	padding-inline: var(--git-version-inset);
 	padding-bottom: 80px;
 }

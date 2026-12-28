@@ -163,8 +163,8 @@
 }
 
 .spaceConnectionsToolbar > button[aria-pressed="true"] {
-	background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
-	color: var(--interactive-accent);
+	background: var(--state-on);
+	color: var(--text-primary);
 }
 
 .spaceConnectionsSearch {
@@ -183,9 +183,17 @@
 
 .spaceConnectionsSearchInput {
 	width: 200px;
-	height: 28px;
+	height: var(--search-field-height);
 	padding-left: 26px;
 	padding-right: 32px;
+	border-color: transparent;
+	border-radius: var(--search-field-radius);
+	background: var(--search-field-bg);
+	font-size: var(--text-sm);
+}
+
+.spaceConnectionsSearchInput:focus {
+	background: var(--bg-primary);
 }
 
 .spaceConnectionsSearchHint {

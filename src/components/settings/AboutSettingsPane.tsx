@@ -129,7 +129,7 @@ export function AboutSettingsPane() {
 							stacked
 							interactive={false}
 						>
-							<p className="settingsHint">{t("about.updates.licenseStatus.unknown")}</p>
+							<p className="settingsHelp">{t("about.updates.licenseStatus.unknown")}</p>
 						</SettingsRow>
 					) : licenseStatus.can_auto_update ? (
 						<>
@@ -152,7 +152,7 @@ export function AboutSettingsPane() {
 										<Button
 											type="button"
 											size="sm"
-											variant="outline"
+											variant="secondary"
 											onClick={autoUpdater.installAndRelaunch}
 										>
 											{autoUpdater.updateVersion
@@ -222,7 +222,7 @@ export function AboutSettingsPane() {
 							stacked
 							interactive={false}
 						>
-							<p className="settingsHint">{updateStatus}</p>
+							<p className="settingsHelp">{updateStatus}</p>
 						</SettingsRow>
 					) : null}
 					<SettingsRow
@@ -233,7 +233,7 @@ export function AboutSettingsPane() {
 							<Button
 								type="button"
 								size="sm"
-								variant="outline"
+								variant="secondary"
 								onClick={() => void openUrl(GLYPH_LINKS.changelog)}
 							>
 								<HugeiconsIcon icon={ListViewIcon} size="var(--icon-md)" />

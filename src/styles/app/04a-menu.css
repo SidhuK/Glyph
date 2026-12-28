@@ -298,7 +298,7 @@ svg.glyphMenuItemIcon {
 .glyphTooltip[data-keycaps="true"] {
 	height: 20px;
 	padding: 0 2px;
-	border-radius: 5px;
+	border-radius: var(--radius-4);
 	background: var(--floating-surface-bg);
 	color: var(--text-secondary);
 	transition: opacity 140ms ease;
@@ -336,7 +336,7 @@ svg.glyphMenuItemIcon {
 	height: 16px;
 	padding: 0 3px;
 	border: 1px solid color-mix(in srgb, var(--bg-primary) 34%, transparent);
-	border-radius: 4px;
+	border-radius: var(--radius-4);
 	color: color-mix(in srgb, var(--bg-primary) 78%, transparent);
 	font-family: inherit;
 	font-size: calc(var(--text-base) * 10.5 / 14);

@@ -15,10 +15,9 @@
 	gap: 0;
 	overflow: hidden auto;
 	padding: 0;
-	border-color: var(--border-light);
-	border-radius: 20px;
+	border-radius: var(--sheet-radius);
 	background: var(--bg-primary);
-	box-shadow: var(--shadow-overlay);
+	box-shadow: var(--sheet-shadow);
 }
 
 /* Copy */

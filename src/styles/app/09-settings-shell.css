@@ -10,15 +10,13 @@
 	--settings-row-inset: 14px;
 	--settings-card-bg: var(--bg-inset);
 	--settings-card-border: var(--border-light);
-	--settings-control-height: 28px;
-	--settings-pill: var(--bg-hover);
-	--settings-pill-hover: var(--bg-active);
+	--settings-control-height: var(--button-height-sm);
 }
 
 :root.dark .settingsTabPanel {
 	--settings-card-bg: color-mix(in srgb, var(--text-primary) 2.5%, var(--bg-primary));
-	--settings-pill: var(--bg-active);
-	--settings-pill-hover: color-mix(in srgb, var(--text-primary) 14%, transparent);
+	--control-fill: var(--bg-active);
+	--control-fill-hover: color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 
 /* A centered sheet over the workspace: tab nav on the left, the selected pane on the right.
@@ -146,7 +144,7 @@
 	height: 16px;
 	padding: 0 3px;
 	border: 1px solid var(--border-default);
-	border-radius: 4px;
+	border-radius: var(--radius-4);
 	color: var(--text-tertiary);
 	font-family: inherit;
 	font-size: calc(var(--text-base) * 10.5 / 14);

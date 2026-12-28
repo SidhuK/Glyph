@@ -18,15 +18,10 @@ export function ConnectionsInspector() {
 		>
 			<ConnectionsPeekBody id={selectedId} />
 			<div className="connectionsInspectorActions">
-				<Button size="xs" className="connectionsInspectorOpen" onClick={() => openNode(selectedId)}>
+				<Button size="sm" onClick={() => openNode(selectedId)}>
 					{isNote ? t("connections.inspector.openNote") : t("connections.inspector.showNotes")}
 				</Button>
-				<Button
-					variant="outline"
-					size="xs"
-					className="connectionsInspectorPathStart"
-					onClick={() => startPath(selectedId)}
-				>
+				<Button variant="secondary" size="sm" onClick={() => startPath(selectedId)}>
 					<HugeiconsIcon icon={Route01Icon} />
 					{t("connections.inspector.pathFromHere")}
 				</Button>

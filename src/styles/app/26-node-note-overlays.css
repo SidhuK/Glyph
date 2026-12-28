@@ -735,13 +735,6 @@
 .extractToNoteDialog {
 	max-width: min(440px, calc(100vw - 32px));
 	gap: 16px;
-	padding: 20px;
-	border-radius: var(--radius-lg);
-}
-
-.extractToNoteDialog [data-slot="dialog-close"] {
-	top: 18px;
-	right: 18px;
 }
 
 .extractToNoteHeader {
@@ -765,14 +758,7 @@
 	color: var(--text-secondary);
 }
 
-.extractToNoteInput {
-	height: 38px;
-	border-radius: var(--radius-md);
-	background: color-mix(in srgb, var(--bg-primary) 88%, var(--bg-secondary));
-	box-shadow: none;
-}
-
-.extractToNoteFolderTrigger {
+.extractToNoteDialog .extractToNoteFolderTrigger {
 	width: 100%;
 	max-width: none;
 	align-self: stretch;

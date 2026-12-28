@@ -81,6 +81,7 @@
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 auto;
+	padding: 0;
 	border: 0;
 	border-radius: var(--radius-sm);
 	background: transparent;
@@ -98,11 +99,9 @@
 	font-weight: var(--font-medium);
 }
 
-.noteFindIconButton:hover:not(:disabled),
-.noteFindIconButton:focus-visible {
-	background: transparent;
+.noteFindIconButton:hover:not(:disabled) {
+	background: var(--bg-hover);
 	color: var(--text-primary);
-	outline: none;
 }
 
 .noteFindIconButton:disabled {

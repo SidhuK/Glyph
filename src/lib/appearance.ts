@@ -22,7 +22,8 @@ const BASE_SPACE_SIZES = {
 const BASE_LAYOUT_SIZES = {
 	headerHeight: 48,
 	buttonHeight: 32,
-	buttonHeightSm: 26,
+	buttonHeightSm: 28,
+	buttonHeightXs: 24,
 	inputHeight: 32,
 } as const;
 
@@ -132,6 +133,10 @@ export function applyUiTypography({
 	root.style.setProperty(
 		"--button-height-sm",
 		scaledPx(BASE_LAYOUT_SIZES.buttonHeightSm, effectiveUiScale),
+	);
+	root.style.setProperty(
+		"--button-height-xs",
+		scaledPx(BASE_LAYOUT_SIZES.buttonHeightXs, effectiveUiScale),
 	);
 	root.style.setProperty(
 		"--input-height",

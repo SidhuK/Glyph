@@ -19,7 +19,6 @@ export function ConnectionsZoomControls({ disabled }: { disabled: boolean }) {
 				type="button"
 				size="icon-xs"
 				variant="ghost"
-				static
 				disabled={disabled}
 				aria-label={t("connections.zoomOut")}
 				onClick={() => overlay.current.zoomOut()}
@@ -31,7 +30,6 @@ export function ConnectionsZoomControls({ disabled }: { disabled: boolean }) {
 				type="button"
 				size="icon-xs"
 				variant="ghost"
-				static
 				disabled={disabled}
 				aria-label={t("connections.zoomIn")}
 				onClick={() => overlay.current.zoomIn()}
@@ -42,7 +40,6 @@ export function ConnectionsZoomControls({ disabled }: { disabled: boolean }) {
 				type="button"
 				size="icon-xs"
 				variant="ghost"
-				static
 				disabled={disabled}
 				aria-label={t("connections.zoomFit")}
 				onClick={() => overlay.current.fitView()}

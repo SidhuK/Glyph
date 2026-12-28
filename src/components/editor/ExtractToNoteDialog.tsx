@@ -62,7 +62,7 @@ export function ExtractToNoteDialog({
 						<Input
 							ref={titleInputRef}
 							id="extract-to-note-title"
-							className="extractToNoteInput extractToNoteTitleInput"
+							className="extractToNoteTitleInput"
 							value={state?.title ?? ""}
 							onChange={(event) => onTitleChange(event.target.value)}
 							placeholder="Note title"

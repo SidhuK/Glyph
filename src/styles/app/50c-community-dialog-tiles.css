@@ -20,7 +20,7 @@
 	grid-area: badge;
 	width: 34px;
 	height: 34px;
-	border-radius: 10px;
+	border-radius: var(--radius-8);
 }
 
 .communityInvite .communityTileSwitch {

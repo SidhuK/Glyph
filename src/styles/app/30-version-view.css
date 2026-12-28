@@ -1,7 +1,11 @@
 /* Version history: the header of a saved version opened in the editor pane. */
 
 .gitVersionView {
-	--git-version-gutter: var(--editor-readable-content-gutter);
+	--git-version-mark: 28px;
+	--git-version-inset: max(var(--git-version-mark), var(--editor-readable-content-gutter));
+	--git-version-gutter: calc(
+		max(0px, (100% - var(--editor-readable-content-max-width)) / 2) + var(--git-version-inset)
+	);
 
 	width: 100%;
 	min-height: 100%;
@@ -13,7 +17,7 @@
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	padding: 10px 12px 10px var(--git-version-gutter);
+	padding: 10px var(--git-version-gutter);
 	border-bottom: 1px solid var(--border-light);
 	background: var(--bg-primary);
 }
@@ -57,16 +61,13 @@
 	display: inline-flex;
 	margin-right: auto;
 	gap: 2px;
-	padding: 2px;
-	border: 1px solid color-mix(in srgb, var(--border-default) 72%, transparent);
-	border-radius: var(--radius-md);
 }
 
 .gitVersionModes [data-slot="toggle-group-item"] {
-	height: 22px;
+	height: 26px;
 	padding: 0 8px;
 	border: 0;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-secondary);
 	font-size: var(--text-xs);
@@ -80,16 +81,16 @@
 }
 
 .gitVersionModes [data-slot="toggle-group-item"][aria-pressed="true"] {
-	background: var(--bg-active);
+	background: var(--state-on);
 	color: var(--text-primary);
 }
 
 .gitVersionButton {
 	height: 28px;
 	padding: 0 10px;
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	background: transparent;
+	border: 0;
+	border-radius: var(--radius-md);
+	background: var(--control-fill);
 	color: var(--text-primary);
 	font-size: var(--text-xs);
 	font-weight: var(--font-medium);
@@ -98,7 +99,7 @@
 }
 
 .gitVersionButton:hover {
-	background: var(--bg-hover);
+	background: var(--control-fill-hover);
 }
 
 .gitVersionButton:disabled {

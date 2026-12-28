@@ -320,7 +320,7 @@
 	font-family: var(--font-heading, var(--font-editor));
 }
 
-.tiptapContentInline > :first-child:is(h1, h2, h3, h4, h5, h6) {
+.tiptapContentInline > :first-child:is(h1, h2, h3, h4, h5, h6, pre) {
 	margin-top: 0;
 }
 
@@ -407,18 +407,20 @@
 
 /* Edit-mode heading rail (H1/H2/...) */
 .tiptapHostInline:not(.is-preview),
-.tiptapHostInline:not(.is-preview) .tiptapContentInline {
+.tiptapHostInline:not(.is-preview) .tiptapContentInline,
+.rfNodeNoteEditorRaw {
 	--heading-toggle-rail-width: calc(var(--editor-font-size) * 0.8);
 	--heading-level-rail-width: calc(var(--editor-font-size) * 1.2);
 	--heading-rail-gap: 6px;
+	--editor-text-inset: calc(
+		var(--editor-readable-content-gutter-compact) + var(--heading-toggle-rail-width) +
+			var(--heading-level-rail-width) + (var(--heading-rail-gap) * 2)
+	);
 }
 
 .tiptapHostInline:not(.is-preview) .tiptapContentInline {
 	position: relative;
-	padding-left: calc(
-		var(--editor-readable-content-gutter-compact) + var(--heading-toggle-rail-width) +
-			var(--heading-level-rail-width) + (var(--heading-rail-gap) * 2)
-	);
+	padding-left: var(--editor-text-inset);
 }
 
 .tiptapHostInline:not(.is-preview) .tiptapContentInline::before {
@@ -510,7 +512,7 @@
 	margin: var(--space-3) 0 var(--space-4);
 	padding: var(--space-3) var(--space-2);
 	border: 1px solid var(--border-light);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-lg);
 	background: transparent;
 }
 
@@ -793,6 +795,7 @@
    the block reads as code rather than airy prose. */
 .tiptapContentInline pre {
 	position: relative;
+	margin: var(--space-3) 0;
 	background: var(--bg-inset);
 	padding: var(--space-6) var(--space-4) var(--space-4);
 	border-radius: var(--radius-lg);
@@ -1059,7 +1062,7 @@
 	appearance: none;
 	-webkit-appearance: none;
 	border: 1.75px solid var(--text-tertiary);
-	border-radius: calc(var(--task-checkbox-size) * 0.3);
+	border-radius: var(--radius-4);
 	background: transparent;
 	cursor: pointer;
 	transition:
@@ -1337,7 +1340,7 @@
 	margin: var(--space-2) 0;
 	padding: 10px 16px 12px;
 	border: 1px solid var(--border-light);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-lg);
 	vertical-align: top;
 	white-space: normal;
 	transition: border-color 120ms ease;

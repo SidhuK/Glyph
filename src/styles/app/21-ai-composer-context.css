@@ -1,5 +1,5 @@
 .aiAddPanel {
-	margin: 0 12px 6px;
+	margin: 0 16px 6px;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
@@ -30,6 +30,7 @@
 	align-items: center;
 	justify-content: flex-start;
 	width: 100%;
+	height: auto;
 	min-height: 28px;
 	padding: 0 8px;
 	border-radius: var(--radius-md);
@@ -71,6 +72,7 @@
 	align-items: center;
 	gap: 8px;
 	width: 100%;
+	height: auto;
 	min-height: 30px;
 	padding: 0 8px;
 	border: 0;
@@ -96,7 +98,7 @@
 
 .aiComposer {
 	flex-shrink: 0;
-	padding: 10px 12px 12px;
+	padding: 10px 16px 16px;
 	background: transparent;
 }
 

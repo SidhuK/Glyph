@@ -8,7 +8,7 @@
 	--database-dropdown-background: var(--floating-surface-bg);
 	--database-dropdown-hover: var(--bg-hover);
 	--database-dropdown-shadow: var(--floating-surface-shadow);
-	--database-control-radius: calc(var(--radius-md) + 1px);
+	--database-control-radius: var(--radius-md);
 	--database-control-border: color-mix(in srgb, var(--border-default) 78%, transparent);
 	--database-control-background: color-mix(in srgb, var(--bg-primary) 92%, var(--bg-secondary));
 }
