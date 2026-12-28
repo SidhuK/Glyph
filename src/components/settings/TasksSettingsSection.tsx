@@ -21,14 +21,12 @@ export function TasksSettingsSection() {
 	const { t } = useTranslation("settings.general");
 	const { spacePath } = useSpace();
 	const excluded = useQuery(tasksExcludedFoldersQueryOptions(spacePath));
-	const toggleFolder = useMutation({
-		mutationFn: (path: string) =>
-			updateTasksExcludedFolders(requireSpacePath(spacePath), (current) =>
-				toggledValue(current, path),
-			),
+	const updateFolders = useMutation({
+		mutationFn: (update: (current: string[]) => string[]) =>
+			updateTasksExcludedFolders(requireSpacePath(spacePath), update),
 	});
 	const folders = excluded.data ?? NO_FOLDERS;
-	const error = toggleFolder.error ?? excluded.error;
+	const error = updateFolders.error ?? excluded.error;
 
 	return (
 		<SettingsSection title={t("tasks.sectionTitle")}>
@@ -47,7 +45,11 @@ export function TasksSettingsSection() {
 						{t("tasks.excludedFolders.add")}
 					</PopoverTrigger>
 					<PopoverContent align="end" sideOffset={6} className="tasksPopover">
-						<FolderFilterEditor selected={folders} onToggle={toggleFolder.mutate} hideNested />
+						<FolderFilterEditor
+							selected={folders}
+							onToggle={(path) => updateFolders.mutate((current) => toggledValue(current, path))}
+							hideNested
+						/>
 					</PopoverContent>
 				</Popover>
 			</SettingsRow>
@@ -72,7 +74,9 @@ export function TasksSettingsSection() {
 							size="icon-sm"
 							aria-label={removeLabel}
 							title={removeLabel}
-							onClick={() => toggleFolder.mutate(folder)}
+							onClick={() =>
+								updateFolders.mutate((current) => current.filter((path) => path !== folder))
+							}
 						>
 							<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-sm)" />
 						</Button>

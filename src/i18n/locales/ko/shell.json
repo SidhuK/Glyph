@@ -694,6 +694,7 @@
 		"saveError": "캔버스를 저장할 수 없습니다: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "작업에서 제외할 폴더를 업데이트할 수 없습니다",
 		"views": {
 			"label": "작업 보기",
 			"today": {

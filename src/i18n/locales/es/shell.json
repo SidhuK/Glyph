@@ -706,6 +706,7 @@
 		"saveError": "No se pudo guardar el lienzo: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "No se pudieron actualizar las carpetas excluidas de Tareas",
 		"views": {
 			"label": "Vistas de tareas",
 			"today": {

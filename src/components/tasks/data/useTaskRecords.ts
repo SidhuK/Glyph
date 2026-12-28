@@ -24,7 +24,7 @@ export function useTaskRecords({ view, filters, enabled = true }: UseTaskRecords
 	const excluded = useQuery(tasksExcludedFoldersQueryOptions(spacePath));
 	const query = useQuery({
 		...tasksViewQueryOptions({ spacePath, view, filters, today }),
-		enabled: enabled && !excluded.isPending,
+		enabled: enabled && excluded.isSuccess,
 	});
 	const showTemplates = filters.folder_prefixes.length > 0 || filters.note_paths.length > 0;
 	const fetched = query.data ?? NO_RECORDS;
@@ -34,5 +34,8 @@ export function useTaskRecords({ view, filters, enabled = true }: UseTaskRecords
 			!isInAnyFolder(record.note_path, excludedFolders) &&
 			(showTemplates || !isInTemplatesFolder(record.note_path, templateFolder)),
 	);
-	return { query, records: withHeldTasks(visible, held) };
+	return {
+		query: excluded.isSuccess ? query : excluded,
+		records: withHeldTasks(visible, held),
+	};
 }

@@ -697,6 +697,7 @@
 		"saveError": "Não foi possível salvar a tela: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Não foi possível atualizar as pastas excluídas de Tarefas",
 		"views": {
 			"label": "Visualizações de tarefas",
 			"today": {

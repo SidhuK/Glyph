@@ -28,11 +28,11 @@ export async function renameTasksExcludedFolder(
 	toPath: string,
 ): Promise<void> {
 	const isAffected = (folder: string) => folder === fromPath || folder.startsWith(`${fromPath}/`);
-	const { tasks } = await loadSettings({ spacePath });
-	if (!tasks.excludedFolders.some(isAffected)) return;
 	await updateTasksExcludedFolders(spacePath, (current) =>
-		current.map((folder) =>
-			isAffected(folder) ? `${toPath}${folder.slice(fromPath.length)}` : folder,
-		),
+		current.some(isAffected)
+			? current.map((folder) =>
+					isAffected(folder) ? `${toPath}${folder.slice(fromPath.length)}` : folder,
+				)
+			: current,
 	);
 }

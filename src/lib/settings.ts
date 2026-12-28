@@ -313,7 +313,7 @@ async function activeSpacePath(scope?: SettingsScope): Promise<string | null> {
 
 async function patchSpaceSettings(
 	spacePath: string,
-	patch: (current: SpaceScopedSettings) => SpaceScopedSettings,
+	patch: (current: SpaceScopedSettings) => SpaceScopedSettings | null,
 ): Promise<void> {
 	await withSettingsStoreWriteLock(async () => {
 		const store = await getSettingsStore();
@@ -321,7 +321,9 @@ async function patchSpaceSettings(
 			await store.get<unknown>(INTERNAL_SETTING_KEYS.spaceScopedSettings),
 		);
 		const current = map[spacePath] ?? {};
-		map[spacePath] = { ...current, ...patch(current) };
+		const changes = patch(current);
+		if (!changes) return;
+		map[spacePath] = { ...current, ...changes };
 		await store.set(INTERNAL_SETTING_KEYS.spaceScopedSettings, map);
 		await saveSettingsStore(store);
 	});
@@ -342,13 +344,17 @@ export async function updateSpaceSetting<Value>(
 	spacePath: string,
 	update: (current: Value) => Value,
 ): Promise<Value> {
-	let next = definition.defaultValue;
+	let value = definition.defaultValue;
+	let changed = false;
 	await patchSpaceSettings(spacePath, (current) => {
-		next = definition.normalize(update(definition.normalize(current[definition.field])));
-		return definition.patch(next);
+		const previous = definition.normalize(current[definition.field]);
+		const next = update(previous);
+		changed = next !== previous;
+		value = definition.normalize(next);
+		return changed ? definition.patch(value) : null;
 	});
-	void emitSettingsUpdated({ ...definition.change(next), spacePath });
-	return next;
+	if (changed) void emitSettingsUpdated({ ...definition.change(value), spacePath });
+	return value;
 }
 
 export async function writeSpaceSetting<Value>(

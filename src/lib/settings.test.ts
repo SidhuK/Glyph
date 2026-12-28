@@ -590,7 +590,7 @@ describe("space-scoped settings", () => {
 		expect(settings.tasks.excludedFolders).toEqual(["Projects", "Projects2", "Templates"]);
 	});
 
-	it("follows a renamed parent of an excluded task folder", async () => {
+	it("follows quick successive renames above an excluded task folder", async () => {
 		const { SPACE_SETTINGS, loadSettings, writeSpaceSetting } = await import("./settings");
 		const { renameTasksExcludedFolder } = await import("./tasksExcludedFolders");
 		const spacePath = "/spaces/work";
@@ -600,10 +600,13 @@ describe("space-scoped settings", () => {
 			{ spacePath },
 		);
 
-		await renameTasksExcludedFolder(spacePath, "Projects", "Work");
+		await Promise.all([
+			renameTasksExcludedFolder(spacePath, "Projects", "Work"),
+			renameTasksExcludedFolder(spacePath, "Work", "Areas/Work"),
+		]);
 
 		const settings = await loadSettings({ spacePath });
-		expect(settings.tasks.excludedFolders).toEqual(["Projects2", "Work/Archive"]);
+		expect(settings.tasks.excludedFolders).toEqual(["Areas/Work/Archive", "Projects2"]);
 	});
 });
 
