@@ -33,6 +33,7 @@ import {
 	isUiDarkThemeId,
 	isUiLightThemeId,
 } from "../uiThemes";
+import { DEFAULT_APPLE_CALENDAR_SETTINGS, normalizeAppleCalendarSettings } from "./appleCalendar";
 import { DEFAULT_FOLIO_VISIBILITY, normalizeFolioVisibility } from "./folioVisibility";
 import type {
 	AppSettings,
@@ -965,6 +966,20 @@ export const SPACE_SETTINGS = {
 		read: (settings) => settings.tasks.excludedFolders,
 		patch: (value) => ({ tasksExcludedFolders: value }),
 		change: (value) => ({ tasks: { excludedFolders: value } }),
+	}),
+	appleCalendar: defineSpaceSetting({
+		legacyKey: "appleCalendar",
+		field: "appleCalendar",
+		defaultValue: DEFAULT_APPLE_CALENDAR_SETTINGS,
+		discovery: searchable("space-apple-calendar-events"),
+		normalize: normalizeAppleCalendarSettings,
+		parse: (value) =>
+			value === null || typeof value === "object"
+				? parsed(normalizeAppleCalendarSettings(value))
+				: INVALID_PARSE_RESULT,
+		read: (settings) => settings.appleCalendar,
+		patch: (value) => ({ appleCalendar: value }),
+		change: (value) => ({ appleCalendar: value }),
 	}),
 	templatesDailyNoteTemplate: defineSpaceSetting({
 		legacyKey: "templates.dailyNoteTemplate",

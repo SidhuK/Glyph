@@ -140,7 +140,8 @@
 }
 
 /* Row dividers stop at the card's inner padding instead of running edge to edge. */
-.settingsField::after {
+.settingsField::after,
+.settingsCard .calendarAccessNotice::after {
 	content: "";
 	position: absolute;
 	left: var(--settings-row-inset);
@@ -232,6 +233,47 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.settingsCard .calendarAccessNotice {
+	position: relative;
+	padding: 7px calc(var(--settings-row-inset) - 6px) 10px;
+}
+
+.settingsField.settingsAppleCalendarRow {
+	flex-wrap: nowrap;
+	min-height: 38px;
+	padding-block: 4px;
+}
+
+.settingsAppleCalendarRow .settingsFieldCopy {
+	flex-basis: 0;
+}
+
+.settingsAppleCalendarLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settingsAppleCalendarLabel > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.settingsAppleCalendarLabel > .settingsAppleCalendarDot {
+	flex: 0 0 auto;
+	width: 10px;
+	height: 10px;
+	border-radius: var(--radius-full);
+}
+
+.settingsAppleCalendarAccount {
+	color: var(--text-tertiary);
+	font-size: var(--text-xs);
+	font-weight: var(--font-normal);
 }
 
 .settingsSidebarItemRow {

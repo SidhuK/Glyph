@@ -4,5 +4,9 @@
 <dict>
 	<key>CFBundleIconName</key>
 	<string>Glyph</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Glyph shows your calendar events so you can create meeting notes from them. It never changes your calendar.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Glyph shows your calendar events so you can create meeting notes from them. It never changes your calendar.</string>
 </dict>
 </plist>

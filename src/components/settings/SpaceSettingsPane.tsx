@@ -38,6 +38,7 @@ import { SettingsRow, SettingsSection, SettingsToggle } from "./SettingsScaffold
 import { SettingsSelect } from "./SettingsSelect";
 import { TasksSettingsSection } from "./TasksSettingsSection";
 import { TemplateSettingsSections } from "./TemplatesSettingsPane";
+import { MeetingNotesSettingsSection } from "./meetingNotes/MeetingNotesSettingsSection";
 import { requireSpacePath, selectFolderRelativeToSpace } from "./spaceFolderSelection";
 
 const ATTACHMENT_SUBFOLDER_ERROR_ID = "attachmentSubfolderError";
@@ -431,6 +432,8 @@ export function SpaceSettingsPane() {
 						</div>
 					) : null}
 				</SettingsSection>
+
+				<MeetingNotesSettingsSection />
 
 				<SettingsSection title={t("archive.sectionTitle")}>
 					<SettingsRow searchId="space-archive-enabled" label={t("archive.enable")}>

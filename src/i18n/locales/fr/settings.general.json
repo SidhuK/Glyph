@@ -104,6 +104,33 @@
 			"remove": "Ne plus exclure {{folder}}"
 		}
 	},
+	"meetingNotes": {
+		"sectionTitle": "Notes de réunion",
+		"events": {
+			"label": "Événements de Calendrier d’Apple",
+			"description": "Affiche les événements dans le calendrier de la barre latérale. Glyph les lit uniquement et ne modifie jamais votre calendrier."
+		},
+		"allDay": {
+			"label": "Événements sur toute la journée",
+			"description": "Affiche les jours fériés, les anniversaires et les autres événements sans horaire."
+		},
+		"calendars": {
+			"label": "Calendriers",
+			"description": "Choisissez les calendriers à afficher dans cet espace.",
+			"show": "Afficher {{calendar}}"
+		},
+		"folder": {
+			"label": "Dossier",
+			"description": "Chaque réunion a ici sa propre note, qui porte le nom de l’événement.",
+			"browse": "Parcourir",
+			"reset": "Réinitialiser le dossier des notes de réunion"
+		},
+		"template": {
+			"label": "Modèle",
+			"description": "Peut utiliser {{variables}} et les champs de modèle habituels.",
+			"needsFolder": "Définissez un dossier de modèles ci-dessous pour choisir un modèle."
+		}
+	},
 	"folderPicker": {
 		"clear": "Effacer",
 		"reset": "Réinitialiser"

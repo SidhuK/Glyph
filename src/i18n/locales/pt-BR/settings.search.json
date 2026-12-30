@@ -230,6 +230,35 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Eventos do Calendário da Apple",
+			"section": "Notas de reunião",
+			"description": "Mostra os eventos no calendário da barra lateral. O Glyph apenas lê os eventos e nunca altera seu calendário.",
+			"keywords": ["calendário", "eventos", "reunião", "agenda"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Calendários",
+			"section": "Notas de reunião",
+			"description": "Escolha quais calendários aparecem neste espaço.",
+			"keywords": ["calendário", "conta", "ocultar", "mostrar"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "Eventos de dia inteiro",
+			"section": "Notas de reunião",
+			"description": "Mostra feriados, aniversários e outros eventos sem horário.",
+			"keywords": ["feriado", "aniversário", "calendário"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Pasta",
+			"section": "Notas de reunião",
+			"description": "Cada reunião tem sua própria nota aqui, com o nome do evento.",
+			"keywords": ["reunião", "pasta", "calendário"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Modelo",
+			"section": "Notas de reunião",
+			"keywords": ["reunião", "modelo", "participantes", "calendário"]
+		},
 		"space-tasks-excluded-folders": {
 			"title": "Pastas excluídas",
 			"section": "Tarefas",

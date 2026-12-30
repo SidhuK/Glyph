@@ -11,6 +11,7 @@ export interface TemplateRenderContext {
 	destinationPath: string;
 	spaceRootPath?: string | null;
 	date?: Date;
+	variables?: Readonly<Record<string, string>>;
 }
 
 export type NativeTemplateSelection =
@@ -195,7 +196,7 @@ export function buildTemplateVariables(context: TemplateRenderContext): Record<s
 }
 
 export function renderTemplate(markdown: string, context: TemplateRenderContext): string {
-	const variables = buildTemplateVariables(context);
+	const variables = { ...buildTemplateVariables(context), ...context.variables };
 	return markdown.replace(TEMPLATE_TOKEN_RE, (match, token) => {
 		const normalizedToken = typeof token === "string" ? token.trim().toLowerCase() : "";
 		return variables[normalizedToken] ?? match;

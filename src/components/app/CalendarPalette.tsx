@@ -19,7 +19,7 @@ export function CalendarPalette({
 	onOpenPeriodNoteAtDate,
 }: CalendarPaletteProps) {
 	const { t } = useTranslation("shell");
-	const { sidebarCalendar } = useUILayoutContext();
+	const { sidebarCalendar, settingsOpen } = useUILayoutContext();
 
 	const handleOpenPeriodNote: OpenPeriodNoteAtDate = (kind, date) => {
 		onClose();
@@ -32,7 +32,7 @@ export function CalendarPalette({
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+		<Dialog open={open && !settingsOpen} onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<DialogContent
 				className="calendarPalette top-[46%] gap-0 border-none p-0 sm:max-w-[320px]"
 				showCloseButton={false}

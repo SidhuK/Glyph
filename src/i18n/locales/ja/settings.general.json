@@ -327,6 +327,33 @@
 			"remove": "{{folder}} の除外を解除"
 		}
 	},
+	"meetingNotes": {
+		"sectionTitle": "ミーティングノート",
+		"events": {
+			"label": "Apple カレンダーのイベント",
+			"description": "サイドバーのカレンダーにイベントを表示します。Glyph は読み取るだけで、カレンダーを変更することはありません。"
+		},
+		"allDay": {
+			"label": "終日イベント",
+			"description": "祝日や誕生日など、時刻のないイベントを表示します。"
+		},
+		"calendars": {
+			"label": "カレンダー",
+			"description": "このスペースに表示するカレンダーを選択します。",
+			"show": "{{calendar}} を表示"
+		},
+		"folder": {
+			"label": "フォルダ",
+			"description": "ミーティングごとに、イベント名のノートをここに作成します。",
+			"browse": "参照",
+			"reset": "ミーティングノートのフォルダをリセット"
+		},
+		"template": {
+			"label": "テンプレート",
+			"description": "{{variables}} と通常のテンプレート項目を使用できます。",
+			"needsFolder": "テンプレートを選択するには、下でテンプレートフォルダを設定してください。"
+		}
+	},
 	"folderPicker": {
 		"clear": "クリア",
 		"reset": "リセット"
