@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@/components/HugeiconsIcon";
+import { ArrowDown02Icon, ArrowUp02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { KeyboardEvent, RefObject } from "react";
 import { Search } from "../Icons";
 import { Input } from "../ui/shadcn/input";
@@ -48,9 +50,7 @@ export function NoteFindBar({
 				aria-label="Previous match"
 				title="Previous match"
 			>
-				<span className="noteFindButtonGlyph" aria-hidden>
-					↑
-				</span>
+				<HugeiconsIcon icon={ArrowUp02Icon} size="var(--icon-sm)" aria-hidden="true" />
 			</button>
 			<button
 				type="button"
@@ -60,9 +60,7 @@ export function NoteFindBar({
 				aria-label="Next match"
 				title="Next match"
 			>
-				<span className="noteFindButtonGlyph" aria-hidden>
-					↓
-				</span>
+				<HugeiconsIcon icon={ArrowDown02Icon} size="var(--icon-sm)" aria-hidden="true" />
 			</button>
 			<button
 				type="button"
@@ -71,9 +69,7 @@ export function NoteFindBar({
 				aria-label="Close find"
 				title="Close find"
 			>
-				<span className="noteFindButtonGlyph" aria-hidden>
-					×
-				</span>
+				<HugeiconsIcon icon={Cancel01Icon} size="var(--icon-sm)" aria-hidden="true" />
 			</button>
 		</div>
 	);

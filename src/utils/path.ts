@@ -102,6 +102,10 @@ export function normalizeRelPath(path: string): string {
 		.replace(/^\/+|\/+$/g, "");
 }
 
+export function isInAnyFolder(path: string, folders: readonly string[]): boolean {
+	return folders.some((folder) => path.startsWith(`${folder}/`));
+}
+
 export function joinRelPath(...segments: string[]): string {
 	return segments
 		.flatMap((segment) => normalizeRelPath(segment).split("/"))

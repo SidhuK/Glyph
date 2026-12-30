@@ -321,6 +321,42 @@
 			"conflict": "{{shortcut}} ya lo usa {{action}}."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tareas",
+		"excludedFolders": {
+			"label": "Carpetas excluidas",
+			"description": "Las tareas de estas carpetas y sus subcarpetas no aparecen en Tareas.",
+			"add": "Añadir carpeta",
+			"remove": "Dejar de excluir {{folder}}"
+		}
+	},
+	"meetingNotes": {
+		"sectionTitle": "Notas de reunión",
+		"events": {
+			"label": "Eventos de Calendario de Apple",
+			"description": "Muestra los eventos en el calendario de la barra lateral. Glyph solo los lee y nunca cambia tu calendario."
+		},
+		"allDay": {
+			"label": "Eventos de todo el día",
+			"description": "Muestra festivos, cumpleaños y otros eventos sin hora."
+		},
+		"calendars": {
+			"label": "Calendarios",
+			"description": "Elige qué calendarios aparecen en este espacio.",
+			"show": "Mostrar {{calendar}}"
+		},
+		"folder": {
+			"label": "Carpeta",
+			"description": "Cada reunión tiene aquí su propia nota, con el nombre del evento.",
+			"browse": "Examinar",
+			"reset": "Restablecer carpeta de notas de reunión"
+		},
+		"template": {
+			"label": "Plantilla",
+			"description": "Puede usar {{variables}} y los campos de plantilla habituales.",
+			"needsFolder": "Define abajo una carpeta de plantillas para elegir una."
+		}
+	},
 	"folderPicker": {
 		"clear": "Borrar",
 		"reset": "Restablecer"

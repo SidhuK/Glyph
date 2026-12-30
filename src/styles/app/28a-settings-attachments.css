@@ -101,7 +101,7 @@
 	padding: 0 10px;
 	border: 1px solid transparent;
 	border-radius: var(--radius-md);
-	background: var(--settings-pill, var(--bg-hover));
+	background: var(--control-fill);
 	color: var(--text-tertiary);
 }
 

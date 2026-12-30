@@ -28,7 +28,7 @@ import { AIFloatingHost } from "../ai/AIFloatingHost";
 import { useAiPanelSession } from "../ai/aiPanelSession";
 import type { CreateMarkdownFileOptions } from "../editor/types";
 import { FolioWorkspace } from "../folio/FolioWorkspace";
-import { BlankScreenArt } from "./BlankScreenArt";
+import { BlankScreenArt } from "./blankScreen/BlankScreenArt";
 import { EditorPaneCanvas } from "./EditorPaneCanvas";
 import { SplitEditorLayout } from "./SplitEditorLayout";
 import { WelcomeScreen } from "./WelcomeScreen";

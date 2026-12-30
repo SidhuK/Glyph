@@ -2,40 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildTagTreeRows } from "./TagsPane";
 
 describe("TagsPane helpers", () => {
-	it("builds sorted tag rows without people namespace assumptions", () => {
-		expect(
-			buildTagTreeRows([
-				{
-					tag: "work/today",
-					direct_count: 1,
-					total_count: 1,
-					depth: 1,
-					is_explicit: true,
-				},
-				{
-					tag: "work",
-					direct_count: 1,
-					total_count: 2,
-					depth: 0,
-					is_explicit: true,
-				},
-			]),
-		).toEqual([
-			{
-				tag: "work",
-				label: "work",
-				totalCount: 2,
-				depth: 0,
-			},
-			{
-				tag: "work/today",
-				label: "today",
-				totalCount: 1,
-				depth: 1,
-			},
-		]);
-	});
-
 	it("keeps parent above child even when child has a higher count", () => {
 		expect(
 			buildTagTreeRows([

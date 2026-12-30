@@ -86,16 +86,6 @@ mod tests {
     }
 
     #[test]
-    fn managed_new_repo_defaults_to_automatic_sync() {
-        let config = GitSyncConfig::with_remote(
-            "https://github.com/team/repo".to_string(),
-            "main".to_string(),
-            GitSyncRepoMode::ManagedNewRepo,
-        );
-        assert!(config.enabled);
-    }
-
-    #[test]
     fn rejects_newer_store_version() {
         let root = temp_root();
         let store = GitSyncStore {

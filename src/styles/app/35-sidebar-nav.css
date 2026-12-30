@@ -202,10 +202,6 @@ button.sidebarCreateMenuTrigger:focus-visible,
 	inset: var(--sidebar-row-hit-inset);
 }
 
-.sidebarNavBtn[data-kind="new-note"] > svg {
-	color: var(--interactive-accent);
-}
-
 .sidebarNavBtn[data-active="true"] {
 	background: var(--state-selected);
 }
@@ -231,40 +227,34 @@ button.sidebarCreateMenuTrigger:focus-visible,
 .sidebarSearchBar {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	width: calc(100% - 16px);
 	margin: 2px 8px;
-	min-height: 30px;
-	padding: 6px 8px 6px 9px;
-	background: var(--bg-primary);
-	border: 1px solid var(--border-light);
-	border-radius: var(--radius-8);
+	height: var(--search-field-height);
+	padding: 0 8px;
+	background: var(--search-field-bg);
+	border: 1px solid transparent;
+	border-radius: var(--search-field-radius);
 	color: var(--text-primary);
 	font-size: var(--text-base);
 	text-align: left;
 	cursor: pointer;
-	transition:
-		background var(--transition-fast),
-		border-color var(--transition-fast);
+	transition: background var(--transition-fast);
 }
 
-.sidebarSearchBar:hover {
-	border-color: var(--border-default);
-	background: var(--bg-primary);
+.sidebarSearchBar:hover,
+.sidebarSearchBar:active {
+	background: var(--bg-active);
 }
 
 .sidebarSearchBar:focus-visible {
 	outline: 1.5px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
 	outline-offset: 0;
-	border-color: var(--border-default);
-}
-
-.sidebarSearchBar:active {
-	background: color-mix(in srgb, var(--bg-primary) 92%, var(--bg-secondary));
 }
 
 .sidebarSearchBarIcon {
 	flex: 0 0 auto;
+	margin-inline: calc((var(--icon-lg) - var(--icon-sm)) / 2);
 	color: var(--text-tertiary);
 }
 

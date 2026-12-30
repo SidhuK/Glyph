@@ -38,50 +38,47 @@ export function CollectionTitle({ document: doc }: CollectionTitleProps) {
 
 	if (!renaming) {
 		return (
-			<div className="databasesTitleRow">
-				<h1
-					className="databasesCollectionTitle"
-					title={t("collections.renameHint")}
-					tabIndex={0}
-					onDoubleClick={startRename}
-					onKeyDown={(event) => {
-						if (event.key !== "Enter") return;
-						event.preventDefault();
-						startRename();
-					}}
-				>
-					{savedName}
-				</h1>
-			</div>
+			<h1
+				className="databasesCollectionTitle"
+				title={t("collections.renameHint")}
+				tabIndex={0}
+				data-window-drag-ignore
+				onDoubleClick={startRename}
+				onKeyDown={(event) => {
+					if (event.key !== "Enter") return;
+					event.preventDefault();
+					startRename();
+				}}
+			>
+				{savedName}
+			</h1>
 		);
 	}
 
 	return (
-		<div className="databasesTitleRow">
-			<Input
-				autoFocus
-				value={doc.nameDraft}
-				className="plainTextInput databasesCollectionTitle"
-				aria-label={t("collections.nameLabel")}
-				style={{ width: titleInputWidth(doc.nameDraft) }}
-				onFocus={(event) => event.currentTarget.select()}
-				onChange={(event) => doc.setNameDraft(event.target.value)}
-				onBlur={() => {
-					if (skipNextBlurCommitRef.current) return;
+		<Input
+			autoFocus
+			value={doc.nameDraft}
+			className="plainTextInput databasesCollectionTitle"
+			aria-label={t("collections.nameLabel")}
+			style={{ width: titleInputWidth(doc.nameDraft) }}
+			onFocus={(event) => event.currentTarget.select()}
+			onChange={(event) => doc.setNameDraft(event.target.value)}
+			onBlur={() => {
+				if (skipNextBlurCommitRef.current) return;
+				finishRename(true);
+			}}
+			onKeyDown={(event) => {
+				if (event.nativeEvent.isComposing) return;
+				if (event.key === "Enter") {
+					event.preventDefault();
 					finishRename(true);
-				}}
-				onKeyDown={(event) => {
-					if (event.nativeEvent.isComposing) return;
-					if (event.key === "Enter") {
-						event.preventDefault();
-						finishRename(true);
-					}
-					if (event.key === "Escape") {
-						event.preventDefault();
-						finishRename(false);
-					}
-				}}
-			/>
-		</div>
+				}
+				if (event.key === "Escape") {
+					event.preventDefault();
+					finishRename(false);
+				}
+			}}
+		/>
 	);
 }

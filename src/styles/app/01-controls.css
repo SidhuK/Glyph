@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    BUTTONS - Modern rounded aesthetic
    ───────────────────────────────────────────────────────────────────────────── */
-button {
+button:where(:not([data-slot="button"], [data-slot="dialog-close"])) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -24,6 +24,8 @@ button {
 
 button:hover:not(
 		:where(
+			[data-slot="button"],
+			[data-slot="dialog-close"],
 			.databaseBoardCard,
 			.databaseBoardLaneTitleButton,
 			.databaseBoardLaneHandle,
@@ -51,6 +53,8 @@ button:hover:not(
 
 button:active:not(
 		:where(
+			[data-slot="button"],
+			[data-slot="dialog-close"],
 			.databaseBoardCard,
 			.databaseBoardLaneTitleButton,
 			.databaseBoardLaneHandle,
@@ -75,7 +79,7 @@ button:active:not(
 	background: var(--bg-active);
 }
 
-button:disabled {
+button:where(:not([data-slot="button"], [data-slot="dialog-close"])):disabled {
 	color: var(--text-quaternary);
 	cursor: not-allowed;
 	opacity: 0.5;
@@ -84,6 +88,8 @@ button:disabled {
 
 button:disabled:hover:not(
 		:where(
+			[data-slot="button"],
+			[data-slot="dialog-close"],
 			.databaseBoardCard,
 			.databaseBoardLaneTitleButton,
 			.databaseBoardLaneHandle,

@@ -27,18 +27,17 @@
 
 /* ── CODE BLOCK ENHANCEMENTS ── */
 
-.aiMessageMarkdown pre {
-	position: relative;
+.aiMessageMarkdown .aiMessageMarkdownContent pre {
+	padding: 0 var(--space-3) var(--space-3);
 }
 
 .aiCodeBlockHeader {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 4px 8px;
-	margin: -8px -8px 8px -8px;
+	padding: 4px var(--space-3);
+	margin: 0 calc(-1 * var(--space-3)) var(--space-2);
 	border-bottom: 1px solid var(--border-light);
-	border-radius: var(--radius-md) var(--radius-md) 0 0;
 	font-size: 0;
 }
 
@@ -55,7 +54,8 @@
 	background: transparent;
 	border: 0;
 	border-radius: var(--radius-sm);
-	padding: 2px 8px;
+	height: var(--button-height-xs);
+	padding: 0 8px;
 	cursor: pointer;
 	transition:
 		color var(--transition-fast),

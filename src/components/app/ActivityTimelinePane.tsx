@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { memo, useState } from "react";
+import { type ReactNode, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace, useUILayoutContext } from "../../contexts";
 import { useVirtualLoadMore } from "../../hooks/useLoadMoreTriggers";
@@ -11,11 +11,13 @@ import { useNoteCollection } from "./activity/useNoteCollection";
 
 interface ActivityTimelinePaneProps {
 	kind: "inbox" | "archive";
+	archivedFolders?: ReactNode;
 	onOpenFile: (relPath: string) => Promise<void>;
 }
 
 export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	kind,
+	archivedFolders = null,
 	onOpenFile,
 }: ActivityTimelinePaneProps) {
 	const { itemAppearance } = useFileTreeContext();
@@ -52,12 +54,18 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 	if (needsSetup) {
 		return (
 			<section className="activityTimelinePane">
-				<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
-				<Button className="self-start" variant="ghost" onClick={() => openSettings("space")}>
-					{t(
-						kind === "archive" ? "noteCollections.enableArchive" : "noteCollections.configureInbox",
-					)}
-				</Button>
+				<header className="activityTimelineHeader">
+					<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
+				</header>
+				<div className="activityTimelineActions">
+					<Button variant="secondary" onClick={() => openSettings("space")}>
+						{t(
+							kind === "archive"
+								? "noteCollections.enableArchive"
+								: "noteCollections.configureInbox",
+						)}
+					</Button>
+				</div>
 			</section>
 		);
 	}
@@ -82,11 +90,11 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 			<header className="activityTimelineHeader">
 				<h1 className="activityTimelineTitle">{t(`sidebar.${kind}`)}</h1>
 			</header>
-			{notes.length === 0 ? (
-				<div className="databaseLoadingState">
-					{t(kind === "inbox" ? "noteCollections.inboxEmpty" : "noteCollections.archiveEmpty")}
-				</div>
-			) : (
+			{archivedFolders}
+			{archivedFolders && notes.length > 0 ? (
+				<h2 className="archiveSectionTitle">{t("noteCollections.notesSection")}</h2>
+			) : null}
+			{notes.length > 0 ? (
 				<ActivityFeed
 					virtualRows={virtualRows}
 					virtualItems={virtualItems}
@@ -98,18 +106,23 @@ export const ActivityTimelinePane = memo(function ActivityTimelinePane({
 					onSelectNote={setSelectedNotePath}
 					onOpenFile={onOpenFile}
 				/>
+			) : archivedFolders ? null : (
+				<p className="activityTimelineEmpty">
+					{t(kind === "inbox" ? "noteCollections.inboxEmpty" : "noteCollections.archiveEmpty")}
+				</p>
 			)}
 			{hasMore ? (
-				<Button
-					type="button"
-					className="self-start"
-					variant="ghost"
-					size="sm"
-					disabled={notesQuery.isFetchingNextPage}
-					onClick={() => void notesQuery.fetchNextPage()}
-				>
-					{t(notesQuery.isFetchingNextPage ? "activity.loadingOlder" : "activity.loadOlder")}
-				</Button>
+				<div className="activityTimelineActions">
+					<Button
+						type="button"
+						variant="secondary"
+						size="sm"
+						disabled={notesQuery.isFetchingNextPage}
+						onClick={() => void notesQuery.fetchNextPage()}
+					>
+						{t(notesQuery.isFetchingNextPage ? "activity.loadingOlder" : "activity.loadOlder")}
+					</Button>
+				</div>
 			) : null}
 		</section>
 	);

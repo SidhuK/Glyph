@@ -380,6 +380,41 @@
 			"section": "API key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Apple Calendar events",
+			"section": "Meeting notes",
+			"description": "Shows events in the sidebar calendar. Glyph only reads them and never changes your calendar.",
+			"keywords": ["calendar", "events", "meeting", "schedule", "ical"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Calendars",
+			"section": "Meeting notes",
+			"description": "Choose which calendars appear in this space.",
+			"keywords": ["calendar", "account", "hide", "show"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "All-day events",
+			"section": "Meeting notes",
+			"description": "Shows holidays, birthdays and other events without a time.",
+			"keywords": ["holiday", "birthday", "calendar"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Folder",
+			"section": "Meeting notes",
+			"description": "Each meeting gets its own note here, named after the event.",
+			"keywords": ["meeting", "folder", "calendar"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Template",
+			"section": "Meeting notes",
+			"keywords": ["meeting", "template", "attendees", "calendar"]
+		},
+		"space-tasks-excluded-folders": {
+			"title": "Excluded folders",
+			"section": "Tasks",
+			"description": "Choose folders whose tasks don't show in Tasks.",
+			"keywords": ["tasks", "todo", "exclude", "hide", "folder", "ignore"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily notes",

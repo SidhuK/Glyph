@@ -5,6 +5,7 @@ import type { FileTreeSortMode } from "../../lib/settings/model";
 import { isInTemplatesFolder } from "../../lib/templates";
 import type { AllDocsItem, FsEntry } from "../../lib/tauri";
 import { invoke } from "../../lib/tauri";
+import { useArchivedPaths } from "../../hooks/useNoteArchive";
 import { useShowNonMarkdownFiles } from "../../hooks/useShowNonMarkdownFiles";
 import {
 	basename,
@@ -169,6 +170,7 @@ export function useFolioNotes(
 	const includesNonMarkdownFiles =
 		includeFiles && (scope.kind === "all" || scope.kind === "folder");
 	const showNonMarkdownFiles = useShowNonMarkdownFiles();
+	const { data: archivedPaths } = useArchivedPaths();
 
 	const notesQuery = useInfiniteQuery(
 		folioNotesQueryOptions(scope, sortMode, query, pinnedPaths, paths),
@@ -194,11 +196,13 @@ export function useFolioNotes(
 	});
 	const listedFiles = useMemo(() => {
 		if (!includesNonMarkdownFiles) return [];
-		const files = filesQuery.data?.files ?? [];
+		const files = (filesQuery.data?.files ?? []).filter(
+			(file) => !archivedPaths?.inFolder(file.note_path),
+		);
 		return showNonMarkdownFiles === false
 			? files.filter((file) => isExcalidrawPath(file.note_path))
 			: files;
-	}, [filesQuery.data?.files, includesNonMarkdownFiles, showNonMarkdownFiles]);
+	}, [archivedPaths, filesQuery.data?.files, includesNonMarkdownFiles, showNonMarkdownFiles]);
 	const visibleFiles = useMemo(
 		() => listedFiles.filter((file) => !isInTemplatesFolder(file.note_path, hiddenTemplateFolder)),
 		[hiddenTemplateFolder, listedFiles],

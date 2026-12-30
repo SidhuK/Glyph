@@ -1,23 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useEditorContext, useSpace, useUILayoutContext } from "../contexts";
+import { toArchivedPaths } from "../lib/archivedPaths";
 import { extractErrorMessage } from "../lib/errorUtils";
 import { invoke } from "../lib/tauri";
 import { toast } from "../lib/toast";
+
+export const ARCHIVED_PATHS_QUERY_ROOT = ["navigation", "archived-paths"] as const;
 
 export function useArchivedPaths() {
 	return useArchivedPathsForSpace(useSpace().spacePath);
 }
 
-// Structural sharing keeps the fetched array stable when unchanged, and a module-level
-// select memoizes on it, so consumers keep the same Set across refetches.
-const toPathSet = (paths: string[]) => new Set(paths);
-
 export function useArchivedPathsForSpace(spacePath: string | null) {
 	return useQuery({
-		queryKey: ["navigation", "archived-paths", spacePath],
-		queryFn: () => invoke("notes_archived_paths", {}),
-		select: toPathSet,
+		queryKey: [...ARCHIVED_PATHS_QUERY_ROOT, spacePath],
+		queryFn: () => invoke("archived_paths"),
+		select: toArchivedPaths,
 		enabled: Boolean(spacePath),
 	});
 }

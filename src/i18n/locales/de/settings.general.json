@@ -313,6 +313,42 @@
 			"conflict": "{{shortcut}} wird bereits von {{action}} verwendet."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Aufgaben",
+		"excludedFolders": {
+			"label": "Ausgeschlossene Ordner",
+			"description": "Aufgaben in diesen Ordnern und ihren Unterordnern werden nicht unter „Aufgaben“ angezeigt.",
+			"add": "Ordner hinzufügen",
+			"remove": "{{folder}} nicht mehr ausschließen"
+		}
+	},
+	"meetingNotes": {
+		"sectionTitle": "Besprechungsnotizen",
+		"events": {
+			"label": "Termine aus Apple Kalender",
+			"description": "Zeigt Termine im Kalender der Seitenleiste an. Glyph liest sie nur und ändert deinen Kalender nie."
+		},
+		"allDay": {
+			"label": "Ganztägige Termine",
+			"description": "Zeigt Feiertage, Geburtstage und andere Termine ohne Uhrzeit an."
+		},
+		"calendars": {
+			"label": "Kalender",
+			"description": "Wähle, welche Kalender in diesem Space erscheinen.",
+			"show": "{{calendar}} anzeigen"
+		},
+		"folder": {
+			"label": "Ordner",
+			"description": "Jede Besprechung bekommt hier eine eigene Notiz, die nach dem Termin benannt ist.",
+			"browse": "Durchsuchen",
+			"reset": "Ordner für Besprechungsnotizen zurücksetzen"
+		},
+		"template": {
+			"label": "Vorlage",
+			"description": "Kann {{variables}} und die üblichen Vorlagenfelder verwenden.",
+			"needsFolder": "Lege unten einen Vorlagenordner fest, um eine Vorlage auszuwählen."
+		}
+	},
 	"folderPicker": {
 		"clear": "Leeren",
 		"reset": "Zurücksetzen"

@@ -134,21 +134,13 @@ describe("details markdown round-trip", () => {
 });
 
 describe("Details block editor integration", () => {
-	it("inserts a details block via the details_block action content path", () => {
-		const editor = createEditor("");
-
-		expect(editor.chain().focus().insertContent(createDetailsBlockContent()).run()).toBe(true);
-		const output = postprocessMarkdownFromEditor(editor.getMarkdown());
-		expect(output).toContain("<details open>");
-		expect(output).toContain("<summary>Toggle title</summary>");
-
-		editor.destroy();
-	});
-
 	it("persists toggle changes for a details block at document start", () => {
 		const editor = createEditor("");
 
 		editor.chain().focus().insertContent(createDetailsBlockContent()).run();
+		expect(postprocessMarkdownFromEditor(editor.getMarkdown())).toContain(
+			"<summary>Toggle title</summary>",
+		);
 		const toggle = editor.view.dom.querySelector("button");
 		expect(toggle).toBeInstanceOf(HTMLButtonElement);
 		toggle?.click();

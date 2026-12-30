@@ -22,6 +22,7 @@ import { CanvasPaneAwait } from "./CanvasPaneAwait";
 import { TabBar } from "./TabBar";
 import {
 	loadActivityTimelinePane,
+	loadArchivePane,
 	loadDatabasesPane,
 	loadMarkdownEditorPane,
 	loadNotesHome,
@@ -32,6 +33,7 @@ import type { WorkspaceEditorPane } from "./useTabManager";
 const MarkdownEditorPane = lazy(loadMarkdownEditorPane);
 const DatabasesPane = lazy(loadDatabasesPane);
 const ActivityTimelinePane = lazy(loadActivityTimelinePane);
+const ArchivePane = lazy(loadArchivePane);
 const NotesHome = lazy(loadNotesHome);
 const TasksPane = lazy(loadTasksPane);
 const AIPanel = lazy(() =>
@@ -204,7 +206,11 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 					onMouseDown={allowWindowDrag ? onWindowDragMouseDown : undefined}
 				/>
 			)}
-			{content ?? <div className="mainEmptyState">{emptyState}</div>}
+			{content ?? (
+				<div key={pane.activeTabId} className="mainEmptyState">
+					{emptyState}
+				</div>
+			)}
 		</div>
 	);
 });
@@ -242,14 +248,17 @@ function EditorPaneContent({
 		setGitDiff(null);
 	}
 
-	if (viewerPath === INBOX_TAB_ID || viewerPath === ARCHIVE_TAB_ID) {
+	if (viewerPath === INBOX_TAB_ID) {
 		return (
 			<Suspense fallback={<CanvasPaneAwait variant="all-docs" />}>
-				<ActivityTimelinePane
-					key={viewerPath}
-					kind={viewerPath === INBOX_TAB_ID ? "inbox" : "archive"}
-					onOpenFile={onBrowseFile}
-				/>
+				<ActivityTimelinePane kind="inbox" onOpenFile={onBrowseFile} />
+			</Suspense>
+		);
+	}
+	if (viewerPath === ARCHIVE_TAB_ID) {
+		return (
+			<Suspense fallback={<CanvasPaneAwait variant="all-docs" />}>
+				<ArchivePane key={spacePath ?? ""} onOpenFile={onBrowseFile} />
 			</Suspense>
 		);
 	}

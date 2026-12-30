@@ -4,7 +4,8 @@
 	--sidebar-width: 260px;
 	--header-height: 48px;
 	--button-height: 32px;
-	--button-height-sm: 26px;
+	--button-height-sm: 28px;
+	--button-height-xs: 24px;
 	--input-height: 32px;
 	--readable-content-max-width: 720px;
 	--readable-content-gutter: clamp(24px, 6vw, 64px);
@@ -107,10 +108,12 @@
 	--card-radius: var(--radius-8);
 	--group-radius: var(--radius-10);
 	--sheet-radius: var(--radius-14);
-	/* One search field: 28px, filled, tertiary icon. */
-	--search-field-height: 28px;
+	/* One search field: the small control height, filled, tertiary icon. */
+	--search-field-height: var(--button-height-sm);
 	--search-field-radius: var(--radius-6);
 	--search-field-bg: var(--bg-hover);
+	--control-fill: var(--bg-hover);
+	--control-fill-hover: var(--bg-active);
 	/* Top/bottom scroll-edge fades for scrolled panes. */
 	--scroll-fade-size: 12px;
 	--sidebar-label-ink: 80%;

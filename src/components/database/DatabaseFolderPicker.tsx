@@ -78,7 +78,7 @@ export function DatabaseFolderPicker({
 	return (
 		<Button
 			type="button"
-			variant="outline"
+			variant="secondary"
 			className={cn(
 				"databasePickerTrigger",
 				hasError && "databasePickerTriggerError",

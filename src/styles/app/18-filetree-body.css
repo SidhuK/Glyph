@@ -415,9 +415,9 @@
 .fileTreeEmpty {
 	padding: var(--space-4) var(--space-3);
 	color: var(--text-tertiary);
-	font-size: var(--text-base);
+	font-size: var(--text-sm);
 	text-align: center;
-	font-style: italic;
+	font-weight: var(--font-medium);
 }
 
 .fileTreeRow[data-file-tree-kind="dir"]::after {

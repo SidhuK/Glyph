@@ -48,7 +48,7 @@
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 0 4px;
+	padding-inline: calc(var(--settings-row-inset) + 1px);
 	width: 100%;
 }
 
@@ -101,36 +101,6 @@
 	color: var(--text-primary);
 }
 
-/* A title-line action ("Reset") is the same soft button as row buttons. */
-.settingsCardActions > [data-slot="button"]:not([data-size^="icon"]) {
-	height: var(--settings-control-height);
-	min-height: var(--settings-control-height);
-	padding-inline: 10px;
-	border: 0;
-	border-radius: var(--radius-md);
-	background: var(--settings-pill);
-	box-shadow: none;
-	color: var(--text-primary);
-	font-size: var(--text-sm);
-	font-weight: var(--font-normal);
-}
-
-.settingsCardActions > [data-slot="button"]:not([data-size^="icon"]):hover:not(:disabled) {
-	background: var(--settings-pill-hover);
-	color: var(--text-primary);
-}
-
-.settingsCardActions > [data-slot="button"].settingsSidebarReset,
-.settingsCardActions > [data-slot="button"].settingsSidebarReset:hover:not(:disabled) {
-	padding-inline: 4px;
-	background: transparent;
-	color: var(--text-secondary);
-}
-
-.settingsCardActions > [data-slot="button"].settingsSidebarReset:hover:not(:disabled) {
-	color: var(--text-primary);
-}
-
 .settingsCardTitle {
 	font-size: var(--text-xs);
 	font-weight: var(--font-semibold);
@@ -170,7 +140,8 @@
 }
 
 /* Row dividers stop at the card's inner padding instead of running edge to edge. */
-.settingsField::after {
+.settingsField::after,
+.settingsCard .calendarAccessNotice::after {
 	content: "";
 	position: absolute;
 	left: var(--settings-row-inset);
@@ -236,6 +207,75 @@
 	gap: 4px;
 }
 
+.settingsField.settingsExcludedFolderRow {
+	flex-wrap: nowrap;
+	min-height: 38px;
+	padding-block: 4px;
+}
+
+.settingsExcludedFolderRow .settingsFieldCopy {
+	flex-basis: 0;
+}
+
+.settingsExcludedFolderLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settingsExcludedFolderLabel > svg {
+	flex: 0 0 auto;
+	color: var(--text-secondary);
+}
+
+.settingsExcludedFolderLabel > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.settingsCard .calendarAccessNotice {
+	position: relative;
+	padding: 7px calc(var(--settings-row-inset) - 6px) 10px;
+}
+
+.settingsField.settingsAppleCalendarRow {
+	flex-wrap: nowrap;
+	min-height: 38px;
+	padding-block: 4px;
+}
+
+.settingsAppleCalendarRow .settingsFieldCopy {
+	flex-basis: 0;
+}
+
+.settingsAppleCalendarLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settingsAppleCalendarLabel > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.settingsAppleCalendarLabel > .settingsAppleCalendarDot {
+	flex: 0 0 auto;
+	width: 10px;
+	height: 10px;
+	border-radius: var(--radius-full);
+}
+
+.settingsAppleCalendarAccount {
+	color: var(--text-tertiary);
+	font-size: var(--text-xs);
+	font-weight: var(--font-normal);
+}
+
 .settingsSidebarItemRow {
 	position: relative;
 	display: flex;
@@ -245,7 +285,7 @@
 .settingsSidebarItemRow::after {
 	content: "";
 	position: absolute;
-	left: 8px;
+	left: var(--settings-row-inset);
 	right: var(--settings-row-inset);
 	bottom: 0;
 	height: 1px;
@@ -258,7 +298,6 @@
 	min-height: 37px;
 	align-items: center;
 	padding-block: 4px;
-	padding-left: 8px;
 }
 
 .settingsSidebarItemRow .settingsSidebarItemField::after {
@@ -408,7 +447,7 @@
 	padding: 0 8px 0 10px;
 	border: 0;
 	border-radius: var(--radius-md);
-	background-color: var(--settings-pill);
+	background-color: var(--control-fill);
 	color: var(--text-primary);
 	font: inherit;
 	font-size: var(--text-sm);
@@ -446,7 +485,7 @@
 
 .settingsSelectTrigger:not([data-disabled]):hover,
 .settingsSelectTrigger[data-popup-open] {
-	background-color: var(--settings-pill-hover);
+	background-color: var(--control-fill-hover);
 }
 
 .settingsSelectTrigger:focus-visible {
@@ -458,7 +497,7 @@
 .settingsPane textarea {
 	border: 1px solid transparent;
 	border-radius: var(--radius-md);
-	background: var(--settings-pill);
+	background: var(--control-fill);
 	color: var(--text-primary);
 	font-size: var(--text-sm);
 	box-shadow: none;
@@ -513,65 +552,11 @@
 	width: 100%;
 }
 
-/* Row buttons are soft filled with no border ("Manage", "Export"); destructive ones are red
-   text on a faint red fill; the single primary action keeps the solid ink fill. */
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"] {
+:is(.settingsFieldControl, .settingsActions, .settingsCardActions)
+	> [data-slot="button"]:not([data-size^="icon"]) {
 	height: var(--settings-control-height);
-	min-height: var(--settings-control-height);
-	border-radius: var(--radius-md);
-	border: 0;
-	background: var(--settings-pill);
-	box-shadow: none;
-	color: var(--text-primary);
-	font-size: var(--text-sm);
-	font-weight: var(--font-normal);
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"]:hover:not(:disabled) {
-	background: var(--settings-pill-hover);
-	color: var(--text-primary);
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"]:not([data-size^="icon"]) {
 	padding-inline: 10px;
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"][data-size^="icon"] {
-	width: var(--settings-control-height);
-	padding: 0;
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"][data-variant="default"] {
-	background: var(--interactive-accent);
-	color: var(--text-inverse);
-}
-
-:is(.settingsFieldControl, .settingsActions)
-	> [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
-	background: var(--interactive-accent-hover);
-	color: var(--text-inverse);
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"][data-variant="destructive"] {
-	background: var(--status-danger-bg);
-	color: var(--status-danger-fg);
-}
-
-:is(.settingsFieldControl, .settingsActions)
-	> [data-slot="button"][data-variant="destructive"]:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--status-danger-fg) 18%, transparent);
-	color: var(--status-danger-fg);
-}
-
-:is(.settingsFieldControl, .settingsActions) > [data-slot="button"][data-variant="ghost"] {
-	background: transparent;
-	color: var(--text-secondary);
-}
-
-:is(.settingsFieldControl, .settingsActions)
-	> [data-slot="button"][data-variant="ghost"]:hover:not(:disabled) {
-	background: var(--settings-pill);
-	color: var(--text-primary);
+	font-weight: var(--font-normal);
 }
 
 .settingsLabel {

@@ -146,7 +146,7 @@ export function AiProviderSection({
 									}))
 								}
 							/>
-							<div className="settingsHint">{t("reasoning.manualHint")}</div>
+							<div className="settingsHelp">{t("reasoning.manualHint")}</div>
 						</div>
 					)}
 				</SettingsRow>

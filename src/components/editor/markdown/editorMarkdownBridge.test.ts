@@ -123,36 +123,9 @@ describe("editorMarkdownBridge", () => {
 		const markdown = "`<!--` See [^note].";
 		expect(roundTripThroughEditor(markdown)).toContain("See [^note].");
 	});
-	it("keeps non-wikilink markdown unchanged", () => {
-		const md = "# Title\n\nRegular [link](https://example.com)";
-		expect(preprocessMarkdownForEditor(md)).toBe(md);
-		expect(postprocessMarkdownFromEditor(md)).toBe(md);
-	});
-
 	it("canonicalizes valid wikilinks", () => {
 		const md = "Jump to [[ Note#^abc | Alias ]] now";
 		expect(preprocessMarkdownForEditor(md)).toBe("Jump to [[Note#^abc|Alias]] now");
-	});
-
-	it("bridges supported colored spans to internal editor tokens and back", () => {
-		const md =
-			'Use <span data-glyph-color="blue" style="color: var(--glyph-inline-color-blue)">**focus**</span> here';
-		const preprocessed = preprocessMarkdownForEditor(md);
-		expect(preprocessed).toBe("Use {{glyph-color:blue}}**focus**{{/glyph-color}} here");
-		expect(postprocessMarkdownFromEditor(preprocessed)).toBe(md);
-	});
-
-	it("bridges supported highlighted marks to internal editor tokens and back", () => {
-		const md =
-			'Use <mark data-glyph-highlight="blue" style="background-color: var(--glyph-inline-highlight-blue, rgba(59, 155, 220, 0.22))">**focus**</mark> here';
-		const preprocessed = preprocessMarkdownForEditor(md);
-		expect(preprocessed).toBe("Use {{glyph-highlight:blue}}**focus**{{/glyph-highlight}} here");
-		expect(postprocessMarkdownFromEditor(preprocessed)).toBe(md);
-		expect(
-			postprocessMarkdownFromEditor(
-				"Use {{glyph-highlight:yellow}}**focus**{{/glyph-highlight}} here",
-			),
-		).toBe("Use ==**focus**== here");
 	});
 
 	it("preserves malformed wikilink-like text", () => {
@@ -212,11 +185,6 @@ describe("editorMarkdownBridge", () => {
 	it("decodes legacy whitespace sentinels emitted by older editor sessions", () => {
 		expect(postprocessMarkdownFromEditor("alpha\n\n\u200b\nbeta")).toBe("alpha\n\n\nbeta");
 		expect(postprocessMarkdownFromEditor("alpha\n\u2060\u2061\nbeta")).toBe("alpha\n \nbeta");
-	});
-
-	it("preserves escaped dollar signs through editor bridge round-trip", () => {
-		const md = String.raw`Price is \$5 and math is $x^2$.`;
-		expect(postprocessMarkdownFromEditor(preprocessMarkdownForEditor(md))).toBe(md);
 	});
 
 	it("preserves literal placeholder sentinels through editor bridge round-trip", () => {

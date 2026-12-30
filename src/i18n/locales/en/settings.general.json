@@ -195,6 +195,42 @@
 			"description": "New notes are created in this folder."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Tasks",
+		"excludedFolders": {
+			"label": "Excluded folders",
+			"description": "Tasks in these folders and their subfolders don't show in Tasks.",
+			"add": "Add folder",
+			"remove": "Stop excluding {{folder}}"
+		}
+	},
+	"meetingNotes": {
+		"sectionTitle": "Meeting notes",
+		"events": {
+			"label": "Apple Calendar events",
+			"description": "Shows events in the sidebar calendar. Glyph only reads them and never changes your calendar."
+		},
+		"allDay": {
+			"label": "All-day events",
+			"description": "Shows holidays, birthdays and other events without a time."
+		},
+		"calendars": {
+			"label": "Calendars",
+			"description": "Choose which calendars appear in this space.",
+			"show": "Show {{calendar}}"
+		},
+		"folder": {
+			"label": "Folder",
+			"description": "Each meeting gets its own note here, named after the event.",
+			"browse": "Browse",
+			"reset": "Reset meeting notes folder"
+		},
+		"template": {
+			"label": "Template",
+			"description": "Can use {{variables}} and the usual template fields.",
+			"needsFolder": "Set a template folder below to choose a template."
+		}
+	},
 	"folderPicker": {
 		"clear": "Clear",
 		"reset": "Reset"

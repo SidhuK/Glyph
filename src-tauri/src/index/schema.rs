@@ -94,6 +94,10 @@ CREATE TABLE IF NOT EXISTS checklist_items (
   PRIMARY KEY (note_id, start)
 );
 
+CREATE TABLE IF NOT EXISTS archived_folders (
+  path TEXT PRIMARY KEY NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS indexed_files (
   path TEXT PRIMARY KEY,
   modified_ns INTEGER NOT NULL,

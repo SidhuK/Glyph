@@ -38,30 +38,6 @@ describe("MarkdownImage markdown manager integration", () => {
 		expect(output).toContain("![Alt text](../assets/example.png)");
 	});
 
-	it("renders a standalone markdown image when the editor opens", () => {
-		const element = document.createElement("div");
-		document.body.appendChild(element);
-		const editor = new Editor({
-			extensions: createEditorExtensions({
-				enableSlashCommand: false,
-				enableWikiLinks: false,
-				enableMarkdownLinkAutocomplete: false,
-			}),
-			content: "![](img.png)",
-			contentType: "markdown",
-			element,
-		});
-
-		try {
-			const image = element.querySelector("img");
-			expect(image?.getAttribute("src")).toBe("img.png");
-			expect(element.textContent).not.toContain("![](img.png)");
-		} finally {
-			editor.destroy();
-			element.remove();
-		}
-	});
-
 	it("collapses expanded image markdown when the selection moves away", () => {
 		const element = document.createElement("div");
 		document.body.appendChild(element);

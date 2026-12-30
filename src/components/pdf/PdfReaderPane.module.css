@@ -39,14 +39,18 @@
 	min-width: 26px;
 	height: 26px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: none;
 	color: inherit;
 }
 
-.button:hover,
-.button[aria-pressed="true"] {
+.button:hover {
 	background: var(--bg-hover);
+	color: var(--text-primary);
+}
+
+.button[aria-pressed="true"] {
+	background: var(--state-on);
 	color: var(--text-primary);
 }
 
@@ -62,7 +66,7 @@
 	height: 36px;
 	padding: 0 12px;
 	border: 1px solid var(--border-default);
-	border-radius: 10px;
+	border-radius: var(--radius-lg);
 	background: var(--bg-primary);
 	box-shadow: var(--shadow-float);
 	color: var(--text-secondary);

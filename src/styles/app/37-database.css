@@ -8,7 +8,7 @@
 	--database-dropdown-background: var(--floating-surface-bg);
 	--database-dropdown-hover: var(--bg-hover);
 	--database-dropdown-shadow: var(--floating-surface-shadow);
-	--database-control-radius: calc(var(--radius-md) + 1px);
+	--database-control-radius: var(--radius-md);
 	--database-control-border: color-mix(in srgb, var(--border-default) 78%, transparent);
 	--database-control-background: color-mix(in srgb, var(--bg-primary) 92%, var(--bg-secondary));
 }
@@ -40,31 +40,8 @@
 .databaseToolbar {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	padding: 8px 18px;
-	border-bottom: 1px solid var(--border-light);
-	background: transparent;
-}
-
-.databaseToolbarInline {
-	flex: 1 1 auto;
-	justify-content: space-between;
-	padding: 0;
-	border-bottom: none;
-	min-width: 0;
-}
-
-.databaseToolbarInline .databaseToolbarActions {
-	margin-left: auto;
-	flex-wrap: nowrap;
-	justify-content: flex-end;
-}
-
-.databaseToolbarActions {
-	display: flex;
-	align-items: center;
 	gap: 4px;
+	flex: 0 0 auto;
 }
 
 /* The app's one search field (Filter notes, Search settings): filled, no outline at rest. */
@@ -72,8 +49,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	width: min(200px, 24vw);
-	min-width: 132px;
+	width: 200px;
 	height: var(--search-field-height);
 	padding: 0 8px;
 	border: 1px solid transparent;
@@ -203,4 +179,29 @@ button.databaseToolbarChip:focus-visible {
 
 button.databaseToolbarChip[data-popup-open]:not(:focus-visible) {
 	outline: none;
+}
+
+@container collection-top-bar (max-width: 920px) {
+	.databaseToolbarSearch {
+		width: 140px;
+	}
+}
+
+@container collection-top-bar (max-width: 720px) {
+	button.databaseToolbarChip:is(.databaseViewOptionsTrigger, .databaseToolbarNewNote) {
+		width: 28px;
+		padding: 0;
+
+		& span {
+			display: none;
+		}
+	}
+}
+
+@container collection-top-bar (max-width: 520px) {
+	.databaseToolbarSearch:not(:focus-within, :has(input:not(:placeholder-shown))) {
+		width: 28px;
+		padding: 0 6px;
+		overflow: hidden;
+	}
 }

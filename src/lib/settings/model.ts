@@ -8,6 +8,7 @@ import type { Shortcut } from "../shortcuts";
 import type { ShortcutActionId } from "../shortcuts/registry";
 import type { AiAssistantMode } from "../tauri";
 import type { UiDarkThemeId, UiLightThemeId } from "../uiThemes";
+import type { AppleCalendarSettings } from "./appleCalendar";
 import type { FolioVisibility } from "./folioVisibility";
 
 export type ReleaseChannel = "stable" | "alpha";
@@ -276,6 +277,8 @@ export interface AppSettings {
 	quickNotes: QuickNotesSettings;
 	archive: { enabled: boolean };
 	noteCreation: NoteCreationSettings;
+	tasks: { excludedFolders: string[] };
+	appleCalendar: AppleCalendarSettings;
 	templates: {
 		folder: string | null;
 		dailyNoteTemplate: string | null;
@@ -297,6 +300,8 @@ export interface SpaceScopedSettings {
 	archiveEnabled?: boolean;
 	showNonMarkdownFiles?: boolean;
 	noteCreationDefaultFolder?: string | null;
+	tasksExcludedFolders?: string[];
+	appleCalendar?: AppleCalendarSettings;
 	templatesFolder?: string | null;
 	templatesDailyNoteTemplate?: string | null;
 	templatesWeeklyNoteTemplate?: string | null;
@@ -316,6 +321,8 @@ interface SettingsChangeSections {
 	quickNotes: AppSettings["quickNotes"];
 	archive: AppSettings["archive"];
 	noteCreation: AppSettings["noteCreation"];
+	tasks: AppSettings["tasks"];
+	appleCalendar: AppSettings["appleCalendar"];
 	templates: AppSettings["templates"];
 	editor: AppSettings["editor"];
 	connectionsGraph: AppSettings["connectionsGraph"];

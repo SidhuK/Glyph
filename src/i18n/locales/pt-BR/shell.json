@@ -553,6 +553,26 @@
 		"noOtherNotes": "Nenhuma outra nota neste dia",
 		"dailyNotesNotConfigured": "Defina uma pasta de notas diárias nas Configurações para abrir notas pelo calendário",
 		"openFailed": "Não foi possível abrir a nota",
+		"events": {
+			"untitled": "Evento sem título",
+			"allDay": "Dia inteiro",
+			"noEventsOrNotes": "Nenhum evento ou nota neste dia",
+			"createMeetingNote": "Criar nota de reunião",
+			"openMeetingNote": "Abrir nota de reunião",
+			"chooseCalendars": "Escolher calendários…",
+			"loadFailed": "Não foi possível carregar os eventos: {{message}}",
+			"openFailed": "Não foi possível abrir a nota de reunião",
+			"accessDenied": "O Glyph não consegue ler o Calendário da Apple. Permita o acesso total em Privacidade e Segurança.",
+			"accessNeeded": "O Glyph precisa da sua permissão para mostrar os eventos do Calendário da Apple.",
+			"accessFailed": "Não foi possível solicitar acesso ao calendário",
+			"allowAccess": "Permitir acesso",
+			"openSystemSettings": "Abrir Ajustes do Sistema",
+			"folderRenameFailed": "Não foi possível atualizar a pasta de notas de reunião",
+			"noteHeadings": {
+				"notes": "Notas",
+				"actionItems": "Itens de ação"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Abrir nota diária",
 			"createDailyNote": "Criar nota diária",
@@ -697,6 +717,7 @@
 		"saveError": "Não foi possível salvar a tela: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Não foi possível atualizar as pastas excluídas de Tarefas",
 		"views": {
 			"label": "Visualizações de tarefas",
 			"today": {
@@ -948,6 +969,7 @@
 		"menu": {
 			"showWeekStrip": "Mostrar faixa da semana",
 			"showMonth": "Mostrar mês inteiro",
+			"showAppleCalendarEvents": "Mostrar eventos do Calendário da Apple",
 			"hide": "Ocultar calendário da barra lateral"
 		},
 		"updateFailed": "Não foi possível atualizar as configurações do calendário",
@@ -1081,7 +1103,18 @@
 		"spaceChanged": "O espaço aberto mudou. Tente novamente.",
 		"retry": "Tentar novamente",
 		"inboxEmpty": "Sua caixa de entrada está vazia.",
-		"archiveEmpty": "Nenhuma nota arquivada."
+		"archiveEmpty": "Nenhuma nota arquivada.",
+		"archiveFolder": "Arquivar pasta",
+		"unarchiveFolder": "Desarquivar pasta",
+		"folderArchived": "“{{folder}}” arquivada",
+		"folderRestored": "“{{folder}}” desarquivada",
+		"folderActionFailed": "Não foi possível atualizar a pasta",
+		"foldersSection": "Pastas",
+		"notesSection": "Notas",
+		"fileCount_one": "{{count}} arquivo",
+		"fileCount_other": "{{count}} arquivos",
+		"folderHidden_one": "{{count}} arquivo, oculto na árvore de arquivos. A busca ainda encontra as notas.",
+		"folderHidden_other": "{{count}} arquivos, ocultos na árvore de arquivos. A busca ainda encontra as notas."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Escreva uma nota rápida ou pressione / para comandos",

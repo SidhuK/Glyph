@@ -115,7 +115,7 @@ export function CollectionCreator({
 						spaceName={spacePath ? spaceDisplayName(spacePath) : ""}
 						disabled={busy}
 					/>
-					<Button type="submit" size="sm" className="collectionCreatorCta" disabled={busy}>
+					<Button type="submit" disabled={busy}>
 						{createCollection.isPending
 							? t("collections.creator.creating")
 							: layout === "board"
@@ -128,9 +128,7 @@ export function CollectionCreator({
 					<span className="collectionCreatorNote">{t("collections.creator.noFolders")}</span>
 					<Button
 						type="button"
-						size="sm"
-						variant="outline"
-						className="collectionCreatorSecondary"
+						variant="secondary"
 						onClick={() => createFolder.mutate()}
 						disabled={busy}
 					>
@@ -141,7 +139,6 @@ export function CollectionCreator({
 			{onCancel ? (
 				<Button
 					type="button"
-					size="sm"
 					variant="ghost"
 					className="collectionCreatorCancel"
 					onClick={onCancel}

@@ -78,7 +78,7 @@ export function AppearanceAppIconCard() {
 						{t("appIcon.saveError")}
 						<Button
 							type="button"
-							variant="outline"
+							variant="secondary"
 							onClick={() => {
 								if (mutation.variables) mutation.mutate(mutation.variables);
 							}}

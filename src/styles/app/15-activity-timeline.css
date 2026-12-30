@@ -28,14 +28,21 @@
 	text-wrap: balance;
 }
 
-.activityFeed {
-	--activity-feed-bleed: 40px;
+.activityTimelineEmpty,
+.activityTimelineActions {
+	width: var(--activity-content-width);
+}
 
+.activityTimelineEmpty {
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.activityFeed {
 	position: relative;
 	flex: 0 0 auto;
-	width: calc(var(--activity-content-width) + var(--activity-feed-bleed));
+	width: var(--activity-content-width);
 	min-height: 0;
-	margin-left: calc(var(--activity-feed-bleed) * -1);
 }
 
 .activityVirtualRow {
@@ -53,9 +60,5 @@
 	.activityTimelinePane {
 		padding-right: 18px;
 		padding-left: 18px;
-	}
-
-	.activityFeed {
-		--activity-feed-bleed: 0px;
 	}
 }

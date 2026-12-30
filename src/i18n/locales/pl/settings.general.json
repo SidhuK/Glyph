@@ -334,6 +334,42 @@
 			"conflict": "Skrót {{shortcut}} jest już używany przez: {{action}}."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "Zadania",
+		"excludedFolders": {
+			"label": "Wykluczone foldery",
+			"description": "Zadania z tych folderów i ich podfolderów nie są widoczne w Zadaniach.",
+			"add": "Dodaj folder",
+			"remove": "Przestań wykluczać {{folder}}"
+		}
+	},
+	"meetingNotes": {
+		"sectionTitle": "Notatki ze spotkań",
+		"events": {
+			"label": "Wydarzenia z Kalendarza Apple",
+			"description": "Pokazuje wydarzenia w kalendarzu na pasku bocznym. Glyph tylko je odczytuje i nigdy nie zmienia twojego kalendarza."
+		},
+		"allDay": {
+			"label": "Wydarzenia całodniowe",
+			"description": "Pokazuje święta, urodziny i inne wydarzenia bez godziny."
+		},
+		"calendars": {
+			"label": "Kalendarze",
+			"description": "Wybierz, które kalendarze mają być widoczne w tej przestrzeni.",
+			"show": "Pokaż {{calendar}}"
+		},
+		"folder": {
+			"label": "Folder",
+			"description": "Każde spotkanie ma tu własną notatkę o nazwie wydarzenia.",
+			"browse": "Przeglądaj",
+			"reset": "Resetuj folder notatek ze spotkań"
+		},
+		"template": {
+			"label": "Szablon",
+			"description": "Może używać {{variables}} oraz zwykłych pól szablonu.",
+			"needsFolder": "Aby wybrać szablon, ustaw poniżej folder szablonów."
+		}
+	},
 	"folderPicker": {
 		"clear": "Wyczyść",
 		"reset": "Resetuj"

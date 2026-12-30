@@ -87,7 +87,12 @@ export function TaskFilterEditor({ kind, filters, onChange, onDone }: TaskFilter
 			return (
 				<FolderFilterEditor
 					selected={filters.folder_prefixes}
-					onChange={(folder_prefixes) => onChange({ ...filters, folder_prefixes })}
+					onToggle={(path) =>
+						onChange({
+							...filters,
+							folder_prefixes: toggledValue(filters.folder_prefixes, path),
+						})
+					}
 				/>
 			);
 		case "tag":

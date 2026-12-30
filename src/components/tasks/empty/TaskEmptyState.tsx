@@ -51,7 +51,7 @@ export function TaskEmptyState(props: TaskEmptyStateProps) {
 			<p className="tasksEmptyTitle">{t(`tasks.empty.${variant}.title`)}</p>
 			<p className="tasksEmptyBody">{t(`tasks.empty.${variant}.body`)}</p>
 			{action ? (
-				<Button type="button" variant="outline" size="sm" onClick={action.onClick}>
+				<Button type="button" variant="secondary" size="sm" onClick={action.onClick}>
 					{t(action.labelKey)}
 				</Button>
 			) : null}

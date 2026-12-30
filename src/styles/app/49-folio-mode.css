@@ -14,7 +14,7 @@
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	border-right: 1px solid var(--border-default);
+	border-right: 1px solid var(--border-light);
 	outline: none;
 	background: var(--bg-primary);
 }
@@ -82,9 +82,9 @@
 	gap: 6px;
 	/* 1px border + 13px puts the glyph on the card text column (14px row padding). */
 	padding: 0 10px 0 13px;
-	border: 1px solid var(--border-default);
+	border: 1px solid transparent;
 	border-radius: var(--search-field-radius);
-	background: var(--bg-primary);
+	background: var(--search-field-bg);
 	color: var(--text-tertiary);
 	cursor: text;
 	transition:
@@ -93,12 +93,9 @@
 		color 140ms ease;
 }
 
-.folioNotesSearch:hover {
-	border-color: var(--border-strong);
-}
-
 .folioNotesSearch:focus-within {
 	border-color: var(--border-focus);
+	background: var(--bg-primary);
 }
 
 .folioNotesSearch svg {
@@ -577,7 +574,7 @@
 }
 
 .folioNotesState {
-	margin: 14px 12px;
+	margin: 14px 20px;
 	color: var(--text-tertiary);
 	font-size: var(--text-base);
 	line-height: 1.4;

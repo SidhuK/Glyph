@@ -95,7 +95,7 @@ export function CommunityInviteDialog() {
 						ref={closeButtonRef}
 						type="button"
 						size="sm"
-						variant="outline"
+						variant="secondary"
 						onClick={launch.dismiss}
 					>
 						{anyDone ? t("community.done") : t("community.later")}

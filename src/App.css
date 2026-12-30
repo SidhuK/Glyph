@@ -10,6 +10,7 @@
 @import "./styles/app/14-welcome.css";
 @import "./styles/app/15-all-docs.css";
 @import "./styles/app/15-activity-timeline.css";
+@import "./styles/app/15-archive.css";
 @import "./styles/app/15-tasks.css";
 @import "./styles/app/15-tasks-header.css";
 @import "./styles/app/15-tasks-row.css";
@@ -65,6 +66,7 @@
 @import "./styles/app/48-calendar.css";
 @import "./styles/app/33-model-combobox.css";
 @import "./styles/app/35-sidebar-nav.css";
+@import "./styles/app/35-sidebar-new-note.css";
 @import "./styles/app/37-database-pickers.css";
 @import "./styles/app/37-database.css";
 @import "./styles/app/37-database-collections.css";

@@ -5,6 +5,7 @@ import { act } from "react";
 import type React from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { toArchivedPaths } from "../../lib/archivedPaths";
 import { FileTreePane } from "./FileTreePane";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -87,8 +88,12 @@ vi.mock("motion/react", async () => {
 	};
 });
 
+vi.mock("../../hooks/useFolderArchive", () => ({
+	useFolderArchive: () => ({ enabled: false, isPending: false, setArchived: vi.fn() }),
+}));
+
 vi.mock("../../hooks/useNoteArchive", () => ({
-	useArchivedPaths: () => ({ data: new Set<string>() }),
+	useArchivedPaths: () => ({ data: toArchivedPaths({ notes: [], folders: [] }) }),
 	useNoteArchive: () => ({ enabled: false, isPending: false, setArchived: vi.fn() }),
 }));
 

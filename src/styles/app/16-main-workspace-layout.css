@@ -62,11 +62,7 @@
 	background: transparent;
 }
 
-.canvasPaneAwait[data-variant="all-docs"] {
-	background: color-mix(in srgb, var(--bg-primary) 88%, var(--bg-secondary));
-}
-
-.canvasPaneAwait[data-variant="databases"] {
+.canvasPaneAwait:is([data-variant="all-docs"], [data-variant="databases"]) {
 	background: var(--bg-primary);
 }
 

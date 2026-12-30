@@ -554,6 +554,26 @@
 		"noOtherNotes": "この日のほかのノートはありません",
 		"dailyNotesNotConfigured": "カレンダーからノートを開くには、設定でデイリーノートのフォルダを指定してください",
 		"openFailed": "ノートを開けませんでした",
+		"events": {
+			"untitled": "名称未設定のイベント",
+			"allDay": "終日",
+			"noEventsOrNotes": "この日のイベントとノートはありません",
+			"createMeetingNote": "ミーティングノートを作成",
+			"openMeetingNote": "ミーティングノートを開く",
+			"chooseCalendars": "カレンダーを選択…",
+			"loadFailed": "イベントを読み込めませんでした: {{message}}",
+			"openFailed": "ミーティングノートを開けませんでした",
+			"accessDenied": "Glyph は Apple カレンダーを読み取れません。「プライバシーとセキュリティ」でフルアクセスを許可してください。",
+			"accessNeeded": "Apple カレンダーのイベントを表示するには、許可が必要です。",
+			"accessFailed": "カレンダーへのアクセスを要求できませんでした",
+			"allowAccess": "アクセスを許可",
+			"openSystemSettings": "システム設定を開く",
+			"folderRenameFailed": "ミーティングノートのフォルダを更新できませんでした",
+			"noteHeadings": {
+				"notes": "メモ",
+				"actionItems": "アクション項目"
+			}
+		},
 		"menu": {
 			"openDailyNote": "デイリーノートを開く",
 			"createDailyNote": "デイリーノートを作成",
@@ -694,6 +714,7 @@
 		"saveError": "キャンバスを保存できませんでした: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "「タスク」から除外するフォルダを更新できませんでした",
 		"views": {
 			"label": "タスクの表示",
 			"today": {
@@ -949,6 +970,7 @@
 		"menu": {
 			"showWeekStrip": "週の帯を表示",
 			"showMonth": "月全体を表示",
+			"showAppleCalendarEvents": "Apple カレンダーのイベントを表示",
 			"hide": "サイドバーからカレンダーを非表示"
 		},
 		"updateFailed": "カレンダーの設定を更新できませんでした",
@@ -1071,7 +1093,16 @@
 		"spaceChanged": "開いているスペースが変わりました。もう一度お試しください。",
 		"retry": "再試行",
 		"inboxEmpty": "インボックスは空です。",
-		"archiveEmpty": "アーカイブされたノートはありません。"
+		"archiveEmpty": "アーカイブされたノートはありません。",
+		"archiveFolder": "フォルダをアーカイブ",
+		"unarchiveFolder": "フォルダのアーカイブを解除",
+		"folderArchived": "「{{folder}}」をアーカイブしました",
+		"folderRestored": "「{{folder}}」のアーカイブを解除しました",
+		"folderActionFailed": "フォルダを更新できませんでした",
+		"foldersSection": "フォルダ",
+		"notesSection": "ノート",
+		"fileCount_other": "{{count}} 件のファイル",
+		"folderHidden_other": "{{count}} 件のファイル。ファイルツリーには表示されませんが、ノートは検索で見つかります。"
 	},
 	"quickNoteWindow": {
 		"placeholder": "クイックノートを書くか、/ でコマンドを表示",

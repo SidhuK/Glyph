@@ -229,6 +229,41 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Termine aus Apple Kalender",
+			"section": "Besprechungsnotizen",
+			"description": "Zeigt Termine im Kalender der Seitenleiste an. Glyph liest sie nur und ändert deinen Kalender nie.",
+			"keywords": ["kalender", "termine", "besprechung", "meeting"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Kalender",
+			"section": "Besprechungsnotizen",
+			"description": "Wähle, welche Kalender in diesem Space erscheinen.",
+			"keywords": ["kalender", "konto", "ausblenden", "anzeigen"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "Ganztägige Termine",
+			"section": "Besprechungsnotizen",
+			"description": "Zeigt Feiertage, Geburtstage und andere Termine ohne Uhrzeit an.",
+			"keywords": ["feiertag", "geburtstag", "kalender"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Ordner",
+			"section": "Besprechungsnotizen",
+			"description": "Jede Besprechung bekommt hier eine eigene Notiz, die nach dem Termin benannt ist.",
+			"keywords": ["besprechung", "ordner", "kalender"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Vorlage",
+			"section": "Besprechungsnotizen",
+			"keywords": ["besprechung", "vorlage", "teilnehmer", "kalender"]
+		},
+		"space-tasks-excluded-folders": {
+			"title": "Ausgeschlossene Ordner",
+			"section": "Aufgaben",
+			"description": "Wähle Ordner, deren Aufgaben nicht unter „Aufgaben“ angezeigt werden.",
+			"keywords": ["aufgaben", "ausschließen", "ausblenden", "ordner", "ignorieren"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

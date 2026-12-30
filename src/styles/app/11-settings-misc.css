@@ -113,7 +113,7 @@
 	padding: 0 8px;
 	border: 0;
 	border-radius: var(--radius-sm);
-	background: var(--settings-pill);
+	background: var(--control-fill);
 	color: var(--text-primary);
 	font: inherit;
 	font-size: var(--text-xs);
@@ -123,7 +123,7 @@
 
 .settingsFolderBrowse:hover,
 .settingsFolderBrowse:active {
-	background: var(--settings-pill-hover);
+	background: var(--control-fill-hover);
 }
 
 .settingsFolderTextButton {

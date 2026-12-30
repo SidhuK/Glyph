@@ -255,8 +255,8 @@
 .commandPaletteGroupLabel {
 	padding: 12px 12px 4px;
 	color: var(--text-tertiary);
-	font-size: var(--text-xs);
-	font-weight: var(--font-medium);
+	font-size: var(--text-2xs);
+	font-weight: var(--font-semibold);
 	line-height: var(--palette-meta-line);
 	user-select: none;
 }
@@ -620,6 +620,7 @@
 	min-height: 32px;
 	display: flex;
 	align-items: center;
+	justify-content: flex-start;
 	gap: 8px;
 	padding: 0 12px;
 	border: 0;
@@ -635,11 +636,8 @@
 }
 
 .commandPaletteBackIcon {
-	width: 18px;
 	flex: 0 0 18px;
 	color: var(--text-tertiary);
-	font-size: 16px;
-	text-align: center;
 }
 
 .commandPaletteSettingDescription {
@@ -691,6 +689,7 @@
 }
 
 .commandPaletteSettingSave {
+	height: auto;
 	min-height: 28px;
 	padding: 0 12px;
 	border: 0;
@@ -734,6 +733,7 @@
 	color: var(--text-tertiary);
 	font-size: var(--text-sm);
 	text-align: center;
+	font-weight: var(--font-medium);
 }
 
 .commandPaletteEmptyHint {

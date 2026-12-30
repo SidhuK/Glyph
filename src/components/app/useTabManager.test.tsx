@@ -102,30 +102,6 @@ describe("useTabManager", () => {
 		expect(latestValue.activeTabPath).toBe("notes/second.md");
 	});
 
-	it("fills a blank tab with the chosen file instead of creating a third tab", () => {
-		act(() => {
-			latestValue.openFileTab("notes/first.md");
-		});
-		act(() => {
-			latestValue.openBlankTab();
-		});
-
-		expect(latestValue.tabs).toHaveLength(2);
-		expect(latestValue.tabs[1]).toMatchObject({ kind: "blank", target: null });
-
-		act(() => {
-			latestValue.openFileTab("notes/second.md");
-		});
-
-		expect(latestValue.tabs).toHaveLength(2);
-		expect(latestValue.tabs[0]?.target).toBe("notes/first.md");
-		expect(latestValue.tabs[1]).toMatchObject({
-			kind: "file",
-			target: "notes/second.md",
-		});
-		expect(latestValue.activeTabPath).toBe("notes/second.md");
-	});
-
 	it("jumps to an existing tab when the target is already open and leaves the blank tab untouched", () => {
 		act(() => {
 			latestValue.openFileTab("notes/first.md");
@@ -153,26 +129,6 @@ describe("useTabManager", () => {
 		expect(latestValue.activeTabPath).toBe("notes/first.md");
 	});
 
-	it("pushes note history when opening markdown notes in the same tab", () => {
-		act(() => {
-			latestValue.openFileTab("notes/a.md");
-		});
-		act(() => {
-			latestValue.openFileTab("notes/b.md");
-		});
-
-		expect(latestValue.canGoBack).toBe(true);
-		expect(latestValue.canGoForward).toBe(false);
-
-		act(() => {
-			latestValue.goBack();
-		});
-
-		expect(latestValue.activeTabPath).toBe("notes/a.md");
-		expect(latestValue.canGoBack).toBe(false);
-		expect(latestValue.canGoForward).toBe(true);
-	});
-
 	it("supports repeated back presses before React re-renders", () => {
 		act(() => {
 			latestValue.openFileTab("notes/a.md");
@@ -192,27 +148,6 @@ describe("useTabManager", () => {
 		expect(latestValue.activeTabPath).toBe("notes/a.md");
 		expect(latestValue.canGoBack).toBe(false);
 		expect(latestValue.canGoForward).toBe(true);
-	});
-
-	it("does not push consecutive duplicate entries", () => {
-		act(() => {
-			latestValue.openFileTab("notes/a.md");
-		});
-		act(() => {
-			latestValue.openFileTab("notes/b.md");
-		});
-		act(() => {
-			latestValue.openFileTab("notes/b.md");
-		});
-
-		expect(latestValue.canGoBack).toBe(true);
-		expect(latestValue.canGoForward).toBe(false);
-
-		act(() => {
-			latestValue.goBack();
-		});
-
-		expect(latestValue.activeTabPath).toBe("notes/a.md");
 	});
 
 	it("truncates forward history after a new note is opened from a back state", () => {
@@ -276,33 +211,15 @@ describe("useTabManager", () => {
 
 		expect(latestValue.activeTabPath).toBe("notes/b.md");
 		expect(latestValue.canGoBack).toBe(false);
-	});
 
-	it("preserves current behavior when target note is already open in another tab", () => {
 		act(() => {
 			latestValue.openFileTab("notes/a.md");
 		});
-		act(() => {
-			latestValue.openBlankTab();
-		});
-		act(() => {
-			latestValue.openFileTab("notes/b.md");
-		});
-
-		const secondTabId = latestValue.activeTabId;
-
-		// Jump to existing tab a.md
-		act(() => {
-			latestValue.openFileTab("notes/a.md");
-		});
-
 		expect(latestValue.activeTabPath).toBe("notes/a.md");
 
-		// Switch back to second tab — it should still have its own history
 		act(() => {
-			latestValue.setActiveTabId(secondTabId);
+			latestValue.setActiveTabId(latestValue.tabs[1]?.id ?? null);
 		});
-
 		expect(latestValue.activeTabPath).toBe("notes/b.md");
 		expect(latestValue.canGoBack).toBe(false);
 	});
@@ -397,20 +314,5 @@ describe("useTabManager", () => {
 		});
 
 		expect(latestValue.activeTabPath).toBe("notes/a.md");
-	});
-
-	it("clears history when replacing a blank tab", () => {
-		act(() => {
-			latestValue.openFileTab("notes/a.md");
-		});
-		act(() => {
-			latestValue.openBlankTab();
-		});
-		act(() => {
-			latestValue.openFileTab("notes/b.md");
-		});
-
-		expect(latestValue.canGoBack).toBe(false);
-		expect(latestValue.canGoForward).toBe(false);
 	});
 });

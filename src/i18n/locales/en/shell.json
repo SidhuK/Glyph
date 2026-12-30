@@ -569,6 +569,26 @@
 		"noOtherNotes": "No other notes this day",
 		"dailyNotesNotConfigured": "Set a daily notes folder in Settings to open notes from the calendar",
 		"openFailed": "Could not open note",
+		"events": {
+			"untitled": "Untitled event",
+			"allDay": "All day",
+			"noEventsOrNotes": "No events or notes this day",
+			"createMeetingNote": "Create meeting note",
+			"openMeetingNote": "Open meeting note",
+			"chooseCalendars": "Choose calendars…",
+			"loadFailed": "Could not load events: {{message}}",
+			"openFailed": "Could not open the meeting note",
+			"accessDenied": "Glyph can’t read Apple Calendar. Allow full access in Privacy & Security.",
+			"accessNeeded": "Glyph needs your permission to show Apple Calendar events.",
+			"accessFailed": "Could not ask for calendar access",
+			"allowAccess": "Allow access",
+			"openSystemSettings": "Open System Settings",
+			"folderRenameFailed": "Could not update the meeting notes folder",
+			"noteHeadings": {
+				"notes": "Notes",
+				"actionItems": "Action items"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Open daily note",
 			"createDailyNote": "Create daily note",
@@ -770,6 +790,7 @@
 		"saveError": "Could not save canvas: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Couldn't update the folders excluded from Tasks",
 		"views": {
 			"label": "Task views",
 			"today": {
@@ -1042,7 +1063,18 @@
 		"spaceChanged": "The open space changed. Try again.",
 		"retry": "Retry",
 		"inboxEmpty": "Your Inbox is clear.",
-		"archiveEmpty": "No archived notes."
+		"archiveEmpty": "No archived notes.",
+		"archiveFolder": "Archive folder",
+		"unarchiveFolder": "Unarchive folder",
+		"folderArchived": "Archived “{{folder}}”",
+		"folderRestored": "Unarchived “{{folder}}”",
+		"folderActionFailed": "Could not update the folder",
+		"foldersSection": "Folders",
+		"notesSection": "Notes",
+		"fileCount_one": "{{count}} file",
+		"fileCount_other": "{{count}} files",
+		"folderHidden_one": "{{count}} file, hidden from the file tree. Search still finds its notes.",
+		"folderHidden_other": "{{count}} files, hidden from the file tree. Search still finds its notes."
 	},
 	"appearancePicker": {
 		"searchPlaceholder": "Search icons",
@@ -1097,6 +1129,7 @@
 		"menu": {
 			"showWeekStrip": "Show week strip",
 			"showMonth": "Show full month",
+			"showAppleCalendarEvents": "Show Apple Calendar events",
 			"hide": "Hide calendar from sidebar"
 		},
 		"updateFailed": "Could not update calendar settings",

@@ -21,7 +21,7 @@ export function useNoteCollectionCommands(
 	const archivedPaths = useArchivedPaths();
 	const archive = useNoteArchive();
 	const inbox = settingsSpacePath === spacePath ? defaultNewNoteFolder : null;
-	const archived = Boolean(path && archivedPaths.data?.has(path));
+	const archived = Boolean(path && archivedPaths.data?.notes.has(path));
 	const sendToInbox = useMutation({
 		mutationFn: async () => {
 			if (!path || !spacePath || !inbox) return;
@@ -93,7 +93,7 @@ export function useNoteCollectionCommands(
 			action: () => sendToInbox.mutate(),
 		},
 	];
-	if (archive.enabled) {
+	if (archive.enabled && !archivedPaths.data?.inFolder(path)) {
 		commands.push({
 			id: archived ? "unarchive-note" : "archive-note",
 			icon: (

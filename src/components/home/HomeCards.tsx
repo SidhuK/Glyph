@@ -31,6 +31,7 @@ interface HomeCardsProps {
 	place: string | null;
 	dates: HomeDates;
 	width: number;
+	textScale: number;
 	mouths: Map<string, Spot>;
 	flight: Flight;
 	doors: Doors;
@@ -45,6 +46,7 @@ export function HomeCards({
 	place,
 	dates,
 	width,
+	textScale,
 	mouths,
 	flight,
 	doors,
@@ -75,8 +77,8 @@ export function HomeCards({
 		[cards, place, showTaskProgressRings, shown],
 	);
 	const { spots, cardWidth, height } = useMemo(
-		() => layoutCards(contents, width, top),
-		[contents, top, width],
+		() => layoutCards(contents, width, top, textScale),
+		[contents, textScale, top, width],
 	);
 	const track = useMemo(
 		() =>

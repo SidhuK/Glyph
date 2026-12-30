@@ -231,6 +231,41 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Apple カレンダーのイベント",
+			"section": "ミーティングノート",
+			"description": "サイドバーのカレンダーにイベントを表示します。Glyph は読み取るだけで、カレンダーを変更することはありません。",
+			"keywords": ["カレンダー", "イベント", "会議", "予定"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "カレンダー",
+			"section": "ミーティングノート",
+			"description": "このスペースに表示するカレンダーを選択します。",
+			"keywords": ["カレンダー", "アカウント", "非表示", "表示"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "終日イベント",
+			"section": "ミーティングノート",
+			"description": "祝日や誕生日など、時刻のないイベントを表示します。",
+			"keywords": ["祝日", "誕生日", "カレンダー"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "フォルダ",
+			"section": "ミーティングノート",
+			"description": "ミーティングごとに、イベント名のノートをここに作成します。",
+			"keywords": ["会議", "フォルダ", "カレンダー"]
+		},
+		"space-meeting-notes-template": {
+			"title": "テンプレート",
+			"section": "ミーティングノート",
+			"keywords": ["会議", "テンプレート", "参加者", "カレンダー"]
+		},
+		"space-tasks-excluded-folders": {
+			"title": "除外するフォルダ",
+			"section": "タスク",
+			"description": "「タスク」に表示しないフォルダを選びます。",
+			"keywords": ["タスク", "除外", "非表示", "フォルダ", "無視"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

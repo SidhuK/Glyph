@@ -554,6 +554,26 @@
 		"noOtherNotes": "이 날짜에 다른 노트가 없습니다",
 		"dailyNotesNotConfigured": "캘린더에서 노트를 열려면 설정에서 데일리 노트 폴더를 지정하세요",
 		"openFailed": "노트를 열지 못했습니다",
+		"events": {
+			"untitled": "제목 없는 이벤트",
+			"allDay": "하루 종일",
+			"noEventsOrNotes": "이 날짜에 이벤트나 노트가 없습니다",
+			"createMeetingNote": "회의 노트 만들기",
+			"openMeetingNote": "회의 노트 열기",
+			"chooseCalendars": "캘린더 선택…",
+			"loadFailed": "이벤트를 불러오지 못했습니다: {{message}}",
+			"openFailed": "회의 노트를 열지 못했습니다",
+			"accessDenied": "Glyph가 Apple 캘린더를 읽을 수 없습니다. ‘개인정보 보호 및 보안’에서 전체 접근을 허용하세요.",
+			"accessNeeded": "Apple 캘린더 이벤트를 표시하려면 권한이 필요합니다.",
+			"accessFailed": "캘린더 접근 권한을 요청하지 못했습니다",
+			"allowAccess": "접근 허용",
+			"openSystemSettings": "시스템 설정 열기",
+			"folderRenameFailed": "회의 노트 폴더를 업데이트하지 못했습니다",
+			"noteHeadings": {
+				"notes": "메모",
+				"actionItems": "할 일"
+			}
+		},
 		"menu": {
 			"openDailyNote": "데일리 노트 열기",
 			"createDailyNote": "데일리 노트 만들기",
@@ -694,6 +714,7 @@
 		"saveError": "캔버스를 저장할 수 없습니다: {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "작업에서 제외할 폴더를 업데이트할 수 없습니다",
 		"views": {
 			"label": "작업 보기",
 			"today": {
@@ -949,6 +970,7 @@
 		"menu": {
 			"showWeekStrip": "주간 스트립 보기",
 			"showMonth": "한 달 전체 보기",
+			"showAppleCalendarEvents": "Apple 캘린더 이벤트 보기",
 			"hide": "사이드바에서 캘린더 숨기기"
 		},
 		"updateFailed": "캘린더 설정을 업데이트하지 못했습니다",
@@ -1070,7 +1092,16 @@
 		"spaceChanged": "열린 스페이스가 변경되었습니다. 다시 시도하세요.",
 		"retry": "다시 시도",
 		"inboxEmpty": "인박스가 비어 있습니다.",
-		"archiveEmpty": "보관된 노트가 없습니다."
+		"archiveEmpty": "보관된 노트가 없습니다.",
+		"archiveFolder": "폴더 보관",
+		"unarchiveFolder": "폴더 보관 해제",
+		"folderArchived": "‘{{folder}}’ 폴더를 보관했습니다",
+		"folderRestored": "‘{{folder}}’ 폴더의 보관을 해제했습니다",
+		"folderActionFailed": "폴더를 업데이트하지 못했습니다",
+		"foldersSection": "폴더",
+		"notesSection": "노트",
+		"fileCount_other": "파일 {{count}}개",
+		"folderHidden_other": "파일 {{count}}개가 파일 트리에서 숨겨져 있습니다. 노트는 검색으로 계속 찾을 수 있습니다."
 	},
 	"quickNoteWindow": {
 		"placeholder": "빠른 노트를 쓰거나 /를 눌러 명령 보기",

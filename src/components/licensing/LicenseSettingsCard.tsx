@@ -125,7 +125,7 @@ export function LicenseSettingsCard() {
 						<Button
 							type="button"
 							size="sm"
-							variant="outline"
+							variant="secondary"
 							onClick={() => void openUrl(status.purchase_url)}
 						>
 							{t("buyOfficial")}
@@ -172,7 +172,7 @@ export function LicenseSettingsCard() {
 							<Button
 								type="button"
 								size="sm"
-								variant="outline"
+								variant="secondary"
 								onClick={() => status && void openUrl(status.purchase_url)}
 							>
 								{t("activate.buy")}
@@ -187,7 +187,7 @@ export function LicenseSettingsCard() {
 					<Button
 						type="button"
 						size="sm"
-						variant="outline"
+						variant="secondary"
 						onClick={() => status && void openUrl(status.support_url)}
 					>
 						{t("help.openSupport")}

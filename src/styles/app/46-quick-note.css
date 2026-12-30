@@ -54,17 +54,14 @@
 	flex: 0 0 auto;
 	display: inline-flex;
 	gap: 2px;
-	padding: 2px;
-	border: 1px solid color-mix(in srgb, var(--border-default) 72%, transparent);
-	border-radius: var(--radius-md);
 	-webkit-app-region: no-drag;
 }
 
 .quickNoteModes [data-slot="toggle-group-item"] {
-	height: 22px;
+	height: 26px;
 	padding: 0 8px;
 	border: 0;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-secondary);
 	font-size: var(--text-xs);
@@ -78,7 +75,7 @@
 }
 
 .quickNoteModes [data-slot="toggle-group-item"][aria-pressed="true"] {
-	background: var(--bg-active);
+	background: var(--state-on);
 	color: var(--text-primary);
 }
 
@@ -267,6 +264,7 @@
 
 .quickNoteCancelButton {
 	flex: 0 0 auto;
+	height: auto;
 	min-height: 28px;
 	padding: 0 10px;
 	border: 0;
@@ -294,6 +292,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
+	height: auto;
 	min-height: 28px;
 	padding: 0 6px 0 10px;
 	border: 0;

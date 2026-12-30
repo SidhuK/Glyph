@@ -42,7 +42,7 @@ export function AppearanceCustomThemesCard() {
 			>
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					disabled={importTheme.isPending}
 					onClick={() => {
 						resetErrors();
@@ -61,7 +61,7 @@ export function AppearanceCustomThemesCard() {
 				<div className="settingsActions">
 					<Button
 						type="button"
-						variant="outline"
+						variant="secondary"
 						onClick={() => {
 							resetErrors();
 							copyTemplate.mutate();
@@ -71,7 +71,7 @@ export function AppearanceCustomThemesCard() {
 					</Button>
 					<Button
 						type="button"
-						variant="outline"
+						variant="secondary"
 						disabled={saveTemplate.isPending}
 						onClick={() => {
 							resetErrors();

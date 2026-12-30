@@ -332,6 +332,11 @@ export interface WorkspaceDatabaseQueryResult {
 	truncated: boolean;
 }
 
+export interface ArchivedPathLists {
+	notes: string[];
+	folders: string[];
+}
+
 export interface NoteBatchResult {
 	changed_paths: string[];
 	failures: { path: string; error: string }[];
@@ -418,6 +423,37 @@ export interface CalendarDateNote {
 	path: string;
 	title: string;
 	kinds: Array<"daily" | "created" | "edited">;
+}
+
+export type AppleCalendarAccess = "not_determined" | "granted" | "denied";
+
+export interface AppleCalendar {
+	id: string;
+	title: string;
+	account: string;
+	color: string | null;
+}
+
+export interface AppleCalendarEventsRequest {
+	start_ms: number;
+	end_ms: number;
+	hidden_calendar_ids: string[];
+	include_all_day: boolean;
+}
+
+export interface AppleCalendarEvent {
+	key: string;
+	title: string;
+	start_ms: number;
+	end_ms: number;
+	is_all_day: boolean;
+	is_repeating: boolean;
+	calendar_title: string;
+	calendar_color: string | null;
+	location: string | null;
+	attendees: string[];
+	invite_text: string | null;
+	url: string | null;
 }
 
 export interface SearchAdvancedRequest {
@@ -1310,7 +1346,11 @@ interface TauriCommands {
 		SearchResult[]
 	>;
 	index_set_people_mentions_as_tags_enabled: CommandDef<{ enabled: boolean }, void>;
-	notes_archived_paths: CommandDef<Record<string, never>, string[]>;
+	archived_paths: CommandDef<void, ArchivedPathLists>;
+	folder_set_archived: CommandDef<
+		{ path: string; archived: boolean; expected_space: string },
+		void
+	>;
 	notes_set_archived: CommandDef<
 		{ paths: string[]; archived: boolean; expected_space: string },
 		NoteBatchResult
@@ -1363,6 +1403,11 @@ interface TauriCommands {
 		},
 		CalendarDateNote[]
 	>;
+	apple_calendar_access: CommandDef<void, AppleCalendarAccess>;
+	apple_calendar_request_access: CommandDef<void, AppleCalendarAccess>;
+	apple_calendar_list: CommandDef<void, AppleCalendar[]>;
+	apple_calendar_events: CommandDef<{ request: AppleCalendarEventsRequest }, AppleCalendarEvent[]>;
+	apple_calendar_event_notes: CommandDef<{ event_keys: string[] }, Partial<Record<string, string>>>;
 	tags_list: CommandDef<
 		{ limit?: number | null; offset?: number | null; query?: string | null },
 		TagCount[]

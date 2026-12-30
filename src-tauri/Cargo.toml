@@ -48,7 +48,21 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 core-text = "20"
+objc2 = "0.6"
+objc2-event-kit = { version = "0.3", default-features = false, features = [
+	"std",
+	"block2",
+	"EKCalendar",
+	"EKCalendarItem",
+	"EKEvent",
+	"EKEventStore",
+	"EKObject",
+	"EKParticipant",
+	"EKSource",
+	"EKTypes",
+] }
 window-vibrancy = "0.7"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
 	"std",
@@ -56,6 +70,8 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 	"NSApplication",
 	"NSImage",
 	"NSButton",
+	"NSColor",
+	"NSColorSpace",
 	"NSControl",
 	"NSResponder",
 	"NSTextField",
@@ -65,8 +81,12 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 ] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
 	"std",
+	"NSArray",
+	"NSDate",
+	"NSError",
 	"NSGeometry",
 	"NSString",
+	"NSURL",
 	"NSData",
 	"NSUserDefaults",
 ] }

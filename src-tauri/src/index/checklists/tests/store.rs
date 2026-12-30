@@ -98,11 +98,6 @@ fn stores_every_task_with_parsed_fields_and_links() {
     );
     assert_eq!(records[9].invalid, vec![TaskFieldKey::Due]);
     assert!(!records.iter().any(|record| record.note_path == "moved.md"));
-}
-
-#[test]
-fn reindex_reports_summary_counts() {
-    let conn = fixture();
     let counts =
         reindex_note_checklist_items(&conn, "x.md", "- [x] a\n- [-] b\n- [/] c\n").unwrap();
     assert_eq!(counts, (2, 1));

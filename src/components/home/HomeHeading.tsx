@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { basename } from "../../utils/path";
 import type { EditorTextColor } from "../editor/textColors";
 import { MiniFolder } from "./MiniFolder";
-import { HEADING_HEIGHT } from "./homeLayout";
 
 interface HomeHeadingProps {
+	height: number;
 	top: number;
 	above: string[] | null;
 	title: string;
@@ -15,6 +15,7 @@ interface HomeHeadingProps {
 }
 
 export function HomeHeading({
+	height,
 	top,
 	above,
 	title,
@@ -25,7 +26,7 @@ export function HomeHeading({
 }: HomeHeadingProps) {
 	const { t } = useTranslation("shell");
 	return (
-		<div className="homeHeading" style={{ height: HEADING_HEIGHT, marginTop: top }}>
+		<div className="homeHeading" style={{ height, marginTop: top }}>
 			{above ? (
 				<nav className="homeAbove" aria-label={t("sidebar.allNotes")}>
 					<button type="button" onClick={() => onAbove(null)}>

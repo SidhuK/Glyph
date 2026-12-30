@@ -62,7 +62,7 @@ export function DiagnosticsSection() {
 					<Button
 						type="button"
 						size="sm"
-						variant="outline"
+						variant="secondary"
 						disabled={exportLogs.isPending}
 						onClick={() => exportLogs.mutate()}
 					>

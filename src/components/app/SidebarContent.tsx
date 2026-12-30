@@ -21,6 +21,7 @@ import {
 } from "../../contexts";
 import { useFileTreeSortMode } from "../../hooks/useFileTreeSortMode";
 import { useHoverPrefetch } from "../../hooks/useHoverPrefetch";
+import { useArchivedPaths } from "../../hooks/useNoteArchive";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { useTagRefactor } from "../../hooks/useTagRefactor";
 import { FILE_TREE_START_RENAME_EVENT } from "../../lib/appEvents";
@@ -45,6 +46,7 @@ import { SidebarViewPanel } from "./SidebarViewPanel";
 import { useSidebarPaneSlide } from "./useSidebarPaneSlide";
 import { SidebarCalendar } from "./calendar/SidebarCalendar";
 import type { OpenPeriodNoteAtDate } from "./calendar/useCalendarView";
+import { NewNoteButton } from "./newNote/NewNoteButton";
 
 export interface SidebarContentProps {
 	onToggleDir: (dirPath: string) => void;
@@ -237,7 +239,7 @@ export const SidebarContent = memo(function SidebarContent({
 		pinnedFiles,
 		togglePinnedFile,
 		itemAppearance,
-		sidebarFolderTabs,
+		sidebarFolderTabs: savedFolderTabs,
 		toggleSidebarFolderTab,
 		tags,
 		people,
@@ -247,6 +249,11 @@ export const SidebarContent = memo(function SidebarContent({
 		ensureTagsFresh,
 		setTagAppearance,
 	} = useFileTreeContext();
+	const { data: archivedPaths } = useArchivedPaths();
+	const sidebarFolderTabs = useMemo(
+		() => savedFolderTabs.filter((path) => !archivedPaths?.inFolder(path)),
+		[archivedPaths, savedFolderTabs],
+	);
 	const { openTagMenu } = useTagRefactor();
 	const {
 		folioMode,
@@ -523,24 +530,14 @@ export const SidebarContent = memo(function SidebarContent({
 								data-sidebar-key={sidebarVisibility.newNote ? "newNote" : "newCanvas"}
 							>
 								{sidebarVisibility.newNote ? (
-									<button
-										type="button"
-										className="sidebarQuickActionBtn sidebarNavBtn sidebarNewNoteBtn"
-										data-kind="new-note"
-										aria-label={t("sidebar.newNote")}
-										onClick={onNewNote}
-										title={`${newNoteTitle}${
-											newNoteShortcut ? ` (${formatShortcutForPlatform(newNoteShortcut)})` : ""
-										}`}
-									>
-										<HugeiconsIcon icon={SIDEBAR_ITEM_ICONS.newNote} size="var(--icon-lg)" />
-										<span className="sidebarQuickActionLabel">{t("sidebar.newNote")}</span>
-										{newNoteShortcut ? (
-											<span className="sidebarQuickActionShortcut">
-												{formatShortcutForPlatform(newNoteShortcut)}
-											</span>
-										) : null}
-									</button>
+									<NewNoteButton
+										label={t("sidebar.newNote")}
+										title={newNoteTitle}
+										shortcutLabel={
+											newNoteShortcut ? formatShortcutForPlatform(newNoteShortcut) : ""
+										}
+										onNewNote={onNewNote}
+									/>
 								) : null}
 								<span className="sidebarCreateDivider" aria-hidden="true" />
 								<SidebarCreateMenu
@@ -790,7 +787,7 @@ export const SidebarContent = memo(function SidebarContent({
 									? () => handleSidebarViewChange("files")
 									: undefined
 							}
-							sidebarFolderTabs={sidebarFolderTabs}
+							sidebarFolderTabs={savedFolderTabs}
 							onToggleSidebarFolderTab={handleToggleSidebarFolderTab}
 							pinnedFiles={folioMode ? [] : pinnedFiles}
 							onTogglePinnedFile={togglePinnedFile}

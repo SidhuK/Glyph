@@ -26,13 +26,6 @@ const availableTags = [
 ];
 
 describe("DatabaseTagPicker", () => {
-	it("excludes virtual tags when query is empty", () => {
-		expect(buildDatabaseTagPickerOptions(availableTags, "")).toEqual([
-			{ tag: "work" },
-			{ tag: "personal" },
-		]);
-	});
-
 	it("excludes virtual tags when a query matches them", () => {
 		expect(buildDatabaseTagPickerOptions(availableTags, "virtual")).toEqual([]);
 	});
@@ -44,7 +37,7 @@ describe("DatabaseTagPicker", () => {
 		]);
 	});
 
-	it("returns every explicit tag when query is empty", () => {
+	it("returns every explicit tag and no virtual tags when query is empty", () => {
 		const manyTags = Array.from({ length: 45 }, (_, index) => ({
 			tag: `tag-${index}`,
 			direct_count: 1,
@@ -53,7 +46,8 @@ describe("DatabaseTagPicker", () => {
 			is_explicit: true,
 		}));
 
-		const result = buildDatabaseTagPickerOptions(manyTags, "");
+		const virtualTags = availableTags.filter((tag) => !tag.is_explicit);
+		const result = buildDatabaseTagPickerOptions([...virtualTags, ...manyTags], "");
 		const resultTags = result.map(({ tag }) => tag);
 
 		expect(resultTags).toEqual(manyTags.map(({ tag }) => tag));

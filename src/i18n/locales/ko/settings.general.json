@@ -318,6 +318,42 @@
 			"conflict": "{{shortcut}}은(는) 이미 {{action}}에서 사용 중입니다."
 		}
 	},
+	"tasks": {
+		"sectionTitle": "작업",
+		"excludedFolders": {
+			"label": "제외할 폴더",
+			"description": "이 폴더와 하위 폴더의 작업은 작업 보기에 표시되지 않습니다.",
+			"add": "폴더 추가",
+			"remove": "{{folder}} 제외 해제"
+		}
+	},
+	"meetingNotes": {
+		"sectionTitle": "회의 노트",
+		"events": {
+			"label": "Apple 캘린더 이벤트",
+			"description": "사이드바 캘린더에 이벤트를 표시합니다. Glyph는 이벤트를 읽기만 하고 캘린더를 변경하지 않습니다."
+		},
+		"allDay": {
+			"label": "하루 종일 이벤트",
+			"description": "공휴일, 생일 등 시간이 없는 이벤트를 표시합니다."
+		},
+		"calendars": {
+			"label": "캘린더",
+			"description": "이 스페이스에 표시할 캘린더를 선택하세요.",
+			"show": "{{calendar}} 표시"
+		},
+		"folder": {
+			"label": "폴더",
+			"description": "회의마다 이벤트 이름을 딴 노트가 여기에 만들어집니다.",
+			"browse": "찾아보기",
+			"reset": "회의 노트 폴더 재설정"
+		},
+		"template": {
+			"label": "템플릿",
+			"description": "{{variables}} 및 일반 템플릿 필드를 사용할 수 있습니다.",
+			"needsFolder": "템플릿을 선택하려면 아래에서 템플릿 폴더를 설정하세요."
+		}
+	},
 	"folderPicker": {
 		"clear": "지우기",
 		"reset": "재설정"

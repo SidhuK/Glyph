@@ -831,6 +831,8 @@
 	--state-selected: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
 	--state-selected-ring: 0 0 0 1.5px var(--bg-sidebar), 0 0 0 3px var(--interactive-accent);
 	--search-field-bg: var(--bg-hover);
+	--control-fill: var(--bg-hover);
+	--control-fill-hover: var(--bg-active);
 	--card-ring: inset 0 0 0 1px var(--border-default);
 	--bg-inset: color-mix(in srgb, var(--bg-primary) 95%, var(--text-primary));
 	--text-quaternary: var(--text-placeholder);

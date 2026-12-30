@@ -237,6 +237,41 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Eventos de Calendario de Apple",
+			"section": "Notas de reunión",
+			"description": "Muestra los eventos en el calendario de la barra lateral. Glyph solo los lee y nunca cambia tu calendario.",
+			"keywords": ["calendario", "eventos", "reunión", "agenda"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Calendarios",
+			"section": "Notas de reunión",
+			"description": "Elige qué calendarios aparecen en este espacio.",
+			"keywords": ["calendario", "cuenta", "ocultar", "mostrar"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "Eventos de todo el día",
+			"section": "Notas de reunión",
+			"description": "Muestra festivos, cumpleaños y otros eventos sin hora.",
+			"keywords": ["festivo", "cumpleaños", "calendario"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Carpeta",
+			"section": "Notas de reunión",
+			"description": "Cada reunión tiene aquí su propia nota, con el nombre del evento.",
+			"keywords": ["reunión", "carpeta", "calendario"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Plantilla",
+			"section": "Notas de reunión",
+			"keywords": ["reunión", "plantilla", "asistentes", "calendario"]
+		},
+		"space-tasks-excluded-folders": {
+			"title": "Carpetas excluidas",
+			"section": "Tareas",
+			"description": "Elige las carpetas cuyas tareas no aparecen en Tareas.",
+			"keywords": ["tareas", "excluir", "ocultar", "carpeta", "ignorar"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Daily notes folder",
 			"section": "Daily Notes",

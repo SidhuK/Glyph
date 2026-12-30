@@ -102,3 +102,7 @@
 	flex: none;
 	color: var(--text-tertiary);
 }
+
+.connectionsPathBarClear:hover {
+	color: var(--text-primary);
+}

@@ -1,0 +1,141 @@
+.archiveFolders,
+.archiveSectionTitle {
+	width: var(--activity-content-width);
+}
+
+.archiveSectionTitle {
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+	font-weight: var(--font-medium);
+}
+
+.archiveFolders .archiveSectionTitle {
+	margin-bottom: 12px;
+}
+
+.activityTimelinePane > .archiveSectionTitle {
+	margin-bottom: -14px;
+}
+
+.archiveFolders .allDocsGrid {
+	padding-bottom: 0;
+}
+
+.archiveFolderCard .allDocsCardSurface {
+	min-height: 0;
+	gap: 6px;
+}
+
+.archiveFolderIcon {
+	color: var(--text-tertiary);
+}
+
+.archiveFolderCount {
+	min-height: calc(var(--text-sm) * 1.45);
+	color: var(--text-tertiary);
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.45;
+}
+
+.archivedFolderBreadcrumb {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 10px;
+	color: var(--text-tertiary);
+	font-size: var(--text-sm);
+}
+
+.archivedFolderBreadcrumb button {
+	height: auto;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--text-secondary);
+	cursor: pointer;
+	font: inherit;
+}
+
+.archivedFolderBreadcrumb button:hover {
+	color: var(--text-primary);
+}
+
+.archivedFolderTitleRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.archivedFolderTitleRow .activityTimelineTitle {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.archivedFolderSummary {
+	margin-top: 6px;
+	color: var(--text-secondary);
+	font-size: var(--text-sm);
+}
+
+.archivedFolderFiles {
+	position: relative;
+	flex: 0 0 auto;
+	width: var(--activity-content-width);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.archivedFolderFiles li {
+	position: absolute;
+	inset: 0 0 auto;
+}
+
+.archivedFolderFiles button {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+	width: 100%;
+	height: 100%;
+	padding: 0 8px;
+	border: none;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--text-primary);
+	cursor: pointer;
+	font: inherit;
+	font-size: var(--text-base);
+	text-align: left;
+}
+
+.archivedFolderFiles button:hover {
+	background: var(--bg-hover);
+}
+
+.archivedFolderFiles button:focus-visible,
+.archivedFolderBreadcrumb button:focus-visible {
+	outline: 2px solid var(--border-focus);
+	outline-offset: -1px;
+}
+
+.archivedFolderFiles svg {
+	flex: 0 0 auto;
+	color: var(--text-tertiary);
+}
+
+.archivedFolderFileName,
+.archivedFolderFileParent {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.archivedFolderFileParent {
+	flex: 0 1 auto;
+	margin-left: auto;
+	color: var(--text-tertiary);
+	font-size: var(--text-sm);
+}

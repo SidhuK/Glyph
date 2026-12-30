@@ -20,7 +20,6 @@ interface DatabaseToolbarProps {
 	viewOptionsOpen?: boolean;
 	onViewOptionsOpenChange?: (open: boolean) => void;
 	onCreateNote: () => void;
-	className?: string;
 }
 
 const DATABASE_SEARCH_DEBOUNCE_MS = 300;
@@ -36,7 +35,6 @@ export function DatabaseToolbar({
 	viewOptionsOpen,
 	onViewOptionsOpenChange,
 	onCreateNote,
-	className,
 }: DatabaseToolbarProps) {
 	const { t } = useTranslation("shell");
 	const searchValue = config.view.search ?? "";
@@ -76,59 +74,57 @@ export function DatabaseToolbar({
 	}, [onChangeConfig, searchDraft, searchValue]);
 
 	return (
-		<div className={["databaseToolbar", className].filter(Boolean).join(" ")}>
-			<div className="databaseToolbarActions">
-				<label className="databaseToolbarSearch" htmlFor={searchInputId}>
-					<Search size="var(--icon-sm)" aria-hidden="true" />
-					<Input
-						id={searchInputId}
-						className="databaseToolbarSearchInput"
-						value={searchDraft}
-						placeholder={t("collections.searchView")}
-						aria-label={t("collections.searchView")}
-						onKeyDown={(event) => {
-							if (event.key !== "Escape") return;
-							event.preventDefault();
-							setSearchDraft("");
-						}}
-						onChange={(event) => setSearchDraft(event.target.value)}
-					/>
-					{searchDraft ? (
-						<button
-							type="button"
-							className="databaseToolbarSearchClear"
-							onMouseDown={(event) => event.preventDefault()}
-							onClick={() => setSearchDraft("")}
-							title={t("collections.clearSearch")}
-							aria-label={t("collections.clearSearch")}
-						>
-							<X size="var(--icon-sm)" />
-						</button>
-					) : null}
-				</label>
-				<DatabaseViewOptionsPopover
-					open={viewOptionsOpen}
-					onOpenChange={onViewOptionsOpenChange}
-					config={config}
-					availableProperties={availableProperties}
-					onChangeConfig={onChangeConfig}
-					grouping={{
-						columns: groupColumns,
-						selectedColumn: selectedGroupColumn,
-						allowNone: databaseView !== "board",
-						onChange: onGroupColumnIdChange,
+		<div className="databaseToolbar">
+			<label className="databaseToolbarSearch" htmlFor={searchInputId} data-window-drag-ignore>
+				<Search size="var(--icon-sm)" aria-hidden="true" />
+				<Input
+					id={searchInputId}
+					className="databaseToolbarSearchInput"
+					value={searchDraft}
+					placeholder={t("collections.searchView")}
+					aria-label={t("collections.searchView")}
+					onKeyDown={(event) => {
+						if (event.key !== "Escape") return;
+						event.preventDefault();
+						setSearchDraft("");
 					}}
+					onChange={(event) => setSearchDraft(event.target.value)}
 				/>
-				<button
-					type="button"
-					className="databaseToolbarChip databaseToolbarNewNote"
-					onClick={onCreateNote}
-					title={t("sidebar.newNote")}
-				>
-					<Plus size="var(--icon-sm)" aria-hidden="true" />
-					<span>{t("collections.newNote")}</span>
-				</button>
-			</div>
+				{searchDraft ? (
+					<button
+						type="button"
+						className="databaseToolbarSearchClear"
+						onMouseDown={(event) => event.preventDefault()}
+						onClick={() => setSearchDraft("")}
+						title={t("collections.clearSearch")}
+						aria-label={t("collections.clearSearch")}
+					>
+						<X size="var(--icon-sm)" />
+					</button>
+				) : null}
+			</label>
+			<DatabaseViewOptionsPopover
+				open={viewOptionsOpen}
+				onOpenChange={onViewOptionsOpenChange}
+				config={config}
+				availableProperties={availableProperties}
+				onChangeConfig={onChangeConfig}
+				grouping={{
+					columns: groupColumns,
+					selectedColumn: selectedGroupColumn,
+					allowNone: databaseView !== "board",
+					onChange: onGroupColumnIdChange,
+				}}
+			/>
+			<button
+				type="button"
+				className="databaseToolbarChip databaseToolbarNewNote"
+				onClick={onCreateNote}
+				title={t("sidebar.newNote")}
+			>
+				<Plus size="var(--icon-sm)" aria-hidden="true" />
+				<span>{t("collections.newNote")}</span>
+			</button>
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { type Editor, Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -11,6 +12,7 @@ import {
 	updateHeadingsFromTransaction,
 } from "../hooks/useTableOfContents";
 import { i18n } from "../../../i18n";
+import { hugeiconMarkup } from "../hugeiconMarkup";
 import { INLINE_TOC_EDITOR_MARKER } from "../markdown/inlineTocMarkdown";
 
 const INLINE_TOC_MARKER = INLINE_TOC_EDITOR_MARKER;
@@ -90,7 +92,7 @@ function createInlineTocWidget(editor: Editor, headings: readonly TOCHeading[], 
 	const removeButton = document.createElement("button");
 	removeButton.type = "button";
 	removeButton.className = "inlineTocRemoveBtn";
-	removeButton.textContent = "×";
+	removeButton.innerHTML = hugeiconMarkup(Cancel01Icon, "1em");
 	removeButton.title = "Remove table of contents";
 	removeButton.setAttribute("aria-label", "Remove table of contents");
 	const stopButtonEvent = (event: Event) => {

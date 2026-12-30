@@ -347,6 +347,41 @@
 			"section": "Klucz API",
 			"keywords": ["sekret", "token", "poświadczenie", "zaktualizuj klucz"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Wydarzenia z Kalendarza Apple",
+			"section": "Notatki ze spotkań",
+			"description": "Pokazuje wydarzenia w kalendarzu na pasku bocznym. Glyph tylko je odczytuje i nigdy nie zmienia twojego kalendarza.",
+			"keywords": ["kalendarz", "wydarzenia", "spotkanie", "terminarz"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Kalendarze",
+			"section": "Notatki ze spotkań",
+			"description": "Wybierz, które kalendarze mają być widoczne w tej przestrzeni.",
+			"keywords": ["kalendarz", "konto", "ukryj", "pokaż"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "Wydarzenia całodniowe",
+			"section": "Notatki ze spotkań",
+			"description": "Pokazuje święta, urodziny i inne wydarzenia bez godziny.",
+			"keywords": ["święto", "urodziny", "kalendarz"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Folder",
+			"section": "Notatki ze spotkań",
+			"description": "Każde spotkanie ma tu własną notatkę o nazwie wydarzenia.",
+			"keywords": ["spotkanie", "folder", "kalendarz"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Szablon",
+			"section": "Notatki ze spotkań",
+			"keywords": ["spotkanie", "szablon", "uczestnicy", "kalendarz"]
+		},
+		"space-tasks-excluded-folders": {
+			"title": "Wykluczone foldery",
+			"section": "Zadania",
+			"description": "Wybierz foldery, których zadania nie są widoczne w Zadaniach.",
+			"keywords": ["zadania", "wyklucz", "ukryj", "folder", "ignoruj"]
+		},
 		"space-daily-notes-folder": {
 			"title": "Folder notatek dziennych",
 			"section": "Notatki dzienne",

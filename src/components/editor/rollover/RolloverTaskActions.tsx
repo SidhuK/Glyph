@@ -111,7 +111,7 @@ export function RolloverTaskActions({
 			{actions.targets.map((target) => (
 				<Button
 					key={target}
-					variant="outline"
+					variant="secondary"
 					size="icon-xs"
 					title={target === "today" ? t("rollover.moveToday") : t("rollover.moveTomorrow")}
 					aria-label={target === "today" ? t("rollover.moveToday") : t("rollover.moveTomorrow")}

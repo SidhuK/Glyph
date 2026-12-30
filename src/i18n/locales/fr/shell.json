@@ -553,6 +553,26 @@
 		"noOtherNotes": "Aucune autre note ce jour-là",
 		"dailyNotesNotConfigured": "Définissez un dossier de notes quotidiennes dans les Réglages pour ouvrir des notes depuis le calendrier",
 		"openFailed": "Impossible d’ouvrir la note",
+		"events": {
+			"untitled": "Événement sans titre",
+			"allDay": "Toute la journée",
+			"noEventsOrNotes": "Aucun événement ni aucune note ce jour-là",
+			"createMeetingNote": "Créer une note de réunion",
+			"openMeetingNote": "Ouvrir la note de réunion",
+			"chooseCalendars": "Choisir les calendriers…",
+			"loadFailed": "Impossible de charger les événements : {{message}}",
+			"openFailed": "Impossible d’ouvrir la note de réunion",
+			"accessDenied": "Glyph ne peut pas lire Calendrier d’Apple. Autorisez l’accès complet dans Confidentialité et sécurité.",
+			"accessNeeded": "Glyph a besoin de votre autorisation pour afficher les événements de Calendrier d’Apple.",
+			"accessFailed": "Impossible de demander l’accès au calendrier",
+			"allowAccess": "Autoriser l’accès",
+			"openSystemSettings": "Ouvrir Réglages Système",
+			"folderRenameFailed": "Impossible de mettre à jour le dossier des notes de réunion",
+			"noteHeadings": {
+				"notes": "Notes",
+				"actionItems": "Actions à faire"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Ouvrir la note du jour",
 			"createDailyNote": "Créer la note du jour",
@@ -694,6 +714,7 @@
 		"saveError": "Impossible d’enregistrer le canevas : {{message}}"
 	},
 	"tasks": {
+		"excludedFolderRenameFailed": "Impossible de mettre à jour les dossiers exclus de Tâches",
 		"views": {
 			"label": "Vues des tâches",
 			"today": {
@@ -948,6 +969,7 @@
 		"menu": {
 			"showWeekStrip": "Afficher la bande de la semaine",
 			"showMonth": "Afficher le mois entier",
+			"showAppleCalendarEvents": "Afficher les événements de Calendrier d’Apple",
 			"hide": "Masquer le calendrier de la barre latérale"
 		},
 		"updateFailed": "Impossible de mettre à jour les réglages du calendrier",
@@ -1080,7 +1102,17 @@
 		"spaceChanged": "L’espace ouvert a changé. Réessayez.",
 		"retry": "Réessayer",
 		"inboxEmpty": "Votre boîte de réception est vide.",
-		"archiveEmpty": "Aucune note archivée."
+		"archiveEmpty": "Aucune note archivée.",
+		"archiveFolder": "Archiver le dossier",
+		"unarchiveFolder": "Désarchiver le dossier",
+		"folderArchived": "« {{folder}} » archivé",
+		"folderRestored": "« {{folder}} » désarchivé",
+		"folderActionFailed": "Impossible de mettre à jour le dossier",
+		"foldersSection": "Dossiers",
+		"fileCount_one": "{{count}} fichier",
+		"fileCount_other": "{{count}} fichiers",
+		"folderHidden_one": "{{count}} fichier, masqué dans l’arborescence. La recherche trouve toujours ses notes.",
+		"folderHidden_other": "{{count}} fichiers, masqués dans l’arborescence. La recherche trouve toujours ses notes."
 	},
 	"quickNoteWindow": {
 		"placeholder": "Écrivez une note rapide ou tapez / pour les commandes",

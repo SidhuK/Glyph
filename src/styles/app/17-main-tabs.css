@@ -115,6 +115,7 @@
 .mainTabNavBtn {
 	height: 28px;
 	width: 28px;
+	padding: 0;
 	flex: 0 0 auto;
 	display: inline-flex;
 	align-items: center;
@@ -122,9 +123,6 @@
 	border-radius: var(--radius-md);
 	background: transparent;
 	color: var(--text-tertiary);
-	font-size: var(--text-sm);
-	font-weight: var(--font-medium);
-	line-height: 1;
 	cursor: pointer;
 	transition:
 		color var(--transition-fast),

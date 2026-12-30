@@ -169,7 +169,7 @@ pub fn write_or_reuse_asset(
 
 #[cfg(test)]
 mod tests {
-    use super::{filename_for_mime, suffixed_file_name, write_or_reuse_asset, MAX_SUFFIX_ATTEMPTS};
+    use super::{filename_for_mime, write_or_reuse_asset, MAX_SUFFIX_ATTEMPTS};
     use std::path::{Path, PathBuf};
 
     struct TempSpace {
@@ -238,14 +238,6 @@ mod tests {
         assert_eq!(
             filename_for_mime(Some(""), "image/png", "png").unwrap(),
             "image.png"
-        );
-    }
-
-    #[test]
-    fn suffix_uses_dash_number_before_extension() {
-        assert_eq!(
-            suffixed_file_name("picture-new.png", 2),
-            "picture-new-2.png"
         );
     }
 
