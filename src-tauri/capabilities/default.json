@@ -24,6 +24,12 @@
 			]
 		},
 		"opener:default",
+		{
+			"identifier": "opener:allow-open-url",
+			"allow": [
+				{ "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars" }
+			]
+		},
 		"process:allow-restart",
 		"store:default",
 		"updater:default"

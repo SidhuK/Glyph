@@ -238,6 +238,35 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Événements de Calendrier d’Apple",
+			"section": "Notes de réunion",
+			"description": "Affiche les événements dans le calendrier de la barre latérale. Glyph les lit uniquement et ne modifie jamais votre calendrier.",
+			"keywords": ["calendrier", "événements", "réunion", "agenda"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "Calendriers",
+			"section": "Notes de réunion",
+			"description": "Choisissez les calendriers à afficher dans cet espace.",
+			"keywords": ["calendrier", "compte", "masquer", "afficher"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "Événements sur toute la journée",
+			"section": "Notes de réunion",
+			"description": "Affiche les jours fériés, les anniversaires et les autres événements sans horaire.",
+			"keywords": ["férié", "anniversaire", "calendrier"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "Dossier",
+			"section": "Notes de réunion",
+			"description": "Chaque réunion a ici sa propre note, qui porte le nom de l’événement.",
+			"keywords": ["réunion", "dossier", "calendrier"]
+		},
+		"space-meeting-notes-template": {
+			"title": "Modèle",
+			"section": "Notes de réunion",
+			"keywords": ["réunion", "modèle", "participants", "calendrier"]
+		},
 		"space-tasks-excluded-folders": {
 			"title": "Dossiers exclus",
 			"section": "Tâches",

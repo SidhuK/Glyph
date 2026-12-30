@@ -590,6 +590,26 @@
 		"noOtherNotes": "Brak innych notatek tego dnia",
 		"dailyNotesNotConfigured": "Ustaw folder notatek dziennych w Ustawieniach, aby otwierać notatki z kalendarza",
 		"openFailed": "Nie udało się otworzyć notatki",
+		"events": {
+			"untitled": "Wydarzenie bez tytułu",
+			"allDay": "Cały dzień",
+			"noEventsOrNotes": "Brak wydarzeń i notatek tego dnia",
+			"createMeetingNote": "Utwórz notatkę ze spotkania",
+			"openMeetingNote": "Otwórz notatkę ze spotkania",
+			"chooseCalendars": "Wybierz kalendarze…",
+			"loadFailed": "Nie udało się wczytać wydarzeń: {{message}}",
+			"openFailed": "Nie udało się otworzyć notatki ze spotkania",
+			"accessDenied": "Glyph nie może odczytać Kalendarza Apple. Zezwól na pełny dostęp w sekcji Prywatność i ochrona.",
+			"accessNeeded": "Glyph potrzebuje twojej zgody, aby pokazywać wydarzenia z Kalendarza Apple.",
+			"accessFailed": "Nie udało się poprosić o dostęp do kalendarza",
+			"allowAccess": "Zezwól na dostęp",
+			"openSystemSettings": "Otwórz Ustawienia systemowe",
+			"folderRenameFailed": "Nie udało się zaktualizować folderu notatek ze spotkań",
+			"noteHeadings": {
+				"notes": "Notatki",
+				"actionItems": "Zadania do wykonania"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Otwórz notatkę dzienną",
 			"createDailyNote": "Utwórz notatkę dzienną",
@@ -1014,6 +1034,7 @@
 		"menu": {
 			"showWeekStrip": "Pokaż pasek tygodnia",
 			"showMonth": "Pokaż cały miesiąc",
+			"showAppleCalendarEvents": "Pokaż wydarzenia z Kalendarza Apple",
 			"hide": "Ukryj kalendarz na pasku bocznym"
 		},
 		"updateFailed": "Nie udało się zaktualizować ustawień kalendarza",

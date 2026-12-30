@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { isExcalidrawPath, isPdfPath, normalizeRelPath, parentDir } from "../utils/path";
 import { i18n } from "../i18n";
+import { renameMeetingNotePaths } from "./appleCalendar";
 import { invalidateCalendarPrefetch } from "./calendarActivity";
 import { extractErrorMessage } from "./errorUtils";
 import { EXCALIDRAW_DOCUMENT_QUERY_ROOT } from "./excalidrawDocument";
@@ -185,6 +186,11 @@ function applyChange(change: SpaceChange, current: SpaceChangeHost, tree: TreeRe
 				});
 			});
 		}
+		renameMeetingNotePaths(change.space_path, from, to).catch((error: unknown) => {
+			toast.error(i18n.t("shell:calendar.events.folderRenameFailed"), {
+				description: extractErrorMessage(error),
+			});
+		});
 		void syncRecentFilesForPathChange({
 			kind: "rename",
 			spacePath: change.space_path,

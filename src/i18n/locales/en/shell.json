@@ -569,6 +569,26 @@
 		"noOtherNotes": "No other notes this day",
 		"dailyNotesNotConfigured": "Set a daily notes folder in Settings to open notes from the calendar",
 		"openFailed": "Could not open note",
+		"events": {
+			"untitled": "Untitled event",
+			"allDay": "All day",
+			"noEventsOrNotes": "No events or notes this day",
+			"createMeetingNote": "Create meeting note",
+			"openMeetingNote": "Open meeting note",
+			"chooseCalendars": "Choose calendars…",
+			"loadFailed": "Could not load events: {{message}}",
+			"openFailed": "Could not open the meeting note",
+			"accessDenied": "Glyph can’t read Apple Calendar. Allow full access in Privacy & Security.",
+			"accessNeeded": "Glyph needs your permission to show Apple Calendar events.",
+			"accessFailed": "Could not ask for calendar access",
+			"allowAccess": "Allow access",
+			"openSystemSettings": "Open System Settings",
+			"folderRenameFailed": "Could not update the meeting notes folder",
+			"noteHeadings": {
+				"notes": "Notes",
+				"actionItems": "Action items"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Open daily note",
 			"createDailyNote": "Create daily note",
@@ -1109,6 +1129,7 @@
 		"menu": {
 			"showWeekStrip": "Show week strip",
 			"showMonth": "Show full month",
+			"showAppleCalendarEvents": "Show Apple Calendar events",
 			"hide": "Hide calendar from sidebar"
 		},
 		"updateFailed": "Could not update calendar settings",

@@ -101,6 +101,10 @@ vi.mock("./TasksSettingsSection", () => ({
 	TasksSettingsSection: () => null,
 }));
 
+vi.mock("./meetingNotes/MeetingNotesSettingsSection", () => ({
+	MeetingNotesSettingsSection: () => null,
+}));
+
 vi.mock("./TemplatesSettingsPane", () => ({
 	TemplateSettingsSections: () => null,
 }));

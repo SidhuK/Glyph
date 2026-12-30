@@ -547,6 +547,26 @@
 		"noOtherNotes": "Keine weiteren Notizen an diesem Tag",
 		"dailyNotesNotConfigured": "Lege in den Einstellungen einen Ordner für Tagesnotizen fest, um Notizen aus dem Kalender zu öffnen",
 		"openFailed": "Notiz konnte nicht geöffnet werden",
+		"events": {
+			"untitled": "Unbenannter Termin",
+			"allDay": "Ganztägig",
+			"noEventsOrNotes": "Keine Termine oder Notizen an diesem Tag",
+			"createMeetingNote": "Besprechungsnotiz erstellen",
+			"openMeetingNote": "Besprechungsnotiz öffnen",
+			"chooseCalendars": "Kalender auswählen…",
+			"loadFailed": "Termine konnten nicht geladen werden: {{message}}",
+			"openFailed": "Besprechungsnotiz konnte nicht geöffnet werden",
+			"accessDenied": "Glyph kann Apple Kalender nicht lesen. Erlaube den vollen Zugriff unter „Datenschutz & Sicherheit“.",
+			"accessNeeded": "Glyph benötigt deine Erlaubnis, um Termine aus Apple Kalender anzuzeigen.",
+			"accessFailed": "Kalenderzugriff konnte nicht angefragt werden",
+			"allowAccess": "Zugriff erlauben",
+			"openSystemSettings": "Systemeinstellungen öffnen",
+			"folderRenameFailed": "Der Ordner für Besprechungsnotizen konnte nicht aktualisiert werden",
+			"noteHeadings": {
+				"notes": "Notizen",
+				"actionItems": "Aufgaben"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Tagesnotiz öffnen",
 			"createDailyNote": "Tagesnotiz erstellen",
@@ -939,6 +959,7 @@
 		"menu": {
 			"showWeekStrip": "Wochenleiste anzeigen",
 			"showMonth": "Ganzen Monat anzeigen",
+			"showAppleCalendarEvents": "Termine aus Apple Kalender anzeigen",
 			"hide": "Kalender in der Seitenleiste ausblenden"
 		},
 		"updateFailed": "Kalendereinstellungen konnten nicht aktualisiert werden",

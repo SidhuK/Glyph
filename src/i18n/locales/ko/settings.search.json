@@ -212,6 +212,35 @@
 			"section": "API Key",
 			"keywords": ["secret", "token", "credential", "update key"]
 		},
+		"space-apple-calendar-events": {
+			"title": "Apple 캘린더 이벤트",
+			"section": "회의 노트",
+			"description": "사이드바 캘린더에 이벤트를 표시합니다. Glyph는 이벤트를 읽기만 하고 캘린더를 변경하지 않습니다.",
+			"keywords": ["캘린더", "이벤트", "회의", "일정"]
+		},
+		"space-apple-calendar-calendars": {
+			"title": "캘린더",
+			"section": "회의 노트",
+			"description": "이 스페이스에 표시할 캘린더를 선택하세요.",
+			"keywords": ["캘린더", "계정", "숨기기", "표시"]
+		},
+		"space-apple-calendar-all-day": {
+			"title": "하루 종일 이벤트",
+			"section": "회의 노트",
+			"description": "공휴일, 생일 등 시간이 없는 이벤트를 표시합니다.",
+			"keywords": ["공휴일", "생일", "캘린더"]
+		},
+		"space-meeting-notes-folder": {
+			"title": "폴더",
+			"section": "회의 노트",
+			"description": "회의마다 이벤트 이름을 딴 노트가 여기에 만들어집니다.",
+			"keywords": ["회의", "폴더", "캘린더"]
+		},
+		"space-meeting-notes-template": {
+			"title": "템플릿",
+			"section": "회의 노트",
+			"keywords": ["회의", "템플릿", "참석자", "캘린더"]
+		},
 		"space-tasks-excluded-folders": {
 			"title": "제외할 폴더",
 			"section": "작업",

@@ -243,6 +243,9 @@ function normalizeSpaceScopedSettings(value: unknown): SpaceScopedSettings {
 			value.tasksExcludedFolders,
 		);
 	}
+	if ("appleCalendar" in value) {
+		out.appleCalendar = SPACE_SETTINGS.appleCalendar.normalize(value.appleCalendar);
+	}
 	if ("templatesFolder" in value) {
 		out.templatesFolder =
 			typeof value.templatesFolder === "string" ? normalizeRelPath(value.templatesFolder) : null;
@@ -585,6 +588,12 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 		activeScopedSettings,
 		hasActiveSpace,
 	);
+	const appleCalendar = loadSpaceSettingValue(
+		SPACE_SETTINGS.appleCalendar,
+		entries,
+		activeScopedSettings,
+		hasActiveSpace,
+	);
 	const legacyTemplatesFolder = entries.get(INTERNAL_SETTING_KEYS.templatesFolder);
 	const templatesFolder = hasActiveSpace
 		? (activeScopedSettings?.templatesFolder ?? null)
@@ -718,6 +727,7 @@ export async function loadSettings(scope?: SettingsScope): Promise<AppSettings> 
 			defaultFolder: noteCreationDefaultFolder,
 		},
 		tasks: { excludedFolders: tasksExcludedFolders },
+		appleCalendar,
 		templates: {
 			folder: templatesFolder,
 			dailyNoteTemplate: templatesDailyNoteTemplate,

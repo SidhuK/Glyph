@@ -7,6 +7,7 @@ mod ai_pi;
 mod ai_rig;
 mod app_exit;
 mod app_icon;
+mod apple_calendar;
 mod custom_theme;
 mod daily_note_rollover;
 mod databases;
@@ -2045,6 +2046,11 @@ pub fn run() {
             index::commands::all_docs_count,
             index::calendar::index_calendar_activity,
             index::calendar::index_calendar_notes_for_date,
+            apple_calendar::apple_calendar_access,
+            apple_calendar::apple_calendar_request_access,
+            apple_calendar::apple_calendar_list,
+            apple_calendar::apple_calendar_events,
+            apple_calendar::apple_calendar_event_notes,
             index::commands::tags_list,
             index::commands::people_list,
             index::commands::task_summaries_for_paths,

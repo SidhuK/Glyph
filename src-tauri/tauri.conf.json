@@ -50,6 +50,7 @@
 			}
 		],
 		"macOS": {
+			"entitlements": "./Entitlements.plist",
 			"dmg": {
 				"background": "./icons/dmg-background.png"
 			},

@@ -562,6 +562,26 @@
 		"noOtherNotes": "No hay más notas este día",
 		"dailyNotesNotConfigured": "Define una carpeta de notas diarias en Ajustes para abrir notas desde el calendario",
 		"openFailed": "No se pudo abrir la nota",
+		"events": {
+			"untitled": "Evento sin título",
+			"allDay": "Todo el día",
+			"noEventsOrNotes": "No hay eventos ni notas este día",
+			"createMeetingNote": "Crear nota de reunión",
+			"openMeetingNote": "Abrir nota de reunión",
+			"chooseCalendars": "Elegir calendarios…",
+			"loadFailed": "No se pudieron cargar los eventos: {{message}}",
+			"openFailed": "No se pudo abrir la nota de reunión",
+			"accessDenied": "Glyph no puede leer Calendario de Apple. Permite el acceso completo en Privacidad y seguridad.",
+			"accessNeeded": "Glyph necesita tu permiso para mostrar los eventos de Calendario de Apple.",
+			"accessFailed": "No se pudo solicitar el acceso al calendario",
+			"allowAccess": "Permitir acceso",
+			"openSystemSettings": "Abrir Ajustes del Sistema",
+			"folderRenameFailed": "No se pudo actualizar la carpeta de notas de reunión",
+			"noteHeadings": {
+				"notes": "Notas",
+				"actionItems": "Tareas pendientes"
+			}
+		},
 		"menu": {
 			"openDailyNote": "Abrir nota diaria",
 			"createDailyNote": "Crear nota diaria",
@@ -964,6 +984,7 @@
 		"menu": {
 			"showWeekStrip": "Mostrar franja semanal",
 			"showMonth": "Mostrar mes completo",
+			"showAppleCalendarEvents": "Mostrar eventos de Calendario de Apple",
 			"hide": "Ocultar calendario de la barra lateral"
 		},
 		"updateFailed": "No se pudieron actualizar los ajustes del calendario",

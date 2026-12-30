@@ -329,6 +329,33 @@
 			"remove": "Parar de excluir {{folder}}"
 		}
 	},
+	"meetingNotes": {
+		"sectionTitle": "Notas de reunião",
+		"events": {
+			"label": "Eventos do Calendário da Apple",
+			"description": "Mostra os eventos no calendário da barra lateral. O Glyph apenas lê os eventos e nunca altera seu calendário."
+		},
+		"allDay": {
+			"label": "Eventos de dia inteiro",
+			"description": "Mostra feriados, aniversários e outros eventos sem horário."
+		},
+		"calendars": {
+			"label": "Calendários",
+			"description": "Escolha quais calendários aparecem neste espaço.",
+			"show": "Mostrar {{calendar}}"
+		},
+		"folder": {
+			"label": "Pasta",
+			"description": "Cada reunião tem sua própria nota aqui, com o nome do evento.",
+			"browse": "Procurar",
+			"reset": "Redefinir pasta de notas de reunião"
+		},
+		"template": {
+			"label": "Modelo",
+			"description": "Pode usar {{variables}} e os campos de modelo habituais.",
+			"needsFolder": "Defina uma pasta de modelos abaixo para escolher um modelo."
+		}
+	},
 	"folderPicker": {
 		"clear": "Limpar",
 		"reset": "Redefinir"

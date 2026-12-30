@@ -76,7 +76,7 @@ const PERIOD_TEMPLATE_SETTINGS: readonly {
 	},
 ];
 
-function toDisplayPath(value: string, folder: string | null): string {
+export function toDisplayPath(value: string, folder: string | null): string {
 	if (!folder) return value;
 	if (value === folder) return "/";
 	const prefix = `${folder}/`;
