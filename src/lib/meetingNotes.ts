@@ -66,13 +66,17 @@ function meetingFrontmatter(event: AppleCalendarEvent): string {
 	return `---\n${lines.filter(Boolean).join("\n")}\n---\n`;
 }
 
-function linkedToEvent(markdown: string, event: AppleCalendarEvent): string {
+async function linkedToEvent(markdown: string, event: AppleCalendarEvent): Promise<string> {
 	const source = markdown.endsWith("\n") ? markdown : `${markdown}\n`;
 	const { frontmatter, body } = splitNoteSource(source);
 	if (frontmatter === null) return `${meetingFrontmatter(event)}\n${body}`;
 	const linked = frontmatter
 		.replace(EVENT_PROPERTY_RE, "")
-		.replace(/---\s*$/, (fence) => `event: ${JSON.stringify(event.key)}\n${fence}`);
+		.replace(
+			/---(\s*)$/,
+			(fence, lineBreak: string) => `event: ${JSON.stringify(event.key)}${lineBreak}${fence}`,
+		);
+	await invoke("note_frontmatter_parse_properties", { frontmatter: linked });
 	return linked + body;
 }
 
@@ -121,7 +125,7 @@ export async function openOrCreateMeetingNote(options: CreateMeetingNoteOptions)
 	const body = await meetingNoteBody(options, path);
 	await invoke("space_open_or_create_text", {
 		path,
-		text: linkedToEvent(body, event),
+		text: await linkedToEvent(body, event),
 		space_path: spacePath,
 	});
 	return path;

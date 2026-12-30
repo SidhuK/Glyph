@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::mpsc;
 
 use block2::RcBlock;
@@ -117,9 +118,9 @@ pub fn events(request: &AppleCalendarEventsRequest) -> Vec<AppleCalendarEvent> {
                 .cmp(&left.is_all_day)
                 .then_with(|| left.start_ms.cmp(&right.start_ms))
                 .then_with(|| left.title.to_lowercase().cmp(&right.title.to_lowercase()))
-                .then_with(|| left.key.cmp(&right.key))
         });
-        events.dedup_by(|right, left| right.key == left.key);
+        let mut seen = HashSet::new();
+        events.retain(|event| seen.insert(event.key.clone()));
         events
     })
 }
