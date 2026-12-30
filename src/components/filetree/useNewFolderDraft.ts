@@ -12,8 +12,6 @@ export interface NewFolderDraft {
 }
 
 interface UseNewFolderDraftOptions {
-	rootEntries: FsEntry[];
-	childrenByDir: Record<string, FsEntry[] | undefined>;
 	expandedDirs: Set<string>;
 	focusedDirPath: string | null;
 	onToggleDir: (dirPath: string) => void;
@@ -21,14 +19,12 @@ interface UseNewFolderDraftOptions {
 }
 
 export function useNewFolderDraft({
-	rootEntries,
-	childrenByDir,
 	expandedDirs,
 	focusedDirPath,
 	onToggleDir,
 	onCreateFolder,
 }: UseNewFolderDraftOptions) {
-	const { setActiveDirPath } = useFileTreeContext();
+	const { rootEntries, childrenByDir, setActiveDirPath } = useFileTreeContext();
 	const [parentPath, setParentPath] = useState<string | null>(null);
 	const [createdPath, setCreatedPath] = useState<string | null>(null);
 	const cancelScrollRef = useRef<(() => void) | null>(null);
@@ -58,9 +54,13 @@ export function useNewFolderDraft({
 					parentPath,
 					siblings: parentPath ? (childrenByDir[parentPath] ?? []) : rootEntries,
 					onCommit: async (name, trigger) => {
+						let superseded = false;
+						cancelScrollRef.current = () => {
+							superseded = true;
+						};
 						setParentPath(null);
 						const created = await onCreateFolder(parentPath, name);
-						if (created && trigger === "enter") {
+						if (created && trigger === "enter" && !superseded) {
 							setActiveDirPath(created);
 							setCreatedPath(created);
 							cancelScrollRef.current = scheduleScrollFileTreePathIntoView(created, {

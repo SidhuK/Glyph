@@ -707,8 +707,6 @@ export const FileTreePane = memo(function FileTreePane({
 	}, [invalidatePreviewForPath]);
 
 	const { newFolderDraft, createdPath, startNewFolder } = useNewFolderDraft({
-		rootEntries,
-		childrenByDir,
 		expandedDirs,
 		focusedDirPath,
 		onToggleDir,
