@@ -45,11 +45,13 @@ export function useDayEvents(day: Date, onOpenNote: (path: string) => void) {
 			eventKeys.length > 0
 				? () => invoke("apple_calendar_event_notes", { event_keys: eventKeys })
 				: skipToken,
+		networkMode: "always",
 	});
 	const error = settingsQuery.error ?? accessQuery.error ?? eventsQuery.error ?? notesQuery.error;
 
 	const openNote = useMutation({
 		scope: { id: "meeting-note" },
+		networkMode: "always",
 		mutationFn: async (event: AppleCalendarEvent) =>
 			openOrCreateMeetingNote({ event, spacePath: requireSpacePath(spacePath), settings }),
 		onSuccess: onOpenNote,

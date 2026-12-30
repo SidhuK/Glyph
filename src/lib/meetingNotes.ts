@@ -10,6 +10,7 @@ import { renderTemplate } from "./templates";
 
 const MAX_NOTE_NAME_LENGTH = 70;
 const EVENT_PROPERTY_RE = /^event:.*\r?\n/m;
+const EVENT_VARIABLE_VALUE_RE = /(:[ \t]+)(\{\{\s*(?:title|event_\w+)\s*\}\})[ \t]*$/gim;
 
 interface CreateMeetingNoteOptions {
 	event: AppleCalendarEvent;
@@ -92,7 +93,7 @@ async function meetingNoteBody(
 ): Promise<string> {
 	if (!settings.notesTemplate) return defaultBody(event);
 	const template = await invoke("space_read_text", { path: settings.notesTemplate });
-	return renderTemplate(template.text, {
+	const context = {
 		destinationPath,
 		spaceRootPath: spacePath,
 		date: new Date(event.start_ms),
@@ -105,7 +106,14 @@ async function meetingNoteBody(
 			event_url: event.url ?? "",
 			event_notes: event.invite_text ?? "",
 		},
-	});
+	};
+	const { frontmatter, body } = splitNoteSource(template.text);
+	const properties = (frontmatter ?? "").replace(
+		EVENT_VARIABLE_VALUE_RE,
+		(_, prefix: string, variable: string) =>
+			prefix + JSON.stringify(renderTemplate(variable, context)),
+	);
+	return renderTemplate(properties, context) + renderTemplate(body, context);
 }
 
 export async function openOrCreateMeetingNote(options: CreateMeetingNoteOptions): Promise<string> {

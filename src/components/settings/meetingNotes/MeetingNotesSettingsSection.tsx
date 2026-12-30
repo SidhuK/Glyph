@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useSpace } from "../../../contexts";
+import { useSpace, useUILayoutContext } from "../../../contexts";
 import {
 	appleCalendarAccessQueryOptions,
 	appleCalendarSettingsQueryOptions,
@@ -23,6 +23,7 @@ import { MeetingNoteTemplateRow } from "./MeetingNoteTemplateRow";
 export function MeetingNotesSettingsSection() {
 	const { t } = useTranslation("settings.general");
 	const { spacePath } = useSpace();
+	const { setSidebarCalendar } = useUILayoutContext();
 	const settingsQuery = useQuery(appleCalendarSettingsQueryOptions(spacePath));
 	const settings = settingsQuery.data ?? DEFAULT_APPLE_CALENDAR_SETTINGS;
 	const accessQuery = useQuery({
@@ -31,7 +32,10 @@ export function MeetingNotesSettingsSection() {
 	});
 	const access = settings.enabled ? accessQuery.data : undefined;
 	const setEnabled = useMutation({
-		mutationFn: (enabled: boolean) => setAppleCalendarEnabled(requireSpacePath(spacePath), enabled),
+		mutationFn: async (enabled: boolean) => {
+			if (enabled) await setSidebarCalendar({ showDaySummary: true });
+			await setAppleCalendarEnabled(requireSpacePath(spacePath), enabled);
+		},
 	});
 	const update = useMutation({
 		mutationFn: (change: (current: AppleCalendarSettings) => AppleCalendarSettings) =>

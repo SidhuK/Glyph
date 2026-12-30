@@ -8,6 +8,8 @@ import { invoke } from "./tauri";
 
 const DENIED_ACCESS_RECHECK_MS = 3_000;
 
+queryClient.setQueryDefaults(["apple-calendar"], { networkMode: "always" });
+
 export const CALENDAR_PRIVACY_SETTINGS_URL =
 	"x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars";
 
@@ -15,6 +17,7 @@ export function appleCalendarSettingsQueryOptions(spacePath: string | null) {
 	return queryOptions({
 		queryKey: ["settings", "apple-calendar", spacePath] as const,
 		queryFn: spacePath ? async () => (await loadSettings({ spacePath })).appleCalendar : skipToken,
+		networkMode: "always",
 	});
 }
 
