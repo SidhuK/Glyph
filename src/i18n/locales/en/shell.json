@@ -421,7 +421,13 @@
 		"copyDeeplink": "Copy deeplink",
 		"deeplinkCopied": "Copied deeplink.",
 		"deeplinkCopyFailed": "Could not copy deeplink",
-		"invalidName": "A name can’t contain “/”."
+		"invalidName": "A name can’t contain “/”.",
+		"newFolderName": "New folder",
+		"folderNameProblem": {
+			"characters": "A folder name can’t contain < > : \" / \\ | ? *.",
+			"leadingDot": "A folder name can’t start with a dot.",
+			"taken": "Something here already has this name."
+		}
 	},
 	"deeplink": {
 		"openFailed": "Could not open link",

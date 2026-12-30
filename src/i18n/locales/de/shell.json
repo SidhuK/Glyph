@@ -401,7 +401,13 @@
 		"copyDeeplink": "Deeplink kopieren",
 		"deeplinkCopied": "Deeplink kopiert.",
 		"deeplinkCopyFailed": "Deeplink konnte nicht kopiert werden",
-		"invalidName": "Ein Name darf kein „/“ enthalten."
+		"invalidName": "Ein Name darf kein „/“ enthalten.",
+		"newFolderName": "Neuer Ordner",
+		"folderNameProblem": {
+			"characters": "Ein Ordnername darf keines dieser Zeichen enthalten: < > : \" / \\ | ? *",
+			"leadingDot": "Ein Ordnername darf nicht mit einem Punkt beginnen.",
+			"taken": "Dieser Name wird hier bereits verwendet."
+		}
 	},
 	"deeplink": {
 		"openFailed": "Link konnte nicht geöffnet werden",

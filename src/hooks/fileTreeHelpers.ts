@@ -153,11 +153,12 @@ export function rewritePrefix(path: string, from: string, to: string): string {
 }
 
 /** `Base.ext`, or `Base 2.ext`, `Base 3.ext`… when a sibling already has that name. */
-export function uniqueSiblingFileName(siblings: FsEntry[], baseName: string, extension: string) {
+export function uniqueSiblingFileName(siblings: FsEntry[], baseName: string, extension?: string) {
+	const ending = extension ? `.${extension}` : "";
 	const taken = new Set(siblings.map((entry) => entry.name.toLowerCase()));
-	let fileName = `${baseName}.${extension}`;
+	let fileName = `${baseName}${ending}`;
 	for (let suffix = 2; taken.has(fileName.toLowerCase()); suffix += 1) {
-		fileName = `${baseName} ${suffix}.${extension}`;
+		fileName = `${baseName} ${suffix}${ending}`;
 	}
 	return fileName;
 }

@@ -203,6 +203,20 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 		],
 	);
 
+	const folderIcon = appearance?.icon ? (
+		<AppearanceIcon
+			iconName={appearance.icon}
+			size="var(--icon-lg)"
+			className="fileTreeChevron fileTreeFolderIcon"
+		/>
+	) : (
+		<HugeiconsIcon
+			icon={isExpanded ? Folder03Icon : Folder01Icon}
+			size="var(--icon-lg)"
+			className="fileTreeChevron fileTreeFolderIcon"
+		/>
+	);
+
 	return (
 		<li
 			ref={virtualRowRef}
@@ -219,6 +233,7 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 						data-file-tree-kind="dir"
 						data-file-tree-path={entry.rel_path}
 					>
+						{folderIcon}
 						<InlineRenameInput
 							key={`${entry.rel_path}:${entry.name}`}
 							initialValue={entry.name.trim() || "New Folder"}
@@ -258,19 +273,7 @@ export const FileTreeDirItem = memo(function FileTreeDirItem({
 						data-file-tree-kind="dir"
 						data-file-tree-path={entry.rel_path}
 					>
-						{appearance?.icon ? (
-							<AppearanceIcon
-								iconName={appearance.icon}
-								size="var(--icon-lg)"
-								className="fileTreeChevron fileTreeFolderIcon"
-							/>
-						) : (
-							<HugeiconsIcon
-								icon={isExpanded ? Folder03Icon : Folder01Icon}
-								size="var(--icon-lg)"
-								className="fileTreeChevron fileTreeFolderIcon"
-							/>
-						)}
+						{folderIcon}
 						<span className="fileTreeName">{displayDirName}</span>
 						{onEnterDir ? (
 							<div className="fileTreeRowActions">

@@ -1,4 +1,5 @@
 import { join } from "@tauri-apps/api/path";
+import { i18n } from "../i18n";
 import { basename, normalizeRelPath, parentDir } from "../utils/path";
 import { formatCreateFolderLocationLabel, validateFolderName } from "./fileTreeFolderName";
 import { invoke } from "./tauri";
@@ -55,9 +56,9 @@ export async function promptCreateFolderName(options: {
 		}
 
 		const name = basename(relPath);
-		const validationError = validateFolderName(name, siblingNames);
-		if (validationError) {
-			await showMessage(validationError, {
+		const problem = validateFolderName(name, siblingNames);
+		if (problem) {
+			await showMessage(i18n.t(`shell:fileTree.folderNameProblem.${problem}`), {
 				title: "Invalid folder name",
 				kind: "warning",
 			});
