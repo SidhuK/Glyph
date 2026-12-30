@@ -50,7 +50,7 @@ import { NewNoteButton } from "./newNote/NewNoteButton";
 
 export interface SidebarContentProps {
 	onToggleDir: (dirPath: string) => void;
-	onLoadDir: (dirPath: string, force?: boolean) => Promise<void>;
+	onLoadDir: (dirPath: string) => Promise<void>;
 	onExpandAllDirs: () => Promise<void>;
 	onCollapseAllDirs: () => void;
 	onSelectDir: (dirPath: string) => void;
@@ -63,7 +63,7 @@ export interface SidebarContentProps {
 	onImportFilesInDir: (dirPath: string) => void;
 	onImportFolderInDir: (dirPath: string) => void;
 	onImportPathsInDir: (paths: string[], dirPath: string) => void;
-	onRequestCreateFolder: (dirPath: string) => Promise<string | null>;
+	onCreateFolder: (parentPath: string, name: string) => Promise<string | null>;
 	onDuplicateFile: (path: string) => Promise<string | null>;
 	onRenameDir: (dirPath: string, nextName: string, kind: "dir" | "file") => Promise<string | null>;
 	onDeletePath: (path: string, kind: "dir" | "file") => Promise<boolean>;
@@ -201,7 +201,7 @@ export const SidebarContent = memo(function SidebarContent({
 	onImportFilesInDir,
 	onImportFolderInDir,
 	onImportPathsInDir,
-	onRequestCreateFolder,
+	onCreateFolder,
 	onDuplicateFile,
 	onRenameDir,
 	onDeletePath,
@@ -751,7 +751,9 @@ export const SidebarContent = memo(function SidebarContent({
 					>
 						<FileTreePane
 							key={
-								activeSidebarView.kind === "folder" ? `folder:${activeSidebarView.path}` : "files"
+								activeSidebarView.kind === "folder"
+									? `folder:${activeSidebarView.path}`
+									: `files:${spacePath}`
 							}
 							rootEntries={folioMode ? folioRootEntries : rootEntries}
 							childrenByDir={folioMode ? folioChildrenByDir : childrenByDir}
@@ -770,7 +772,7 @@ export const SidebarContent = memo(function SidebarContent({
 							onImportFilesInDir={onImportFilesInDir}
 							onImportFolderInDir={onImportFolderInDir}
 							onImportPathsInDir={onImportPathsInDir}
-							onRequestCreateFolder={onRequestCreateFolder}
+							onCreateFolder={onCreateFolder}
 							onDuplicateFile={onDuplicateFile}
 							onDeletePath={onDeletePath}
 							renamingPath={renamingPath}

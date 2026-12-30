@@ -411,7 +411,13 @@
 		"copyDeeplink": "ディープリンクをコピー",
 		"deeplinkCopied": "ディープリンクをコピーしました。",
 		"deeplinkCopyFailed": "ディープリンクをコピーできませんでした",
-		"invalidName": "名前に「/」は使えません。"
+		"invalidName": "名前に「/」は使えません。",
+		"newFolderName": "新規フォルダ",
+		"folderNameProblem": {
+			"characters": "フォルダ名に次の文字は使えません: < > : \" / \\ | ? *",
+			"leadingDot": "フォルダ名の先頭にドットは使えません。",
+			"taken": "同じ名前の項目がすでにあります。"
+		}
 	},
 	"deeplink": {
 		"openFailed": "リンクを開けませんでした",

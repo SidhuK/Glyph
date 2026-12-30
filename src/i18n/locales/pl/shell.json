@@ -432,7 +432,13 @@
 		"copyDeeplink": "Kopiuj bezpośredni link",
 		"deeplinkCopied": "Skopiowano bezpośredni link.",
 		"deeplinkCopyFailed": "Nie udało się skopiować bezpośredniego linku",
-		"invalidName": "Nazwa nie może zawierać „/”."
+		"invalidName": "Nazwa nie może zawierać „/”.",
+		"newFolderName": "Nowy folder",
+		"folderNameProblem": {
+			"characters": "Nazwa folderu nie może zawierać znaków < > : \" / \\ | ? *.",
+			"leadingDot": "Nazwa folderu nie może zaczynać się od kropki.",
+			"taken": "Element o tej nazwie już tu istnieje."
+		}
 	},
 	"deeplink": {
 		"openFailed": "Nie udało się otworzyć linku",

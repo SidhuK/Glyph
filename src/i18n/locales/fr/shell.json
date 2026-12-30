@@ -411,7 +411,13 @@
 		"copyDeeplink": "Copier le lien profond",
 		"deeplinkCopied": "Lien profond copié.",
 		"deeplinkCopyFailed": "Impossible de copier le lien profond",
-		"invalidName": "Un nom ne peut pas contenir « / »."
+		"invalidName": "Un nom ne peut pas contenir « / ».",
+		"newFolderName": "Nouveau dossier",
+		"folderNameProblem": {
+			"characters": "Un nom de dossier ne peut pas contenir < > : \" / \\ | ? *.",
+			"leadingDot": "Un nom de dossier ne peut pas commencer par un point.",
+			"taken": "Un élément porte déjà ce nom ici."
+		}
 	},
 	"deeplink": {
 		"openFailed": "Impossible d’ouvrir le lien",

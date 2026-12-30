@@ -1361,7 +1361,7 @@ export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 						onImportFilesInDir={importFilesInto}
 						onImportFolderInDir={importFolderInto}
 						onImportPathsInDir={importPathsInto}
-						onRequestCreateFolder={(dirPath) => fileTree.requestCreateFolder(dirPath)}
+						onCreateFolder={fileTree.createFolderInDir}
 						onDuplicateFile={(p) => duplicateFileWithActiveEditorFlush(p)}
 						onRenameDir={(p, name, kind) => fileTree.onRenameDir(p, name, kind)}
 						onDeletePath={(p, kind) => fileTree.onDeletePath(p, kind)}

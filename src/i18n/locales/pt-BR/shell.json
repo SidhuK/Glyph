@@ -408,7 +408,13 @@
 		"copyDeeplink": "Copiar deeplink",
 		"deeplinkCopied": "Deeplink copiado.",
 		"deeplinkCopyFailed": "Não foi possível copiar o deeplink",
-		"invalidName": "Um nome não pode conter “/”."
+		"invalidName": "Um nome não pode conter “/”.",
+		"newFolderName": "Nova pasta",
+		"folderNameProblem": {
+			"characters": "O nome de uma pasta não pode conter < > : \" / \\ | ? *.",
+			"leadingDot": "O nome de uma pasta não pode começar com um ponto.",
+			"taken": "Já existe um item com este nome aqui."
+		}
 	},
 	"deeplink": {
 		"openFailed": "Não foi possível abrir o link",

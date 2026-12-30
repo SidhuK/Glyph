@@ -1,7 +1,7 @@
 import { useArchivedPaths } from "../../hooks/useNoteArchive";
 import { type DragEndEvent, useDragDropMonitor, useDroppable } from "@dnd-kit/react";
 import { Folder01Icon } from "@hugeicons/core-free-icons";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { type Range, defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import { m } from "motion/react";
@@ -21,11 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useFileTreeContext, useSpace } from "../../contexts";
 import { toast } from "../../lib/toast";
 
-import {
-	compareEntriesForSort,
-	filterVisibleFileTreeEntries,
-	hasVisibleFileTreeEntries,
-} from "../../hooks/fileTreeHelpers";
+import { hasVisibleFileTreeEntries } from "../../hooks/fileTreeHelpers";
 import { useFolderFileCounts } from "../../hooks/useFolderFileCounts";
 import { useShowNonMarkdownFiles } from "../../hooks/useShowNonMarkdownFiles";
 import { useTaskSummariesForPaths } from "../../hooks/useTaskSummariesForPaths";
@@ -46,12 +42,14 @@ import { EDITOR_TEXT_COLORS, isEditorTextColor } from "../editor/textColors";
 import { springPresets } from "../ui/animations";
 import { FileTreeDirItem } from "./FileTreeDirItem";
 import { FileTreeFileItem } from "./FileTreeFileItem";
+import { FileTreeNewFolderRow } from "./FileTreeNewFolderRow";
 import {
 	FILE_TREE_ENTRY_TYPE,
 	FILE_TREE_ROOT_DROP_COLLISION_PRIORITY,
 	markDroppedPath,
 } from "./fileTreeDnd";
-import { useFileTreeCreateFolderScroll } from "./useFileTreeCreateFolderScroll";
+import { flattenVisibleFileTreeRows, nearestVisibleDir } from "./fileTreeRows";
+import { type NewFolderDraft, useNewFolderDraft } from "./useNewFolderDraft";
 import { useVisibleFilePreviews } from "./useVisibleFilePreviews";
 
 interface FileTreePaneProps {
@@ -63,7 +61,7 @@ interface FileTreePaneProps {
 	openNotePath: string | null;
 	foldersOnly?: boolean;
 	onToggleDir: (dirPath: string) => void;
-	onLoadDir?: (dirPath: string, force?: boolean) => Promise<void>;
+	onLoadDir: (dirPath: string) => Promise<void>;
 	onSelectDir: (dirPath: string) => void;
 	onOpenFile: (filePath: string) => void;
 	onPrefetchFile?: (filePath: string) => void;
@@ -72,7 +70,7 @@ interface FileTreePaneProps {
 	onImportFilesInDir: (dirPath: string) => void;
 	onImportFolderInDir: (dirPath: string) => void;
 	onImportPathsInDir: (paths: string[], dirPath: string) => void;
-	onRequestCreateFolder: (dirPath: string) => Promise<string | null>;
+	onCreateFolder: (parentPath: string, name: string) => Promise<string | null>;
 	onDuplicateFile: (path: string) => Promise<string | null>;
 	onDeletePath: (path: string, kind: "dir" | "file") => Promise<boolean>;
 	renamingPath: string | null;
@@ -101,16 +99,6 @@ const DRAG_CLICK_SUPPRESSION_DELAY_MS = 100;
 interface AppearancePickerTarget {
 	entry: FsEntry;
 	anchor: Element | null;
-}
-
-function sortedVisibleFileTreeEntries(
-	entries: FsEntry[],
-	showNonMarkdownFiles: boolean,
-	sortMode: FileTreeSortMode,
-): FsEntry[] {
-	return filterVisibleFileTreeEntries(entries, showNonMarkdownFiles)
-		.slice()
-		.sort(compareEntriesForSort(sortMode));
 }
 
 function folderBreadcrumbParts(spacePath: string | null, dirPath: string) {
@@ -243,7 +231,9 @@ function FolderBreadcrumb({ spacePath, dirPath, onNavigate, onExit }: FolderBrea
 
 interface TreeEntriesProps {
 	entries: FsEntry[];
-	parentDepth: number;
+	rootPath: string;
+	newFolderDraft: NewFolderDraft | null;
+	createdFolderPath: string | null;
 	childrenByDir: Record<string, FsEntry[] | undefined>;
 	expandedDirs: Set<string>;
 	activeFilePath: string | null;
@@ -284,58 +274,11 @@ interface TreeEntriesProps {
 	emptyTitle: string;
 }
 
-interface VirtualFileTreeRow {
-	id: string;
-	entry: FsEntry;
-	depth: number;
-}
-
-function flattenVisibleFileTreeRows({
-	entries,
-	parentDepth,
-	childrenByDir,
-	expandedDirs,
-	showNonMarkdownFiles,
-	sortMode,
-}: Pick<
-	TreeEntriesProps,
-	"entries" | "parentDepth" | "childrenByDir" | "expandedDirs" | "showNonMarkdownFiles" | "sortMode"
->): VirtualFileTreeRow[] {
-	const rows: VirtualFileTreeRow[] = [];
-	const walk = (currentEntries: FsEntry[], currentParentDepth: number) => {
-		const visibleEntries = sortedVisibleFileTreeEntries(
-			currentEntries,
-			showNonMarkdownFiles,
-			sortMode,
-		);
-		for (const entry of visibleEntries) {
-			const depth = currentParentDepth + 1;
-			rows.push({
-				id: entry.rel_path.trim() || `${entry.kind}:${entry.name.trim()}:${depth}`,
-				entry,
-				depth,
-			});
-			if (entry.kind !== "dir" || !expandedDirs.has(entry.rel_path)) continue;
-			const childEntries = childrenByDir[entry.rel_path];
-			if (childEntries) walk(childEntries, depth);
-		}
-	};
-	walk(entries, parentDepth);
-	return rows;
-}
-
-function nearestVisibleDir(rows: VirtualFileTreeRow[], openNotePath: string | null): string | null {
-	if (!openNotePath) return null;
-	const visiblePaths = new Set(rows.map((row) => row.entry.rel_path));
-	if (visiblePaths.has(openNotePath)) return null;
-	let dirPath = parentDir(openNotePath);
-	while (dirPath && !visiblePaths.has(dirPath)) dirPath = parentDir(dirPath);
-	return dirPath || null;
-}
-
 function TreeEntries({
 	entries,
-	parentDepth,
+	rootPath,
+	newFolderDraft,
+	createdFolderPath,
 	childrenByDir,
 	expandedDirs,
 	activeFilePath,
@@ -377,25 +320,31 @@ function TreeEntries({
 }: TreeEntriesProps) {
 	const archivedPaths = useArchivedPaths();
 	const { t } = useTranslation("shell");
+	const newFolderParentPath = newFolderDraft?.parentPath ?? null;
 	const virtualRows = useMemo(
 		() =>
 			flattenVisibleFileTreeRows({
 				entries,
-				parentDepth,
+				rootPath,
 				childrenByDir,
 				expandedDirs,
 				showNonMarkdownFiles,
 				sortMode,
-			}).filter((row) => !archivedPaths.data?.has(row.entry.rel_path)),
+				newFolderParentPath,
+			}).filter((row) => !archivedPaths.data?.has(row.id)),
 		[
 			childrenByDir,
 			entries,
 			expandedDirs,
-			parentDepth,
+			newFolderParentPath,
+			rootPath,
 			showNonMarkdownFiles,
 			sortMode,
 			archivedPaths.data,
 		],
+	);
+	const keptRowIndex = virtualRows.findIndex(
+		(row) => row.kind === "newFolder" || row.id === createdFolderPath,
 	);
 	const openNoteDirPath = useMemo(
 		() => nearestVisibleDir(virtualRows, openNotePath),
@@ -418,11 +367,19 @@ function TreeEntries({
 				: 0;
 		setScrollElement(nextScrollElement);
 	}, []);
+	const extractRowRange = useCallback(
+		(range: Range) => {
+			const indexes = defaultRangeExtractor(range);
+			if (keptRowIndex < 0 || indexes.includes(keptRowIndex)) return indexes;
+			return [...indexes, keptRowIndex].sort((a, b) => a - b);
+		},
+		[keptRowIndex],
+	);
 	const rowVirtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
 		count: virtualRows.length,
 		estimateSize: (index) => {
 			const row = virtualRows[index];
-			if (!row) return FILE_TREE_ROW_ESTIMATE;
+			if (row?.kind !== "entry") return FILE_TREE_ROW_ESTIMATE;
 			return showFilePreviews && row.entry.kind === "file" && row.entry.is_markdown
 				? FILE_TREE_PREVIEW_ROW_ESTIMATE
 				: FILE_TREE_ROW_ESTIMATE;
@@ -430,6 +387,7 @@ function TreeEntries({
 		getScrollElement: () => scrollElement,
 		getItemKey: (index) => virtualRows[index]?.id ?? index,
 		overscan: 4,
+		rangeExtractor: extractRowRange,
 		scrollMargin: scrollMarginRef.current,
 	});
 	const virtualItems = rowVirtualizer.getVirtualItems();
@@ -437,9 +395,9 @@ function TreeEntries({
 		if (!showFilePreviews) return "";
 		const paths = new Set<string>();
 		for (const virtualItem of virtualItems) {
-			const entry = virtualRows[virtualItem.index]?.entry;
-			if (entry?.kind === "file" && entry.is_markdown) {
-				paths.add(entry.rel_path);
+			const row = virtualRows[virtualItem.index];
+			if (row?.kind === "entry" && row.entry.kind === "file" && row.entry.is_markdown) {
+				paths.add(row.entry.rel_path);
 			}
 		}
 		return [...paths].sort().join("\0");
@@ -457,7 +415,7 @@ function TreeEntries({
 	const handleVirtualArrowNavigate = useCallback(
 		(path: string, direction: -1 | 1, currentTarget: HTMLElement) => {
 			const currentIndex = virtualRows.findIndex(
-				(row) => row.entry.kind === "file" && row.entry.rel_path === path,
+				(row) => row.kind === "entry" && row.entry.kind === "file" && row.entry.rel_path === path,
 			);
 			if (currentIndex === -1) return;
 			for (
@@ -466,7 +424,7 @@ function TreeEntries({
 				nextIndex += direction
 			) {
 				const nextRow = virtualRows[nextIndex];
-				if (!nextRow || nextRow.entry.kind !== "file") continue;
+				if (nextRow?.kind !== "entry" || nextRow.entry.kind !== "file") continue;
 				const pane = currentTarget.closest(".fileTreePane");
 				rowVirtualizer.scrollToIndex(nextIndex, { align: "auto" });
 				onOpenFile(nextRow.entry.rel_path);
@@ -501,8 +459,22 @@ function TreeEntries({
 			{virtualItems.map((virtualItem) => {
 				const row = virtualRows[virtualItem.index];
 				if (!row) return null;
-				const { entry, depth } = row;
 				const virtualStart = virtualItem.start - rowVirtualizer.options.scrollMargin;
+
+				if (row.kind === "newFolder") {
+					return newFolderDraft ? (
+						<FileTreeNewFolderRow
+							key={virtualItem.key}
+							draft={newFolderDraft}
+							depth={row.depth}
+							virtualRowRef={rowVirtualizer.measureElement}
+							virtualStart={virtualStart}
+							virtualRowIndex={virtualItem.index}
+						/>
+					) : null;
+				}
+
+				const { entry, depth } = row;
 
 				if (entry.kind === "dir") {
 					const isExpanded = expandedDirs.has(entry.rel_path);
@@ -601,7 +573,7 @@ export const FileTreePane = memo(function FileTreePane({
 	onImportFilesInDir,
 	onImportFolderInDir,
 	onImportPathsInDir,
-	onRequestCreateFolder,
+	onCreateFolder,
 	onDuplicateFile,
 	onDeletePath,
 	renamingPath,
@@ -640,7 +612,6 @@ export const FileTreePane = memo(function FileTreePane({
 	const paneRef = useRef<HTMLElement | null>(null);
 	const focusedDirPathRef = useRef(focusedDirPath);
 	const settingsVersionRef = useRef(0);
-	const previousSpacePathRef = useRef(spacePath);
 	const itemAppearanceRef = useRef(itemAppearance);
 	focusedDirPathRef.current = focusedDirPath;
 	const onImportPathsInDirRef = useRef(onImportPathsInDir);
@@ -655,12 +626,6 @@ export const FileTreePane = memo(function FileTreePane({
 	useEffect(() => {
 		itemAppearanceRef.current = itemAppearance;
 	}, [itemAppearance]);
-
-	useEffect(() => {
-		if (previousSpacePathRef.current === spacePath) return;
-		previousSpacePathRef.current = spacePath;
-		setFocusedDirPath(null);
-	}, [spacePath]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -741,7 +706,14 @@ export const FileTreePane = memo(function FileTreePane({
 		return registerPreviewInvalidator(invalidatePreviewForPath);
 	}, [invalidatePreviewForPath]);
 
-	const handleRequestCreateFolder = useFileTreeCreateFolderScroll(onRequestCreateFolder);
+	const { newFolderDraft, createdPath, startNewFolder } = useNewFolderDraft({
+		rootEntries,
+		childrenByDir,
+		expandedDirs,
+		focusedDirPath,
+		onToggleDir,
+		onCreateFolder,
+	});
 
 	const handleDeletePath = useCallback(
 		async (path: string, kind: "dir" | "file") => {
@@ -841,11 +813,8 @@ export const FileTreePane = memo(function FileTreePane({
 			clearVisiblePreviewPaths();
 			setFocusedDirPath(dirPath);
 			onSelectDir(dirPath);
-			if (!onLoadDir && !childrenByDir[dirPath] && !expandedDirs.has(dirPath)) {
-				onToggleDir(dirPath);
-			}
 		},
-		[childrenByDir, clearVisiblePreviewPaths, expandedDirs, onLoadDir, onSelectDir, onToggleDir],
+		[clearVisiblePreviewPaths, onSelectDir],
 	);
 
 	const handleExitFocusedDir = useCallback(() => {
@@ -888,7 +857,7 @@ export const FileTreePane = memo(function FileTreePane({
 	);
 
 	useEffect(() => {
-		if (!focusedDirPath || focusedEntries || !onLoadDir) return;
+		if (!focusedDirPath || focusedEntries) return;
 		void onLoadDir(focusedDirPath);
 	}, [focusedDirPath, focusedEntries, onLoadDir]);
 
@@ -930,6 +899,7 @@ export const FileTreePane = memo(function FileTreePane({
 		(event: MouseEvent<HTMLElement>) => {
 			if (
 				!(event.target instanceof Element) ||
+				isEditableTarget(event.target) ||
 				event.target.closest("[data-file-tree-path][data-file-tree-kind]")
 			) {
 				return;
@@ -998,7 +968,9 @@ export const FileTreePane = memo(function FileTreePane({
 	}, []);
 
 	const sharedTreeProps = {
-		parentDepth: -1,
+		rootPath: focusedDirPath ?? "",
+		newFolderDraft,
+		createdFolderPath: createdPath,
 		childrenByDir,
 		expandedDirs,
 		activeFilePath,
@@ -1014,7 +986,7 @@ export const FileTreePane = memo(function FileTreePane({
 		onCreateFromTemplateInDir,
 		onImportFilesInDir,
 		onImportFolderInDir,
-		onRequestCreateFolder: handleRequestCreateFolder,
+		onRequestCreateFolder: startNewFolder,
 		onDuplicateFile: handleDuplicateFile,
 		onDeletePath: handleDeletePath,
 		onStartRename,

@@ -13,12 +13,15 @@ const INVALID_NAME_SHAKE = [
 ];
 const INVALID_NAME_SHAKE_MS = 240;
 
+export type InlineRenameTrigger = "enter" | "blur";
+
 interface InlineRenameInputProps {
 	initialValue: string;
 	className: string;
 	placeholder: string;
 	containPointerEvents?: boolean;
-	onCommit: (value: string) => boolean | Promise<boolean>;
+	findProblem?: (value: string) => string | null;
+	onCommit: (value: string, trigger: InlineRenameTrigger) => boolean | Promise<boolean>;
 	onCancel: () => void;
 }
 
@@ -32,6 +35,7 @@ export function InlineRenameInput({
 	className,
 	placeholder,
 	containPointerEvents = false,
+	findProblem,
 	onCommit,
 	onCancel,
 }: InlineRenameInputProps) {
@@ -52,11 +56,11 @@ export function InlineRenameInput({
 		input.animate(INVALID_NAME_SHAKE, { duration: INVALID_NAME_SHAKE_MS, easing: "ease-out" });
 	};
 
-	const commit = async () => {
+	const commit = async (trigger: InlineRenameTrigger) => {
 		if (submittedRef.current) return;
 		submittedRef.current = true;
 		try {
-			const committed = await onCommit(value);
+			const committed = await onCommit(value, trigger);
 			if (!committed) submittedRef.current = false;
 		} catch (error) {
 			submittedRef.current = false;
@@ -64,7 +68,8 @@ export function InlineRenameInput({
 		}
 	};
 
-	const nameIsInvalid = value.includes("/");
+	const pathSeparatorProblem = value.includes("/") ? t("fileTree.invalidName") : null;
+	const problem = findProblem ? findProblem(value) : pathSeparatorProblem;
 
 	return (
 		<span className="inlineRenameField">
@@ -85,21 +90,21 @@ export function InlineRenameInput({
 				onMouseDown={containPointerEvents ? stopEvent : undefined}
 				onClick={containPointerEvents ? stopEvent : undefined}
 				onBlur={(event) => {
-					if (nameIsInvalid) {
+					if (problem) {
 						rejectName(event.currentTarget);
 						return;
 					}
-					void commit();
+					void commit("blur");
 				}}
 				onKeyDown={(event) => {
 					if (event.key === "Enter") {
 						if (event.nativeEvent.isComposing) return;
 						event.preventDefault();
-						if (nameIsInvalid) {
+						if (problem) {
 							rejectName(event.currentTarget);
 							return;
 						}
-						void commit();
+						void commit("enter");
 						return;
 					}
 					if (event.key === "Escape") {
@@ -120,7 +125,7 @@ export function InlineRenameInput({
 			) : null}
 			{invalid ? (
 				<span className="inlineRenameError" role="alert">
-					{t("fileTree.invalidName")}
+					{problem}
 				</span>
 			) : null}
 		</span>
