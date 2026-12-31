@@ -77,14 +77,13 @@ export function GitSettingsPane() {
 	const load = useCallback(async () => {
 		setError("");
 		try {
-			const [nextStatus, nextConfig, settings] = await Promise.all([
+			const [nextStatus, settings] = await Promise.all([
 				invoke("git_sync_status_read"),
-				invoke("git_sync_config_read"),
 				loadSettings(),
 			]);
 			setStatus(nextStatus);
-			setConfig(nextConfig);
 			setAttachmentStorageMode(settings.editor.attachmentStorageMode);
+			setConfig(await invoke("git_sync_config_read"));
 		} catch (cause) {
 			setError(extractErrorMessage(cause));
 		}
