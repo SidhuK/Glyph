@@ -382,6 +382,28 @@ pub fn update_git_sync_config(
     Ok(config)
 }
 
+fn claim_sync(
+    git_state: &GitSyncState,
+    space_root: &Path,
+) -> Result<Option<SyncResetGuard>, String> {
+    let key = runtime_key(space_root);
+    let mut runtimes = git_state
+        .runtime
+        .lock()
+        .map_err(|_| "git sync state poisoned".to_string())?;
+    let runtime = runtimes.entry(key.clone()).or_default();
+    if runtime.is_syncing {
+        return Ok(None);
+    }
+    runtime.is_syncing = true;
+    runtime.phase = GitSyncPhase::Fetching;
+    runtime.message = Some("Fetching remote changes".to_string());
+    Ok(Some(SyncResetGuard::new(
+        Arc::clone(&git_state.runtime),
+        key,
+    )))
+}
+
 pub fn run_git_sync(
     app: AppHandle,
     git_state: &GitSyncState,
@@ -397,25 +419,16 @@ pub fn run_git_sync(
         return read_status_for_root(git_state, Some(&space_root));
     }
 
-    {
-        let mut runtimes = git_state
-            .runtime
-            .lock()
-            .map_err(|_| "git sync state poisoned".to_string())?;
-        let runtime = runtimes.entry(runtime_key(&space_root)).or_default();
-        if runtime.is_syncing {
-            return read_status_for_root(git_state, Some(&space_root));
-        }
-        runtime.is_syncing = true;
-        runtime.phase = GitSyncPhase::Fetching;
-        runtime.message = Some("Fetching remote changes".to_string());
-    }
+    let Some(sync_guard) = claim_sync(git_state, &space_root)? else {
+        return read_status_for_root(git_state, Some(&space_root));
+    };
     let initial = read_status_for_root(git_state, Some(&space_root))?;
     emit_status(&app, &space_root, window_label, &initial);
 
     let git_state = git_state.clone();
     let window_label = window_label.to_string();
     tauri::async_runtime::spawn_blocking(move || {
+        let _sync_guard = sync_guard;
         if let Err(error) =
             run_git_sync_background(app, git_state, space_root, window_label, request)
         {
@@ -433,7 +446,6 @@ fn run_git_sync_background(
     window_label: String,
     request: GitSyncRunRequest,
 ) -> Result<(), String> {
-    let _sync_guard = SyncResetGuard::new(Arc::clone(&git_state.runtime), runtime_key(&space_root));
     let mut config = load_config(&space_root)?;
     let is_auto = request.mode == GitSyncRunMode::Auto;
     let commit_message = if !is_auto && config.prompt_for_commit_message {
@@ -600,4 +612,51 @@ pub fn read_status(
     window_label: &str,
 ) -> Result<GitSyncStatus, String> {
     read_status_internal(&git_state, &space_state, window_label)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use super::{claim_sync, read_status_for_root, GitSyncState};
+
+    fn temp_root() -> PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("glyph-git-sync-service-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).expect("create temp dir");
+        root
+    }
+
+    #[test]
+    fn second_sync_request_returns_status_while_first_is_running() {
+        let root = temp_root();
+        let git_state = GitSyncState::default();
+        let (sender, receiver) = mpsc::channel();
+
+        std::thread::spawn(move || {
+            let running_sync = claim_sync(&git_state, &root)
+                .expect("claim first sync")
+                .expect("first sync starts");
+            let second_refused = claim_sync(&git_state, &root)
+                .expect("claim second sync")
+                .is_none();
+            let status = read_status_for_root(&git_state, Some(&root)).expect("read status");
+            drop(running_sync);
+            let next_allowed = claim_sync(&git_state, &root)
+                .expect("claim next sync")
+                .is_some();
+            sender
+                .send((second_refused, status.is_syncing, next_allowed))
+                .expect("report outcome");
+        });
+
+        let (second_refused, reported_syncing, next_allowed) = receiver
+            .recv_timeout(Duration::from_secs(30))
+            .expect("sync requests finish without deadlocking");
+        assert!(second_refused);
+        assert!(reported_syncing);
+        assert!(next_allowed);
+    }
 }
