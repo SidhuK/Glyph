@@ -2,8 +2,11 @@ use std::{
     fs::File,
     io::{self, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+static NEXT_TMP_ID: AtomicU64 = AtomicU64::new(0);
 
 fn is_unsupported_sync_error(error: &io::Error) -> bool {
     match error.raw_os_error() {
@@ -58,7 +61,14 @@ fn unique_tmp_path(dest: &Path) -> io::Result<PathBuf> {
         .as_millis();
 
     let pid = std::process::id();
-    let tmp_name = format!(".{}.tmp.{}.{}", file_name.to_string_lossy(), pid, now_ms);
+    let tmp_id = NEXT_TMP_ID.fetch_add(1, Ordering::Relaxed);
+    let tmp_name = format!(
+        ".{}.tmp.{}.{}.{}",
+        file_name.to_string_lossy(),
+        pid,
+        now_ms,
+        tmp_id
+    );
     Ok(parent.join(tmp_name))
 }
 
@@ -161,4 +171,20 @@ pub fn copy_atomic(src: &Path, dest: &Path) -> io::Result<()> {
     fsync_dir(parent)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::unique_tmp_path;
+
+    #[test]
+    fn back_to_back_temp_paths_differ() {
+        let dest = Path::new("/space/ai.json");
+        let paths: std::collections::HashSet<_> = (0..1000)
+            .map(|_| unique_tmp_path(dest).expect("temp path"))
+            .collect();
+        assert_eq!(paths.len(), 1000);
+    }
 }
