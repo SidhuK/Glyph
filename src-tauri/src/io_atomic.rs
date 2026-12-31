@@ -51,8 +51,7 @@ fn unique_tmp_path(dest: &Path) -> io::Result<PathBuf> {
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no parent"))?;
 
-    let file_name = dest
-        .file_name()
+    dest.file_name()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no filename"))?;
 
     let now_ms = SystemTime::now()
@@ -62,14 +61,7 @@ fn unique_tmp_path(dest: &Path) -> io::Result<PathBuf> {
 
     let pid = std::process::id();
     let tmp_id = NEXT_TMP_ID.fetch_add(1, Ordering::Relaxed);
-    let tmp_name = format!(
-        ".{}.tmp.{}.{}.{}",
-        file_name.to_string_lossy(),
-        pid,
-        now_ms,
-        tmp_id
-    );
-    Ok(parent.join(tmp_name))
+    Ok(parent.join(format!(".glyph.tmp.{pid}.{now_ms}.{tmp_id}")))
 }
 
 pub fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -177,7 +169,7 @@ pub fn copy_atomic(src: &Path, dest: &Path) -> io::Result<()> {
 mod tests {
     use std::path::Path;
 
-    use super::unique_tmp_path;
+    use super::{unique_tmp_path, write_atomic};
 
     #[test]
     fn back_to_back_temp_paths_differ() {
@@ -186,5 +178,15 @@ mod tests {
             .map(|_| unique_tmp_path(dest).expect("temp path"))
             .collect();
         assert_eq!(paths.len(), 1000);
+    }
+
+    #[test]
+    fn writes_a_file_whose_name_fills_the_length_limit() {
+        let root = std::env::temp_dir().join(format!("glyph-io-atomic-{}", uuid::Uuid::new_v4()));
+        let dest = root.join(format!("{}.md", "n".repeat(252)));
+
+        write_atomic(&dest, b"note").expect("write file with a long name");
+
+        assert_eq!(std::fs::read(&dest).expect("read file"), b"note");
     }
 }
