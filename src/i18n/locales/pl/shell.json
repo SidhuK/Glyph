@@ -1263,6 +1263,9 @@
 			"welcome": "Witaj! Mamy nadzieję, że przyniosłeś pizzę."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Nie można otworzyć tego pliku: {{message}}"
+	},
 	"pdf": {
 		"loadError": "Nie można otworzyć PDF: {{message}}",
 		"saveError": "Nie można zapisać w PDF: {{message}}",

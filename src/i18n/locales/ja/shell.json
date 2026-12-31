@@ -1166,6 +1166,9 @@
 			"welcome": "ようこそ！ピザを持ってきてくれたかな？"
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "このファイルを開けませんでした: {{message}}"
+	},
 	"pdf": {
 		"loadError": "PDFを開けませんでした: {{message}}",
 		"saveError": "PDFに保存できませんでした: {{message}}",

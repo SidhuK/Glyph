@@ -1165,6 +1165,9 @@
 			"welcome": "환영해요! 피자 가져오셨죠?"
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "이 파일을 열 수 없습니다: {{message}}"
+	},
 	"pdf": {
 		"loadError": "PDF를 열 수 없습니다: {{message}}",
 		"saveError": "PDF에 저장할 수 없습니다: {{message}}",

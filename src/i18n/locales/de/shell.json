@@ -1168,6 +1168,9 @@
 			"welcome": "Willkommen! Hoffentlich hast du Pizza mitgebracht."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Diese Datei konnte nicht geöffnet werden: {{message}}"
+	},
 	"pdf": {
 		"loadError": "PDF konnte nicht geöffnet werden: {{message}}",
 		"saveError": "Speichern in PDF fehlgeschlagen: {{message}}",

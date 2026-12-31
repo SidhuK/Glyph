@@ -1177,6 +1177,9 @@
 			"welcome": "Bienvenue ! On espère que vous avez apporté une pizza."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Impossible d’ouvrir ce fichier : {{message}}"
+	},
 	"pdf": {
 		"loadError": "Impossible d’ouvrir le PDF : {{message}}",
 		"saveError": "Impossible d’enregistrer dans le PDF : {{message}}",
