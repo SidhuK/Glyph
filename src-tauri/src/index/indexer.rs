@@ -139,7 +139,35 @@ pub fn index_note(space_root: &Path, note_id: &str, markdown: &str) -> Result<()
     index_note_with_conn(&conn, note_id, markdown, &file_path)
 }
 
-pub(crate) fn index_note_with_conn(
+pub(crate) enum NoteFileOutcome {
+    Indexed,
+    Unreadable,
+}
+
+fn read_note_file(note_id: &str, file_path: &Path) -> Option<String> {
+    std::fs::read_to_string(file_path)
+        .inspect_err(
+            |error| tracing::warn!(note_id, %error, "Leaving unreadable note out of index"),
+        )
+        .ok()
+}
+
+pub(crate) fn index_note_file(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    file_path: &Path,
+) -> Result<NoteFileOutcome, String> {
+    let Some(markdown) = read_note_file(note_id, file_path) else {
+        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+        delete_own_rows(&tx, note_id)?;
+        tx.commit().map_err(|e| e.to_string())?;
+        return Ok(NoteFileOutcome::Unreadable);
+    };
+    index_note_with_conn(conn, note_id, &markdown, file_path)?;
+    Ok(NoteFileOutcome::Indexed)
+}
+
+fn index_note_with_conn(
     conn: &rusqlite::Connection,
     note_id: &str,
     markdown: &str,
@@ -294,26 +322,32 @@ pub fn remove_note(space_root: &Path, note_id: &str) -> Result<(), String> {
     remove_note_with_conn(&conn, note_id)
 }
 
+fn delete_own_rows(tx: &rusqlite::Transaction<'_>, note_id: &str) -> Result<(), String> {
+    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM links WHERE from_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    delete_note_properties(tx, note_id)?;
+    delete_note_relationships(tx, note_id)?;
+    tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub(crate) fn remove_note_with_conn(
     conn: &rusqlite::Connection,
     note_id: &str,
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
+    delete_own_rows(&tx, note_id)?;
+    tx.execute("DELETE FROM links WHERE to_id = ?", [note_id])
         .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute(
-        "DELETE FROM links WHERE from_id = ? OR to_id = ?",
-        rusqlite::params![note_id, note_id],
-    )
-    .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    delete_note_properties(&tx, note_id)?;
-    delete_note_relationships(&tx, note_id)?;
     tx.execute(
         "UPDATE note_relationships
          SET to_id = NULL, to_title = target_title
@@ -321,8 +355,6 @@ pub(crate) fn remove_note_with_conn(
         [note_id],
     )
     .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
-        .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -359,11 +391,15 @@ where
     let mut link_data: Vec<(String, HashSet<String>, HashSet<String>)> =
         Vec::with_capacity(note_paths.len());
     let mut relationship_data = Vec::with_capacity(note_paths.len());
+    let mut unreadable = Vec::new();
     let count = note_paths.len();
-    on_progress(0, count);
 
     for (index, (rel, path)) in note_paths.iter().enumerate() {
-        let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        on_progress(index, count);
+        let Some(markdown) = read_note_file(rel, path) else {
+            unreadable.push(rel.clone());
+            continue;
+        };
 
         let title = utils::note_title_from_path(rel);
         let (created, updated) = utils::file_timestamp_strings(path);
@@ -427,9 +463,6 @@ where
             rusqlite::params![rel, modified_ns, size],
         )
         .map_err(|e| e.to_string())?;
-        if index + 1 < count {
-            on_progress(index + 1, count);
-        }
     }
 
     for (rel, to_ids, to_titles) in &link_data {
@@ -459,7 +492,10 @@ where
 
     tx.commit().map_err(|e| e.to_string())?;
     on_progress(count, count);
-    Ok(IndexRebuildResult { indexed: count })
+    Ok(IndexRebuildResult {
+        indexed: count - unreadable.len(),
+        unreadable,
+    })
 }
 
 pub fn sync<F>(space_root: &Path, mut on_progress: F) -> Result<IndexRebuildResult, String>
@@ -500,14 +536,21 @@ where
         .collect::<Vec<_>>();
     let total = note_paths.len() + removed.len();
     let mut indexed = 0;
+    let mut unreadable = Vec::new();
     on_progress(0, total);
 
     for (position, (note_id, path)) in note_paths.iter().enumerate() {
-        let fingerprint = file_fingerprint(path)?;
-        if tracked.get(note_id) != Some(&fingerprint) {
-            let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-            index_note_with_conn(&conn, note_id, &markdown, path)?;
-            indexed += 1;
+        let previous = tracked.get(note_id);
+        let unchanged =
+            file_fingerprint(path).is_ok_and(|fingerprint| previous == Some(&fingerprint));
+        if !unchanged {
+            match index_note_file(&conn, note_id, path)? {
+                NoteFileOutcome::Indexed => indexed += 1,
+                NoteFileOutcome::Unreadable => {
+                    indexed += usize::from(previous.is_some());
+                    unreadable.push(note_id.clone());
+                }
+            }
         }
         on_progress(position + 1, total);
     }
@@ -519,7 +562,10 @@ where
         on_progress(note_paths.len() + offset + 1, total);
     }
 
-    Ok(IndexRebuildResult { indexed })
+    Ok(IndexRebuildResult {
+        indexed,
+        unreadable,
+    })
 }
 
 #[cfg(test)]
