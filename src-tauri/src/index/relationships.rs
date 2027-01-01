@@ -140,6 +140,16 @@ pub fn query_note_relationships(
     Ok(out)
 }
 
+pub fn query_relationship_target_ids(conn: &Connection) -> Result<Vec<String>, String> {
+    let mut stmt = conn
+        .prepare("SELECT DISTINCT to_id FROM note_relationships WHERE to_id IS NOT NULL")
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+}
+
 fn collect_relationship_values(key: &str, value: &Value, out: &mut Vec<FrontmatterRelationship>) {
     match value {
         Value::String(text) => {

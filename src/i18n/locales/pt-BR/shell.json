@@ -1180,6 +1180,11 @@
 			"welcome": "Boas-vindas! Esperamos que você tenha trazido pizza."
 		}
 	},
+	"unreadableNotes": {
+		"title_one": "Não foi possível ler {{count}} nota",
+		"title_other": "Não foi possível ler {{count}} notas",
+		"detail": "Ausente de Todas as notas e da busca: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "Não foi possível abrir o PDF: {{message}}",
 		"saveError": "Não foi possível salvar no PDF: {{message}}",

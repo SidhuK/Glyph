@@ -1211,6 +1211,11 @@
 			"welcome": "Welcome, you. We hope you brought pizza."
 		}
 	},
+	"unreadableNotes": {
+		"title_one": "Could not read {{count}} note",
+		"title_other": "Could not read {{count}} notes",
+		"detail": "Missing from All notes and search: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "Could not open PDF: {{message}}",
 		"saveError": "Could not save into PDF: {{message}}",
