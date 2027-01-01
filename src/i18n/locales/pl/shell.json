@@ -1268,6 +1268,16 @@
 			"welcome": "Witaj! Mamy nadzieję, że przyniosłeś pizzę."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Nie można otworzyć tego pliku: {{message}}"
+	},
+	"unreadableNotes": {
+		"title_one": "Nie można odczytać {{count}} notatki",
+		"title_few": "Nie można odczytać {{count}} notatek",
+		"title_many": "Nie można odczytać {{count}} notatek",
+		"title_other": "Nie można odczytać {{count}} notatek",
+		"detail": "Brak w widoku Wszystkie i w wyszukiwaniu: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "Nie można otworzyć PDF: {{message}}",
 		"saveError": "Nie można zapisać w PDF: {{message}}",

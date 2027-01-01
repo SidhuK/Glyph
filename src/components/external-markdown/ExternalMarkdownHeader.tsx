@@ -6,6 +6,7 @@ interface ExternalMarkdownHeaderProps {
 	title: string;
 	folderLabel: string;
 	isInsideSpace: boolean;
+	isLoaded: boolean;
 	mode: EditorViewMode;
 	onModeChange: (mode: EditorViewMode) => void;
 	onReveal: () => void;
@@ -16,6 +17,7 @@ export function ExternalMarkdownHeader({
 	title,
 	folderLabel,
 	isInsideSpace,
+	isLoaded,
 	mode,
 	onModeChange,
 	onReveal,
@@ -42,7 +44,7 @@ export function ExternalMarkdownHeader({
 				</div>
 			</div>
 			<div className="externalMarkdownHeaderActions">
-				{isInsideSpace ? (
+				{isInsideSpace && isLoaded ? (
 					<button
 						type="button"
 						className="externalMarkdownHeaderButton"
@@ -52,9 +54,11 @@ export function ExternalMarkdownHeader({
 						Open in Glyph
 					</button>
 				) : null}
-				<div className="externalMarkdownModeSwitch">
-					<EditorViewModeSwitch mode={mode} onModeChange={onModeChange} />
-				</div>
+				{isLoaded ? (
+					<div className="externalMarkdownModeSwitch">
+						<EditorViewModeSwitch mode={mode} onModeChange={onModeChange} />
+					</div>
+				) : null}
 			</div>
 		</div>
 	);

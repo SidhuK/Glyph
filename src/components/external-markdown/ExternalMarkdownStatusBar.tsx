@@ -1,7 +1,7 @@
 import { X } from "../Icons";
 
 interface ExternalMarkdownStatusBarProps {
-	wordCount: number;
+	wordCount: number | null;
 	error: string;
 	saveStatus: string | null;
 	saveState: "loading" | "saving" | "edited" | "saved" | undefined;
@@ -32,7 +32,11 @@ export function ExternalMarkdownStatusBar({
 			) : (
 				<>
 					<span className="externalMarkdownStatusCounts">
-						{wordCount === 1 ? "1 word" : `${wordCount.toLocaleString()} words`}
+						{wordCount === null
+							? null
+							: wordCount === 1
+								? "1 word"
+								: `${wordCount.toLocaleString()} words`}
 					</span>
 					<span className="externalMarkdownSaveStatus" data-state={saveState} aria-live="polite">
 						{saveStatus ?? ""}

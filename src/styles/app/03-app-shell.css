@@ -86,6 +86,8 @@ body:has(.indexingNotice) [data-sileo-viewport][data-position="top-center"] {
 	color: var(--glyph-toast-muted) !important;
 	font-size: var(--text-sm) !important;
 	line-height: 1.35 !important;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .glyphToastTitleRow {

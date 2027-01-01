@@ -1200,6 +1200,14 @@
 			"welcome": "Bienvenido. Esperamos que hayas traído pizza."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "No se pudo abrir este archivo: {{message}}"
+	},
+	"unreadableNotes": {
+		"title_one": "No se pudo leer {{count}} nota",
+		"title_other": "No se pudieron leer {{count}} notas",
+		"detail": "No aparece en Todas las notas ni en la búsqueda: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "No se pudo abrir el PDF: {{message}}",
 		"saveError": "No se pudo guardar en el PDF: {{message}}",

@@ -22,6 +22,7 @@ import type {
 } from "../../lib/settings/definitions";
 import { invoke } from "../../lib/tauri";
 import { DARK_THEME_OPTIONS, LIGHT_THEME_OPTIONS, type UiThemeOption } from "../../lib/uiThemes";
+import { warnAboutUnreadableNotes } from "../../lib/unreadableNotes";
 import type { SettingsTab } from "../settings/settingsConfig";
 import { SETTINGS_SEARCH_ENTRIES } from "../settings/settingsSearch";
 
@@ -266,7 +267,8 @@ const editableDefinitions: readonly EditablePaletteSettingDefinition[] = [
 		control: "action",
 		read: () => null,
 		write: async () => {
-			await invoke("index_rebuild");
+			const { unreadable } = await invoke("index_rebuild");
+			warnAboutUnreadableNotes(unreadable);
 		},
 	},
 	{
