@@ -1,15 +1,15 @@
 {
-  "version": "0.9.9-alpha.7",
-  "notes": "## What's Changed\n* Let each space exclude folders from Tasks by @SidhuK in https://github.com/SidhuK/Glyph/pull/788\n* Archive whole folders from the file tree by @SidhuK in https://github.com/SidhuK/Glyph/pull/789\n* Show Apple Calendar events and make meeting notes from them by @SidhuK in https://github.com/SidhuK/Glyph/pull/790\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.9-alpha.6...v0.9.9-alpha.7",
-  "pub_date": "2026-12-30T05:28:13.280Z",
+  "version": "0.9.9-alpha.8",
+  "notes": "## What's Changed\n* Name new folders inline in the file tree by @SidhuK in https://github.com/SidhuK/Glyph/pull/791\n* Keep indexing when one note cannot be read by @SidhuK in https://github.com/SidhuK/Glyph/pull/796\n* Stop a file that failed to load from being overwritten by @SidhuK in https://github.com/SidhuK/Glyph/pull/793\n* Fix Git sync freezing when a second sync is requested by @SidhuK in https://github.com/SidhuK/Glyph/pull/792\n* Keep nested tags under their parent in the sidebar by @SidhuK in https://github.com/SidhuK/Glyph/pull/797\n\n\n**Full Changelog**: https://github.com/SidhuK/Glyph/compare/v0.9.9-alpha.7...v0.9.9-alpha.8",
+  "pub_date": "2027-01-01T07:33:48.541Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg4Z2ZDVE40bzQ0c1FvSVQxNUhDK3hWWEMwWFhDamN3N0ZJUGdQazdOSUw4TEM4RW96M0JSaXVXMlpkRm5pdytGUUc5Vko1aUZENTVjSU0vcGlZUUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjA4NDcyCWZpbGU6R2x5cGguYXBwLnRhci5negpxcURqY3FFZmI4NEwybVU3NWlRZzEyRjVacGhWWm5pazBkVGFReUR3Snc5WFdGWG5JSUg3WUsxWVpyb2xnNHE2Szh2YmVudzBOVjRQTU14QXNMVFlBdz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.7/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg5a0tUQlpkTGhhejJpejlBMlBYZnZSWjh6bURGYkpYR2pQRnhXNDBiT2tkL1FBZUQrRjNIcVd5eXJDMVZPZzNhYzhBcFhBaEZ5MDlYNmxOVGZIUWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg4ODIxCWZpbGU6R2x5cGguYXBwLnRhci5negp0WjVpZlExZzZ4K3VPZ3Q1aFRmNThqaWhKV1M1OFpEVDVNKytnRElWdnNaR1ZIbG4xczR4ZzlWTFJOLzFWQldFTHVqbVZ3cTkyS2UzNGhWajBhVWpDZz09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.8/Glyph_aarch64.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg4Z2ZDVE40bzQ0c1FvSVQxNUhDK3hWWEMwWFhDamN3N0ZJUGdQazdOSUw4TEM4RW96M0JSaXVXMlpkRm5pdytGUUc5Vko1aUZENTVjSU0vcGlZUUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjA4NDcyCWZpbGU6R2x5cGguYXBwLnRhci5negpxcURqY3FFZmI4NEwybVU3NWlRZzEyRjVacGhWWm5pazBkVGFReUR3Snc5WFdGWG5JSUg3WUsxWVpyb2xnNHE2Szh2YmVudzBOVjRQTU14QXNMVFlBdz09Cg==",
-      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.7/Glyph_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRTVkyaThTc3NKNHg5a0tUQlpkTGhhejJpejlBMlBYZnZSWjh6bURGYkpYR2pQRnhXNDBiT2tkL1FBZUQrRjNIcVd5eXJDMVZPZzNhYzhBcFhBaEZ5MDlYNmxOVGZIUWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg4ODIxCWZpbGU6R2x5cGguYXBwLnRhci5negp0WjVpZlExZzZ4K3VPZ3Q1aFRmNThqaWhKV1M1OFpEVDVNKytnRElWdnNaR1ZIbG4xczR4ZzlWTFJOLzFWQldFTHVqbVZ3cTkyS2UzNGhWajBhVWpDZz09Cg==",
+      "url": "https://github.com/SidhuK/Glyph/releases/download/v0.9.9-alpha.8/Glyph_aarch64.app.tar.gz"
     }
   }
 }
