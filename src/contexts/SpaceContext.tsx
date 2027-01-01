@@ -24,6 +24,7 @@ import {
 import { TauriInvokeError, invoke } from "../lib/tauri";
 import { useTauriEvent } from "../lib/tauriEvents";
 import { toast } from "../lib/toast";
+import { warnAboutUnreadableNotes } from "../lib/unreadableNotes";
 
 export type SpaceOpenRequest =
 	| { readonly mode: "open" | "create"; readonly path: string }
@@ -183,9 +184,14 @@ export function SpaceProvider({
 
 		setIsIndexing(true);
 		const promise = invoke("index_sync")
-			.then(({ indexed }) =>
-				indexed > 0 ? queryClient.invalidateQueries({ queryKey: ["navigation"] }) : undefined,
-			)
+			.then(({ indexed, unreadable }) => {
+				if (currentSpacePathRef.current === currentSpacePath) {
+					warnAboutUnreadableNotes(unreadable);
+				}
+				return indexed > 0
+					? queryClient.invalidateQueries({ queryKey: ["navigation"] })
+					: undefined;
+			})
 			.catch(() => {
 				/* the index is derived and will retry on the next open */
 			})

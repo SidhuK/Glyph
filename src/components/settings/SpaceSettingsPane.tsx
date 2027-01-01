@@ -28,6 +28,7 @@ import {
 import { DURABLE_SETTINGS, SPACE_SETTINGS } from "../../lib/settings/definitions";
 import { invoke } from "../../lib/tauri";
 import { useTauriEvent } from "../../lib/tauriEvents";
+import { warnAboutUnreadableNotes } from "../../lib/unreadableNotes";
 import { normalizeRelPath, validateRelFolderPath } from "../../utils/path";
 import { Button } from "../ui/shadcn/button";
 import { Input } from "../ui/shadcn/input";
@@ -107,8 +108,9 @@ export function SpaceSettingsPane() {
 		setReindexStatus("");
 		try {
 			setIsIndexing(true);
-			await invoke("index_rebuild");
+			const { unreadable } = await invoke("index_rebuild");
 			setReindexStatus("Index rebuild completed.");
+			warnAboutUnreadableNotes(unreadable);
 		} catch (e) {
 			setReindexStatus(extractErrorMessage(e));
 		} finally {

@@ -16,7 +16,7 @@ use super::links::parse_outgoing_links;
 use super::properties::{delete_note_properties, reindex_note_properties};
 use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
-    parse_frontmatter_relationships, reindex_note_relationships,
+    parse_frontmatter_relationships, query_relationship_target_ids, reindex_note_relationships,
 };
 use super::tags::{
     expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
@@ -139,7 +139,35 @@ pub fn index_note(space_root: &Path, note_id: &str, markdown: &str) -> Result<()
     index_note_with_conn(&conn, note_id, markdown, &file_path)
 }
 
-pub(crate) fn index_note_with_conn(
+pub(crate) enum NoteFileOutcome {
+    Indexed,
+    Unreadable,
+}
+
+fn read_note_file(note_id: &str, file_path: &Path) -> Option<String> {
+    std::fs::read_to_string(file_path)
+        .inspect_err(
+            |error| tracing::warn!(note_id, %error, "Leaving unreadable note out of index"),
+        )
+        .ok()
+}
+
+pub(crate) fn index_note_file(
+    conn: &rusqlite::Connection,
+    note_id: &str,
+    file_path: &Path,
+) -> Result<NoteFileOutcome, String> {
+    let Some(markdown) = read_note_file(note_id, file_path) else {
+        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+        delete_own_rows(&tx, note_id)?;
+        tx.commit().map_err(|e| e.to_string())?;
+        return Ok(NoteFileOutcome::Unreadable);
+    };
+    index_note_with_conn(conn, note_id, &markdown, file_path)?;
+    Ok(NoteFileOutcome::Indexed)
+}
+
+fn index_note_with_conn(
     conn: &rusqlite::Connection,
     note_id: &str,
     markdown: &str,
@@ -294,26 +322,32 @@ pub fn remove_note(space_root: &Path, note_id: &str) -> Result<(), String> {
     remove_note_with_conn(&conn, note_id)
 }
 
+fn delete_own_rows(tx: &rusqlite::Transaction<'_>, note_id: &str) -> Result<(), String> {
+    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM links WHERE from_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    delete_note_properties(tx, note_id)?;
+    delete_note_relationships(tx, note_id)?;
+    tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub(crate) fn remove_note_with_conn(
     conn: &rusqlite::Connection,
     note_id: &str,
 ) -> Result<(), String> {
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes WHERE id = ?", [note_id])
+    delete_own_rows(&tx, note_id)?;
+    tx.execute("DELETE FROM links WHERE to_id = ?", [note_id])
         .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM notes_fts WHERE id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute(
-        "DELETE FROM links WHERE from_id = ? OR to_id = ?",
-        rusqlite::params![note_id, note_id],
-    )
-    .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM tags WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM checklist_items WHERE note_id = ?", [note_id])
-        .map_err(|e| e.to_string())?;
-    delete_note_properties(&tx, note_id)?;
-    delete_note_relationships(&tx, note_id)?;
     tx.execute(
         "UPDATE note_relationships
          SET to_id = NULL, to_title = target_title
@@ -321,8 +355,6 @@ pub(crate) fn remove_note_with_conn(
         [note_id],
     )
     .map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM indexed_files WHERE path = ?", [note_id])
-        .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -359,11 +391,15 @@ where
     let mut link_data: Vec<(String, HashSet<String>, HashSet<String>)> =
         Vec::with_capacity(note_paths.len());
     let mut relationship_data = Vec::with_capacity(note_paths.len());
+    let mut unreadable = Vec::new();
     let count = note_paths.len();
-    on_progress(0, count);
 
     for (index, (rel, path)) in note_paths.iter().enumerate() {
-        let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        on_progress(index, count);
+        let Some(markdown) = read_note_file(rel, path) else {
+            unreadable.push(rel.clone());
+            continue;
+        };
 
         let title = utils::note_title_from_path(rel);
         let (created, updated) = utils::file_timestamp_strings(path);
@@ -427,9 +463,6 @@ where
             rusqlite::params![rel, modified_ns, size],
         )
         .map_err(|e| e.to_string())?;
-        if index + 1 < count {
-            on_progress(index + 1, count);
-        }
     }
 
     for (rel, to_ids, to_titles) in &link_data {
@@ -459,7 +492,10 @@ where
 
     tx.commit().map_err(|e| e.to_string())?;
     on_progress(count, count);
-    Ok(IndexRebuildResult { indexed: count })
+    Ok(IndexRebuildResult {
+        indexed: count - unreadable.len(),
+        unreadable,
+    })
 }
 
 pub fn sync<F>(space_root: &Path, mut on_progress: F) -> Result<IndexRebuildResult, String>
@@ -487,6 +523,7 @@ where
         drop(conn);
         return rebuild_with_progress(space_root, on_progress);
     }
+    let relationship_targets = query_relationship_target_ids(&conn)?;
 
     let note_paths = collect_markdown_files(space_root)?;
     let disk_paths = note_paths
@@ -495,19 +532,27 @@ where
         .collect::<HashSet<_>>();
     let removed = tracked
         .keys()
+        .chain(&relationship_targets)
         .filter(|path| !disk_paths.contains(path.as_str()))
         .cloned()
-        .collect::<Vec<_>>();
+        .collect::<HashSet<_>>();
     let total = note_paths.len() + removed.len();
     let mut indexed = 0;
+    let mut unreadable = Vec::new();
     on_progress(0, total);
 
     for (position, (note_id, path)) in note_paths.iter().enumerate() {
-        let fingerprint = file_fingerprint(path)?;
-        if tracked.get(note_id) != Some(&fingerprint) {
-            let markdown = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-            index_note_with_conn(&conn, note_id, &markdown, path)?;
-            indexed += 1;
+        let previous = tracked.get(note_id);
+        let unchanged =
+            file_fingerprint(path).is_ok_and(|fingerprint| previous == Some(&fingerprint));
+        if !unchanged {
+            match index_note_file(&conn, note_id, path)? {
+                NoteFileOutcome::Indexed => indexed += 1,
+                NoteFileOutcome::Unreadable => {
+                    indexed += usize::from(previous.is_some());
+                    unreadable.push(note_id.clone());
+                }
+            }
         }
         on_progress(position + 1, total);
     }
@@ -519,7 +564,10 @@ where
         on_progress(note_paths.len() + offset + 1, total);
     }
 
-    Ok(IndexRebuildResult { indexed })
+    Ok(IndexRebuildResult {
+        indexed,
+        unreadable,
+    })
 }
 
 #[cfg(test)]
@@ -527,9 +575,11 @@ pub(crate) use tests::TempSpace;
 
 #[cfg(test)]
 mod tests {
-    use super::index_note;
+    use super::{index_note, remove_note_with_conn, sync};
     use crate::index::db::open_db;
     use crate::index::paths;
+    use crate::index::relationships::query_note_relationships;
+    use crate::note_mutation::indexed_ids_at_or_under;
     use std::path::{Path, PathBuf};
     use std::thread;
     use std::time::Duration;
@@ -607,5 +657,66 @@ mod tests {
 
         assert_ne!(second_updated, first_updated);
         assert_eq!(second_etag, first_etag);
+    }
+
+    fn space_with_unreadable_relationship_target() -> TempSpace {
+        let space = TempSpace::new();
+        let root = space.path();
+        paths::init_test_index_root(
+            std::env::temp_dir().join(format!("glyph-indexer-index-root-{}", uuid::Uuid::new_v4())),
+        );
+        paths::register_space(root).expect("space should register");
+        std::fs::create_dir(root.join("old")).expect("folder should be created");
+        std::fs::write(
+            root.join("Source.md"),
+            "---\nproject: \"[[Target]]\"\n---\n",
+        )
+        .expect("source should be written");
+        std::fs::write(root.join("old/Target.md"), "readable").expect("target should be written");
+        sync(root, |_, _| {}).expect("first sync should succeed");
+
+        std::fs::write(root.join("old/Target.md"), b"caf\xe9").expect("target should be broken");
+        let result = sync(root, |_, _| {}).expect("sync should skip the unreadable note");
+        assert_eq!(result.unreadable, ["old/Target.md"]);
+        assert_eq!(
+            relationship_target(root).as_deref(),
+            Some("old/Target.md"),
+            "the relationship should survive while the file exists"
+        );
+        space
+    }
+
+    fn relationship_target(root: &Path) -> Option<String> {
+        let conn = open_db(root).expect("db should open");
+        query_note_relationships(&conn, "Source.md")
+            .expect("relationships should load")
+            .remove(0)
+            .to_id
+    }
+
+    #[test]
+    fn sync_clears_relationships_to_an_unreadable_note_that_vanished() {
+        let _guard = paths::test_index_root_lock();
+        let space = space_with_unreadable_relationship_target();
+        let root = space.path();
+        std::fs::remove_file(root.join("old/Target.md")).expect("target should be removed");
+
+        sync(root, |_, _| {}).expect("sync should succeed");
+
+        assert_eq!(relationship_target(root), None);
+    }
+
+    #[test]
+    fn folder_removal_clears_relationships_to_an_unreadable_note() {
+        let _guard = paths::test_index_root_lock();
+        let space = space_with_unreadable_relationship_target();
+        let root = space.path();
+        let conn = open_db(root).expect("db should open");
+
+        for note_id in indexed_ids_at_or_under(&conn, "old").expect("notes should be listed") {
+            remove_note_with_conn(&conn, &note_id).expect("note should be unindexed");
+        }
+
+        assert_eq!(relationship_target(root), None);
     }
 }

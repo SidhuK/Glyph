@@ -1180,6 +1180,11 @@
 	"externalMarkdown": {
 		"loadError": "Impossible d’ouvrir ce fichier : {{message}}"
 	},
+	"unreadableNotes": {
+		"title_one": "Impossible de lire {{count}} note",
+		"title_other": "Impossible de lire {{count}} notes",
+		"detail": "Absent de Toutes les notes et de la recherche : {{paths}}"
+	},
 	"pdf": {
 		"loadError": "Impossible d’ouvrir le PDF : {{message}}",
 		"saveError": "Impossible d’enregistrer dans le PDF : {{message}}",

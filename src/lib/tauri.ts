@@ -716,6 +716,7 @@ export interface DirChildSummary {
 
 interface IndexRebuildResult {
 	indexed: number;
+	unreadable: string[];
 }
 
 export interface IndexProgress {

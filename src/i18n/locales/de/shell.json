@@ -1171,6 +1171,11 @@
 	"externalMarkdown": {
 		"loadError": "Diese Datei konnte nicht geöffnet werden: {{message}}"
 	},
+	"unreadableNotes": {
+		"title_one": "{{count}} Notiz konnte nicht gelesen werden",
+		"title_other": "{{count}} Notizen konnten nicht gelesen werden",
+		"detail": "Fehlt in „Alle Notizen“ und in der Suche: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "PDF konnte nicht geöffnet werden: {{message}}",
 		"saveError": "Speichern in PDF fehlgeschlagen: {{message}}",

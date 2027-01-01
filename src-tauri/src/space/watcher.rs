@@ -57,11 +57,6 @@ fn rel_under_root(root: &Path, path: &Path) -> Option<String> {
     Some(rel_s)
 }
 
-fn index_markdown(conn: &rusqlite::Connection, rel: &str, abs: &Path) -> Result<(), String> {
-    let markdown = std::fs::read_to_string(abs).map_err(|error| error.to_string())?;
-    index::index_note_with_conn(conn, rel, &markdown, abs)
-}
-
 /// Whether a non-hidden markdown file may exist under `dir`; stops at the first.
 /// An unreadable entry counts as a yes, since the follow-up sync is idempotent.
 fn holds_markdown(dir: &Path) -> bool {
@@ -125,7 +120,7 @@ fn apply_batch(
             }
             Ok(_) => {
                 if utils::is_markdown_path(&abs) {
-                    if let Err(error) = index_markdown(&conn, &rel, &abs) {
+                    if let Err(error) = index::index_note_file(&conn, &rel, &abs) {
                         tracing::warn!(note_id = %rel, %error, "could not index external change");
                     }
                     changes.push(SpaceChange::content(space_path, rel));

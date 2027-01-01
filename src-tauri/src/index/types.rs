@@ -22,6 +22,7 @@ pub struct SearchResult {
 #[derive(Serialize)]
 pub struct IndexRebuildResult {
     pub indexed: usize,
+    pub unreadable: Vec<String>,
 }
 
 #[derive(Clone, Serialize)]

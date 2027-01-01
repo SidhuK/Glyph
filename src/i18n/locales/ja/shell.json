@@ -1169,6 +1169,10 @@
 	"externalMarkdown": {
 		"loadError": "このファイルを開けませんでした: {{message}}"
 	},
+	"unreadableNotes": {
+		"title_other": "{{count}}件のノートを読み込めませんでした",
+		"detail": "「すべてのノート」と検索に表示されません: {{paths}}"
+	},
 	"pdf": {
 		"loadError": "PDFを開けませんでした: {{message}}",
 		"saveError": "PDFに保存できませんでした: {{message}}",
