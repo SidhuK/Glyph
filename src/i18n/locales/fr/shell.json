@@ -1042,7 +1042,12 @@
 		"manualCommitMessages": "Messages de commit manuels",
 		"manualCommitMessagesDescription": "Demander un message avant chaque synchronisation manuelle. Sinon, Glyph utilise « Glyph sync ».",
 		"resumeAutoSync": "Reprendre la synchronisation automatique",
-		"remote": "Dépôt distant"
+		"remote": "Dépôt distant",
+		"errors": {
+			"storeRead": "Impossible de lire les réglages de synchronisation Git : {{error}}",
+			"syncResultNotSaved": "La synchronisation est terminée, mais son résultat n’a pas pu être enregistré : {{error}}",
+			"syncFailedAndResultNotSaved": "La synchronisation a échoué et son résultat n’a pas pu être enregistré : {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} note le {{date}}",

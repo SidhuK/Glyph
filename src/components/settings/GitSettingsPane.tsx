@@ -19,6 +19,7 @@ import {
 	getGitSyncPresentation,
 	getGitSyncRepoStateLabel,
 	getGitSyncRepoStateTone,
+	getLocalizedGitSyncIssueText,
 } from "../../lib/gitSyncUi";
 import { type AttachmentStorageMode, loadSettings } from "../../lib/settings";
 import type {
@@ -66,7 +67,7 @@ const CONFLICT_POLICIES = [
 
 export function GitSettingsPane() {
 	const gitSync = useGitSyncContext();
-	const { t } = useTranslation();
+	const { t } = useTranslation("shell");
 	const [status, setStatus] = useState<GitSyncStatus | null>(null);
 	const [config, setConfig] = useState<GitSyncConfig | null>(null);
 	const [attachmentStorageMode, setAttachmentStorageMode] =
@@ -83,7 +84,11 @@ export function GitSettingsPane() {
 			]);
 			setStatus(nextStatus);
 			setAttachmentStorageMode(settings.editor.attachmentStorageMode);
-			setConfig(await invoke("git_sync_config_read"));
+			try {
+				setConfig(await invoke("git_sync_config_read"));
+			} catch (cause) {
+				if (nextStatus.error_kind !== "store_read") throw cause;
+			}
 		} catch (cause) {
 			setError(extractErrorMessage(cause));
 		}
@@ -155,6 +160,10 @@ export function GitSettingsPane() {
 		[config, status],
 	);
 	const presentation = useMemo(() => getGitSyncPresentation(status), [status]);
+	const localizedIssueText = useMemo(
+		() => getLocalizedGitSyncIssueText(status, presentation.issueText, t),
+		[presentation.issueText, status, t],
+	);
 	const specificFolderModeLabel =
 		ATTACHMENT_LOCATION_OPTIONS.find((option) => option.value === "specific-folder")?.label ??
 		"One folder for all attachments";
@@ -316,9 +325,7 @@ export function GitSettingsPane() {
 							</Button>
 						</div>
 					</SettingsRow>
-					{presentation.issueText ? (
-						<div className="settingsError">{presentation.issueText}</div>
-					) : null}
+					{localizedIssueText ? <div className="settingsError">{localizedIssueText}</div> : null}
 				</SettingsSection>
 
 				<SettingsSection

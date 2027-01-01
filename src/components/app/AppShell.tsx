@@ -41,6 +41,7 @@ import {
 } from "../../lib/database/openDatabasesRequest";
 import { DATABASES_TAB_ID } from "../../lib/databases";
 import { scheduleScrollFileTreePathIntoView } from "../../lib/fileTreeScroll";
+import { getLocalizedGitSyncIssueText } from "../../lib/gitSyncUi";
 import { prefetchDatabasesLanding, prefetchNote } from "../../lib/navigationPrefetch";
 import {
 	type PeriodKind,
@@ -296,7 +297,8 @@ export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 			if (status.phase === "success") {
 				toast.success("Git Sync completed.");
 			} else if (status.phase === "error" || status.last_error) {
-				const message = status.last_error ?? status.message ?? "Git Sync failed.";
+				const detail = status.last_error ?? status.message ?? "Git Sync failed.";
+				const message = getLocalizedGitSyncIssueText(status, detail, t) ?? detail;
 				showGitSyncErrorToast(message);
 			}
 		}
@@ -309,7 +311,7 @@ export function AppShell({ isOnboarding, onRerunOnboarding }: AppShellProps) {
 					message: status.message,
 				}
 			: null;
-	}, [gitSync.status]);
+	}, [gitSync.status, t]);
 
 	const fileTree = useFileTree({
 		spacePath,

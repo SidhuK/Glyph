@@ -40,6 +40,14 @@ pub enum GitSyncRunMode {
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum GitSyncErrorKind {
+    StoreRead,
+    SyncResultNotSaved,
+    SyncFailedAndResultNotSaved,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum AttachmentStorageMode {
     SpaceRoot,
@@ -171,6 +179,7 @@ pub struct GitSyncStatus {
     pub last_success_at_ms: Option<i64>,
     pub last_attempted_at_ms: Option<i64>,
     pub last_error: Option<String>,
+    pub error_kind: Option<GitSyncErrorKind>,
     pub consecutive_auto_sync_failures: u32,
     pub detected_remote_url: Option<String>,
     pub detected_branch: Option<String>,
@@ -205,6 +214,7 @@ impl Default for GitSyncStatus {
             last_success_at_ms: None,
             last_attempted_at_ms: None,
             last_error: None,
+            error_kind: None,
             consecutive_auto_sync_failures: 0,
             detected_remote_url: None,
             detected_branch: None,

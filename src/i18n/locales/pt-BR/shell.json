@@ -1043,7 +1043,12 @@
 		"manualCommitMessagesDescription": "Pedir uma mensagem antes de cada sincronização manual. Quando desativado, o Glyph usa \"Glyph sync\".",
 		"resumeAutoSync": "Retomar a sincronização automática",
 		"remote": "Remoto",
-		"actions": "Ações"
+		"actions": "Ações",
+		"errors": {
+			"storeRead": "Não foi possível ler as configurações do Git Sync: {{error}}",
+			"syncResultNotSaved": "A sincronização terminou, mas seu resultado não pôde ser salvo: {{error}}",
+			"syncFailedAndResultNotSaved": "A sincronização falhou e seu resultado não pôde ser salvo: {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} nota em {{date}}",

@@ -672,7 +672,12 @@
 		},
 		"resumeAutoSync": "Resume auto sync",
 		"remote": "Remote",
-		"actions": "Actions"
+		"actions": "Actions",
+		"errors": {
+			"storeRead": "Git Sync settings could not be read: {{error}}",
+			"syncResultNotSaved": "Sync finished, but its result could not be saved: {{error}}",
+			"syncFailedAndResultNotSaved": "Sync failed, and its result could not be saved: {{error}}"
+		}
 	},
 	"ai": {
 		"toolFailed": "{{tool}} failed",

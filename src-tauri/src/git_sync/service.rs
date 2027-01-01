@@ -18,8 +18,8 @@ use super::store::{
     record_sync_success, save_store, update_store,
 };
 use super::types::{
-    GitSyncConfig, GitSyncConfigPatch, GitSyncPhase, GitSyncRepoMode, GitSyncRunMode,
-    GitSyncRunRequest, GitSyncStatus, DEFAULT_GIT_SYNC_BRANCH,
+    GitSyncConfig, GitSyncConfigPatch, GitSyncErrorKind, GitSyncPhase, GitSyncRepoMode,
+    GitSyncRunMode, GitSyncRunRequest, GitSyncStatus, DEFAULT_GIT_SYNC_BRANCH,
 };
 
 #[derive(Debug, Clone)]
@@ -27,6 +27,7 @@ struct RuntimeStatus {
     phase: GitSyncPhase,
     is_syncing: bool,
     message: Option<String>,
+    error_kind: Option<GitSyncErrorKind>,
 }
 
 impl Default for RuntimeStatus {
@@ -35,6 +36,7 @@ impl Default for RuntimeStatus {
             phase: GitSyncPhase::Idle,
             is_syncing: false,
             message: None,
+            error_kind: None,
         }
     }
 }
@@ -104,6 +106,7 @@ fn set_runtime(
     phase: GitSyncPhase,
     is_syncing: bool,
     message: Option<String>,
+    error_kind: Option<GitSyncErrorKind>,
 ) -> Result<(), String> {
     {
         let key = runtime_key(space_root);
@@ -115,6 +118,7 @@ fn set_runtime(
         runtime.phase = phase;
         runtime.is_syncing = is_syncing;
         runtime.message = message;
+        runtime.error_kind = error_kind;
     }
     let status = read_status_for_root(git_state, Some(space_root))?;
     emit_status(app, space_root, window_label, &status);
@@ -197,11 +201,16 @@ fn config_to_status(
     runtime: RuntimeStatus,
     health: RepoHealth,
 ) -> GitSyncStatus {
+    let error_kind = match runtime.phase {
+        GitSyncPhase::Error => runtime.error_kind,
+        _ => None,
+    };
     let mut status = GitSyncStatus {
         git_installed,
         phase: runtime.phase,
         is_syncing: runtime.is_syncing,
         message: runtime.message,
+        error_kind,
         ..GitSyncStatus::default()
     };
 
@@ -307,6 +316,7 @@ fn read_status_for_root(
     } else {
         None
     };
+    let store_read_failed = status_load_error.is_some();
     let runtime = git_state
         .runtime
         .lock()
@@ -325,6 +335,9 @@ fn read_status_for_root(
         _ => None,
     };
     status.last_error = status_load_error.or(sync_error).or(status.last_error);
+    if store_read_failed {
+        status.error_kind = Some(GitSyncErrorKind::StoreRead);
+    }
     Ok(status)
 }
 
@@ -383,6 +396,7 @@ pub fn run_git_sync(
         runtime.is_syncing = true;
         runtime.phase = GitSyncPhase::Fetching;
         runtime.message = Some("Fetching remote changes".to_string());
+        runtime.error_kind = None;
     }
     let initial = read_status_for_root(git_state, Some(&space_root))?;
     emit_status(&app, &space_root, window_label, &initial);
@@ -460,6 +474,7 @@ fn run_git_sync_background(
             GitSyncPhase::Fetching,
             true,
             Some("Fetching remote changes".to_string()),
+            None,
         )?;
         fetch_remote(&space_root, remote_name, &branch)?;
 
@@ -471,6 +486,7 @@ fn run_git_sync_background(
             GitSyncPhase::Committing,
             true,
             Some("Preparing local snapshot".to_string()),
+            None,
         )?;
         stage_for_sync(&space_root)?;
         if working_tree_dirty(&space_root)? {
@@ -486,6 +502,7 @@ fn run_git_sync_background(
                 GitSyncPhase::Pulling,
                 true,
                 Some("Merging remote changes".to_string()),
+                None,
             )?;
             merge_remote(
                 &space_root,
@@ -506,6 +523,7 @@ fn run_git_sync_background(
             GitSyncPhase::Pushing,
             true,
             Some("Pushing to remote".to_string()),
+            None,
         )?;
         let set_upstream = !remote_branch_exists(&space_root, remote_name, &branch)?;
         push_remote(&space_root, remote_name, &branch, set_upstream)?;
@@ -520,14 +538,13 @@ fn run_git_sync_background(
             Err(error) => record_sync_failure(config, error, is_auto),
         },
     );
-    let outcome = match (run_result, recorded) {
-        (run_result, Ok(_)) => run_result,
-        (Ok(()), Err(save_error)) => Err(format!(
-            "Sync finished, but its result could not be saved: {save_error}"
-        )),
-        (Err(error), Err(save_error)) => Err(format!(
-            "{error} (the sync result could not be saved: {save_error})"
-        )),
+    let (outcome, error_kind) = match (run_result, recorded) {
+        (run_result, Ok(_)) => (run_result, None),
+        (Ok(()), Err(save_error)) => (Err(save_error), Some(GitSyncErrorKind::SyncResultNotSaved)),
+        (Err(error), Err(save_error)) => (
+            Err(format!("{error}\n{save_error}")),
+            Some(GitSyncErrorKind::SyncFailedAndResultNotSaved),
+        ),
     };
     let (phase, message) = match &outcome {
         Ok(()) => (GitSyncPhase::Success, "Sync complete".to_string()),
@@ -541,6 +558,7 @@ fn run_git_sync_background(
         phase,
         false,
         Some(message),
+        error_kind,
     );
     outcome.and(reported)
 }
