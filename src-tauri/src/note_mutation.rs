@@ -219,24 +219,14 @@ fn dir_prefix(rel_path: &str) -> String {
     }
 }
 
-fn escape_like(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
-}
-
-fn like_descendants_pattern(rel_path: &str) -> String {
-    format!("{}%", escape_like(&dir_prefix(rel_path)))
-}
-
 fn mark_if_indexed(recent: &RecentLocalChanges, rel_path: &str, ok: bool) {
     if ok {
         mark_recent_local_change(recent, rel_path);
     }
 }
 
-/// Indexed note ids equal to `rel_path` or nested under it as a directory.
+/// Note ids the index holds or still points to, equal to `rel_path` or nested
+/// under it as a directory.
 pub(crate) fn indexed_ids_at_or_under(
     conn: &rusqlite::Connection,
     rel_path: &str,
@@ -244,7 +234,14 @@ pub(crate) fn indexed_ids_at_or_under(
     // Compare prefixes exactly: LIKE ignores ASCII case, which matters on
     // case-sensitive volumes where `Projects/` and `projects/` can coexist.
     let mut stmt = conn
-        .prepare("SELECT id FROM notes WHERE id = ?1 OR substr(id, 1, length(?2)) = ?2")
+        .prepare(
+            "SELECT id FROM (
+                SELECT id FROM notes
+                UNION
+                SELECT to_id FROM note_relationships WHERE to_id IS NOT NULL
+             )
+             WHERE id = ?1 OR substr(id, 1, length(?2)) = ?2",
+        )
         .map_err(|e| e.to_string())?;
     let prefix = dir_prefix(rel_path);
     let rows = stmt
@@ -301,14 +298,9 @@ pub fn reindex_after_rename(
         let Ok(conn) = index::open_db(root) else {
             return;
         };
-        let Ok(mut stmt) = conn.prepare("SELECT id FROM notes WHERE id LIKE ? ESCAPE '\\'") else {
+        let Ok(old_ids) = indexed_ids_at_or_under(&conn, from_path) else {
             return;
         };
-        let pattern = like_descendants_pattern(from_path);
-        let Ok(rows) = stmt.query_map([&pattern], |row| row.get::<_, String>(0)) else {
-            return;
-        };
-        let old_ids: Vec<String> = rows.filter_map(|row| row.ok()).collect();
         let mut complete = true;
         for old_id in old_ids {
             let Some(suffix) = old_id.strip_prefix(prefix.as_str()) else {

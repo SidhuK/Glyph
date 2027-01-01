@@ -16,7 +16,7 @@ use super::links::parse_outgoing_links;
 use super::properties::{delete_note_properties, reindex_note_properties};
 use super::relationships::{
     delete_note_relationships, ensure_note_relationships_indexed, insert_note_relationships,
-    parse_frontmatter_relationships, reindex_note_relationships,
+    parse_frontmatter_relationships, query_relationship_target_ids, reindex_note_relationships,
 };
 use super::tags::{
     expand_indexed_people, expand_indexed_tags, parse_all_tags, parse_inline_people,
@@ -523,6 +523,7 @@ where
         drop(conn);
         return rebuild_with_progress(space_root, on_progress);
     }
+    let relationship_targets = query_relationship_target_ids(&conn)?;
 
     let note_paths = collect_markdown_files(space_root)?;
     let disk_paths = note_paths
@@ -531,9 +532,10 @@ where
         .collect::<HashSet<_>>();
     let removed = tracked
         .keys()
+        .chain(&relationship_targets)
         .filter(|path| !disk_paths.contains(path.as_str()))
         .cloned()
-        .collect::<Vec<_>>();
+        .collect::<HashSet<_>>();
     let total = note_paths.len() + removed.len();
     let mut indexed = 0;
     let mut unreadable = Vec::new();
@@ -573,9 +575,11 @@ pub(crate) use tests::TempSpace;
 
 #[cfg(test)]
 mod tests {
-    use super::index_note;
+    use super::{index_note, remove_note_with_conn, sync};
     use crate::index::db::open_db;
     use crate::index::paths;
+    use crate::index::relationships::query_note_relationships;
+    use crate::note_mutation::indexed_ids_at_or_under;
     use std::path::{Path, PathBuf};
     use std::thread;
     use std::time::Duration;
@@ -653,5 +657,66 @@ mod tests {
 
         assert_ne!(second_updated, first_updated);
         assert_eq!(second_etag, first_etag);
+    }
+
+    fn space_with_unreadable_relationship_target() -> TempSpace {
+        let space = TempSpace::new();
+        let root = space.path();
+        paths::init_test_index_root(
+            std::env::temp_dir().join(format!("glyph-indexer-index-root-{}", uuid::Uuid::new_v4())),
+        );
+        paths::register_space(root).expect("space should register");
+        std::fs::create_dir(root.join("old")).expect("folder should be created");
+        std::fs::write(
+            root.join("Source.md"),
+            "---\nproject: \"[[Target]]\"\n---\n",
+        )
+        .expect("source should be written");
+        std::fs::write(root.join("old/Target.md"), "readable").expect("target should be written");
+        sync(root, |_, _| {}).expect("first sync should succeed");
+
+        std::fs::write(root.join("old/Target.md"), b"caf\xe9").expect("target should be broken");
+        let result = sync(root, |_, _| {}).expect("sync should skip the unreadable note");
+        assert_eq!(result.unreadable, ["old/Target.md"]);
+        assert_eq!(
+            relationship_target(root).as_deref(),
+            Some("old/Target.md"),
+            "the relationship should survive while the file exists"
+        );
+        space
+    }
+
+    fn relationship_target(root: &Path) -> Option<String> {
+        let conn = open_db(root).expect("db should open");
+        query_note_relationships(&conn, "Source.md")
+            .expect("relationships should load")
+            .remove(0)
+            .to_id
+    }
+
+    #[test]
+    fn sync_clears_relationships_to_an_unreadable_note_that_vanished() {
+        let _guard = paths::test_index_root_lock();
+        let space = space_with_unreadable_relationship_target();
+        let root = space.path();
+        std::fs::remove_file(root.join("old/Target.md")).expect("target should be removed");
+
+        sync(root, |_, _| {}).expect("sync should succeed");
+
+        assert_eq!(relationship_target(root), None);
+    }
+
+    #[test]
+    fn folder_removal_clears_relationships_to_an_unreadable_note() {
+        let _guard = paths::test_index_root_lock();
+        let space = space_with_unreadable_relationship_target();
+        let root = space.path();
+        let conn = open_db(root).expect("db should open");
+
+        for note_id in indexed_ids_at_or_under(&conn, "old").expect("notes should be listed") {
+            remove_note_with_conn(&conn, &note_id).expect("note should be unindexed");
+        }
+
+        assert_eq!(relationship_target(root), None);
     }
 }
