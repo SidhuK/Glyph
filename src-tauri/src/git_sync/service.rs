@@ -647,6 +647,7 @@ mod tests {
             let next_allowed = claim_sync(&git_state, &root)
                 .expect("claim next sync")
                 .is_some();
+            std::fs::remove_dir_all(&root).expect("remove temp dir");
             sender
                 .send((second_refused, status.is_syncing, next_allowed))
                 .expect("report outcome");
