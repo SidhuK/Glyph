@@ -225,8 +225,6 @@ fn mark_if_indexed(recent: &RecentLocalChanges, rel_path: &str, ok: bool) {
     }
 }
 
-/// Note ids the index holds or still points to, equal to `rel_path` or nested
-/// under it as a directory.
 pub(crate) fn indexed_ids_at_or_under(
     conn: &rusqlite::Connection,
     rel_path: &str,
