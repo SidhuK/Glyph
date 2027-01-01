@@ -1177,6 +1177,9 @@
 			"welcome": "Bienvenue ! On espère que vous avez apporté une pizza."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Impossible d’ouvrir ce fichier : {{message}}"
+	},
 	"unreadableNotes": {
 		"title_one": "Impossible de lire {{count}} note",
 		"title_other": "Impossible de lire {{count}} notes",

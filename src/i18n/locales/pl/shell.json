@@ -1263,6 +1263,9 @@
 			"welcome": "Witaj! Mamy nadzieję, że przyniosłeś pizzę."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Nie można otworzyć tego pliku: {{message}}"
+	},
 	"unreadableNotes": {
 		"title_one": "Nie można odczytać {{count}} notatki",
 		"title_few": "Nie można odczytać {{count}} notatek",

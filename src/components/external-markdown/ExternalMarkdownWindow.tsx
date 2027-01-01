@@ -1,6 +1,7 @@
 import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useEditorSaveIndicator } from "../../hooks/useEditorSaveIndicator";
 import { dispatchEditorMenuAction } from "../../lib/appEvents";
 import { type EditorViewMode, getDefaultEditorViewMode } from "../../lib/editorMode";
@@ -20,6 +21,8 @@ import { ExternalMarkdownHeader } from "./ExternalMarkdownHeader";
 import { ExternalMarkdownStatusBar } from "./ExternalMarkdownStatusBar";
 
 const AUTOSAVE_DELAY_MS = 700;
+
+type LoadState = { status: "loading" | "loaded" } | { status: "failed"; message: string };
 
 function fallbackRelPathFromAbs(absPath: string): string {
 	const normalized = normalizeRelPath(absPath);
@@ -52,6 +55,8 @@ async function resolveRelPath(absPath: string): Promise<string> {
 }
 
 export function ExternalMarkdownWindow() {
+	const { t } = useTranslation("shell");
+	const [load, setLoad] = useState<LoadState>({ status: "loading" });
 	const [relPath, setRelPath] = useState("");
 	const [absPath, setAbsPath] = useState("");
 	const [title, setTitle] = useState("Markdown File");
@@ -79,11 +84,13 @@ export function ExternalMarkdownWindow() {
 	const isDirty = text !== savedText;
 	const visibleSaveStatus = resolveLabel(isDirty);
 	const saveStatusState = resolveState(isDirty);
-	const wordCount = countWords(text);
+	const isLoaded = load.status === "loaded";
+	const wordCount = isLoaded ? countWords(text) : null;
 
 	const saveNow = useCallback(async (): Promise<boolean> => {
 		const currentPath = absPathRef.current;
-		if (!currentPath) return true;
+		const baseMtimeMs = mtimeRef.current;
+		if (!currentPath || baseMtimeMs === null) return true;
 		if (textRef.current === savedTextRef.current) {
 			return true;
 		}
@@ -98,7 +105,7 @@ export function ExternalMarkdownWindow() {
 			const result = await invoke("external_markdown_write", {
 				path: currentPath,
 				text: textToSave,
-				base_mtime_ms: mtimeRef.current,
+				base_mtime_ms: baseMtimeMs,
 			});
 			if (!mountedRef.current || token !== saveTokenRef.current) return false;
 			mtimeRef.current = result.mtime_ms;
@@ -207,11 +214,12 @@ export function ExternalMarkdownWindow() {
 				mtimeRef.current = doc.mtime_ms;
 				setText(doc.text);
 				setSavedText(doc.text);
+				setLoad({ status: "loaded" });
 				setError("");
 				clearPulse();
 			} catch (cause) {
 				if (cancelled) return;
-				setError(extractErrorMessage(cause));
+				setLoad({ status: "failed", message: extractErrorMessage(cause) });
 				clearPulse();
 			} finally {
 				if (!cancelled) {
@@ -244,27 +252,35 @@ export function ExternalMarkdownWindow() {
 				title={title}
 				folderLabel={folderLabel}
 				isInsideSpace={isInsideSpace}
+				isLoaded={isLoaded}
 				mode={mode}
 				onModeChange={setMode}
 				onReveal={handleReveal}
 				onOpenInGlyph={() => void handleOpenInGlyph()}
 			/>
 
-			<main className="externalMarkdownBody">
+			<main className="externalMarkdownBody" aria-busy={load.status === "loading"}>
 				<div className="externalMarkdownEditorShell">
-					<NoteInlineEditor
-						markdown={text}
-						// Only real space-relative paths; inventing one from the abs
-						// path makes space-scoped features (list collapse, etc.) fire
-						// against the wrong note or toast when no session exists.
-						relPath={relPath}
-						mode={mode}
-						chrome="minimal"
-						deferHeavyFeatures
-						pasteMarkdownBehavior="smart-markdown"
-						onChange={handleChange}
-						onFrontmatterCommit={saveNow}
-					/>
+					{isLoaded ? (
+						<NoteInlineEditor
+							markdown={text}
+							// Only real space-relative paths; inventing one from the abs
+							// path makes space-scoped features (list collapse, etc.) fire
+							// against the wrong note or toast when no session exists.
+							relPath={relPath}
+							mode={mode}
+							chrome="minimal"
+							deferHeavyFeatures
+							pasteMarkdownBehavior="smart-markdown"
+							onChange={handleChange}
+							onFrontmatterCommit={saveNow}
+						/>
+					) : null}
+					{load.status === "failed" ? (
+						<p className="externalMarkdownLoadError" role="alert">
+							{t("externalMarkdown.loadError", { message: load.message })}
+						</p>
+					) : null}
 				</div>
 			</main>
 

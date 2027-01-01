@@ -256,16 +256,14 @@ pub async fn external_markdown_write(
     state: State<'_, ExternalMarkdownState>,
     path: String,
     text: String,
-    base_mtime_ms: Option<u64>,
+    base_mtime_ms: u64,
 ) -> Result<ExternalMarkdownWriteResult, String> {
     let path = registered_path_for_window(&window, &state, &path)?;
     tauri::async_runtime::spawn_blocking(move || -> Result<ExternalMarkdownWriteResult, String> {
         validate_markdown_file(&path)?;
-        if let Some(expected) = base_mtime_ms {
-            let actual = utils::file_mtime_ms(&path);
-            if actual != 0 && actual != expected {
-                return Err("conflict: on-disk file changed since it was opened".to_string());
-            }
+        let actual = utils::file_mtime_ms(&path);
+        if actual != 0 && actual != base_mtime_ms {
+            return Err("conflict: on-disk file changed since it was opened".to_string());
         }
 
         let bytes = text.into_bytes();

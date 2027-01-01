@@ -1165,6 +1165,9 @@
 			"welcome": "환영해요! 피자 가져오셨죠?"
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "이 파일을 열 수 없습니다: {{message}}"
+	},
 	"unreadableNotes": {
 		"title_other": "노트 {{count}}개를 읽을 수 없습니다",
 		"detail": "모든 노트와 검색에 표시되지 않음: {{paths}}"

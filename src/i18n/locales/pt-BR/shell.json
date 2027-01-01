@@ -1180,6 +1180,9 @@
 			"welcome": "Boas-vindas! Esperamos que você tenha trazido pizza."
 		}
 	},
+	"externalMarkdown": {
+		"loadError": "Não foi possível abrir este arquivo: {{message}}"
+	},
 	"unreadableNotes": {
 		"title_one": "Não foi possível ler {{count}} nota",
 		"title_other": "Não foi possível ler {{count}} notas",
