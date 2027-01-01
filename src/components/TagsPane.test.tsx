@@ -35,4 +35,32 @@ describe("TagsPane helpers", () => {
 			},
 		]);
 	});
+
+	it("keeps children under their parent when an unrelated tag has a similar count", () => {
+		const totalCounts: [string, number][] = [
+			["french", 9],
+			["rstats", 12],
+			["rstats/ggplot", 8],
+			["rstats/ggplot/themes", 2],
+			["rstats/snippets", 9],
+		];
+
+		const rows = buildTagTreeRows(
+			totalCounts.map(([tag, total_count]) => ({
+				tag,
+				direct_count: total_count,
+				total_count,
+				depth: tag.split("/").length - 1,
+				is_explicit: true,
+			})),
+		);
+
+		expect(rows.map((row) => row.tag)).toEqual([
+			"rstats",
+			"rstats/snippets",
+			"rstats/ggplot",
+			"rstats/ggplot/themes",
+			"french",
+		]);
+	});
 });
