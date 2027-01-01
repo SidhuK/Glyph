@@ -32,31 +32,24 @@ interface TagTreeRow {
 	depth: number;
 }
 
-export function buildTagTreeRows(tags: TagCount[]): TagTreeRow[] {
-	const isAncestorTag = (ancestor: string, descendant: string): boolean =>
-		descendant.startsWith(`${ancestor}/`);
-
-	return [...tags]
-		.sort((left, right) => {
-			if (isAncestorTag(left.tag, right.tag)) {
-				return -1;
-			}
-			if (isAncestorTag(right.tag, left.tag)) {
-				return 1;
-			}
-
-			if (right.total_count !== left.total_count) {
-				return right.total_count - left.total_count;
-			}
-
-			return left.tag.localeCompare(right.tag);
-		})
-		.map((tag) => ({
-			tag: tag.tag,
-			label: tag.tag.split("/").pop() ?? tag.tag,
-			totalCount: tag.total_count,
-			depth: tag.depth,
-		}));
+export function buildTagTreeRows(tags: TagCount[], depth = 0): TagTreeRow[] {
+	return tags
+		.filter((tag) => tag.depth === depth)
+		.sort(
+			(left, right) => right.total_count - left.total_count || left.tag.localeCompare(right.tag),
+		)
+		.flatMap((tag) => [
+			{
+				tag: tag.tag,
+				label: tag.tag.split("/").pop() ?? tag.tag,
+				totalCount: tag.total_count,
+				depth,
+			},
+			...buildTagTreeRows(
+				tags.filter((candidate) => candidate.tag.startsWith(`${tag.tag}/`)),
+				depth + 1,
+			),
+		]);
 }
 
 function buildPeopleRows(people: PersonCount[]): PersonCount[] {
