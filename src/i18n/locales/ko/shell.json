@@ -1042,7 +1042,12 @@
 		"manualCommitMessagesDescription": "수동 동기화할 때마다 메시지를 묻습니다. 끄면 Glyph는 \"Glyph sync\"를 사용합니다.",
 		"resumeAutoSync": "자동 동기화 재개",
 		"remote": "원격",
-		"actions": "작업"
+		"actions": "작업",
+		"errors": {
+			"storeRead": "Git 동기화 설정을 읽을 수 없습니다: {{error}}",
+			"syncResultNotSaved": "동기화는 완료됐지만 결과를 저장할 수 없습니다: {{error}}",
+			"syncFailedAndResultNotSaved": "동기화에 실패했으며 결과를 저장할 수 없습니다: {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_other": "{{date}} 노트 {{count}}개",

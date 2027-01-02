@@ -1031,7 +1031,12 @@
 		"manualCommitMessages": "Commit-Nachrichten bei manueller Synchronisierung",
 		"manualCommitMessagesDescription": "Vor jeder manuellen Synchronisierung nach einer Nachricht fragen. Wenn aus, verwendet Glyph „Glyph sync“.",
 		"resumeAutoSync": "Automatische Synchronisierung fortsetzen",
-		"actions": "Aktionen"
+		"actions": "Aktionen",
+		"errors": {
+			"storeRead": "Git-Sync-Einstellungen konnten nicht gelesen werden: {{error}}",
+			"syncResultNotSaved": "Der Sync wurde abgeschlossen, aber sein Ergebnis konnte nicht gespeichert werden: {{error}}",
+			"syncFailedAndResultNotSaved": "Der Sync ist fehlgeschlagen, und sein Ergebnis konnte nicht gespeichert werden: {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} Notiz am {{date}}",

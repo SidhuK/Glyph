@@ -13,10 +13,13 @@ use super::git::{
     remote_branch_exists, stage_for_sync, upsert_managed_gitignore, working_tree_change_count,
     working_tree_dirty, RepoInspection,
 };
-use super::store::{load_store, save_store};
+use super::store::{
+    apply_patch, load_config, load_store, record_sync_failure, record_sync_started,
+    record_sync_success, save_store, update_store,
+};
 use super::types::{
-    GitSyncConfig, GitSyncConfigPatch, GitSyncPhase, GitSyncRepoMode, GitSyncRunMode,
-    GitSyncRunRequest, GitSyncStatus, DEFAULT_GIT_SYNC_BRANCH,
+    GitSyncConfig, GitSyncConfigPatch, GitSyncErrorKind, GitSyncPhase, GitSyncRepoMode,
+    GitSyncRunMode, GitSyncRunRequest, GitSyncStatus, DEFAULT_GIT_SYNC_BRANCH,
 };
 
 #[derive(Debug, Clone)]
@@ -24,6 +27,7 @@ struct RuntimeStatus {
     phase: GitSyncPhase,
     is_syncing: bool,
     message: Option<String>,
+    error_kind: Option<GitSyncErrorKind>,
 }
 
 impl Default for RuntimeStatus {
@@ -32,6 +36,7 @@ impl Default for RuntimeStatus {
             phase: GitSyncPhase::Idle,
             is_syncing: false,
             message: None,
+            error_kind: None,
         }
     }
 }
@@ -39,6 +44,7 @@ impl Default for RuntimeStatus {
 #[derive(Clone, Default)]
 pub struct GitSyncState {
     runtime: Arc<Mutex<HashMap<String, RuntimeStatus>>>,
+    store_lock: Arc<Mutex<()>>,
 }
 
 struct SyncResetGuard {
@@ -97,9 +103,7 @@ fn set_runtime(
     git_state: &GitSyncState,
     space_root: &Path,
     window_label: &str,
-    phase: GitSyncPhase,
-    is_syncing: bool,
-    message: Option<String>,
+    next_status: RuntimeStatus,
 ) -> Result<(), String> {
     {
         let key = runtime_key(space_root);
@@ -108,17 +112,11 @@ fn set_runtime(
             .lock()
             .map_err(|_| "git sync state poisoned".to_string())?;
         let runtime = runtimes.entry(key).or_default();
-        runtime.phase = phase;
-        runtime.is_syncing = is_syncing;
-        runtime.message = message;
+        *runtime = next_status;
     }
     let status = read_status_for_root(git_state, Some(space_root))?;
     emit_status(app, space_root, window_label, &status);
     Ok(())
-}
-
-fn normalize_interval(interval: u32) -> u32 {
-    interval.clamp(1, 24 * 60)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -197,11 +195,16 @@ fn config_to_status(
     runtime: RuntimeStatus,
     health: RepoHealth,
 ) -> GitSyncStatus {
+    let error_kind = match runtime.phase {
+        GitSyncPhase::Error => runtime.error_kind,
+        _ => None,
+    };
     let mut status = GitSyncStatus {
         git_installed,
         phase: runtime.phase,
         is_syncing: runtime.is_syncing,
         message: runtime.message,
+        error_kind,
         ..GitSyncStatus::default()
     };
 
@@ -297,17 +300,17 @@ fn read_status_for_root(
     };
     let mut status_load_error = None;
     let config = if git_installed {
-        let existing = match load_store(space_root) {
-            Ok(config) => config,
+        match load_store(space_root) {
+            Ok(existing) => auto_adopt_if_needed(space_root, &inspection, existing)?,
             Err(error) => {
                 status_load_error = Some(error);
                 None
             }
-        };
-        auto_adopt_if_needed(space_root, &inspection, existing)?
+        }
     } else {
         None
     };
+    let store_read_failed = status_load_error.is_some();
     let runtime = git_state
         .runtime
         .lock()
@@ -321,8 +324,13 @@ fn read_status_for_root(
         RepoHealth::default()
     };
     let mut status = config_to_status(config, inspection, git_installed, runtime, health);
-    if status.last_error.is_none() {
-        status.last_error = status_load_error;
+    let sync_error = match status.phase {
+        GitSyncPhase::Error => status.message.clone(),
+        _ => None,
+    };
+    status.last_error = status_load_error.or(sync_error).or(status.last_error);
+    if store_read_failed {
+        status.error_kind = Some(GitSyncErrorKind::StoreRead);
     }
     Ok(status)
 }
@@ -340,10 +348,6 @@ pub fn read_status_internal(
     read_status_for_root(git_state, Some(&space_root))
 }
 
-fn load_config(space_root: &Path) -> Result<GitSyncConfig, String> {
-    load_store(space_root)?.ok_or_else(|| "Git Sync is not configured for this space.".to_string())
-}
-
 pub fn update_git_sync_config(
     app: AppHandle,
     git_state: &GitSyncState,
@@ -351,32 +355,9 @@ pub fn update_git_sync_config(
     window_label: &str,
     patch: GitSyncConfigPatch,
 ) -> Result<GitSyncConfig, String> {
-    let mut config = load_config(&space_root)?;
-    if let Some(enabled) = patch.enabled {
-        config.enabled = enabled;
-    }
-    if let Some(policy) = patch.conflict_policy {
-        config.conflict_policy = policy;
-    }
-    if let Some(interval) = patch.interval_minutes {
-        config.interval_minutes = normalize_interval(interval);
-    }
-    if let Some(inclusions) = patch.inclusions {
-        config.inclusions = inclusions;
-    }
-    if let Some(paused) = patch.paused {
-        config.paused = paused;
-    }
-    if let Some(auto_sync_prompted) = patch.auto_sync_prompted {
-        config.auto_sync_prompted = auto_sync_prompted;
-    }
-    if let Some(prompt_for_commit_message) = patch.prompt_for_commit_message {
-        config.prompt_for_commit_message = prompt_for_commit_message;
-    }
-    if patch.enabled.is_some() || patch.paused.is_some() {
-        config.auto_sync_prompted = true;
-    }
-    save_store(&space_root, &config)?;
+    let config = update_store(&space_root, &git_state.store_lock, |config| {
+        apply_patch(config, patch)
+    })?;
     let status = read_status_for_root(git_state, Some(&space_root))?;
     emit_status(&app, &space_root, window_label, &status);
     Ok(config)
@@ -398,6 +379,7 @@ fn claim_sync(
     runtime.is_syncing = true;
     runtime.phase = GitSyncPhase::Fetching;
     runtime.message = Some("Fetching remote changes".to_string());
+    runtime.error_kind = None;
     Ok(Some(SyncResetGuard::new(
         Arc::clone(&git_state.runtime),
         key,
@@ -481,9 +463,9 @@ fn run_git_sync_background(
             ));
         }
 
-        config.last_attempted_at_ms = Some(now_ms());
-        config.last_error = None;
-        save_store(&space_root, &config)?;
+        config = update_store(&space_root, &git_state.store_lock, |config| {
+            record_sync_started(config, now_ms())
+        })?;
 
         upsert_managed_gitignore(&space_root, &config.inclusions, &request.context)?;
 
@@ -495,9 +477,12 @@ fn run_git_sync_background(
             &git_state,
             &space_root,
             &window_label,
-            GitSyncPhase::Fetching,
-            true,
-            Some("Fetching remote changes".to_string()),
+            RuntimeStatus {
+                phase: GitSyncPhase::Fetching,
+                is_syncing: true,
+                message: Some("Fetching remote changes".to_string()),
+                error_kind: None,
+            },
         )?;
         fetch_remote(&space_root, remote_name, &branch)?;
 
@@ -506,9 +491,12 @@ fn run_git_sync_background(
             &git_state,
             &space_root,
             &window_label,
-            GitSyncPhase::Committing,
-            true,
-            Some("Preparing local snapshot".to_string()),
+            RuntimeStatus {
+                phase: GitSyncPhase::Committing,
+                is_syncing: true,
+                message: Some("Preparing local snapshot".to_string()),
+                error_kind: None,
+            },
         )?;
         stage_for_sync(&space_root)?;
         if working_tree_dirty(&space_root)? {
@@ -521,9 +509,12 @@ fn run_git_sync_background(
                 &git_state,
                 &space_root,
                 &window_label,
-                GitSyncPhase::Pulling,
-                true,
-                Some("Merging remote changes".to_string()),
+                RuntimeStatus {
+                    phase: GitSyncPhase::Pulling,
+                    is_syncing: true,
+                    message: Some("Merging remote changes".to_string()),
+                    error_kind: None,
+                },
             )?;
             merge_remote(
                 &space_root,
@@ -541,57 +532,51 @@ fn run_git_sync_background(
             &git_state,
             &space_root,
             &window_label,
-            GitSyncPhase::Pushing,
-            true,
-            Some("Pushing to remote".to_string()),
+            RuntimeStatus {
+                phase: GitSyncPhase::Pushing,
+                is_syncing: true,
+                message: Some("Pushing to remote".to_string()),
+                error_kind: None,
+            },
         )?;
         let set_upstream = !remote_branch_exists(&space_root, remote_name, &branch)?;
         push_remote(&space_root, remote_name, &branch, set_upstream)?;
         Ok(())
     })();
 
-    match run_result {
-        Ok(()) => {
-            config.last_success_at_ms = Some(now_ms());
-            config.last_error = None;
-            config.consecutive_auto_sync_failures = 0;
-            config.paused = false;
-            save_store(&space_root, &config)?;
-            let _ = set_runtime(
-                &app,
-                &git_state,
-                &space_root,
-                &window_label,
-                GitSyncPhase::Success,
-                false,
-                Some("Sync complete".to_string()),
-            );
-            let status = read_status_for_root(&git_state, Some(&space_root))?;
-            emit_status(&app, &space_root, &window_label, &status);
-            Ok(())
-        }
-        Err(error) => {
-            config.last_error = Some(error.clone());
-            if is_auto {
-                config.consecutive_auto_sync_failures =
-                    config.consecutive_auto_sync_failures.saturating_add(1);
-                if config.consecutive_auto_sync_failures >= 3 {
-                    config.paused = true;
-                }
-            }
-            save_store(&space_root, &config)?;
-            let _ = set_runtime(
-                &app,
-                &git_state,
-                &space_root,
-                &window_label,
-                GitSyncPhase::Error,
-                false,
-                Some(error.clone()),
-            );
-            Err(error)
-        }
-    }
+    let recorded = update_store(
+        &space_root,
+        &git_state.store_lock,
+        |config| match &run_result {
+            Ok(()) => record_sync_success(config, now_ms()),
+            Err(error) => record_sync_failure(config, error, is_auto),
+        },
+    );
+    let (outcome, error_kind) = match (run_result, recorded) {
+        (run_result, Ok(_)) => (run_result, None),
+        (Ok(()), Err(save_error)) => (Err(save_error), Some(GitSyncErrorKind::SyncResultNotSaved)),
+        (Err(error), Err(save_error)) => (
+            Err(format!("{error}\n{save_error}")),
+            Some(GitSyncErrorKind::SyncFailedAndResultNotSaved),
+        ),
+    };
+    let (phase, message) = match &outcome {
+        Ok(()) => (GitSyncPhase::Success, "Sync complete".to_string()),
+        Err(error) => (GitSyncPhase::Error, error.clone()),
+    };
+    let reported = set_runtime(
+        &app,
+        &git_state,
+        &space_root,
+        &window_label,
+        RuntimeStatus {
+            phase,
+            is_syncing: false,
+            message: Some(message),
+            error_kind,
+        },
+    );
+    outcome.and(reported)
 }
 
 pub fn read_config(

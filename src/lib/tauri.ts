@@ -772,6 +772,10 @@ type GitSyncPhase =
 	| "success"
 	| "error";
 export type GitSyncRunMode = "manual" | "auto";
+export type GitSyncErrorKind =
+	| "store_read"
+	| "sync_result_not_saved"
+	| "sync_failed_and_result_not_saved";
 
 export interface GitSyncInclusionSettings {
 	include_templates: boolean;
@@ -817,6 +821,7 @@ export interface GitSyncStatus {
 	last_success_at_ms: number | null;
 	last_attempted_at_ms: number | null;
 	last_error: string | null;
+	error_kind: GitSyncErrorKind | null;
 	consecutive_auto_sync_failures: number;
 	detected_remote_url: string | null;
 	detected_branch: string | null;

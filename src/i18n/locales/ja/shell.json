@@ -1042,7 +1042,12 @@
 		"manualCommitMessagesDescription": "手動同期のたびにメッセージを確認します。オフのときは「Glyph sync」を使用します。",
 		"resumeAutoSync": "自動同期を再開",
 		"remote": "リモート",
-		"actions": "操作"
+		"actions": "操作",
+		"errors": {
+			"storeRead": "Git 同期設定を読み取れませんでした: {{error}}",
+			"syncResultNotSaved": "同期は完了しましたが、結果を保存できませんでした: {{error}}",
+			"syncFailedAndResultNotSaved": "同期に失敗し、結果を保存できませんでした: {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_other": "{{date}} のノート {{count}} 件",

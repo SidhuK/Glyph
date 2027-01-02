@@ -1098,7 +1098,12 @@
 		"manualCommitMessagesDescription": "Pytaj o wiadomość przed każdą ręczną synchronizacją. Gdy wyłączone, Glyph używa „Glyph sync”.",
 		"resumeAutoSync": "Wznów automatyczną synchronizację",
 		"remote": "Zdalne repozytorium",
-		"actions": "Działania"
+		"actions": "Działania",
+		"errors": {
+			"storeRead": "Nie można odczytać ustawień synchronizacji Git: {{error}}",
+			"syncResultNotSaved": "Synchronizacja zakończyła się, ale jej wyniku nie można było zapisać: {{error}}",
+			"syncFailedAndResultNotSaved": "Synchronizacja nie powiodła się i jej wyniku nie można było zapisać: {{error}}"
+		}
 	},
 	"activity": {
 		"daySummary_one": "{{count}} notatka, {{date}}",

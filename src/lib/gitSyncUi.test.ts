@@ -28,6 +28,7 @@ function makeStatus(overrides: Partial<GitSyncStatus> = {}): GitSyncStatus {
 		last_success_at_ms: null,
 		last_attempted_at_ms: null,
 		last_error: null,
+		error_kind: null,
 		consecutive_auto_sync_failures: 0,
 		detected_remote_url: "https://github.com/SidhuK/Glyph",
 		detected_branch: "main",
@@ -78,5 +79,29 @@ describe("gitSyncUi", () => {
 
 		expect(presentation.tone).toBe("paused");
 		expect(presentation.showResume).toBe(true);
+	});
+
+	it("keeps manual sync available after a past sync error", () => {
+		const presentation = getGitSyncPresentation(
+			makeStatus({
+				last_error: "Push failed",
+			}),
+		);
+
+		expect(presentation.tone).toBe("error");
+		expect(presentation.issueText).toBe("Push failed");
+		expect(presentation.canSyncNow).toBe(true);
+	});
+
+	it("keeps manual sync disabled when settings cannot be read", () => {
+		const presentation = getGitSyncPresentation(
+			makeStatus({
+				configured: false,
+				last_error: "git_sync.json could not be read",
+			}),
+		);
+
+		expect(presentation.tone).toBe("error");
+		expect(presentation.canSyncNow).toBe(false);
 	});
 });

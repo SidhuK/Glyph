@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { GitSyncStatus } from "./tauri";
 
 type GitSyncTone = "idle" | "healthy" | "syncing" | "paused" | "warning" | "error";
@@ -99,6 +100,24 @@ export function getGitSyncConnectionHelp(
 	return "Git Sync becomes available automatically when the opened space already contains a .git repository at its root.";
 }
 
+export function getLocalizedGitSyncIssueText(
+	status: GitSyncStatus | null,
+	issueText: string | null,
+	t: TFunction<"shell">,
+): string | null {
+	if (!issueText) return null;
+	if (status?.error_kind === "store_read") {
+		return t("gitSync.errors.storeRead", { error: issueText });
+	}
+	if (status?.error_kind === "sync_result_not_saved") {
+		return t("gitSync.errors.syncResultNotSaved", { error: issueText });
+	}
+	if (status?.error_kind === "sync_failed_and_result_not_saved") {
+		return t("gitSync.errors.syncFailedAndResultNotSaved", { error: issueText });
+	}
+	return issueText;
+}
+
 export function getGitSyncPresentation(status: GitSyncStatus | null): GitSyncPresentation {
 	const issueText = status?.conflict_risk ?? status?.preflight_issue ?? status?.last_error ?? null;
 	const branchLabel = status?.branch ?? status?.detected_branch ?? null;
@@ -177,7 +196,7 @@ export function getGitSyncPresentation(status: GitSyncStatus | null): GitSyncPre
 			headline: "Git Sync needs attention",
 			supportingCopy: "Glyph found something that needs to be resolved before the next safe sync.",
 			statusBadge: "Attention",
-			canSyncNow: false,
+			canSyncNow: Boolean(status?.configured) && !status?.conflict_risk && !status?.preflight_issue,
 		};
 	}
 
