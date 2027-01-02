@@ -10,6 +10,7 @@ on:
       - "src/**"
       - "!src/**/*.test.ts"
       - "!src/**/*.test.tsx"
+      - "src-tauri/**"
       - "public/**"
       - "index.html"
       - "package.json"

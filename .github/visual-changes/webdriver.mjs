@@ -74,7 +74,7 @@ export async function launchApp(binary) {
 				[commandId],
 			);
 		},
-		async waitForText(selector, text) {
+		async waitForText(selector, text = "") {
 			await waitUntil(`"${text}" in ${selector}`, () =>
 				execute(
 					`return [...document.querySelectorAll(arguments[0])].some((element) =>

@@ -27,7 +27,7 @@ export const SCREENS = [
 			await app.runCommand("open-settings");
 			await app.click('[data-tab="appearance"]');
 		},
-		ready: { selector: ".settingsTabPanel", text: "Appearance" },
+		ready: { selector: '[data-settings-search-id="appearance-theme-mode"]' },
 		hide: "#root",
 	},
 ];

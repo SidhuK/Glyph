@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const MARKER = "<!-- glyph-visual-changes -->";
@@ -16,12 +16,11 @@ const { total, changed } = JSON.parse(readFileSync(path.join(resultDir, "result.
 const invalidName = changed.find((name) => !/^[a-z]+(-[a-z]+)*$/.test(name));
 if (invalidName !== undefined) throw new Error(`Unexpected screen name: ${invalidName}`);
 
-const branchFolder = `${BRANCH}/visual-changes`;
-const folder = `${branchFolder}/${COMMIT.slice(0, 8)}-${RUN_ID}`;
+const folder = `${BRANCH}/visual-changes/${COMMIT.slice(0, 8)}-${RUN_ID}`;
 
 function publishImages() {
-	rmSync(path.join(assetsDir, branchFolder), { recursive: true, force: true });
-	if (changed.length > 0) mkdirSync(path.join(assetsDir, folder), { recursive: true });
+	if (changed.length === 0) return;
+	mkdirSync(path.join(assetsDir, folder), { recursive: true });
 	for (const name of changed) {
 		for (const side of ["before", "after"]) {
 			const file = `${name}-${side}.webp`;
@@ -51,8 +50,8 @@ function commentBody() {
 		return `${MARKER}\n### Visual changes\n\nNone of the ${total} screens changed.\n\n${footer}`;
 	}
 	const image = (name, side) => {
-		const url = `https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pr-assets/${folder}/${name}-${side}.webp`;
-		return `![${name} ${side}](${encodeURI(url)})`;
+		const file = `${folder}/${name}-${side}.webp`.split("/").map(encodeURIComponent).join("/");
+		return `![${name} ${side}](https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pr-assets/${file})`;
 	};
 	const pairs = changed.map(
 		(name) =>
