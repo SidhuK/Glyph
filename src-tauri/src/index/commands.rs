@@ -553,7 +553,7 @@ pub async fn all_docs_count(
                 row.get(0)
             })
             .map_err(|e| e.to_string())?;
-        Ok(count.max(0) as u32 + 100)
+        Ok(count.max(0) as u32)
     })
     .await
     .map_err(|e| e.to_string())?
