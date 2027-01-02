@@ -40,6 +40,10 @@ function dropEdgeAtPoint(
 	return "center";
 }
 
+function focusesPaneOnClick(target: EventTarget): boolean {
+	return target instanceof Element && target.closest("[data-focus-pane-on-click]") !== null;
+}
+
 interface SplitEditorLayoutProps {
 	layout: SplitEditorNode;
 	focusedPaneId: string;
@@ -167,8 +171,17 @@ function SplitEditorPaneSection({
 			ref={ref}
 			className="splitEditorPane"
 			data-focused={focused ? "true" : undefined}
-			onFocusCapture={() => onFocusPane(paneId)}
-			onPointerDownCapture={() => onFocusPane(paneId)}
+			onFocusCapture={(event) => {
+				if (!focusesPaneOnClick(event.target)) onFocusPane(paneId);
+			}}
+			onPointerDownCapture={(event) => {
+				if (focused || focusesPaneOnClick(event.target)) return;
+				if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+				onFocusPane(paneId);
+			}}
+			onClick={(event) => {
+				if (focusesPaneOnClick(event.target)) onFocusPane(paneId);
+			}}
 		>
 			{children}
 			{dropEdge ? (

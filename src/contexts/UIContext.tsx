@@ -93,6 +93,8 @@ interface UILayoutContextValue {
 	folioNotesWidth: number;
 	setFolioNotesWidth: (width: number) => void;
 	commitFolioNotesWidth: (width: number) => void;
+	infoSidebarOpen: boolean;
+	setInfoSidebarOpen: Dispatch<SetStateAction<boolean>>;
 	settingsOpen: boolean;
 	settingsTab: SettingsTab;
 	openSettings: (tab?: SettingsTab) => void;
@@ -137,6 +139,7 @@ type UIState = {
 	settingsTab: SettingsTab;
 	aiEnabled: boolean;
 	aiPanelOpen: boolean;
+	infoSidebarOpen: boolean;
 	aiAssistantMode: AiAssistantMode;
 	dateDisplayFormat: DateDisplayFormat;
 };
@@ -169,6 +172,7 @@ type UIAction =
 	| { type: "setFolioNotesWidth"; value: number }
 	| { type: "setAiEnabled"; value: boolean }
 	| { type: "setAiPanelOpen"; value: SetStateAction<boolean> }
+	| { type: "setInfoSidebarOpen"; value: SetStateAction<boolean> }
 	| { type: "setAiAssistantMode"; value: AiAssistantMode }
 	| { type: "setDateDisplayFormat"; value: DateDisplayFormat }
 	| { type: "setSidebarVisibility"; value: SidebarVisibility }
@@ -236,6 +240,7 @@ const initialUIState: UIState = {
 	settingsTab: "general" as SettingsTab,
 	aiEnabled: true,
 	aiPanelOpen: false,
+	infoSidebarOpen: false,
 	aiAssistantMode: "create",
 	dateDisplayFormat: DEFAULT_DATE_DISPLAY_FORMAT,
 };
@@ -302,13 +307,25 @@ function uiReducer(state: UIState, action: UIAction): UIState {
 				aiEnabled: action.value,
 				aiPanelOpen: action.value ? state.aiPanelOpen : false,
 			};
-		case "setAiPanelOpen":
+		case "setAiPanelOpen": {
 			if (!state.aiEnabled) return { ...state, aiPanelOpen: false };
+			const aiPanelOpen =
+				typeof action.value === "function" ? action.value(state.aiPanelOpen) : action.value;
 			return {
 				...state,
-				aiPanelOpen:
-					typeof action.value === "function" ? action.value(state.aiPanelOpen) : action.value,
+				aiPanelOpen,
+				infoSidebarOpen: aiPanelOpen ? false : state.infoSidebarOpen,
 			};
+		}
+		case "setInfoSidebarOpen": {
+			const infoSidebarOpen =
+				typeof action.value === "function" ? action.value(state.infoSidebarOpen) : action.value;
+			return {
+				...state,
+				infoSidebarOpen,
+				aiPanelOpen: infoSidebarOpen ? false : state.aiPanelOpen,
+			};
+		}
 		case "setAiAssistantMode":
 			return { ...state, aiAssistantMode: action.value };
 		case "setDateDisplayFormat":
@@ -463,6 +480,7 @@ export function UIProvider({
 		settingsTab,
 		aiEnabled,
 		aiPanelOpen,
+		infoSidebarOpen,
 		aiAssistantMode,
 		dateDisplayFormat,
 	} = state;
@@ -801,6 +819,10 @@ export function UIProvider({
 			}),
 		[],
 	);
+	const setInfoSidebarOpen = useCallback(
+		(next: SetStateAction<boolean>) => dispatch({ type: "setInfoSidebarOpen", value: next }),
+		[],
+	);
 
 	const openSettings = useCallback(
 		(tab?: SettingsTab) => dispatch({ type: "openSettings", tab }),
@@ -845,6 +867,8 @@ export function UIProvider({
 			folioNotesWidth,
 			setFolioNotesWidth,
 			commitFolioNotesWidth,
+			infoSidebarOpen,
+			setInfoSidebarOpen,
 			settingsOpen,
 			settingsTab,
 			openSettings,
@@ -883,6 +907,8 @@ export function UIProvider({
 			folioNotesWidth,
 			setFolioNotesWidth,
 			commitFolioNotesWidth,
+			infoSidebarOpen,
+			setInfoSidebarOpen,
 			settingsOpen,
 			settingsTab,
 			openSettings,

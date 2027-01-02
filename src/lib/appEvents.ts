@@ -1,7 +1,6 @@
 export const FILE_TREE_START_RENAME_EVENT = "glyph:file-tree-start-rename";
 export const OPEN_LOCAL_CONNECTIONS_EVENT = "glyph:open-local-connections";
 export const EDITOR_MENU_ACTION_EVENT = "glyph:editor-menu-action";
-export const TOGGLE_NOTE_INFO_SIDEBAR_EVENT = "glyph:toggle-note-info-sidebar";
 
 export interface FileTreeStartRenameDetail {
 	path: string;
@@ -13,10 +12,6 @@ export interface OpenLocalConnectionsDetail {
 
 export interface EditorMenuActionDetail {
 	action: string;
-}
-
-export interface ToggleNoteInfoSidebarDetail {
-	path: string;
 }
 
 export function dispatchFileTreeStartRename(detail: FileTreeStartRenameDetail) {
@@ -38,14 +33,6 @@ export function dispatchOpenLocalConnections(detail: OpenLocalConnectionsDetail)
 export function dispatchEditorMenuAction(detail: EditorMenuActionDetail) {
 	window.dispatchEvent(
 		new CustomEvent<EditorMenuActionDetail>(EDITOR_MENU_ACTION_EVENT, {
-			detail,
-		}),
-	);
-}
-
-export function dispatchToggleNoteInfoSidebar(detail: ToggleNoteInfoSidebarDetail) {
-	window.dispatchEvent(
-		new CustomEvent<ToggleNoteInfoSidebarDetail>(TOGGLE_NOTE_INFO_SIDEBAR_EVENT, {
 			detail,
 		}),
 	);
