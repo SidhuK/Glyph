@@ -175,7 +175,9 @@ function SplitEditorPaneSection({
 				if (!focusesPaneOnClick(event.target)) onFocusPane(paneId);
 			}}
 			onPointerDownCapture={(event) => {
-				if (!focusesPaneOnClick(event.target)) onFocusPane(paneId);
+				if (focused || focusesPaneOnClick(event.target)) return;
+				if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+				onFocusPane(paneId);
 			}}
 			onClick={(event) => {
 				if (focusesPaneOnClick(event.target)) onFocusPane(paneId);

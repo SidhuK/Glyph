@@ -11,10 +11,7 @@ import {
 	useSpace,
 	useUILayoutContext,
 } from "../../contexts";
-import {
-	OPEN_LOCAL_CONNECTIONS_EVENT,
-	type OpenLocalConnectionsDetail,
-} from "../../lib/appEvents";
+import { OPEN_LOCAL_CONNECTIONS_EVENT, type OpenLocalConnectionsDetail } from "../../lib/appEvents";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { canShowGitHistory } from "../../lib/gitSyncUi";
 import { splitYamlFrontmatter } from "../../lib/notePreview";
