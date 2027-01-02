@@ -183,17 +183,16 @@ export const MainContent = memo(function MainContent({
 	onOpenPeekedNote,
 }: MainContentProps) {
 	const { spacePath, onOpenSpace } = useSpace();
-	const { folioMode, zenMode } = useUILayoutContext();
+	const { activeMarkdownTabPath, folioMode, infoSidebarOpen, zenMode } = useUILayoutContext();
 	const { aiEnabled, aiPanelOpen, setAiPanelOpen } = useAISidebarContext();
 	const { keepMounted: aiPanelKeepMounted } = useAiPanelSession();
 	const [infoSidebarWidth, setInfoSidebarWidth] = useState(340);
-	const [infoSidebarOpen, setInfoSidebarOpen] = useState(false);
 	const handledDailyNoteSetupNoticeRequestRef = useRef(0);
 
-	const aiSidebarVisible = !zenMode && aiEnabled && aiPanelOpen && !infoSidebarOpen;
+	const aiSidebarVisible = !zenMode && aiEnabled && aiPanelOpen;
+	const infoSidebarVisible = !zenMode && infoSidebarOpen && activeMarkdownTabPath !== null;
 	const aiSidebarMounted = aiSidebarVisible || aiPanelKeepMounted;
-	const rightSidebarOpen =
-		Boolean(spacePath) && (aiSidebarVisible || (!zenMode && infoSidebarOpen));
+	const rightSidebarOpen = Boolean(spacePath) && (aiSidebarVisible || infoSidebarVisible);
 	const infoSidebarResize = useResizablePanel({
 		min: 260,
 		max: 620,
@@ -310,7 +309,6 @@ export const MainContent = memo(function MainContent({
 					onOpenBlankTab={openBlankTabInPane}
 					onGoBack={onGoBackInPane}
 					onGoForward={onGoForwardInPane}
-					onInfoSidebarOpenChange={setInfoSidebarOpen}
 					databasesOpenRequest={paneDatabasesOpenRequest}
 				/>
 			);

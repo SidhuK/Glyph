@@ -87,7 +87,6 @@ interface EditorPaneCanvasProps {
 	onOpenBlankTab: (paneId: string) => void;
 	onGoBack: (paneId: string) => void;
 	onGoForward: (paneId: string) => void;
-	onInfoSidebarOpenChange: (open: boolean) => void;
 	databasesOpenRequest: DatabasesOpenRequest;
 }
 
@@ -112,7 +111,6 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 	onOpenBlankTab,
 	onGoBack,
 	onGoForward,
-	onInfoSidebarOpenChange,
 	databasesOpenRequest,
 }: EditorPaneCanvasProps) {
 	const { spacePath } = useSpace();
@@ -152,7 +150,6 @@ export const EditorPaneCanvas = memo(function EditorPaneCanvas({
 			onOpenFile={onOpenFile}
 			onBrowseFile={onBrowseFile}
 			onOpenFileInNewTab={onOpenFileInNewTab}
-			onInfoSidebarOpenChange={onInfoSidebarOpenChange}
 			databasesOpenRequest={databasesOpenRequest}
 		/>
 	) : null;
@@ -223,7 +220,6 @@ interface EditorPaneContentProps {
 	onOpenFile: EditorPaneCanvasProps["onOpenFile"];
 	onBrowseFile: EditorPaneCanvasProps["onBrowseFile"];
 	onOpenFileInNewTab: EditorPaneCanvasProps["onOpenFileInNewTab"];
-	onInfoSidebarOpenChange: EditorPaneCanvasProps["onInfoSidebarOpenChange"];
 	databasesOpenRequest: DatabasesOpenRequest;
 }
 
@@ -235,7 +231,6 @@ function EditorPaneContent({
 	onOpenFile,
 	onBrowseFile,
 	onOpenFileInNewTab,
-	onInfoSidebarOpenChange,
 	databasesOpenRequest,
 }: EditorPaneContentProps) {
 	const { aiEnabled, aiPanelOpen } = useAISidebarContext();
@@ -334,7 +329,6 @@ function EditorPaneContent({
 				initialDoc={getPrefetchedNote(viewerPath)}
 				extractToNoteActions={extractToNoteActions}
 				active={focused}
-				onInfoSidebarOpenChange={focused ? onInfoSidebarOpenChange : undefined}
 				gitDiff={gitDiff}
 				onGitDiffChange={setGitDiff}
 			/>

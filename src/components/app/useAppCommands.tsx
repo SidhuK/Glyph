@@ -53,7 +53,7 @@ import { type Dispatch, type SetStateAction, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { UseFileTreeResult } from "../../hooks/useFileTree";
 import { i18n } from "../../i18n";
-import { dispatchOpenLocalConnections, dispatchToggleNoteInfoSidebar } from "../../lib/appEvents";
+import { dispatchOpenLocalConnections } from "../../lib/appEvents";
 import { getCommandDefinition } from "../../lib/commands/commandManifest";
 import type { EditorViewMode } from "../../lib/editorMode";
 import { getLicenseStatus } from "../../lib/license";
@@ -136,6 +136,7 @@ interface UseAppCommandsDeps {
 	saveCurrentEditor: () => Promise<unknown>;
 	setCurrentEditorMode: (mode: EditorViewMode) => boolean;
 	setAiPanelOpen: Dispatch<SetStateAction<boolean>>;
+	setInfoSidebarOpen: Dispatch<SetStateAction<boolean>>;
 	setMovePickerSourcePath: (path: string | null) => void;
 	setTagPickerAction: (action: TagRefactorAction | null) => void;
 	setSidebarCollapsed: (collapsed: boolean) => void;
@@ -302,6 +303,7 @@ export function useAppCommands({
 	saveCurrentEditor,
 	setCurrentEditorMode,
 	setAiPanelOpen,
+	setInfoSidebarOpen,
 	setMovePickerSourcePath,
 	setTagPickerAction,
 	setSidebarCollapsed,
@@ -550,10 +552,7 @@ export function useAppCommands({
 				shortcut: { meta: true, shift: true, key: "i" },
 				enabled: Boolean(activeMarkdownTabPath),
 				allowInEditable: true,
-				action: () => {
-					if (!activeMarkdownTabPath) return;
-					dispatchToggleNoteInfoSidebar({ path: activeMarkdownTabPath });
-				},
+				action: () => setInfoSidebarOpen((open) => !open),
 			},
 			{
 				id: "copy-note-markdown",
@@ -793,6 +792,7 @@ export function useAppCommands({
 		setCurrentEditorMode,
 		handleCreateFromTemplateFromMenu,
 		setAiPanelOpen,
+		setInfoSidebarOpen,
 		togglePinnedFile,
 		setSidebarCollapsed,
 		sidebarCollapsed,

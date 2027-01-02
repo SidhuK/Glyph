@@ -14,8 +14,6 @@ import {
 import {
 	OPEN_LOCAL_CONNECTIONS_EVENT,
 	type OpenLocalConnectionsDetail,
-	TOGGLE_NOTE_INFO_SIDEBAR_EVENT,
-	type ToggleNoteInfoSidebarDetail,
 } from "../../lib/appEvents";
 import { useShortcutBindings } from "../../hooks/useShortcutBindings";
 import { canShowGitHistory } from "../../lib/gitSyncUi";
@@ -58,7 +56,6 @@ import { useUnlinkedMentions } from "./useUnlinkedMentions";
 
 interface MarkdownEditorPaneProps {
 	relPath: string;
-	onInfoSidebarOpenChange?: (open: boolean) => void;
 	gitDiff?: GitCommitDiff | null;
 	onGitDiffChange?: (diff: GitCommitDiff | null) => void;
 	initialDoc?: TextFileDoc | null;
@@ -146,7 +143,6 @@ function extractLinkedNotes(markdown: string): LinkedNoteItem[] {
 
 export function MarkdownEditorPane({
 	relPath,
-	onInfoSidebarOpenChange,
 	gitDiff = null,
 	onGitDiffChange,
 	initialDoc = null,
@@ -159,7 +155,8 @@ export function MarkdownEditorPane({
 	const preferredEditorModeRef = useRef<NoteInlineEditorMode | null>(null);
 	const initialText = initialDoc?.text ?? peekCachedMarkdownDoc(relPath) ?? "";
 	const [mode, setMode] = useState<NoteInlineEditorMode>(() => initialEditorMode(initialText));
-	const [infoPanelOpen, setInfoPanelOpen] = useState(false);
+	const { showToc, zenMode, infoSidebarOpen, setInfoSidebarOpen } = useUILayoutContext();
+	const infoPanelOpen = active && infoSidebarOpen;
 	const [localConnectionsOpen, setLocalConnectionsOpen] = useState(false);
 	const [linkedMentions, setLinkedMentions] = useState<BacklinkItem[]>([]);
 	const [relationships, setRelationships] = useState<NoteRelationship[]>([]);
@@ -238,7 +235,6 @@ export function MarkdownEditorPane({
 		null,
 	);
 	const [linkRefreshKey, setLinkRefreshKey] = useState(0);
-	const { showToc, zenMode } = useUILayoutContext();
 	const { aiEnabled, aiPanelOpen, setAiPanelOpen } = useAISidebarContext();
 	const { status: gitSyncStatus } = useGitSyncContext();
 	const hasSupportedGit = canShowGitHistory(gitSyncStatus);
@@ -287,7 +283,6 @@ export function MarkdownEditorPane({
 	if (sidebarNoteKey !== activeNoteKey) {
 		setSidebarNoteKey(activeNoteKey);
 		setInfoPanelText("");
-		setInfoPanelOpen(false);
 		setLocalConnectionsOpen(false);
 		setPreviewContext(null);
 		setLinkedMentions([]);
@@ -401,7 +396,7 @@ export function MarkdownEditorPane({
 	useEffect(() => {
 		if (!infoPanelOpen) return;
 		setInfoPanelText(textRef.current);
-	}, [infoPanelOpen, textRef]);
+	}, [activeNoteKey, infoPanelOpen, textRef]);
 
 	useEffect(() => {
 		if (!infoPanelOpen) return;
@@ -417,27 +412,11 @@ export function MarkdownEditorPane({
 			if (!detail?.path || detail.path !== relPath) return;
 			setLocalConnectionsOpen(true);
 		};
-		const handleToggleInfoSidebar = (event: Event) => {
-			const detail = (event as CustomEvent<ToggleNoteInfoSidebarDetail>).detail;
-			if (!detail?.path || detail.path !== relPath) return;
-			setAiPanelOpen(() => false);
-			setInfoPanelOpen((open) => {
-				const nextOpen = !open;
-				if (nextOpen) setInfoPanelText(textRef.current);
-				return nextOpen;
-			});
-		};
 		window.addEventListener(OPEN_LOCAL_CONNECTIONS_EVENT, handleOpenLocalConnections);
-		window.addEventListener(TOGGLE_NOTE_INFO_SIDEBAR_EVENT, handleToggleInfoSidebar);
 		return () => {
 			window.removeEventListener(OPEN_LOCAL_CONNECTIONS_EVENT, handleOpenLocalConnections);
-			window.removeEventListener(TOGGLE_NOTE_INFO_SIDEBAR_EVENT, handleToggleInfoSidebar);
 		};
-	}, [relPath, setAiPanelOpen, textRef]);
-
-	useEffect(() => {
-		if (aiPanelOpen) setInfoPanelOpen(false);
-	}, [aiPanelOpen]);
+	}, [relPath]);
 
 	// Register editor state for keyboard shortcuts
 	const editorState = useMemo(
@@ -452,21 +431,6 @@ export function MarkdownEditorPane({
 		[isDirty, onSave, relPath, requestEditorMode, saveBeforeExternalMutation, textRef],
 	);
 	useEditorRegistration(editorState, active);
-
-	useEffect(() => {
-		if (!active) setInfoPanelOpen(false);
-	}, [active]);
-
-	useEffect(() => {
-		onInfoSidebarOpenChange?.(infoPanelOpen);
-	}, [infoPanelOpen, onInfoSidebarOpenChange]);
-
-	useEffect(
-		() => () => {
-			onInfoSidebarOpenChange?.(false);
-		},
-		[onInfoSidebarOpenChange],
-	);
 
 	useEffect(() => {
 		if (!infoPanelOpen) return;
@@ -530,16 +494,6 @@ export function MarkdownEditorPane({
 		[activeNoteKey, markUserEdit, runAutosave, t, textRef],
 	);
 
-	const toggleInfoPanel = useCallback(() => {
-		setAiPanelOpen(() => false);
-		setInfoPanelOpen((open) => {
-			const nextOpen = !open;
-			if (nextOpen) setInfoPanelText(textRef.current);
-			return nextOpen;
-		});
-	}, [setAiPanelOpen, textRef]);
-	const closeInfoPanel = useCallback(() => setInfoPanelOpen(false), []);
-
 	const { getBinding } = useShortcutBindings();
 	const isLargeNote = requiresPlainEditorMode(text);
 	const isAiPanelActive = aiEnabled && aiPanelOpen;
@@ -562,10 +516,7 @@ export function MarkdownEditorPane({
 										type="button"
 										className="markdownEditorToolbarBtn"
 										data-active={isAiPanelActive || undefined}
-										onClick={() => {
-											setInfoPanelOpen(() => false);
-											setAiPanelOpen((open) => !open);
-										}}
+										onClick={() => setAiPanelOpen((open) => !open)}
 										aria-label={t("toolbar.aiPanel")}
 										aria-pressed={aiPanelOpen}
 									>
@@ -578,7 +529,8 @@ export function MarkdownEditorPane({
 									type="button"
 									className="markdownEditorToolbarBtn"
 									data-active={infoPanelOpen || undefined}
-									onClick={toggleInfoPanel}
+									data-focus-pane-on-click
+									onClick={() => setInfoSidebarOpen(!infoPanelOpen)}
 									aria-label={t("toolbar.info")}
 									aria-pressed={infoPanelOpen}
 								>
@@ -650,7 +602,7 @@ export function MarkdownEditorPane({
 			{!zenMode ? (
 				<>
 					<NotesInfoSidebar
-						open={infoPanelOpen}
+						open={infoPanelOpen && loadedRelPath === relPath}
 						hasError={Boolean(error)}
 						relPath={relPath}
 						frontmatter={currentFrontmatter}
@@ -676,7 +628,7 @@ export function MarkdownEditorPane({
 						selectedGitCommitHash={gitDiff?.commit.hash ?? null}
 						restoredGitCommit={gitVersionRestore.restoredCommit}
 						onSelectGitDiff={onGitDiffChange ? handleSelectGitDiff : undefined}
-						onClose={closeInfoPanel}
+						onClose={() => setInfoSidebarOpen(false)}
 					/>
 					<LinkedNotePreviewSheet />
 					<LocalNoteConnectionsDialog
