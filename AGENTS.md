@@ -24,6 +24,8 @@ Before pushing to main, and only when the user asks you to push:
 vp check && vp test && vp build && cd src-tauri && cargo check && cargo test
 ```
 
+PRs that change the UI get before/after screenshots in a comment from `.github/workflows/visual-changes.yml`. Add a screen in `.github/visual-changes/screens.mjs`, and sample notes in `.github/visual-changes/space/`.
+
 PR screenshots and recordings go on the `pr-assets` branch, never in `main` or a feature branch. It has no shared history with `main` and is never merged. Add files from a separate worktree (`git worktree add ../glyph-pr-assets pr-assets`) under a folder named after the PR's branch, push, and link them from the PR description as `https://raw.githubusercontent.com/SidhuK/Glyph/pr-assets/<folder>/<file>`.
 
 ## Ask first
