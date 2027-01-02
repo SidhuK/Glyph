@@ -4,7 +4,7 @@ use super::helpers::{
     alternate_openai_base_url, apply_extra_headers, http_client, ollama_api_url, parse_base_url,
 };
 use super::local_secrets;
-use super::store::{ensure_default_profiles, read_store, store_path_for_space, write_store};
+use super::store::normalized_store_for_space;
 use super::types::{AiModel, AiProviderKind, AiReasoningEffortOption};
 use crate::ai_codex::transport::rpc_call;
 use crate::space::SpaceState;
@@ -404,10 +404,7 @@ pub async fn ai_models_list(
     let space_root = space_state
         .root_for_window(&window)
         .map_err(|_| "Open a space to manage AI settings".to_string())?;
-    let path = store_path_for_space(&app, Some(&space_root))?;
-    let mut store = read_store(&path);
-    ensure_default_profiles(&mut store);
-    let _ = write_store(&path, &store);
+    let store = normalized_store_for_space(&app, Some(&space_root))?;
 
     let profile = store
         .profiles
@@ -418,10 +415,7 @@ pub async fn ai_models_list(
     let effective_provider = provider.unwrap_or_else(|| profile.provider.clone());
 
     let client = http_client()?;
-    let api_key = local_secrets::secret_get(&space_root, &profile.id)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let api_key = local_secrets::secret_get(&space_root, &profile.id)?.unwrap_or_default();
     let api_key = api_key.trim().to_string();
 
     let needs_key = matches!(

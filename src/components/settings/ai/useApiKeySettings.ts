@@ -105,12 +105,14 @@ export function useApiKeySettings(activeProfileId: string | null) {
 		}
 	}, [activeProfileId, clearApiKeyMutation]);
 
+	const statusError = secretStatusQuery.error ? extractErrorMessage(secretStatusQuery.error) : "";
+
 	return {
 		apiState: {
 			apiKeyDraft,
 			secretConfigured: activeProfileId ? (secretStatusQuery.data ?? null) : null,
 			keySaved,
-			error,
+			error: error || statusError,
 		},
 		setApiKeyDraft,
 		handleSetApiKey,

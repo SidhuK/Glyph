@@ -9,9 +9,7 @@ use super::history;
 use super::local_secrets;
 use super::runtime;
 use super::state::AiState;
-use super::store::{
-    ensure_default_profiles, read_store, store_path_for_space, write_store, AiStore,
-};
+use super::store::{normalized_store_for_space, store_path_for_space, write_store};
 use super::types::{
     AiAssistantMode, AiChatRequest, AiChatStartResult, AiDoneEvent, AiErrorEvent, AiMessage,
     AiProfile, AiStoredToolEvent,
@@ -30,17 +28,6 @@ fn is_transient_ai_error(message: &str) -> bool {
         || msg.contains("temporarily unavailable")
         || msg.contains("upstream")
         || msg.contains("timeout")
-}
-
-fn normalized_store_for_space(
-    app: &AppHandle,
-    space_root: Option<&std::path::Path>,
-) -> Result<AiStore, String> {
-    let path = store_path_for_space(app, space_root)?;
-    let mut store = read_store(&path);
-    ensure_default_profiles(&mut store);
-    let _ = write_store(&path, &store);
-    Ok(store)
 }
 
 fn emit_profiles_updated(app: &AppHandle) {
@@ -142,7 +129,6 @@ pub async fn ai_profile_upsert(
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn ai_secret_set(
-    app: AppHandle,
     window: WebviewWindow,
     space_state: State<'_, SpaceState>,
     profile_id: String,
@@ -151,13 +137,11 @@ pub async fn ai_secret_set(
     let root = space_state
         .root_for_window(&window)
         .map_err(|_| "Open a space to store API keys locally".to_string())?;
-    let _ = normalized_store_for_space(&app, Some(&root))?;
     local_secrets::secret_set(&root, &profile_id, api_key.trim())
 }
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn ai_secret_clear(
-    app: AppHandle,
     window: WebviewWindow,
     space_state: State<'_, SpaceState>,
     profile_id: String,
@@ -165,13 +149,11 @@ pub async fn ai_secret_clear(
     let root = space_state
         .root_for_window(&window)
         .map_err(|_| "Open a space to manage API keys".to_string())?;
-    let _ = normalized_store_for_space(&app, Some(&root))?;
     local_secrets::secret_clear(&root, &profile_id)
 }
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn ai_secret_status(
-    app: AppHandle,
     window: WebviewWindow,
     space_state: State<'_, SpaceState>,
     profile_id: String,
@@ -180,7 +162,6 @@ pub async fn ai_secret_status(
         Ok(root) => root,
         Err(_) => return Ok(false),
     };
-    let _ = normalized_store_for_space(&app, Some(&root))?;
     local_secrets::secret_status(&root, &profile_id)
 }
 
@@ -207,7 +188,6 @@ pub async fn ai_chat_start(
             }
         })
         .unwrap_or_else(|| job_id.clone());
-    let cancel = ai_state.register(&job_id);
 
     if !request.audit {
         request.audit = true;
@@ -236,6 +216,8 @@ pub async fn ai_chat_start(
         return Err("Model not set for this profile".to_string());
     }
 
+    let api_key = local_secrets::secret_get(&space_root, &profile.id)?;
+    let cancel = ai_state.register(&job_id);
     let app_for_task = app.clone();
     let job_id_for_task = job_id.clone();
     let window_label = window.label().to_string();
@@ -243,9 +225,6 @@ pub async fn ai_chat_start(
     tauri::async_runtime::spawn(async move {
         let ai_state_for_task = app_for_task.state::<AiState>();
 
-        let api_key = local_secrets::secret_get(&space_root, &profile.id)
-            .ok()
-            .flatten();
         let (system, messages) =
             split_system_and_messages(request.messages.clone(), request.context.clone());
 
